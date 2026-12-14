@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom, map } from 'rxjs';
@@ -37,9 +45,15 @@ export class ResourcePage {
     params: () => ({ cfg: this.resource(), q: this.search(), page: this.page() }),
     stream: ({ params }) =>
       params.cfg.unpaged
-        ? this.api.get<ResourceItem[]>(params.cfg.endpoint).pipe(map((items) => ({ items, total: items.length })))
+        ? this.api
+            .get<ResourceItem[]>(params.cfg.endpoint)
+            .pipe(map((items) => ({ items, total: items.length })))
         : this.crud
-            .list<ResourceItem>(params.cfg.endpoint, { q: params.q || null, page: params.page, limit: PAGE_SIZE })
+            .list<ResourceItem>(params.cfg.endpoint, {
+              q: params.q || null,
+              page: params.page,
+              limit: PAGE_SIZE,
+            })
             .pipe(map((r) => ({ items: r.items, total: r.meta.total }))),
   });
 

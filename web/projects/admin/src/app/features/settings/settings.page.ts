@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 
@@ -30,26 +37,63 @@ export function parseSettingValue(text: string): { ok: true; value: unknown } | 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-4 flex items-center justify-between">
-      <div><h1 class="text-xl font-bold">Store settings</h1><p class="text-sm text-muted">Values are JSON. Public settings are readable by the storefront — never put secrets here.</p></div>
-      @if (canWrite()) { <button class="btn-outline" (click)="add()">+ Add setting</button> }
+      <div>
+        <h1 class="text-xl font-bold">Store settings</h1>
+        <p class="text-sm text-muted">
+          Values are JSON. Public settings are readable by the storefront — never put secrets here.
+        </p>
+      </div>
+      @if (canWrite()) {
+        <button class="btn-outline" (click)="add()">+ Add setting</button>
+      }
     </div>
     @if (settings.error()) {
-      <div class="card p-6 text-sm text-red-600">Could not load settings. <button class="underline" (click)="settings.reload()">Retry</button></div>
+      <div class="card p-6 text-sm text-red-600">
+        Could not load settings.
+        <button class="underline" (click)="settings.reload()">Retry</button>
+      </div>
     }
     <div class="space-y-3">
       @for (d of drafts(); track $index; let i = $index) {
         <section class="card space-y-2 p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             @if (d.isNew) {
-              <input class="input w-64 font-mono text-sm" placeholder="key.name" [value]="d.key" (input)="patch(i, { key: $any($event.target).value })" />
-            } @else { <h2 class="font-mono text-sm font-bold">{{ d.key }}</h2> }
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-brand-500" [checked]="d.is_public" [disabled]="!canWrite()" (change)="patch(i, { is_public: $any($event.target).checked })" /> Public</label>
+              <input
+                class="input w-64 font-mono text-sm"
+                placeholder="key.name"
+                [value]="d.key"
+                (input)="patch(i, { key: $any($event.target).value })"
+              />
+            } @else {
+              <h2 class="font-mono text-sm font-bold">{{ d.key }}</h2>
+            }
+            <label class="flex items-center gap-2 text-sm"
+              ><input
+                type="checkbox"
+                class="accent-brand-500"
+                [checked]="d.is_public"
+                [disabled]="!canWrite()"
+                (change)="patch(i, { is_public: $any($event.target).checked })"
+              />
+              Public</label
+            >
           </div>
-          <textarea class="input min-h-24 font-mono text-xs" [readOnly]="!canWrite()" [value]="d.text" (input)="patch(i, { text: $any($event.target).value })"></textarea>
-          @if (canWrite()) { <button class="btn-primary py-1.5" [disabled]="busy()" (click)="save(i)">Save</button> }
+          <textarea
+            class="input min-h-24 font-mono text-xs"
+            [readOnly]="!canWrite()"
+            [value]="d.text"
+            (input)="patch(i, { text: $any($event.target).value })"
+          ></textarea>
+          @if (canWrite()) {
+            <button class="btn-primary py-1.5" [disabled]="busy()" (click)="save(i)">Save</button>
+          }
         </section>
       } @empty {
-        @if (settings.isLoading()) { <div class="skeleton h-40"></div> } @else { <p class="text-sm text-muted">No settings yet.</p> }
+        @if (settings.isLoading()) {
+          <div class="skeleton h-40"></div>
+        } @else {
+          <p class="text-sm text-muted">No settings yet.</p>
+        }
       }
     </div>
   `,
@@ -68,7 +112,15 @@ export class SettingsPage {
   constructor() {
     effect(() => {
       const list = this.settings.value();
-      if (list) this.drafts.set(list.map((s) => ({ key: s.key, text: JSON.stringify(s.value, null, 2), is_public: s.is_public, isNew: false })));
+      if (list)
+        this.drafts.set(
+          list.map((s) => ({
+            key: s.key,
+            text: JSON.stringify(s.value, null, 2),
+            is_public: s.is_public,
+            isNew: false,
+          })),
+        );
     });
   }
 
@@ -92,7 +144,10 @@ export class SettingsPage {
       this.toasts.error(`"${key}" is not valid JSON.`);
       return;
     }
-    const ok = await this.runner.run(() => firstValueFrom(this.api.save(key, parsed.value, d.is_public)), `Saved ${key}`);
+    const ok = await this.runner.run(
+      () => firstValueFrom(this.api.save(key, parsed.value, d.is_public)),
+      `Saved ${key}`,
+    );
     if (ok) this.patch(index, { key, isNew: false });
   }
 }

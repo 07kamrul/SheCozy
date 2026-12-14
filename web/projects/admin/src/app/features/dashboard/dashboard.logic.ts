@@ -15,7 +15,11 @@ const GAP_RATIO = 0.25;
 const MAX_LABELS = 10;
 
 /** Scale points into SVG bar geometry; the tallest bar fills the plot height. */
-export function buildBars(points: { label: string; value: number; title: string }[], width: number, height: number): Bar[] {
+export function buildBars(
+  points: { label: string; value: number; title: string }[],
+  width: number,
+  height: number,
+): Bar[] {
   if (points.length === 0) return [];
   const plot = height - LABEL_SPACE;
   const max = Math.max(...points.map((p) => p.value), 1);
@@ -39,7 +43,10 @@ export function buildBars(points: { label: string; value: number; title: string 
 const MONEY_HINTS = ['revenue', 'total', 'sales', 'aov', 'value', 'amount', 'profit', 'cogs'];
 
 /** "booked_total" → {label: "Booked total", value: "৳12,300"}; counts stay plain. */
-export function formatKpi(key: string, raw: string | number): { key: string; label: string; value: string } {
+export function formatKpi(
+  key: string,
+  raw: string | number,
+): { key: string; label: string; value: string } {
   const label = key.charAt(0).toUpperCase() + key.slice(1).replaceAll('_', ' ');
   const isRate = key.includes('rate') || key.includes('pct');
   const isMoney = !isRate && MONEY_HINTS.some((h) => key.includes(h));

@@ -19,7 +19,9 @@ export function groupPermissions(codes: readonly string[]): { group: string; cod
     const group = code.split('.')[0];
     groups.set(group, [...(groups.get(group) ?? []), code]);
   }
-  return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([group, list]) => ({ group, codes: list }));
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([group, list]) => ({ group, codes: list }));
 }
 
 interface UserDraft {
@@ -45,42 +47,116 @@ interface RoleDraft {
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-xl font-bold">Staff &amp; roles</h1>
       <div class="flex gap-1">
-        <button class="rounded-full px-3 py-1 text-sm" [class]="tab() === 'users' ? 'bg-ink text-white' : 'border border-line bg-white'" (click)="tab.set('users')">Users</button>
-        <button class="rounded-full px-3 py-1 text-sm" [class]="tab() === 'roles' ? 'bg-ink text-white' : 'border border-line bg-white'" (click)="tab.set('roles')">Roles</button>
+        <button
+          class="rounded-full px-3 py-1 text-sm"
+          [class]="tab() === 'users' ? 'bg-ink text-white' : 'border border-line bg-white'"
+          (click)="tab.set('users')"
+        >
+          Users
+        </button>
+        <button
+          class="rounded-full px-3 py-1 text-sm"
+          [class]="tab() === 'roles' ? 'bg-ink text-white' : 'border border-line bg-white'"
+          (click)="tab.set('roles')"
+        >
+          Roles
+        </button>
       </div>
     </div>
 
     @if (tab() === 'users') {
-      @if (canWrite()) { <button class="btn-primary mb-3" (click)="editUser(null)">+ Invite staff</button> }
+      @if (canWrite()) {
+        <button class="btn-primary mb-3" (click)="editUser(null)">+ Invite staff</button>
+      }
       <div class="card overflow-x-auto">
         <table class="w-full">
-          <thead><tr><th class="th-sc">Name</th><th class="th-sc">Email</th><th class="th-sc">Roles</th><th class="th-sc">Last login</th><th class="th-sc">Status</th><th class="th-sc"></th></tr></thead>
+          <thead>
+            <tr>
+              <th class="th-sc">Name</th>
+              <th class="th-sc">Email</th>
+              <th class="th-sc">Roles</th>
+              <th class="th-sc">Last login</th>
+              <th class="th-sc">Status</th>
+              <th class="th-sc"></th>
+            </tr>
+          </thead>
           <tbody>
             @for (u of users.value() ?? []; track u.id) {
-              <tr><td class="td-sc font-semibold">{{ u.full_name ?? '—' }}</td><td class="td-sc">{{ u.email }}</td>
+              <tr>
+                <td class="td-sc font-semibold">{{ u.full_name ?? '—' }}</td>
+                <td class="td-sc">{{ u.email }}</td>
                 <td class="td-sc">{{ roleNames(u) }}</td>
-                <td class="td-sc">{{ u.last_login_at ? (u.last_login_at | date: 'd MMM, h:mm a') : 'never' }}</td>
+                <td class="td-sc">
+                  {{ u.last_login_at ? (u.last_login_at | date: 'd MMM, h:mm a') : 'never' }}
+                </td>
                 <td class="td-sc"><sca-status [value]="u.status" /></td>
-                <td class="td-sc whitespace-nowrap text-right">@if (canWrite() && u.id !== me()) {
-                  <button class="font-semibold text-brand-600 hover:underline" (click)="editUser(u)">Edit</button> ·
-                  <button class="hover:underline" [class.text-red-600]="u.status === 'active'" [disabled]="busy()" (click)="toggleBlock(u)">{{ u.status === 'active' ? 'Block' : 'Unblock' }}</button> }</td></tr>
-            } @empty { <tr><td class="td-sc py-8 text-center text-muted" colspan="6">{{ users.isLoading() ? 'Loading…' : 'No staff yet.' }}</td></tr> }
+                <td class="td-sc whitespace-nowrap text-right">
+                  @if (canWrite() && u.id !== me()) {
+                    <button
+                      class="font-semibold text-brand-600 hover:underline"
+                      (click)="editUser(u)"
+                    >
+                      Edit
+                    </button>
+                    ·
+                    <button
+                      class="hover:underline"
+                      [class.text-red-600]="u.status === 'active'"
+                      [disabled]="busy()"
+                      (click)="toggleBlock(u)"
+                    >
+                      {{ u.status === 'active' ? 'Block' : 'Unblock' }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="td-sc py-8 text-center text-muted" colspan="6">
+                  {{ users.isLoading() ? 'Loading…' : 'No staff yet.' }}
+                </td>
+              </tr>
+            }
           </tbody>
         </table>
       </div>
     } @else {
-      @if (canWrite()) { <button class="btn-primary mb-3" (click)="editRole(null)">+ New role</button> }
+      @if (canWrite()) {
+        <button class="btn-primary mb-3" (click)="editRole(null)">+ New role</button>
+      }
       <div class="grid gap-3 md:grid-cols-2">
         @for (r of roles.value() ?? []; track r.id) {
           <article class="card p-4">
             <div class="flex items-start justify-between gap-2">
-              <div><h2 class="font-bold">{{ r.name }}</h2><p class="text-sm text-muted">{{ r.description }}</p></div>
+              <div>
+                <h2 class="font-bold">{{ r.name }}</h2>
+                <p class="text-sm text-muted">{{ r.description }}</p>
+              </div>
               @if (canWrite() && !r.is_protected) {
-                <div class="flex gap-2 text-sm"><button class="font-semibold text-brand-600 hover:underline" (click)="editRole(r)">Edit</button>
-                  <button class="text-red-600 hover:underline" [disabled]="busy()" (click)="deleteRole(r)">Delete</button></div>
+                <div class="flex gap-2 text-sm">
+                  <button
+                    class="font-semibold text-brand-600 hover:underline"
+                    (click)="editRole(r)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    class="text-red-600 hover:underline"
+                    [disabled]="busy()"
+                    (click)="deleteRole(r)"
+                  >
+                    Delete
+                  </button>
+                </div>
               }
             </div>
-            <p class="mt-2 text-xs text-muted">{{ r.permissions.includes('*') ? 'All permissions' : r.permissions.length + ' permissions' }}</p>
+            <p class="mt-2 text-xs text-muted">
+              {{
+                r.permissions.includes('*')
+                  ? 'All permissions'
+                  : r.permissions.length + ' permissions'
+              }}
+            </p>
           </article>
         }
       </div>
@@ -88,41 +164,115 @@ interface RoleDraft {
 
     @if (userDraft(); as d) {
       <div class="fixed inset-0 z-40 flex justify-end bg-black/30" (click)="userDraft.set(null)">
-        <form class="h-full w-full max-w-md space-y-3 overflow-y-auto bg-white p-5" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (submit)="$event.preventDefault(); saveUser(d)">
+        <form
+          class="h-full w-full max-w-md space-y-3 overflow-y-auto bg-white p-5"
+          role="dialog"
+          aria-modal="true"
+          (click)="$event.stopPropagation()"
+          (submit)="$event.preventDefault(); saveUser(d)"
+        >
           <h2 class="font-bold">{{ d.id ? 'Edit staff' : 'Invite staff' }}</h2>
           @if (!d.id) {
-            <label class="block"><span class="label">Email *</span><input class="input" type="email" autocomplete="off" [value]="d.email" (input)="patchUser({ email: $any($event.target).value })" /></label>
+            <label class="block"
+              ><span class="label">Email *</span
+              ><input
+                class="input"
+                type="email"
+                autocomplete="off"
+                [value]="d.email"
+                (input)="patchUser({ email: $any($event.target).value })"
+            /></label>
           }
-          <label class="block"><span class="label">Full name *</span><input class="input" [value]="d.full_name" (input)="patchUser({ full_name: $any($event.target).value })" /></label>
-          <label class="block"><span class="label">{{ d.id ? 'New password (leave blank to keep)' : 'Temporary password *' }}</span>
-            <input class="input" type="password" autocomplete="new-password" [value]="d.password" (input)="patchUser({ password: $any($event.target).value })" />
-            <span class="text-xs text-muted">At least {{ minPassword }} characters.</span></label>
-          <fieldset><legend class="label">Roles *</legend>
+          <label class="block"
+            ><span class="label">Full name *</span
+            ><input
+              class="input"
+              [value]="d.full_name"
+              (input)="patchUser({ full_name: $any($event.target).value })"
+          /></label>
+          <label class="block"
+            ><span class="label">{{
+              d.id ? 'New password (leave blank to keep)' : 'Temporary password *'
+            }}</span>
+            <input
+              class="input"
+              type="password"
+              autocomplete="new-password"
+              [value]="d.password"
+              (input)="patchUser({ password: $any($event.target).value })"
+            />
+            <span class="text-xs text-muted">At least {{ minPassword }} characters.</span></label
+          >
+          <fieldset>
+            <legend class="label">Roles *</legend>
             @for (r of roles.value() ?? []; track r.id) {
-              <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-brand-500" [checked]="d.role_ids.includes(r.id)" (change)="toggleUserRole(r.id, $any($event.target).checked)" /> {{ r.name }}</label>
+              <label class="flex items-center gap-2 text-sm"
+                ><input
+                  type="checkbox"
+                  class="accent-brand-500"
+                  [checked]="d.role_ids.includes(r.id)"
+                  (change)="toggleUserRole(r.id, $any($event.target).checked)"
+                />
+                {{ r.name }}</label
+              >
             }
           </fieldset>
-          <div class="flex gap-2"><button class="btn-primary" [disabled]="busy()">Save</button><button type="button" class="btn-outline" (click)="userDraft.set(null)">Cancel</button></div>
+          <div class="flex gap-2">
+            <button class="btn-primary" [disabled]="busy()">Save</button
+            ><button type="button" class="btn-outline" (click)="userDraft.set(null)">Cancel</button>
+          </div>
         </form>
       </div>
     }
 
     @if (roleDraft(); as d) {
       <div class="fixed inset-0 z-40 flex justify-end bg-black/30" (click)="roleDraft.set(null)">
-        <form class="h-full w-full max-w-lg space-y-3 overflow-y-auto bg-white p-5" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (submit)="$event.preventDefault(); saveRole(d)">
+        <form
+          class="h-full w-full max-w-lg space-y-3 overflow-y-auto bg-white p-5"
+          role="dialog"
+          aria-modal="true"
+          (click)="$event.stopPropagation()"
+          (submit)="$event.preventDefault(); saveRole(d)"
+        >
           <h2 class="font-bold">{{ d.id ? 'Edit role' : 'New role' }}</h2>
-          <label class="block"><span class="label">Name *</span><input class="input" maxlength="50" [value]="d.name" (input)="patchRole({ name: $any($event.target).value })" /></label>
-          <label class="block"><span class="label">Description</span><input class="input" maxlength="200" [value]="d.description" (input)="patchRole({ description: $any($event.target).value })" /></label>
+          <label class="block"
+            ><span class="label">Name *</span
+            ><input
+              class="input"
+              maxlength="50"
+              [value]="d.name"
+              (input)="patchRole({ name: $any($event.target).value })"
+          /></label>
+          <label class="block"
+            ><span class="label">Description</span
+            ><input
+              class="input"
+              maxlength="200"
+              [value]="d.description"
+              (input)="patchRole({ description: $any($event.target).value })"
+          /></label>
           @for (g of permissionGroups(); track g.group) {
-            <fieldset class="rounded border border-line p-2"><legend class="px-1 text-sm font-semibold capitalize">{{ g.group }}</legend>
+            <fieldset class="rounded border border-line p-2">
+              <legend class="px-1 text-sm font-semibold capitalize">{{ g.group }}</legend>
               <div class="flex flex-wrap gap-x-4 gap-y-1">
                 @for (c of g.codes; track c) {
-                  <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" class="accent-brand-500" [checked]="d.permissions.includes(c)" (change)="togglePermission(c, $any($event.target).checked)" /> {{ c.split('.')[1] }}</label>
+                  <label class="flex items-center gap-1.5 text-sm"
+                    ><input
+                      type="checkbox"
+                      class="accent-brand-500"
+                      [checked]="d.permissions.includes(c)"
+                      (change)="togglePermission(c, $any($event.target).checked)"
+                    />
+                    {{ c.split('.')[1] }}</label
+                  >
                 }
               </div>
             </fieldset>
           }
-          <div class="flex gap-2"><button class="btn-primary" [disabled]="busy()">Save role</button><button type="button" class="btn-outline" (click)="roleDraft.set(null)">Cancel</button></div>
+          <div class="flex gap-2">
+            <button class="btn-primary" [disabled]="busy()">Save role</button
+            ><button type="button" class="btn-outline" (click)="roleDraft.set(null)">Cancel</button>
+          </div>
         </form>
       </div>
     }
@@ -140,10 +290,14 @@ export class StaffPage {
   protected readonly me = computed(() => this.auth.user()?.id ?? null);
   protected readonly tab = signal<'users' | 'roles'>('users');
 
-  protected readonly users = rxResource({ stream: () => this.api.users().pipe(map((r) => r.items)) });
+  protected readonly users = rxResource({
+    stream: () => this.api.users().pipe(map((r) => r.items)),
+  });
   protected readonly roles = rxResource({ stream: () => this.api.roles() });
   private readonly permissions = rxResource({ stream: () => this.api.permissions() });
-  protected readonly permissionGroups = computed(() => groupPermissions(this.permissions.value() ?? []));
+  protected readonly permissionGroups = computed(() =>
+    groupPermissions(this.permissions.value() ?? []),
+  );
 
   protected readonly userDraft = signal<UserDraft | null>(null);
   protected readonly roleDraft = signal<RoleDraft | null>(null);
@@ -153,7 +307,13 @@ export class StaffPage {
   }
 
   protected editUser(u: StaffMember | null): void {
-    this.userDraft.set({ id: u?.id ?? null, email: u?.email ?? '', full_name: u?.full_name ?? '', password: '', role_ids: u?.roles.map((r) => r.id) ?? [] });
+    this.userDraft.set({
+      id: u?.id ?? null,
+      email: u?.email ?? '',
+      full_name: u?.full_name ?? '',
+      password: '',
+      role_ids: u?.roles.map((r) => r.id) ?? [],
+    });
   }
 
   protected patchUser(patch: Partial<UserDraft>): void {
@@ -181,8 +341,17 @@ export class StaffPage {
       () =>
         firstValueFrom(
           d.id
-            ? this.api.updateUser(d.id, { full_name: name, role_ids: roleIds, ...(d.password ? { password: d.password } : {}) })
-            : this.api.createUser({ email, password: d.password, full_name: name, role_ids: roleIds }),
+            ? this.api.updateUser(d.id, {
+                full_name: name,
+                role_ids: roleIds,
+                ...(d.password ? { password: d.password } : {}),
+              })
+            : this.api.createUser({
+                email,
+                password: d.password,
+                full_name: name,
+                role_ids: roleIds,
+              }),
         ),
       'Staff saved',
     );
@@ -195,11 +364,19 @@ export class StaffPage {
   protected async toggleBlock(u: StaffMember): Promise<void> {
     const status = u.status === 'active' ? 'blocked' : 'active';
     if (status === 'blocked' && !confirm(`Block ${u.email}? They will be signed out.`)) return;
-    if (await this.runner.run(() => firstValueFrom(this.api.updateUser(u.id, { status })), 'Updated')) this.users.reload();
+    if (
+      await this.runner.run(() => firstValueFrom(this.api.updateUser(u.id, { status })), 'Updated')
+    )
+      this.users.reload();
   }
 
   protected editRole(r: Role | null): void {
-    this.roleDraft.set({ id: r?.id ?? null, name: r?.name ?? '', description: r?.description ?? '', permissions: r?.permissions ?? [] });
+    this.roleDraft.set({
+      id: r?.id ?? null,
+      name: r?.name ?? '',
+      description: r?.description ?? '',
+      permissions: r?.permissions ?? [],
+    });
   }
 
   protected patchRole(patch: Partial<RoleDraft>): void {
@@ -217,8 +394,15 @@ export class StaffPage {
       this.toasts.error('Role name is required.');
       return;
     }
-    const body = { name, description: d.description.trim() || null, permissions: [...d.permissions] };
-    const ok = await this.runner.run(() => firstValueFrom(d.id ? this.api.updateRole(d.id, body) : this.api.createRole(body)), 'Role saved');
+    const body = {
+      name,
+      description: d.description.trim() || null,
+      permissions: [...d.permissions],
+    };
+    const ok = await this.runner.run(
+      () => firstValueFrom(d.id ? this.api.updateRole(d.id, body) : this.api.createRole(body)),
+      'Role saved',
+    );
     if (ok) {
       this.roleDraft.set(null);
       this.roles.reload();
@@ -227,6 +411,7 @@ export class StaffPage {
 
   protected async deleteRole(r: Role): Promise<void> {
     if (!confirm(`Delete role "${r.name}"?`)) return;
-    if (await this.runner.run(() => firstValueFrom(this.api.deleteRole(r.id)), 'Role deleted')) this.roles.reload();
+    if (await this.runner.run(() => firstValueFrom(this.api.deleteRole(r.id)), 'Role deleted'))
+      this.roles.reload();
   }
 }

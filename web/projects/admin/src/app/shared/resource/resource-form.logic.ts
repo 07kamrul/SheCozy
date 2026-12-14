@@ -66,7 +66,9 @@ function convert(f: FieldDef, value: string | boolean): { value?: unknown; error
     }
     case 'datetime': {
       const d = new Date(text);
-      return Number.isNaN(d.getTime()) ? { error: `${f.label} is not a valid date` } : { value: d.toISOString() };
+      return Number.isNaN(d.getTime())
+        ? { error: `${f.label} is not a valid date` }
+        : { value: d.toISOString() };
     }
     case 'json':
       try {
@@ -83,7 +85,8 @@ function convert(f: FieldDef, value: string | boolean): { value?: unknown; error
     case 'tags':
       return { value: splitList(text) };
     case 'select':
-      if (f.options && !f.options.some((o) => o.value === text)) return { error: `Choose a valid ${f.label}` };
+      if (f.options && !f.options.some((o) => o.value === text))
+        return { error: `Choose a valid ${f.label}` };
       return { value: text };
     default:
       return { value: text };
@@ -91,7 +94,11 @@ function convert(f: FieldDef, value: string | boolean): { value?: unknown; error
 }
 
 /** Validate + convert form strings into an API payload. Create-only fields are skipped on update. */
-export function toPayload(fields: readonly FieldDef[], values: FormValues, isCreate: boolean): PayloadResult {
+export function toPayload(
+  fields: readonly FieldDef[],
+  values: FormValues,
+  isCreate: boolean,
+): PayloadResult {
   const payload: Record<string, unknown> = {};
   const errors: FieldErrors = {};
   for (const f of fields) {

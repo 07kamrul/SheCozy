@@ -68,8 +68,10 @@ export function validateProduct(f: ProductForm): ProductErrors {
   const errors: ProductErrors = {};
   if (f.name_en.trim().length < 2) errors.name_en = 'Name is required';
   if (!f.primary_category_id) errors.primary_category_id = 'Choose a main category';
-  if (f.slug.trim() && !SLUG_PATTERN.test(f.slug.trim())) errors.slug = 'Use lowercase letters, numbers and dashes';
-  if (f.status === 'active' && f.images.length === 0) errors.images = 'Add at least one image before publishing';
+  if (f.slug.trim() && !SLUG_PATTERN.test(f.slug.trim()))
+    errors.slug = 'Use lowercase letters, numbers and dashes';
+  if (f.status === 'active' && f.images.length === 0)
+    errors.images = 'Add at least one image before publishing';
   if (f.seo_description.length > 300) errors.seo_description = 'Keep it under 300 characters';
   return errors;
 }

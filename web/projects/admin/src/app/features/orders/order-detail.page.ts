@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -28,8 +36,14 @@ export class OrderDetailPage {
   private readonly runner = actionRunner();
 
   readonly code = input.required<string>();
-  protected readonly order = rxResource({ params: () => this.code(), stream: ({ params }) => this.api.get(params) });
-  protected readonly history = rxResource({ params: () => this.code(), stream: ({ params }) => this.api.customerHistory(params) });
+  protected readonly order = rxResource({
+    params: () => this.code(),
+    stream: ({ params }) => this.api.get(params),
+  });
+  protected readonly history = rxResource({
+    params: () => this.code(),
+    stream: ({ params }) => this.api.customerHistory(params),
+  });
   protected readonly o = computed(() => (this.order.hasValue() ? this.order.value() : null));
   protected readonly errorText = computed(() => errorMessage(this.order.error()));
   protected readonly busy = this.runner.busy;
@@ -53,7 +67,9 @@ export class OrderDetailPage {
     const tab = window.open('', '_blank');
     await this.runner.run(async () => {
       const html = await firstValueFrom(
-        this.http.get(`/api/v1/admin/orders/${encodeURIComponent(this.code())}/invoice`, { responseType: 'text' }),
+        this.http.get(`/api/v1/admin/orders/${encodeURIComponent(this.code())}/invoice`, {
+          responseType: 'text',
+        }),
       );
       const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       if (tab) tab.location.href = url;
@@ -67,7 +83,9 @@ export class OrderDetailPage {
   }
 
   protected historyEntries(): [string, unknown][] {
-    return this.history.hasValue() ? Object.entries(this.history.value()).filter(([, v]) => typeof v !== 'object') : [];
+    return this.history.hasValue()
+      ? Object.entries(this.history.value()).filter(([, v]) => typeof v !== 'object')
+      : [];
   }
 
   protected startTransition(to: OrderTransition): void {
@@ -90,7 +108,10 @@ export class OrderDetailPage {
   }
 
   private async transition(to: OrderTransition, note: string | null): Promise<void> {
-    const ok = await this.runner.run(() => firstValueFrom(this.api.transition(this.code(), to, note)), `Order ${this.labels[to].toLowerCase()}`);
+    const ok = await this.runner.run(
+      () => firstValueFrom(this.api.transition(this.code(), to, note)),
+      `Order ${this.labels[to].toLowerCase()}`,
+    );
     if (ok) {
       this.pending.set(null);
       this.order.reload();
@@ -98,7 +119,13 @@ export class OrderDetailPage {
   }
 
   protected async saveNote(): Promise<void> {
-    const ok = await this.runner.run(() => firstValueFrom(this.api.update(this.code(), { admin_note: this.adminNote().trim() || null })), 'Note saved');
+    const ok = await this.runner.run(
+      () =>
+        firstValueFrom(
+          this.api.update(this.code(), { admin_note: this.adminNote().trim() || null }),
+        ),
+      'Note saved',
+    );
     if (ok) this.order.reload();
   }
 
@@ -108,7 +135,10 @@ export class OrderDetailPage {
       this.toasts.error('Enter the tracking code for a manual shipment.');
       return;
     }
-    const ok = await this.runner.run(() => firstValueFrom(this.api.book(this.code(), this.courier(), tracking)), 'Shipment booked');
+    const ok = await this.runner.run(
+      () => firstValueFrom(this.api.book(this.code(), this.courier(), tracking)),
+      'Shipment booked',
+    );
     if (ok) {
       this.trackingCode.set('');
       this.order.reload();
@@ -122,7 +152,10 @@ export class OrderDetailPage {
       return;
     }
     const ok = await this.runner.run(
-      () => firstValueFrom(this.api.addPayment(this.code(), this.payMethod(), amount, this.payTxn().trim() || null)),
+      () =>
+        firstValueFrom(
+          this.api.addPayment(this.code(), this.payMethod(), amount, this.payTxn().trim() || null),
+        ),
       'Payment recorded',
     );
     if (ok) {

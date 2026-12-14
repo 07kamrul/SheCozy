@@ -92,20 +92,46 @@ export class OrdersApi {
     return this.api.post(`/admin/orders/${encodeURIComponent(code)}/status`, { to, note });
   }
 
-  bulkStatus(codes: string[], to: 'confirmed' | 'processing' | 'cancelled' | 'on_hold'): Observable<unknown> {
+  bulkStatus(
+    codes: string[],
+    to: 'confirmed' | 'processing' | 'cancelled' | 'on_hold',
+  ): Observable<unknown> {
     return this.api.post('/admin/orders/bulk/status', { codes, to });
   }
 
-  update(code: string, body: { admin_note?: string | null; customer_name?: string | null; address_line?: string | null }): Observable<AdminOrder> {
+  update(
+    code: string,
+    body: {
+      admin_note?: string | null;
+      customer_name?: string | null;
+      address_line?: string | null;
+    },
+  ): Observable<AdminOrder> {
     return this.api.patch(`/admin/orders/${encodeURIComponent(code)}`, body);
   }
 
-  book(code: string, courier: 'steadfast' | 'manual', trackingCode: string | null): Observable<AdminShipment> {
-    return this.api.post(`/admin/orders/${encodeURIComponent(code)}/shipments`, { courier, tracking_code: trackingCode });
+  book(
+    code: string,
+    courier: 'steadfast' | 'manual',
+    trackingCode: string | null,
+  ): Observable<AdminShipment> {
+    return this.api.post(`/admin/orders/${encodeURIComponent(code)}/shipments`, {
+      courier,
+      tracking_code: trackingCode,
+    });
   }
 
-  addPayment(code: string, method: string, amount: number, txnId: string | null): Observable<unknown> {
-    return this.api.post(`/admin/orders/${encodeURIComponent(code)}/payments`, { method, amount, txn_id: txnId });
+  addPayment(
+    code: string,
+    method: string,
+    amount: number,
+    txnId: string | null,
+  ): Observable<unknown> {
+    return this.api.post(`/admin/orders/${encodeURIComponent(code)}/payments`, {
+      method,
+      amount,
+      txn_id: txnId,
+    });
   }
 
   customerHistory(code: string): Observable<Record<string, unknown>> {
@@ -141,11 +167,27 @@ export class CatalogAdminApi {
     return this.api.post('/admin/products/bulk-status', { product_ids: ids, status });
   }
 
-  generateVariants(id: number, body: { value_ids_by_attribute: Record<string, number[]>; price: number; compare_at_price: number | null; cost_price: number; opening_stock: number }): Observable<AdminProduct> {
+  generateVariants(
+    id: number,
+    body: {
+      value_ids_by_attribute: Record<string, number[]>;
+      price: number;
+      compare_at_price: number | null;
+      cost_price: number;
+      opening_stock: number;
+    },
+  ): Observable<AdminProduct> {
     return this.api.post(`/admin/products/${id}/variants/generate`, body);
   }
 
-  updateVariant(id: number, body: Partial<Pick<AdminVariant, 'sku' | 'is_active'>> & { price?: number; compare_at_price?: number | null; cost_price?: number }): Observable<AdminVariant> {
+  updateVariant(
+    id: number,
+    body: Partial<Pick<AdminVariant, 'sku' | 'is_active'>> & {
+      price?: number;
+      compare_at_price?: number | null;
+      cost_price?: number;
+    },
+  ): Observable<AdminVariant> {
     return this.api.patch(`/admin/variants/${id}`, body);
   }
 
@@ -181,11 +223,24 @@ export class InventoryApi {
     return this.api.getPaged('/admin/inventory', { ...query, limit: PAGE_SIZE });
   }
 
-  adjust(variantId: number, qtyDelta: number, type: AdjustmentType, reason: string): Observable<unknown> {
-    return this.api.post('/admin/inventory/adjustments', { variant_id: variantId, qty_delta: qtyDelta, type, reason });
+  adjust(
+    variantId: number,
+    qtyDelta: number,
+    type: AdjustmentType,
+    reason: string,
+  ): Observable<unknown> {
+    return this.api.post('/admin/inventory/adjustments', {
+      variant_id: variantId,
+      qty_delta: qtyDelta,
+      type,
+      reason,
+    });
   }
 
-  updateLevel(variantId: number, body: { reorder_point?: number; reorder_qty?: number; bin_location?: string | null }): Observable<unknown> {
+  updateLevel(
+    variantId: number,
+    body: { reorder_point?: number; reorder_qty?: number; bin_location?: string | null },
+  ): Observable<unknown> {
     return this.api.patch(`/admin/inventory/${variantId}`, body);
   }
 
@@ -206,7 +261,11 @@ export class CustomersApi {
     return this.api.get(`/admin/customers/${id}`);
   }
 
-  setStatus(id: number, status: 'active' | 'blocked', note: string | null): Observable<CustomerDetail> {
+  setStatus(
+    id: number,
+    status: 'active' | 'blocked',
+    note: string | null,
+  ): Observable<CustomerDetail> {
     return this.api.patch(`/admin/customers/${id}`, { status, note });
   }
 }
@@ -219,15 +278,27 @@ export class AfterSalesApi {
     return this.api.getPaged('/admin/returns', { ...query, limit: PAGE_SIZE });
   }
 
-  decide(code: string, to: ReturnDecision, note: string | null, refundMethod: 'bkash' | 'sslcommerz' | 'cash'): Observable<ReturnRequest> {
-    return this.api.post(`/admin/returns/${encodeURIComponent(code)}/decision`, { to, note, refund_method: refundMethod });
+  decide(
+    code: string,
+    to: ReturnDecision,
+    note: string | null,
+    refundMethod: 'bkash' | 'sslcommerz' | 'cash',
+  ): Observable<ReturnRequest> {
+    return this.api.post(`/admin/returns/${encodeURIComponent(code)}/decision`, {
+      to,
+      note,
+      refund_method: refundMethod,
+    });
   }
 
   reviews(query: Query): Observable<Paged<AdminReview[]>> {
     return this.api.getPaged('/admin/reviews', { ...query, limit: PAGE_SIZE });
   }
 
-  moderate(id: number, body: { status?: 'pending' | 'published' | 'rejected'; reply?: string | null }): Observable<AdminReview> {
+  moderate(
+    id: number,
+    body: { status?: 'pending' | 'published' | 'rejected'; reply?: string | null },
+  ): Observable<AdminReview> {
     return this.api.patch(`/admin/reviews/${id}`, body);
   }
 }
@@ -248,7 +319,9 @@ export class ShippingApi {
     return this.api.post(`/admin/shipments/${id}/cancel`, {});
   }
 
-  remit(items: { consignment_id: string; amount: number; reference: string | null }[]): Observable<Record<string, unknown>> {
+  remit(
+    items: { consignment_id: string; amount: number; reference: string | null }[],
+  ): Observable<Record<string, unknown>> {
     return this.api.post('/admin/shipments/remittances', { items });
   }
 }
@@ -265,7 +338,14 @@ export class PurchasingApi {
     return this.api.get(`/admin/purchase-orders/${id}`);
   }
 
-  create(body: { supplier_id: number; expected_at: string | null; shipping_cost: number; other_costs: number; notes: string | null; items: { variant_id: number; qty_ordered: number; unit_cost: number }[] }): Observable<PurchaseOrder> {
+  create(body: {
+    supplier_id: number;
+    expected_at: string | null;
+    shipping_cost: number;
+    other_costs: number;
+    notes: string | null;
+    items: { variant_id: number; qty_ordered: number; unit_cost: number }[];
+  }): Observable<PurchaseOrder> {
     return this.api.post('/admin/purchase-orders', body);
   }
 
@@ -273,8 +353,15 @@ export class PurchasingApi {
     return this.api.post(`/admin/purchase-orders/${id}/status`, { to });
   }
 
-  receive(id: number, lines: { item_id: number; qty_received: number }[], paymentAmount: number): Observable<PurchaseOrder> {
-    return this.api.post(`/admin/purchase-orders/${id}/receive`, { lines, payment_amount: paymentAmount });
+  receive(
+    id: number,
+    lines: { item_id: number; qty_received: number }[],
+    paymentAmount: number,
+  ): Observable<PurchaseOrder> {
+    return this.api.post(`/admin/purchase-orders/${id}/receive`, {
+      lines,
+      payment_amount: paymentAmount,
+    });
   }
 
   pay(id: number, amount: number): Observable<PurchaseOrder> {
@@ -290,8 +377,16 @@ export class PurchasingApi {
 export class ReportsApi {
   private readonly api = inject(Api);
 
-  sales(dateFrom: string, dateTo: string, groupBy: 'day' | 'week' | 'month'): Observable<SalesReport> {
-    return this.api.get('/admin/reports/sales', { date_from: dateFrom, date_to: dateTo, group_by: groupBy });
+  sales(
+    dateFrom: string,
+    dateTo: string,
+    groupBy: 'day' | 'week' | 'month',
+  ): Observable<SalesReport> {
+    return this.api.get('/admin/reports/sales', {
+      date_from: dateFrom,
+      date_to: dateTo,
+      group_by: groupBy,
+    });
   }
 
   /** Generic JSON for the other report endpoints (products, inventory, customers, …). */
@@ -308,11 +403,24 @@ export class StaffApi {
     return this.api.getPaged('/admin/users', { limit: 100 });
   }
 
-  createUser(body: { email: string; password: string; full_name: string; role_ids: number[] }): Observable<StaffMember> {
+  createUser(body: {
+    email: string;
+    password: string;
+    full_name: string;
+    role_ids: number[];
+  }): Observable<StaffMember> {
     return this.api.post('/admin/users', body);
   }
 
-  updateUser(id: number, body: { full_name?: string; password?: string; role_ids?: number[]; status?: 'active' | 'blocked' }): Observable<StaffMember> {
+  updateUser(
+    id: number,
+    body: {
+      full_name?: string;
+      password?: string;
+      role_ids?: number[];
+      status?: 'active' | 'blocked';
+    },
+  ): Observable<StaffMember> {
     return this.api.patch(`/admin/users/${id}`, body);
   }
 
@@ -320,11 +428,18 @@ export class StaffApi {
     return this.api.get('/admin/roles');
   }
 
-  createRole(body: { name: string; description: string | null; permissions: string[] }): Observable<Role> {
+  createRole(body: {
+    name: string;
+    description: string | null;
+    permissions: string[];
+  }): Observable<Role> {
     return this.api.post('/admin/roles', body);
   }
 
-  updateRole(id: number, body: { name?: string; description?: string | null; permissions?: string[] }): Observable<Role> {
+  updateRole(
+    id: number,
+    body: { name?: string; description?: string | null; permissions?: string[] },
+  ): Observable<Role> {
     return this.api.patch(`/admin/roles/${id}`, body);
   }
 
@@ -346,6 +461,9 @@ export class SettingsApi {
   }
 
   save(key: string, value: unknown, isPublic: boolean): Observable<Setting> {
-    return this.api.put(`/admin/settings/${encodeURIComponent(key)}`, { value, is_public: isPublic });
+    return this.api.put(`/admin/settings/${encodeURIComponent(key)}`, {
+      value,
+      is_public: isPublic,
+    });
   }
 }

@@ -6,7 +6,14 @@ import { AdminAuth } from '../../core/admin-auth';
 
 /** Same-origin admin paths only (blocks //evil.com style open redirects). */
 export function safeAdminReturn(raw: string | null | undefined): string {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\') || raw.startsWith('/login')) return '/';
+  if (
+    !raw ||
+    !raw.startsWith('/') ||
+    raw.startsWith('//') ||
+    raw.startsWith('/\\') ||
+    raw.startsWith('/login')
+  )
+    return '/';
   return raw;
 }
 
@@ -15,21 +22,40 @@ export function safeAdminReturn(raw: string | null | undefined): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-      <form class="card w-full max-w-sm space-y-4 p-6 shadow-sm" novalidate (submit)="$event.preventDefault(); submit()">
+      <form
+        class="card w-full max-w-sm space-y-4 p-6 shadow-sm"
+        novalidate
+        (submit)="$event.preventDefault(); submit()"
+      >
         <div class="text-center">
           <p class="text-2xl font-bold"><span class="text-brand-500">She</span>Cozy</p>
           <p class="text-sm text-muted">Staff sign in</p>
         </div>
         <label class="block">
           <span class="label">Email or phone</span>
-          <input class="input" autocomplete="username" [value]="identifier()" (input)="identifier.set($any($event.target).value)" />
+          <input
+            class="input"
+            autocomplete="username"
+            [value]="identifier()"
+            (input)="identifier.set($any($event.target).value)"
+          />
         </label>
         <label class="block">
           <span class="label">Password</span>
-          <input class="input" type="password" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)" />
+          <input
+            class="input"
+            type="password"
+            autocomplete="current-password"
+            [value]="password()"
+            (input)="password.set($any($event.target).value)"
+          />
         </label>
-        @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
-        <button class="btn-primary w-full py-3" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+        @if (error()) {
+          <p class="field-error" role="alert">{{ error() }}</p>
+        }
+        <button class="btn-primary w-full py-3" [disabled]="busy()">
+          {{ busy() ? 'Signing in…' : 'Sign in' }}
+        </button>
       </form>
     </div>
   `,
@@ -62,7 +88,11 @@ export class LoginPage {
       this.password.set('');
       await this.router.navigateByUrl(safeAdminReturn(this.returnUrl()));
     } catch (err) {
-      this.error.set(err instanceof Error && err.message === 'not staff' ? 'This account has no staff access.' : errorMessage(err));
+      this.error.set(
+        err instanceof Error && err.message === 'not staff'
+          ? 'This account has no staff access.'
+          : errorMessage(err),
+      );
     } finally {
       this.busy.set(false);
     }

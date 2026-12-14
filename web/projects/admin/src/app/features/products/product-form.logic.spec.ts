@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { parseRemittance } from '../shipments/shipments.page';
 import { groupPermissions } from '../staff/staff.page';
 import { parseSettingValue } from '../settings/settings.page';
-import { EMPTY_PRODUCT_FORM, ProductForm, combinationCount, formToInput, moveItem, validateProduct } from './product-form.logic';
+import {
+  EMPTY_PRODUCT_FORM,
+  ProductForm,
+  combinationCount,
+  formToInput,
+  moveItem,
+  validateProduct,
+} from './product-form.logic';
 
 const valid: ProductForm = { ...EMPTY_PRODUCT_FORM, name_en: 'Lace Bra', primary_category_id: '3' };
 
@@ -25,17 +32,31 @@ describe('validateProduct', () => {
 
   it('blocks publishing without images', () => {
     expect(validateProduct({ ...valid, status: 'active' }).images).toBeDefined();
-    expect(validateProduct({ ...valid, status: 'active', images: [{ url: 'https://x/a.jpg', alt: null, color_value_id: null }] }).images).toBeUndefined();
+    expect(
+      validateProduct({
+        ...valid,
+        status: 'active',
+        images: [{ url: 'https://x/a.jpg', alt: null, color_value_id: null }],
+      }).images,
+    ).toBeUndefined();
   });
 
   it('limits SEO description to 300 chars', () => {
-    expect(validateProduct({ ...valid, seo_description: 'x'.repeat(301) }).seo_description).toBeDefined();
+    expect(
+      validateProduct({ ...valid, seo_description: 'x'.repeat(301) }).seo_description,
+    ).toBeDefined();
   });
 });
 
 describe('formToInput', () => {
   it('puts primary category first, dedupes it, normalises tags and empties', () => {
-    const input = formToInput({ ...valid, category_ids: [3, 7], tags: ' New, EID ,, ', name_bn: '  ', brand_id: '' });
+    const input = formToInput({
+      ...valid,
+      category_ids: [3, 7],
+      tags: ' New, EID ,, ',
+      name_bn: '  ',
+      brand_id: '',
+    });
     expect(input.category_ids).toEqual([3, 7]);
     expect(input.tags).toEqual(['new', 'eid']);
     expect(input.name_bn).toBeNull();

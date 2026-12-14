@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map, of } from 'rxjs';
@@ -54,9 +62,15 @@ export class ProductEditPage {
   });
   protected readonly categories = rxResource({ stream: () => this.api.categories() });
   protected readonly attributes = rxResource({ stream: () => this.api.attributes() });
-  protected readonly brands = rxResource({ stream: () => this.api.brands().pipe(map((r) => r.items)) });
-  protected readonly sizeCharts = rxResource({ stream: () => this.api.sizeCharts().pipe(map((r) => r.items)) });
-  protected readonly colorValues = computed(() => this.attributes.value()?.find((a) => a.code === 'color')?.values ?? []);
+  protected readonly brands = rxResource({
+    stream: () => this.api.brands().pipe(map((r) => r.items)),
+  });
+  protected readonly sizeCharts = rxResource({
+    stream: () => this.api.sizeCharts().pipe(map((r) => r.items)),
+  });
+  protected readonly colorValues = computed(
+    () => this.attributes.value()?.find((a) => a.code === 'color')?.values ?? [],
+  );
 
   protected readonly form = signal<ProductForm>(EMPTY_PRODUCT_FORM);
   protected readonly errors = signal<ProductErrors>({});
@@ -83,7 +97,13 @@ export class ProductEditPage {
   }
 
   private toDraft(v: AdminVariant): VariantDraft {
-    return { price: v.price, compare_at_price: v.compare_at_price ?? '', cost_price: v.cost_price, sku: v.sku, is_active: v.is_active };
+    return {
+      price: v.price,
+      compare_at_price: v.compare_at_price ?? '',
+      cost_price: v.cost_price,
+      sku: v.sku,
+      is_active: v.is_active,
+    };
   }
 
   protected set<K extends keyof ProductForm>(key: K, value: ProductForm[K]): void {
@@ -96,7 +116,10 @@ export class ProductEditPage {
   }
 
   protected updateImage(index: number, patch: Partial<ProductImageIn>): void {
-    this.set('images', this.form().images.map((img, i) => (i === index ? { ...img, ...patch } : img)));
+    this.set(
+      'images',
+      this.form().images.map((img, i) => (i === index ? { ...img, ...patch } : img)),
+    );
   }
 
   protected moveImage(index: number, delta: number): void {
@@ -104,12 +127,16 @@ export class ProductEditPage {
   }
 
   protected removeImage(index: number): void {
-    this.set('images', this.form().images.filter((_, i) => i !== index));
+    this.set(
+      'images',
+      this.form().images.filter((_, i) => i !== index),
+    );
   }
 
   protected addImageUrl(url: string): void {
     const clean = url.trim();
-    if (clean) this.set('images', [...this.form().images, { url: clean, alt: null, color_value_id: null }]);
+    if (clean)
+      this.set('images', [...this.form().images, { url: clean, alt: null, color_value_id: null }]);
   }
 
   protected async uploadImages(event: Event): Promise<void> {
@@ -154,7 +181,10 @@ export class ProductEditPage {
   protected async remove(): Promise<void> {
     const id = this.productId();
     if (id === null || !confirm('Delete this product? Orders keep their history.')) return;
-    const ok = await this.runner.run(() => firstValueFrom(this.api.deleteProduct(id)), 'Product deleted');
+    const ok = await this.runner.run(
+      () => firstValueFrom(this.api.deleteProduct(id)),
+      'Product deleted',
+    );
     if (ok) await this.router.navigateByUrl('/products');
   }
 
@@ -162,7 +192,12 @@ export class ProductEditPage {
     this.genSelection.update((sel) => {
       const key = String(attributeId);
       const current = sel[key] ?? [];
-      return { ...sel, [key]: current.includes(valueId) ? current.filter((v) => v !== valueId) : [...current, valueId] };
+      return {
+        ...sel,
+        [key]: current.includes(valueId)
+          ? current.filter((v) => v !== valueId)
+          : [...current, valueId],
+      };
     });
   }
 
@@ -177,7 +212,11 @@ export class ProductEditPage {
       this.toasts.error('Pick at least one value and a selling price.');
       return;
     }
-    const selection = Object.fromEntries(Object.entries(this.genSelection()).filter(([, ids]) => ids.length).map(([k, ids]) => [k, [...ids]]));
+    const selection = Object.fromEntries(
+      Object.entries(this.genSelection())
+        .filter(([, ids]) => ids.length)
+        .map(([k, ids]) => [k, [...ids]]),
+    );
     await this.runner.run(async () => {
       const p = await firstValueFrom(
         this.api.generateVariants(id, {

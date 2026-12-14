@@ -7,7 +7,10 @@ import { StaffTokenPair, StaffUser } from './admin.types';
 export const WILDCARD_PERMISSION = '*';
 
 /** Pure helper so templates, guards and tests share one rule. */
-export function hasPermission(granted: readonly string[], required: string | null | undefined): boolean {
+export function hasPermission(
+  granted: readonly string[],
+  required: string | null | undefined,
+): boolean {
   if (!required) return true;
   return granted.includes(WILDCARD_PERMISSION) || granted.includes(required);
 }
