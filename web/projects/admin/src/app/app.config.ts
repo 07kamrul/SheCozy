@@ -1,0 +1,22 @@
+import {
+  ApplicationConfig,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+
+import { AdminAuth } from './core/admin-auth';
+import { adminAuthInterceptor } from './core/admin-interceptor';
+import { routes } from './app.routes';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideRouter(routes, withComponentInputBinding()),
+    provideHttpClient(withFetch(), withInterceptors([adminAuthInterceptor])),
+    // Restore the staff session from the refresh cookie before the first route guard runs.
+    provideAppInitializer(() => inject(AdminAuth).restore()),
+  ],
+};

@@ -1,0 +1,98 @@
+import {
+  AngularNodeAppEngine,
+  createNodeRequestHandler,
+  isMainModule,
+  writeResponseToNodeResponse,
+} from '@angular/ssr/node';
+import express from 'express';
+import { request as httpRequest } from 'node:http';
+import { join } from 'node:path';
+
+const browserDistFolder = join(import.meta.dirname, '../browser');
+
+const app = express();
+const angularApp = new AngularNodeAppEngine();
+
+/**
+ * Forward /api and /media to the FastAPI backend (SC_API_ORIGIN, e.g. http://api:8000),
+ * so the browser talks to a single origin and the HttpOnly refresh cookie stays first-party.
+ */
+const apiOrigin = new URL(process.env['SC_API_ORIGIN'] || 'http://localhost:8000');
+const HOP_BY_HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'host']);
+
+app.use(['/api', '/media'], (req, res) => {
+  const headers: Record<string, string | string[]> = {};
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (value !== undefined && !HOP_BY_HOP.has(key)) headers[key] = value;
+  }
+  headers['x-forwarded-for'] = req.ip ?? '';
+  headers['x-forwarded-proto'] = req.protocol;
+  const upstream = httpRequest(
+    {
+      protocol: apiOrigin.protocol,
+      hostname: apiOrigin.hostname,
+      port: apiOrigin.port,
+      method: req.method,
+      path: req.originalUrl,
+      headers,
+    },
+    (upRes) => {
+      res.status(upRes.statusCode ?? 502);
+      for (const [key, value] of Object.entries(upRes.headers)) {
+        if (value !== undefined && !HOP_BY_HOP.has(key)) res.setHeader(key, value);
+      }
+      upRes.pipe(res);
+    },
+  );
+  upstream.on('error', () => {
+    if (!res.headersSent) {
+      res.status(502).json({ success: false, data: null, error: { code: 'BAD_GATEWAY', message: 'Service temporarily unavailable' } });
+    } else {
+      res.end();
+    }
+  });
+  req.pipe(upstream);
+});
+
+/**
+ * Serve static files from /browser
+ */
+app.use(
+  express.static(browserDistFolder, {
+    maxAge: '1y',
+    index: false,
+    redirect: false,
+  }),
+);
+
+/**
+ * Handle all other requests by rendering the Angular application.
+ */
+app.use((req, res, next) => {
+  angularApp
+    .handle(req)
+    .then((response) =>
+      response ? writeResponseToNodeResponse(response, res) : next(),
+    )
+    .catch(next);
+});
+
+/**
+ * Start the server if this module is the main entry point, or it is ran via PM2.
+ * The server listens on the port defined by the `PORT` environment variable, or defaults to 4000.
+ */
+if (isMainModule(import.meta.url) || process.env['pm_id']) {
+  const port = process.env['PORT'] || 4000;
+  app.listen(port, (error) => {
+    if (error) {
+      throw error;
+    }
+
+    console.log(`Node Express server listening on http://localhost:${port}`);
+  });
+}
+
+/**
+ * Request handler used by the Angular CLI (for dev-server and during build) or Firebase Cloud Functions.
+ */
+export const reqHandler = createNodeRequestHandler(app);

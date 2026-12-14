@@ -1,0 +1,109 @@
+"""Coupon validation — the same rules run for cart preview and at order placement."""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import AppError
+from app.modules.orders.models import Order
+from app.modules.promotions.models import Coupon, CouponRedemption
+from app.modules.promotions.pricing import whole_taka
+
+ZERO = Decimal("0")
+
+
+@dataclass(frozen=True)
+class PricedLine:
+    product_id: int
+    category_ids: tuple[int, ...]
+    line_total: Decimal
+
+
+@dataclass(frozen=True)
+class CouponResult:
+    coupon: Coupon
+    discount: Decimal
+    free_shipping: bool
+
+
+def _eligible_total(coupon: Coupon, lines: list[PricedLine]) -> Decimal:
+    if coupon.scope == "all":
+        return sum((line.line_total for line in lines), ZERO)
+    scope = set(coupon.scope_ids or [])
+    if coupon.scope == "products":
+        return sum((line.line_total for line in lines if line.product_id in scope), ZERO)
+    return sum((line.line_total for line in lines if scope.intersection(line.category_ids)), ZERO)
+
+
+def _check_window(coupon: Coupon) -> None:
+    now = datetime.now(UTC)
+    if not coupon.is_active:
+        raise AppError("This coupon is not valid", code="COUPON_INVALID")
+    if coupon.starts_at and coupon.starts_at > now:
+        raise AppError("This coupon is not active yet", code="COUPON_NOT_STARTED")
+    if coupon.ends_at and coupon.ends_at <= now:
+        raise AppError("This coupon has expired", code="COUPON_EXPIRED")
+
+
+async def _check_usage(db: AsyncSession, coupon: Coupon, phone: str | None) -> None:
+    if coupon.usage_limit is not None:
+        used = (
+            await db.execute(select(func.count()).where(CouponRedemption.coupon_id == coupon.id))
+        ).scalar_one()
+        if used >= coupon.usage_limit:
+            raise AppError("This coupon has reached its usage limit", code="COUPON_LIMIT_REACHED")
+    if phone and coupon.per_customer_limit is not None:
+        mine = (
+            await db.execute(
+                select(func.count()).where(
+                    CouponRedemption.coupon_id == coupon.id, CouponRedemption.phone == phone
+                )
+            )
+        ).scalar_one()
+        if mine >= coupon.per_customer_limit:
+            raise AppError("You have already used this coupon", code="COUPON_ALREADY_USED")
+    if phone and coupon.first_order_only:
+        previous = (
+            await db.execute(
+                select(func.count()).where(Order.phone == phone, Order.status.notin_(("cancelled",)))
+            )
+        ).scalar_one()
+        if previous:
+            raise AppError("This coupon is for first orders only", code="FIRST_ORDER_ONLY")
+
+
+def _discount_for(coupon: Coupon, eligible: Decimal) -> Decimal:
+    if coupon.type == "percent":
+        raw = eligible * coupon.value / Decimal("100")
+        if coupon.max_discount_amount is not None:
+            raw = min(raw, coupon.max_discount_amount)
+        return whole_taka(raw)
+    if coupon.type == "fixed":
+        return min(coupon.value, eligible)
+    return ZERO
+
+
+async def evaluate_coupon(
+    db: AsyncSession, code: str, lines: list[PricedLine], phone: str | None
+) -> CouponResult:
+    coupon = (await db.execute(select(Coupon).where(Coupon.code == code.strip()))).scalar_one_or_none()
+    if coupon is None:
+        raise AppError("This coupon code is not valid", code="COUPON_INVALID")
+    _check_window(coupon)
+    subtotal = sum((line.line_total for line in lines), ZERO)
+    if subtotal < coupon.min_order_amount:
+        raise AppError(
+            f"Add items worth Tk {coupon.min_order_amount - subtotal:,.0f} more to use this coupon",
+            code="MIN_ORDER_NOT_MET",
+            details={"min_order_amount": str(coupon.min_order_amount)},
+        )
+    eligible = _eligible_total(coupon, lines)
+    if eligible <= 0:
+        raise AppError("This coupon does not apply to the items in your cart", code="COUPON_NOT_APPLICABLE")
+    await _check_usage(db, coupon, phone)
+    return CouponResult(
+        coupon=coupon, discount=_discount_for(coupon, eligible), free_shipping=coupon.type == "free_shipping"
+    )

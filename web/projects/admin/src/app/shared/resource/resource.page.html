@@ -1,0 +1,122 @@
+@let cfg = resource();
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-xl font-bold">{{ cfg.title }}</h1>
+  <div class="flex gap-2">
+    @if (!cfg.unpaged) {
+      <input class="input w-56" type="search" placeholder="Search…" aria-label="Search" [value]="search()" (change)="search.set($any($event.target).value)" />
+    }
+    @if (canWrite()) { <button class="btn-primary" (click)="open(null)">+ New</button> }
+  </div>
+</div>
+
+@if (rows.error()) {
+  <div class="card p-6 text-center text-sm text-red-600">
+    Could not load {{ cfg.title.toLowerCase() }}. <button class="underline" (click)="rows.reload()">Retry</button>
+  </div>
+} @else {
+  <div class="card overflow-x-auto">
+    <table class="w-full">
+      <thead><tr>
+        @for (c of cfg.columns; track c.key) { <th class="th-sc">{{ c.label }}</th> }
+        <th class="th-sc w-24"></th>
+      </tr></thead>
+      <tbody>
+        @if (rows.isLoading() && !rows.hasValue()) {
+          @for (i of [1, 2, 3, 4]; track i) {
+            <tr><td class="td-sc" [attr.colspan]="cfg.columns.length + 1"><div class="skeleton h-5"></div></td></tr>
+          }
+        }
+        @for (item of rows.value()?.items ?? []; track idOf(item)) {
+          <tr class="hover:bg-gray-50">
+            @for (c of cfg.columns; track c.key) {
+              @let v = cell(item, c.key);
+              <td class="td-sc">
+                @switch (c.type) {
+                  @case ('bool') { <span class="badge" [class]="v ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-muted'">{{ v ? 'Yes' : 'No' }}</span> }
+                  @case ('money') { {{ $any(v) | taka }} }
+                  @case ('date') { {{ v ? ($any(v) | date: 'd MMM y') : '—' }} }
+                  @case ('image') { @if (v) { <img [src]="v" alt="" class="h-10 w-16 rounded object-cover" loading="lazy" /> } }
+                  @case ('badge') { <span class="badge bg-brand-50 capitalize text-brand-700">{{ $any(v)?.replaceAll('_', ' ') }}</span> }
+                  @default { {{ v ?? '—' }} }
+                }
+              </td>
+            }
+            <td class="td-sc text-right">
+              @if (canWrite()) { <button class="font-semibold text-brand-600 hover:underline" (click)="open(item)">Edit</button> }
+            </td>
+          </tr>
+        } @empty {
+          @if (!rows.isLoading()) {
+            <tr><td class="td-sc py-8 text-center text-muted" [attr.colspan]="cfg.columns.length + 1">Nothing here yet.</td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (!cfg.unpaged && rows.hasValue()) {
+    <sc-pagination class="mt-4 block" [page]="page()" [total]="rows.value().total" [limit]="pageSize" (pageChange)="page.set($event)" />
+  }
+}
+
+@if (editing(); as state) {
+  <div class="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" [attr.aria-label]="cfg.title" (keydown.escape)="close()">
+    <div class="absolute inset-0 bg-black/40" (click)="close()"></div>
+    <form class="relative flex h-full w-full max-w-xl flex-col bg-white shadow-xl" novalidate (submit)="$event.preventDefault(); save()">
+      <header class="flex items-center justify-between border-b border-line p-4">
+        <h2 class="font-bold">{{ state.item ? 'Edit' : 'New' }} — {{ cfg.title }}</h2>
+        <button type="button" class="text-2xl leading-none" aria-label="Close" (click)="close()">×</button>
+      </header>
+      <div class="flex-1 space-y-4 overflow-y-auto p-4">
+        @for (f of visibleFields(); track f.key) {
+          @let val = values()[f.key];
+          <div>
+            @if (f.type === 'bool') {
+              <label class="flex items-center gap-2 text-sm font-medium">
+                <input type="checkbox" class="h-4 w-4 accent-brand-500" [checked]="val === true" (change)="setValue(f.key, $any($event.target).checked)" />
+                {{ f.label }}
+              </label>
+            } @else {
+              <label class="label" [attr.for]="'f-' + f.key">{{ f.label }}@if (f.required) { <span class="text-red-600"> *</span> }</label>
+              @switch (f.type) {
+                @case ('select') {
+                  <select class="input" [id]="'f-' + f.key" (change)="setValue(f.key, $any($event.target).value)">
+                    @if (!f.required) { <option value="">—</option> }
+                    @for (o of f.options ?? []; track o.value) { <option [value]="o.value" [selected]="o.value === val" class="capitalize">{{ o.label }}</option> }
+                  </select>
+                }
+                @case ('textarea') { <textarea class="input min-h-20" [id]="'f-' + f.key" [value]="val" (input)="setValue(f.key, $any($event.target).value)"></textarea> }
+                @case ('html') { <textarea class="input min-h-40 font-mono text-xs" [id]="'f-' + f.key" [value]="val" (input)="setValue(f.key, $any($event.target).value)"></textarea> }
+                @case ('json') { <textarea class="input min-h-40 font-mono text-xs" spellcheck="false" [id]="'f-' + f.key" [value]="val" (input)="setValue(f.key, $any($event.target).value)"></textarea> }
+                @case ('number') { <input class="input" type="number" step="any" [id]="'f-' + f.key" [value]="val" (input)="setValue(f.key, $any($event.target).value)" /> }
+                @case ('date') { <input class="input" type="date" [id]="'f-' + f.key" [value]="val" (input)="setValue(f.key, $any($event.target).value)" /> }
+                @case ('datetime') { <input class="input" type="datetime-local" [id]="'f-' + f.key" [value]="val" (input)="setValue(f.key, $any($event.target).value)" /> }
+                @case ('image') {
+                  <div class="flex gap-2">
+                    <input class="input" [id]="'f-' + f.key" placeholder="https://… or upload" [value]="val" (input)="setValue(f.key, $any($event.target).value)" />
+                    <label class="btn-outline shrink-0 cursor-pointer">
+                      {{ uploading() === f.key ? 'Uploading…' : 'Upload' }}
+                      <input type="file" accept="image/*" class="sr-only" (change)="upload(f, $event)" />
+                    </label>
+                  </div>
+                  @if (val) { <img [src]="val" alt="" class="mt-2 h-24 rounded object-cover" /> }
+                }
+                @default { <input class="input" [id]="'f-' + f.key" [value]="val" (input)="setValue(f.key, $any($event.target).value)" /> }
+              }
+            }
+            @if (f.help) { <p class="mt-1 text-xs text-muted">{{ f.help }}</p> }
+            @if (errors()[f.key]) { <p class="field-error" role="alert">{{ errors()[f.key] }}</p> }
+          </div>
+        }
+      </div>
+      <footer class="flex items-center justify-between gap-2 border-t border-line p-4">
+        @if (state.item && cfg.canDelete) {
+          <button type="button" class="text-sm font-semibold text-red-600 hover:underline" (click)="remove(state.item)">Delete</button>
+        } @else { <span></span> }
+        <div class="flex gap-2">
+          <button type="button" class="btn-outline" (click)="close()">Cancel</button>
+          <button class="btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+}

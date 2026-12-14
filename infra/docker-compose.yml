@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shecozy
+      POSTGRES_USER: shecozy
+      POSTGRES_PASSWORD: ${SC_DB_PASSWORD:?set SC_DB_PASSWORD in infra/.env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shecozy -d shecozy"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  api:
+    build: ../backend
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+    environment:
+      SC_ENV: production
+      SC_DATABASE_URL: postgresql+psycopg://shecozy@db/shecozy
+      SC_REDIS_URL: redis://redis:6379/0
+      SC_MEDIA_ROOT: /app/media
+      SC_JWT_SECRET: ${SC_JWT_SECRET:?set SC_JWT_SECRET in infra/.env}
+      SC_COURIER_WEBHOOK_SECRET: ${SC_COURIER_WEBHOOK_SECRET:?set SC_COURIER_WEBHOOK_SECRET in infra/.env}
+      SC_STOREFRONT_URL: ${SC_STOREFRONT_URL:-http://localhost}
+    volumes: [media:/app/media]
+    ports: ["8000:8000"]
+    restart: unless-stopped
+
+  worker:
+    build: ../backend
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-l", "info"]
+    environment:
+      SC_ENV: production
+      SC_DATABASE_URL: postgresql+psycopg://shecozy@db/shecozy
+      SC_REDIS_URL: redis://redis:6379/0
+      SC_JWT_SECRET: ${SC_JWT_SECRET:?set SC_JWT_SECRET in infra/.env}
+      SC_COURIER_WEBHOOK_SECRET: ${SC_COURIER_WEBHOOK_SECRET:?set SC_COURIER_WEBHOOK_SECRET in infra/.env}
+    restart: unless-stopped
+
+  web:
+    build: ../web
+    depends_on: [api]
+    ports: ["80:4000"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  media:
+
+# Secrets come from infra/.env (git-ignored; copy infra/.env.example):
+# SC_DB_PASSWORD, SC_JWT_SECRET, SC_COURIER_WEBHOOK_SECRET, SC_STOREFRONT_URL

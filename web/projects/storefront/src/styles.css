@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+
+/* SheCozy design tokens (docs/00: berry-rose brand, Open Sans-style humanist sans). */
+@theme {
+  --color-brand-50: #fdf2f7;
+  --color-brand-100: #fce4ef;
+  --color-brand-200: #f9c3db;
+  --color-brand-300: #f48fb9;
+  --color-brand-400: #ec5a93;
+  --color-brand-500: #d81b60;
+  --color-brand-600: #b8154f;
+  --color-brand-700: #931040;
+  --color-brand-800: #6d0c30;
+  --color-ink: #222222;
+  --color-muted: #6b7280;
+  --color-line: #ececec;
+  --font-sans: 'Open Sans', 'Hind Siliguri', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --radius-card: 0.5rem;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-white font-sans text-[15px] text-ink antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}
+
+@utility container-sc {
+  @apply mx-auto w-full max-w-7xl px-3 sm:px-4;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand-500 text-white hover:bg-brand-600;
+}
+@utility btn-outline {
+  @apply btn border border-brand-500 text-brand-600 hover:bg-brand-50;
+}
+@utility btn-dark {
+  @apply btn bg-ink text-white hover:bg-black;
+}
+@utility input {
+  @apply w-full rounded-md border border-line bg-white px-3 py-2.5 text-sm outline-none placeholder:text-gray-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100;
+}
+@utility label {
+  @apply mb-1 block text-sm font-medium text-gray-700;
+}
+@utility field-error {
+  @apply mt-1 text-xs text-red-600;
+}
+@utility card {
+  @apply rounded-lg border border-line bg-white;
+}
+@utility section-title {
+  @apply mb-4 text-lg font-bold uppercase tracking-wide text-ink sm:text-xl;
+}
+@utility skeleton {
+  @apply animate-pulse rounded bg-gray-100;
+}
+@utility prose-sc {
+  @apply text-[15px] leading-relaxed text-gray-700;
+  & a { @apply text-brand-600 underline; }
+  & h2 { @apply mt-6 mb-2 text-lg font-bold text-ink; }
+  & h3 { @apply mt-4 mb-1 font-semibold text-ink; }
+  & p { @apply mb-3; }
+  & ul { @apply mb-3 ml-5 list-disc; }
+  & ol { @apply mb-3 ml-5 list-decimal; }
+  & table { @apply mb-3 w-full border-collapse text-sm; }
+  & th, & td { @apply border border-line p-2 text-left; }
+}

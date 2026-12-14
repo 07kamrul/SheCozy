@@ -1,0 +1,63 @@
+[project]
+name = "shecozy-api"
+version = "0.1.0"
+description = "SheCozy e-commerce REST API"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "psycopg[binary]>=3.2",
+  "alembic>=1.14",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "email-validator>=2.2",
+  "pyjwt[crypto]>=2.10",
+  "argon2-cffi>=23.1",
+  "redis>=5.2",
+  "celery>=5.4",
+  "httpx>=0.28",
+  "structlog>=24.4",
+  "python-multipart>=0.0.18",
+  "pillow>=11.0",
+  "nh3>=0.2.19",
+  "numpy>=2.1",
+  "sentry-sdk>=2.19",
+]
+
+[project.optional-dependencies]
+imagesearch = ["open-clip-torch>=2.29", "torch>=2.5"]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.25",
+  "pytest-cov>=6.0",
+  "ruff>=0.8",
+  "mypy>=1.13",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/workers/*", "app/seed.py"]
+concurrency = ["thread", "greenlet"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC"]
+ignore = ["B008"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true

@@ -1,0 +1,109 @@
+"""Return request → approve → receive (restock) → refund flow."""
+
+from decimal import Decimal
+
+from sqlalchemy import select
+
+from app.modules.catalog.models import ProductVariant
+from app.modules.inventory.models import InventoryLevel
+from app.modules.orders.models import Order
+from tests.factories import headers_for, make_catalog, make_customer, make_locations, make_staff
+
+PHONE = "01712345678"
+
+
+async def _delivered_cod_order(db, client) -> dict:
+    loc, cat = await make_locations(db), await make_catalog(db, stock=10, price="650")
+    staff = headers_for(await make_staff(db, super_admin=True))
+    vid = cat["variant"].id
+    r = await client.post(
+        "/api/v1/orders",
+        json={
+            "customer": {"name": "Test Buyer", "phone": PHONE},
+            "address": {"area_id": loc["inside_area"], "address_line": "House 1, Road 2"},
+            "payment_method": "cod",
+            "buy_now": {"variant_id": vid, "qty": 2},
+        },
+    )
+    assert r.status_code == 201, r.text
+    code = r.json()["data"]["order"]["code"]
+    for to in ("confirmed", "processing", "shipped", "delivered"):
+        r = await client.post(f"/api/v1/admin/orders/{code}/status", json={"to": to}, headers=staff)
+        assert r.status_code == 200, (to, r.text)
+    order = (await db.execute(select(Order).where(Order.code == code))).scalar_one()
+    return {"code": code, "staff": staff, "order": order, "variant": cat["variant"]}
+
+
+def _body(order) -> dict:
+    item = order.items[0]
+    return {"type": "return", "reason": "wrong_size", "lines": [{"order_item_id": item.id, "qty": 1}]}
+
+
+async def test_return_full_flow(client, db):
+    ctx = await _delivered_cod_order(db, client)
+    order, staff = ctx["order"], ctx["staff"]
+
+    r = await client.post(
+        f"/api/v1/me/orders/{ctx['code']}/returns",
+        json=_body(order),
+        headers=headers_for(await make_customer(db, phone="+8801712345678")),
+    )
+    assert r.status_code == 201, r.text
+    ret = r.json()["data"]
+    assert ret["status"] == "requested" and ret["code"].startswith("SCR")
+
+    for to in ("approved", "received"):
+        r = await client.post(f"/api/v1/admin/returns/{ret['code']}/decision", json={"to": to}, headers=staff)
+        assert r.status_code == 200, (to, r.text)
+    # delivered → returned; resellable restock: 10 - 2 (ship) + 1 (restock) = 9
+    lvl = (
+        await db.execute(select(InventoryLevel.on_hand).where(InventoryLevel.variant_id == ctx["variant"].id))
+    ).scalar_one()
+    assert lvl == 9
+    tr = (await client.get("/api/v1/orders/track", params={"code": ctx["code"], "phone": PHONE})).json()[
+        "data"
+    ]
+    assert tr["status"] == "returned"
+
+    r = await client.post(
+        f"/api/v1/admin/returns/{ret['code']}/decision",
+        json={"to": "refunded", "refund_method": "bkash"},
+        headers=staff,
+    )
+    assert r.status_code == 200, r.text
+    refunds = (await client.get("/api/v1/admin/returns/refunds", headers=staff)).json()["data"]
+    assert len(refunds) == 1
+    assert Decimal(refunds[0]["amount"]) == Decimal("650")
+    bad = await client.post(
+        f"/api/v1/admin/returns/{ret['code']}/decision", json={"to": "approved"}, headers=staff
+    )
+    assert bad.status_code == 409
+
+
+async def test_return_window_and_panty_rules(client, db):
+    ctx = await _delivered_cod_order(db, client)
+    customer = headers_for(await make_customer(db, phone="+8801712345678"))
+    order = ctx["order"]
+    # open a request for item 1, then a second overlapping request must fail
+    r = await client.post(f"/api/v1/me/orders/{ctx['code']}/returns", json=_body(order), headers=customer)
+    assert r.status_code == 201
+    r = await client.post(f"/api/v1/me/orders/{ctx['code']}/returns", json=_body(order), headers=customer)
+    assert r.status_code == 409
+
+    # qty above purchased rejected
+    item = order.items[0]
+    r = await client.post(
+        f"/api/v1/me/orders/{ctx['code']}/returns",
+        json={
+            "type": "return",
+            "reason": "other",
+            "lines": [{"order_item_id": item.id, "qty": item.qty + 1}],
+        },
+        headers=customer,
+    )
+    assert r.status_code == 409
+
+    # returns.read permission gate
+    staff = headers_for(await make_staff(db, permissions=["orders.read"]))
+    r = await client.get("/api/v1/admin/returns", headers=staff)
+    assert r.status_code == 403

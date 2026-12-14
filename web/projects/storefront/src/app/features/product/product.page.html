@@ -1,0 +1,223 @@
+<div class="container-sc py-4 sm:py-6">
+  @if (product.error()) {
+    <sc-error [message]="errorText()" (retry)="product.reload()" />
+  } @else if (!p()) {
+    <div class="grid gap-6 md:grid-cols-2">
+      <div class="skeleton aspect-[3/4]"></div>
+      <div class="space-y-4"><div class="skeleton h-8 w-3/4"></div><div class="skeleton h-6 w-1/3"></div><div class="skeleton h-24"></div></div>
+    </div>
+  } @else {
+    @let prod = p()!;
+    <nav class="mb-3 text-xs text-muted" aria-label="Breadcrumb">
+      <a routerLink="/" class="hover:text-brand-600">Home</a>
+      @if (prod.categories[0]; as cat) {
+        <span class="mx-1">/</span><a [routerLink]="['/category', cat.slug]" class="hover:text-brand-600">{{ cat.name_en }}</a>
+      }
+      <span class="mx-1">/</span><span class="text-ink">{{ prod.name_en }}</span>
+    </nav>
+
+    <div class="grid gap-6 md:grid-cols-2 lg:gap-10">
+      <!-- Gallery -->
+      <section aria-label="Product images" class="md:sticky md:top-28 md:self-start">
+        <div class="relative aspect-[3/4] cursor-zoom-in overflow-hidden rounded-lg bg-brand-50"
+             (mousemove)="onZoom($event)" (mouseleave)="zoom.set(null)">
+          @let img = images()[activeImage()] ?? images()[0];
+          <img [ngSrc]="img.url" [alt]="img.alt || prod.name_en" fill priority sizes="(max-width: 768px) 100vw, 50vw"
+               class="object-cover transition-transform duration-150"
+               [style.transform-origin]="zoom() ? zoom()!.x + '% ' + zoom()!.y + '%' : 'center'"
+               [style.transform]="zoom() ? 'scale(1.8)' : 'none'" />
+          @if (prod.discount_percent > 0) {
+            <span class="absolute left-3 top-3 rounded bg-brand-500 px-2 py-1 text-sm font-bold text-white">-{{ prod.discount_percent }}%</span>
+          }
+        </div>
+        @if (images().length > 1) {
+          <div class="mt-3 flex gap-2 overflow-x-auto">
+            @for (im of images(); track im.id; let i = $index) {
+              <button class="h-20 w-16 shrink-0 overflow-hidden rounded border-2"
+                      [class]="i === activeImage() ? 'border-brand-500' : 'border-transparent'"
+                      [attr.aria-label]="'Show image ' + (i + 1)" (click)="activeImage.set(i)">
+                <img [src]="im.url" [alt]="''" class="h-full w-full object-cover" loading="lazy" />
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Buy box -->
+      <section>
+        @if (prod.brand) { <p class="text-sm font-semibold uppercase tracking-wide text-muted">{{ prod.brand.name }}</p> }
+        <h1 class="text-xl font-bold leading-snug sm:text-2xl">{{ prod.name_en }}</h1>
+        @if (prod.name_bn) { <p class="text-sm text-muted">{{ prod.name_bn }}</p> }
+        @if (prod.review_count > 0) {
+          <button class="mt-1" (click)="tab.set('reviews')"><sc-stars [rating]="+prod.avg_rating" [count]="prod.review_count" /></button>
+        }
+
+        <div class="mt-3 flex items-baseline gap-3">
+          <span class="text-2xl font-bold text-brand-600">
+            @if (showPriceRange()) { {{ prod.price_min | taka }} – {{ prod.price_max | taka }} } @else { {{ price() | taka }} }
+          </span>
+          @if (comparePrice() && +comparePrice()! > +price()) {
+            <span class="text-muted line-through">{{ comparePrice() | taka }}</span>
+          }
+        </div>
+        @if (prod.short_description) { <p class="mt-3 text-sm leading-relaxed text-gray-700">{{ prod.short_description }}</p> }
+
+        <!-- Attribute pickers -->
+        @for (attr of prod.attributes; track attr.id) {
+          <fieldset class="mt-5">
+            <div class="mb-2 flex items-center justify-between">
+              <legend class="text-sm font-bold">
+                {{ attr.name_en }}:
+                @for (v of attr.values; track v.id) { @if (selection()[attr.id] === v.id) { <span class="font-normal">{{ v.label_en }}</span> } }
+              </legend>
+              @if (attr.code === 'size' && prod.size_chart) {
+                <button class="text-sm font-semibold text-brand-600 underline" (click)="sizeChartOpen.set(true)">📏 Size chart</button>
+              }
+            </div>
+            <div class="flex flex-wrap gap-2">
+              @for (v of attr.values; track v.id) {
+                @let on = selection()[attr.id] === v.id;
+                @let available = isAvailable(attr.id, v.id);
+                @if (v.color_hex && attr.display === 'swatch') {
+                  <button class="relative h-9 w-9 rounded-full border-2 transition" [class]="on ? 'border-brand-500 ring-2 ring-brand-200' : 'border-line'"
+                          [style.background]="v.color_hex" [attr.aria-label]="v.label_en + (available ? '' : ' (out of stock)')" [attr.aria-pressed]="on" [title]="v.label_en"
+                          (click)="choose(attr.id, v.id)">
+                    @if (!available) { <span class="absolute inset-0 flex items-center justify-center text-lg text-red-600">╱</span> }
+                  </button>
+                } @else {
+                  <button class="min-w-12 rounded-md border px-3 py-2 text-sm font-semibold transition"
+                          [class]="on ? 'border-brand-500 bg-brand-500 text-white' : available ? 'border-line hover:border-brand-400' : 'border-dashed border-line text-gray-400 line-through'"
+                          [attr.aria-pressed]="on" [attr.aria-label]="v.label_en + (available ? '' : ' (out of stock)')"
+                          (click)="choose(attr.id, v.id)">{{ v.label_en }}</button>
+                }
+              }
+            </div>
+          </fieldset>
+        }
+        @if (attempted() && missingAttributes().length) {
+          <p class="field-error mt-2" role="alert">Please select {{ missingAttributes().join(' and ') }}.</p>
+        }
+
+        <!-- Stock state -->
+        @if (variant(); as v) {
+          @if (!v.in_stock) {
+            <div class="mt-5 rounded-lg border border-amber-200 bg-amber-50 p-4">
+              <p class="font-semibold text-amber-800">This option is out of stock</p>
+              <p class="mb-3 text-sm text-amber-700">Get an SMS as soon as it's back.</p>
+              <form class="flex gap-2" (submit)="$event.preventDefault(); requestStockAlert()">
+                <input class="input" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" aria-label="Mobile number"
+                       [value]="alertPhone()" (input)="alertPhone.set($any($event.target).value)" />
+                <button class="btn-dark shrink-0">Notify me</button>
+              </form>
+            </div>
+          } @else if (lowStock()) {
+            <p class="mt-4 text-sm font-semibold text-amber-600">⚡ Only {{ v.available }} left in stock</p>
+          }
+        } @else if (!prod.in_stock) {
+          <p class="mt-5 rounded-lg bg-gray-100 p-3 text-sm font-semibold text-muted">Currently out of stock</p>
+        }
+
+        <!-- Quantity + actions -->
+        @if (prod.in_stock && variant()?.in_stock !== false) {
+          <div class="mt-5 flex items-center gap-3">
+            <span class="text-sm font-bold">Qty</span>
+            <div class="flex items-center rounded-md border border-line">
+              <button class="px-3 py-2 text-lg disabled:opacity-40" [disabled]="qty() <= 1" (click)="changeQty(-1)" aria-label="Decrease quantity">−</button>
+              <span class="min-w-10 text-center font-semibold" aria-live="polite">{{ qty() }}</span>
+              <button class="px-3 py-2 text-lg disabled:opacity-40" [disabled]="qty() >= maxQty()" (click)="changeQty(1)" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+          <div class="mt-5 grid grid-cols-2 gap-3">
+            <button class="btn-outline py-3" [disabled]="cart.busy()" (click)="addToCart()">🛒 Add to cart</button>
+            <button class="btn-primary py-3" [disabled]="cart.busy()" (click)="addToCart(true)">Buy now</button>
+          </div>
+        }
+        <button class="mt-3 text-sm font-semibold text-muted hover:text-brand-600" (click)="addToWishlist()">♡ Add to wishlist</button>
+
+        <ul class="mt-6 space-y-2 rounded-lg bg-brand-50 p-4 text-sm">
+          <li>🚚 Delivery: Dhaka 1–2 days, outside Dhaka 2–4 days</li>
+          <li>💵 Cash on delivery available</li>
+          <li>📦 Discreet packaging — no product name on the parcel</li>
+          <li>🔁 Report defects within 3 days for exchange (panties are non-returnable for hygiene)</li>
+        </ul>
+        @if (variant()) { <p class="mt-3 text-xs text-muted">SKU: {{ variant()!.sku }}</p> }
+      </section>
+    </div>
+
+    <!-- Tabs -->
+    <section class="mt-10">
+      <div class="flex gap-1 border-b border-line" role="tablist">
+        @for (t of [['description', 'Description'], ['reviews', 'Reviews (' + prod.review_count + ')'], ['delivery', 'Delivery & returns']]; track t[0]) {
+          <button role="tab" class="-mb-px border-b-2 px-4 py-3 text-sm font-semibold"
+                  [class]="tab() === t[0] ? 'border-brand-500 text-brand-600' : 'border-transparent text-muted hover:text-ink'"
+                  [attr.aria-selected]="tab() === t[0]" (click)="tab.set($any(t[0]))">{{ t[1] }}</button>
+        }
+      </div>
+      <div class="py-5">
+        @switch (tab()) {
+          @case ('description') {
+            @if (prod.description_html) {
+              <div class="prose-sc max-w-3xl" [innerHTML]="prod.description_html"></div>
+            } @else {
+              <p class="text-sm text-muted">No description yet.</p>
+            }
+          }
+          @case ('reviews') {
+            @if (reviews.hasValue() && reviews.value().items.length) {
+              <ul class="max-w-3xl divide-y divide-line">
+                @for (r of reviews.value().items; track r.id) {
+                  <li class="py-4">
+                    <div class="flex items-center gap-2">
+                      <sc-stars [rating]="r.rating" />
+                      <span class="text-sm font-semibold">{{ r.author_name }}</span>
+                      @if (r.is_verified_purchase) { <span class="rounded bg-green-50 px-1.5 text-xs text-green-700">✓ Verified purchase</span> }
+                    </div>
+                    @if (r.title) { <p class="mt-1 font-semibold">{{ r.title }}</p> }
+                    @if (r.body) { <p class="mt-1 text-sm text-gray-700">{{ r.body }}</p> }
+                    @if (r.reply) { <p class="mt-2 rounded bg-brand-50 p-2 text-sm"><b>SheCozy:</b> {{ r.reply }}</p> }
+                  </li>
+                }
+              </ul>
+            } @else if (reviews.isLoading()) {
+              <div class="skeleton h-20 max-w-3xl"></div>
+            } @else {
+              <p class="text-sm text-muted">No reviews yet. Bought this? Review it from your order history.</p>
+            }
+          }
+          @case ('delivery') {
+            <div class="prose-sc max-w-3xl">
+              <p><b>Inside Dhaka:</b> 1–2 days. <b>Outside Dhaka:</b> 2–4 days. Free delivery on orders above ৳3,000.</p>
+              <p>Every parcel is packed in plain packaging with no product name on the outside.</p>
+              <p>If an item arrives damaged or wrong, tell us within 3 days of delivery and we'll exchange it. Panties are not returnable for hygiene reasons.</p>
+            </div>
+          }
+        }
+      </div>
+    </section>
+
+    @defer (on viewport) {
+      @if (related.hasValue() && related.value().length) {
+        <section class="mt-6">
+          <h2 class="section-title">You may also like</h2>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            @for (r of related.value(); track r.id) { <sc-product-card [product]="r" /> }
+          </div>
+        </section>
+      }
+    } @placeholder {
+      <div class="mt-6 h-40"></div>
+    }
+
+    @if (sizeChartOpen() && prod.size_chart) {
+      <sc-size-chart-dialog [chart]="prod.size_chart" (closed)="sizeChartOpen.set(false)" />
+    }
+
+    <!-- Sticky mobile buy bar -->
+    @if (prod.in_stock && variant()?.in_stock !== false) {
+      <div class="fixed inset-x-0 bottom-14 z-30 flex gap-2 border-t border-line bg-white p-2 lg:hidden">
+        <button class="btn-outline flex-1" [disabled]="cart.busy()" (click)="addToCart()">Add to cart</button>
+        <button class="btn-primary flex-1" [disabled]="cart.busy()" (click)="addToCart(true)">Buy now</button>
+      </div>
+    }
+  }
+</div>

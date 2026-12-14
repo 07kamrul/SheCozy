@@ -1,0 +1,18 @@
+# SheCozy storefront: Angular SSR served by Node, proxying /api and /media to the API container.
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN npx ng build storefront --configuration production
+
+FROM node:22-alpine
+ENV NODE_ENV=production \
+    PORT=4000 \
+    SC_API_ORIGIN=http://api:8000
+WORKDIR /app
+COPY --from=build /app/dist/storefront ./dist/storefront
+USER node
+EXPOSE 4000
+HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:4000/ >/dev/null || exit 1
+CMD ["node", "dist/storefront/server/server.mjs"]

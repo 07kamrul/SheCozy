@@ -1,0 +1,165 @@
+"""Customer and admin endpoints for returns/exchanges."""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+
+from app.core.deps import CurrentUser, DbSession, require_permissions
+from app.core.errors import Forbidden, NotFound
+from app.core.responses import ApiResponse, PageParams, Schema, ok, paged
+from app.modules.orders import returns_service
+from app.modules.orders.models import Order, Refund, ReturnRequest
+from app.modules.orders.service import get_by_code
+from app.modules.users.models import User
+
+router = APIRouter(tags=["returns"])
+admin_router = APIRouter(prefix="/admin/returns", tags=["admin-returns"])
+
+
+class ReturnLineIn(BaseModel):
+    order_item_id: int
+    qty: int = Field(ge=1, le=10)
+    exchange_variant_id: int | None = None
+
+
+class ReturnRequestIn(BaseModel):
+    type: Literal["return", "exchange"]
+    reason: Literal["damaged", "wrong_item", "wrong_size", "other"]
+    description: str | None = Field(None, max_length=1000)
+    lines: list[ReturnLineIn] = Field(min_length=1, max_length=20)
+    evidence_urls: list[str] = Field(default_factory=list, max_length=5)
+
+
+class ReturnItemOut(Schema):
+    order_item_id: int
+    qty: int
+    condition: str | None
+    exchange_variant_id: int | None
+
+
+class ReturnRequestOut(Schema):
+    code: str
+    order_code: str
+    type: str
+    reason: str
+    status: str
+    description: str | None
+    resolution_note: str | None
+    items: list[ReturnItemOut]
+    created_at: datetime
+
+
+class ReturnDecisionIn(BaseModel):
+    to: Literal["approved", "rejected", "received", "refunded", "completed"]
+    note: str | None = Field(None, max_length=500)
+    refund_method: Literal["bkash", "sslcommerz", "cash"] = "bkash"
+
+
+class RefundOut(Schema):
+    id: int
+    order_code: str
+    amount: Decimal
+    method: str
+    status: str
+    created_at: datetime
+
+
+def _out(req: ReturnRequest, order_code: str) -> ReturnRequestOut:
+    return ReturnRequestOut.model_validate({**req.__dict__, "order_code": order_code})
+
+
+async def _request_by_code(db: DbSession, code: str) -> ReturnRequest:
+    req = (await db.execute(select(ReturnRequest).where(ReturnRequest.code == code))).scalar_one_or_none()
+    if req is None:
+        raise NotFound("Return request not found")
+    return req
+
+
+async def _order_code(db: DbSession, order_id: int) -> str:
+    order = await db.get(Order, order_id)
+    return order.code if order else "?"
+
+
+@router.post("/me/orders/{code}/returns", response_model=ApiResponse[ReturnRequestOut], status_code=201)
+async def request_return(code: str, body: ReturnRequestIn, db: DbSession, user: CurrentUser) -> dict:
+    order = await get_by_code(db, code)
+    if order is None or (order.user_id != user.id and order.phone != user.phone):
+        raise NotFound("Order not found")
+    req = await returns_service.create_request(
+        db,
+        order=order,
+        user_id=user.id,
+        type_=body.type,
+        reason=body.reason,
+        description=body.description,
+        evidence_urls=body.evidence_urls,
+        lines=[line.model_dump() for line in body.lines],
+    )
+    return ok(_out(req, order.code))
+
+
+@router.get("/me/returns", response_model=ApiResponse[list[ReturnRequestOut]])
+async def my_returns(db: DbSession, user: CurrentUser, page: PageParams = Depends()) -> dict:
+    stmt = select(ReturnRequest).where(ReturnRequest.user_id == user.id).order_by(ReturnRequest.id.desc())
+    total = len(list((await db.execute(stmt)).scalars()))
+    rows = (await db.execute(stmt.offset(page.offset).limit(page.limit))).scalars().all()
+    data = [_out(r, await _order_code(db, r.order_id)) for r in rows]
+    return paged(data, page, total)
+
+
+@admin_router.get("", response_model=ApiResponse[list[ReturnRequestOut]])
+async def list_requests(
+    db: DbSession,
+    status: str | None = None,
+    page: PageParams = Depends(),
+    _: User = Depends(require_permissions("returns.read")),
+) -> dict:
+    stmt = select(ReturnRequest).order_by(ReturnRequest.id.desc())
+    if status:
+        stmt = stmt.where(ReturnRequest.status == status)
+    total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    rows = (await db.execute(stmt.offset(page.offset).limit(page.limit))).scalars().all()
+    data = [_out(r, await _order_code(db, r.order_id)) for r in rows]
+    return paged(data, page, total)
+
+
+@admin_router.get("/refunds", response_model=ApiResponse[list[RefundOut]])
+async def list_refunds(
+    db: DbSession, page: PageParams = Depends(), _: User = Depends(require_permissions("returns.refund"))
+) -> dict:
+
+    stmt = select(Refund, Order.code).join(Order, Order.id == Refund.order_id).order_by(Refund.id.desc())
+    total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    rows = (await db.execute(stmt.offset(page.offset).limit(page.limit))).all()
+    data = [RefundOut.model_validate({**r.__dict__, "order_code": code}) for r, code in rows]
+    return paged(data, page, total)
+
+
+@admin_router.get("/{code}", response_model=ApiResponse[ReturnRequestOut])
+async def get_request(
+    code: str, db: DbSession, _: User = Depends(require_permissions("returns.read"))
+) -> dict:
+    req = await _request_by_code(db, code)
+    return ok(_out(req, await _order_code(db, req.order_id)))
+
+
+@admin_router.post("/{code}/decision", response_model=ApiResponse[ReturnRequestOut])
+async def decide(
+    code: str,
+    body: ReturnDecisionIn,
+    db: DbSession,
+    user: User = Depends(require_permissions("returns.write")),
+) -> dict:
+    req = await _request_by_code(db, code)
+    if (
+        body.to == "refunded"
+        and not any(r.name == "super_admin" for r in user.roles)
+        and "returns.refund" not in user.permission_codes
+    ):
+        raise Forbidden("Refunding requires the returns.refund permission")
+    req = await returns_service.transition(db, req, body.to, user.id, body.note, body.refund_method)
+    return ok(_out(req, await _order_code(db, req.order_id)))

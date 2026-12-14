@@ -1,0 +1,28 @@
+name: backend
+
+on:
+  push: {paths: ["backend/**", ".github/workflows/backend.yml"]}
+  pull_request: {paths: ["backend/**", ".github/workflows/backend.yml"]}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: backend}}
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: shecozy_test}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SC_ENV: test
+      SC_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/shecozy_test
+      PYTHONPYCACHEPREFIX: /tmp/pycache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: backend/pyproject.toml}
+      - run: pip install ".[dev]"
+      - run: ruff check app tests
+      - run: pytest -q --cov=app --cov-report=term --cov-fail-under=80

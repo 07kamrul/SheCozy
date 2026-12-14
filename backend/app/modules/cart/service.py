@@ -1,0 +1,192 @@
+"""Server-side cart: guest token or user-bound, priced live with campaign discounts and coupons."""
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import AppError, Conflict, NotFound
+from app.modules.cart.models import Cart, CartItem
+from app.modules.catalog.models import ProductVariant
+from app.modules.inventory.service import available_map
+from app.modules.promotions.coupons import CouponResult, PricedLine, evaluate_coupon
+from app.modules.promotions.pricing import campaign_discounts, effective_price
+from app.modules.users.models import User
+
+MAX_QTY_PER_LINE = 10
+ZERO = Decimal("0")
+
+
+class CartLineOut(BaseModel):
+    id: int
+    variant_id: int
+    product_id: int
+    product_slug: str
+    product_name: str
+    variant_label: str
+    sku: str
+    image_url: str | None
+    unit_price: Decimal
+    compare_at_price: Decimal | None
+    qty: int
+    line_total: Decimal
+    available: int
+    warning: str | None
+
+
+class CartOut(BaseModel):
+    token: str
+    items: list[CartLineOut]
+    item_count: int
+    subtotal: Decimal
+    discount: Decimal
+    coupon_code: str | None
+    coupon_error: str | None
+    free_shipping: bool
+    total_weight_grams: int
+
+
+@dataclass(frozen=True)
+class PricedCart:
+    lines: list[CartLineOut]
+    priced: list[PricedLine]
+    variants: dict[int, ProductVariant]
+
+
+async def get_cart(db: AsyncSession, token: str | None, user: User | None, create: bool = True) -> Cart | None:
+    cart = None
+    if user is not None:
+        cart = (await db.execute(select(Cart).where(Cart.user_id == user.id))).scalar_one_or_none()
+    if cart is None and token:
+        cart = (await db.execute(select(Cart).where(Cart.token == token))).scalar_one_or_none()
+        if cart is not None and cart.user_id is not None and (user is None or cart.user_id != user.id):
+            cart = None  # a user's cart is never reachable by token alone
+        elif cart is not None and user is not None:
+            cart.user_id = user.id
+    if cart is None and create:
+        cart = Cart(user_id=user.id if user else None, items=[])
+        db.add(cart)
+        await db.flush()
+    return cart
+
+
+async def price_lines(db: AsyncSession, items: list[CartItem]) -> PricedCart:
+    variants = {i.variant_id: i.variant for i in items}
+    stock = await available_map(db, variants.keys())
+    discounts = await campaign_discounts(db, [v.product_id for v in variants.values()])
+    lines, priced = [], []
+    for item in items:
+        v = item.variant
+        p = v.product
+        price = effective_price(v.price, v.compare_at_price, discounts.get(p.id))
+        available = stock.get(v.id, 0)
+        sellable = v.is_active and p.status == "active" and p.deleted_at is None
+        warning = None
+        if not sellable:
+            warning = "This item is no longer available"
+        elif available < item.qty:
+            warning = "Out of stock" if available == 0 else f"Only {available} left"
+        line_total = price.price * item.qty
+        lines.append(CartLineOut(
+            id=item.id or 0, variant_id=v.id, product_id=p.id, product_slug=p.slug, product_name=p.name_en,
+            variant_label=v.label, sku=v.sku, image_url=p.images[0].url if p.images else None,
+            unit_price=price.price, compare_at_price=price.compare_at, qty=item.qty, line_total=line_total,
+            available=available, warning=warning,
+        ))
+        priced.append(PricedLine(product_id=p.id, category_ids=tuple(c.id for c in p.categories),
+                                 line_total=line_total))
+    return PricedCart(lines=lines, priced=priced, variants=variants)
+
+
+async def view(db: AsyncSession, cart: Cart, phone: str | None = None) -> CartOut:
+    priced = await price_lines(db, list(cart.items))
+    subtotal = sum((line.line_total for line in priced.lines), ZERO)
+    discount, coupon_error, free_shipping = ZERO, None, False
+    if cart.coupon_code and priced.lines:
+        try:
+            result: CouponResult = await evaluate_coupon(db, cart.coupon_code, priced.priced, phone)
+            discount, free_shipping = result.discount, result.free_shipping
+        except AppError as exc:
+            coupon_error = exc.message
+    weight = sum(v.weight_grams * i.qty for i in cart.items for v in [i.variant])
+    return CartOut(token=cart.token, items=priced.lines, item_count=sum(i.qty for i in cart.items),
+                   subtotal=subtotal, discount=discount, coupon_code=cart.coupon_code, coupon_error=coupon_error,
+                   free_shipping=free_shipping, total_weight_grams=weight)
+
+
+async def _sellable_variant(db: AsyncSession, variant_id: int) -> ProductVariant:
+    variant = await db.get(ProductVariant, variant_id)
+    if variant is None or not variant.is_active or variant.product.status != "active":
+        raise NotFound("This product option is not available")
+    return variant
+
+
+async def add_item(db: AsyncSession, cart: Cart, variant_id: int, qty: int) -> None:
+    await _sellable_variant(db, variant_id)
+    existing = next((i for i in cart.items if i.variant_id == variant_id), None)
+    new_qty = (existing.qty if existing else 0) + qty
+    if new_qty > MAX_QTY_PER_LINE:
+        raise AppError(f"You can order at most {MAX_QTY_PER_LINE} of one item", code="QTY_LIMIT")
+    available = (await available_map(db, [variant_id])).get(variant_id, 0)
+    if available < new_qty:
+        raise Conflict("Not enough stock" if available else "This item is out of stock", code="OUT_OF_STOCK",
+                       details={"available": available})
+    if existing:
+        existing.qty = new_qty
+    else:
+        cart.items.append(CartItem(variant_id=variant_id, qty=qty))
+    await db.commit()
+
+
+async def set_qty(db: AsyncSession, cart: Cart, item_id: int, qty: int) -> None:
+    item = next((i for i in cart.items if i.id == item_id), None)
+    if item is None:
+        raise NotFound("Item not found in cart")
+    if qty > MAX_QTY_PER_LINE:
+        raise AppError(f"You can order at most {MAX_QTY_PER_LINE} of one item", code="QTY_LIMIT")
+    available = (await available_map(db, [item.variant_id])).get(item.variant_id, 0)
+    if qty > available:
+        raise Conflict(f"Only {available} available", code="OUT_OF_STOCK", details={"available": available})
+    item.qty = qty
+    await db.commit()
+
+
+async def remove_item(db: AsyncSession, cart: Cart, item_id: int) -> None:
+    item = next((i for i in cart.items if i.id == item_id), None)
+    if item is None:
+        raise NotFound("Item not found in cart")
+    cart.items.remove(item)
+    await db.commit()
+
+
+async def apply_coupon(db: AsyncSession, cart: Cart, code: str, phone: str | None) -> None:
+    if not cart.items:
+        raise AppError("Add items to your cart before applying a coupon", code="CART_EMPTY")
+    priced = await price_lines(db, list(cart.items))
+    await evaluate_coupon(db, code, priced.priced, phone)  # raises with a clear message if invalid
+    cart.coupon_code = code.strip().upper()
+    await db.commit()
+
+
+async def merge_guest_cart(db: AsyncSession, guest_token: str, user: User) -> Cart:
+    user_cart = await get_cart(db, None, user)
+    guest = (await db.execute(select(Cart).where(Cart.token == guest_token, Cart.user_id.is_(None)))).scalar_one_or_none()
+    if guest is None or guest.id == user_cart.id:
+        return user_cart
+    for item in guest.items:
+        mine = next((i for i in user_cart.items if i.variant_id == item.variant_id), None)
+        if mine:
+            mine.qty = min(mine.qty + item.qty, MAX_QTY_PER_LINE)
+        else:
+            user_cart.items.append(CartItem(variant_id=item.variant_id, qty=item.qty))
+    user_cart.coupon_code = user_cart.coupon_code or guest.coupon_code
+    await db.delete(guest)
+    await db.commit()
+    return user_cart
+
+
+async def clear(db: AsyncSession, cart: Cart) -> None:
+    cart.items.clear()
+    cart.coupon_code = None

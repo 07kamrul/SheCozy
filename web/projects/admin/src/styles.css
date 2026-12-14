@@ -1,0 +1,12 @@
+/* Admin reuses the storefront design tokens and utilities (brand colours, btn, input, card...). */
+@import '../../storefront/src/styles.css';
+
+@utility th-sc {
+  @apply border-b border-line bg-gray-50 px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted;
+}
+@utility td-sc {
+  @apply border-b border-line px-3 py-2 align-middle text-sm;
+}
+@utility badge {
+  @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold;
+}
