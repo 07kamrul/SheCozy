@@ -54,6 +54,14 @@ services:
     ports: ["80:4000"]
     restart: unless-stopped
 
+  admin:
+    build:
+      context: ../web
+      dockerfile: Dockerfile.admin
+    depends_on: [api]
+    ports: ["81:80"]
+    restart: unless-stopped
+
 volumes:
   pgdata:
   media:
