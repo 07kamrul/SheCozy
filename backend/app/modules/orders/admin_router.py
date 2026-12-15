@@ -73,12 +73,7 @@ async def update_order(code: str, body: AdminOrderUpdate, db: DbSession, user: U
     return ok(AdminOrderOut.model_validate(await service.admin_update(db, code, body, user.id)))
 
 
-@router.post("/{code}/status", response_model=ApiResponse[AdminOrderOut])
-async def change_status(code: str, body: StatusChangeIn, db: DbSession, user: User = Depends(STATUS)) -> dict:
-    order = await service.change_status(db, code, body.to, "staff", user.id, body.note)
-    return ok(AdminOrderOut.model_validate(order))
-
-
+# Registered before /{code}/status, which would otherwise match "bulk" as an order code.
 @router.post("/bulk/status", response_model=ApiResponse[dict])
 async def bulk_status(body: BulkStatusIn, db: DbSession, user: User = Depends(STATUS)) -> dict:
     updated, failed = [], {}
@@ -94,6 +89,12 @@ async def bulk_status(body: BulkStatusIn, db: DbSession, user: User = Depends(ST
             await db.rollback()
             failed[code] = exc.message
     return ok({"updated": updated, "failed": failed})
+
+
+@router.post("/{code}/status", response_model=ApiResponse[AdminOrderOut])
+async def change_status(code: str, body: StatusChangeIn, db: DbSession, user: User = Depends(STATUS)) -> dict:
+    order = await service.change_status(db, code, body.to, "staff", user.id, body.note)
+    return ok(AdminOrderOut.model_validate(order))
 
 
 @router.get("/{code}/customer-history", response_model=ApiResponse[dict])

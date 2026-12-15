@@ -46,6 +46,9 @@ def _callback(path: str) -> str:
     return f"{s.api_public_url.rstrip('/')}{s.api_prefix}/payments/{path}"
 
 
+FAILED_STATUSES = frozenset({"cancel", "failed"})
+
+
 class FakeProvider:
     """Local/test gateway: redirects straight to our own completion endpoint."""
 
@@ -53,7 +56,8 @@ class FakeProvider:
         return _callback(f"fake/{ctx.reference}/complete"), f"FAKE-{ctx.reference[:8]}"
 
     async def verify(self, reference: str, provider_id: str | None, params: dict[str, Any]) -> VerifyResult:
-        ok = params.get("result", "success") == "success"
+        # Return routes signal cancel/fail via "status" (e.g. sslcommerz_return), not "result".
+        ok = params.get("result", "success") == "success" and params.get("status") not in FAILED_STATUSES
         return VerifyResult(success=ok, txn_id=f"FAKETXN{reference[:10]}" if ok else None, amount=None, raw=params)
 
 
