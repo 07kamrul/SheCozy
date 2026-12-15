@@ -166,7 +166,7 @@ async def bulk_status(db: AsyncSession, ids: list[int], status: str, actor_id: i
     record_audit(db, actor_id, "bulk_status", "product", None, after={"ids": ids, "status": status})
     await db.commit()
     await invalidate_catalog_cache()
-    return len(rows)
+    return len(rows), sorted(set(ids) - {p.id for p in rows})
 
 
 async def add_variant(db: AsyncSession, product_id: int, body: VariantIn, actor_id: int) -> AdminProductOut:

@@ -228,7 +228,7 @@ async def test_bulk_status_updates_existing_products(client: AsyncClient, db: As
     headers = await _admin(db)
     body = {"product_ids": [a.id, b.id, 999999], "status": "active"}
     res = await client.post(f"{API}/products/bulk-status", json=body, headers=headers)
-    assert res.json()["data"] == {"updated": 2}
+    assert res.json()["data"] == {"updated": 2, "unknown_ids": [999999]}
     db.expire_all()
     rows = (await db.execute(select(Product))).scalars().all()
     assert {p.status for p in rows} == {"active"} and all(p.published_at for p in rows)
@@ -238,6 +238,13 @@ async def test_bulk_status_updates_existing_products(client: AsyncClient, db: As
 
 
 # ---------- variants ----------
+
+async def test_bulk_status_all_unknown_ids_reports_all(client: AsyncClient, db: AsyncSession) -> None:
+    headers = await _admin(db)
+    res = await client.post(f"{API}/products/bulk-status",
+                            json={"product_ids": [888888, 999999], "status": "active"}, headers=headers)
+    assert res.json()["data"] == {"updated": 0, "unknown_ids": [888888, 999999]}
+
 
 async def test_add_variant_auto_sku_and_opening_stock(client: AsyncClient, db: AsyncSession) -> None:
     cat = await make_catalog(db)

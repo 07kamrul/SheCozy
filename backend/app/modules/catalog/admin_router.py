@@ -8,6 +8,7 @@ from app.core.deps import DbSession, require_permissions
 from app.core.errors import NotFound
 from app.core.responses import ApiResponse, PageParams, ok, paged
 from app.core.storage import save_image
+from app.core.text import slugify
 from app.modules.catalog import admin_service as svc
 from app.modules.catalog.models import Attribute, AttributeValue, Brand, Category, SizeChart
 from app.modules.catalog.queries import invalidate_catalog_cache
@@ -37,7 +38,6 @@ from app.modules.catalog.schemas import (
     VariantIn,
     VariantUpdate,
 )
-from app.core.text import slugify
 from app.modules.users.models import User
 
 router = APIRouter(prefix="/admin", tags=["admin-catalog"])
@@ -78,7 +78,8 @@ async def archive_product(product_id: int, db: DbSession, user: User = Depends(W
 
 @router.post("/products/bulk-status", response_model=ApiResponse[dict])
 async def bulk_status(body: BulkStatusIn, db: DbSession, user: User = Depends(WRITE)) -> dict:
-    return ok({"updated": await svc.bulk_status(db, body.product_ids, body.status, user.id)})
+    updated, unknown_ids = await svc.bulk_status(db, body.product_ids, body.status, user.id)
+    return ok({"updated": updated, "unknown_ids": unknown_ids})
 
 
 @router.post("/products/{product_id}/variants", response_model=ApiResponse[AdminProductOut], status_code=201)
