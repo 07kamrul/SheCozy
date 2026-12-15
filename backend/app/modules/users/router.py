@@ -83,6 +83,15 @@ async def _clear_default(db: DbSession, user_id: int) -> None:
     await db.execute(update(Address).where(Address.user_id == user_id).values(is_default=False))
 
 
+async def _ensure_default(db: DbSession, user_id: int, avoid_id: int | None = None) -> None:
+    """Keep exactly one default: if none is left, promote the oldest address, preferring not `avoid_id`."""
+    await db.flush()
+    rows = list((await db.execute(select(Address).where(Address.user_id == user_id)
+                                  .order_by(Address.id == avoid_id, Address.id))).scalars())
+    if rows and not any(a.is_default for a in rows):
+        rows[0].is_default = True
+
+
 @router.get("/addresses", response_model=ApiResponse[list[AddressOut]])
 async def list_addresses(user: CurrentUser, db: DbSession) -> dict:
     rows = (await db.execute(select(Address).where(Address.user_id == user.id)
@@ -113,6 +122,7 @@ async def update_address(address_id: int, body: AddressIn, user: CurrentUser, db
         await _clear_default(db, user.id)
     for key, value in data.items():
         setattr(addr, key, value)
+    await _ensure_default(db, user.id, avoid_id=addr.id)
     await db.commit()
     return ok(AddressOut.model_validate(addr))
 
@@ -123,5 +133,6 @@ async def delete_address(address_id: int, user: CurrentUser, db: DbSession) -> d
     if addr is None or addr.user_id != user.id:
         raise NotFound("Address not found")
     await db.delete(addr)
+    await _ensure_default(db, user.id)
     await db.commit()
     return ok()

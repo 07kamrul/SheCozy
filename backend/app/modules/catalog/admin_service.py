@@ -124,7 +124,9 @@ async def update_product(db: AsyncSession, product_id: int, body: ProductUpdate,
     changes = body.model_dump(exclude_unset=True)
     if "category_ids" in changes or "primary_category_id" in changes:
         primary = changes.get("primary_category_id") or product.primary_category_id
-        ids = changes.pop("category_ids", None) or [c.id for c in product.categories]
+        ids = changes.pop("category_ids", None)
+        if ids is None:  # absent/null keeps current categories; [] clears all but the primary
+            ids = [c.id for c in product.categories]
         product.categories = await _categories(db, list({primary, *ids}))
     if "images" in changes:
         changes.pop("images")

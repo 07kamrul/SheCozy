@@ -180,7 +180,8 @@ async def merge_guest_cart(db: AsyncSession, guest_token: str, user: User) -> Ca
         if mine:
             mine.qty = min(mine.qty + item.qty, MAX_QTY_PER_LINE)
         else:
-            user_cart.items.append(CartItem(variant_id=item.variant_id, qty=item.qty))
+            # Pass the loaded variant: view() reads item.variant, and a lazy load there fails under async.
+            user_cart.items.append(CartItem(variant_id=item.variant_id, variant=item.variant, qty=item.qty))
     user_cart.coupon_code = user_cart.coupon_code or guest.coupon_code
     await db.delete(guest)
     await db.commit()
