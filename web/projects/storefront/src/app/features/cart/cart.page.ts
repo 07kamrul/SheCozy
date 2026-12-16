@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { TPipe } from '../../core/t.pipe';
 import { NgOptimizedImage } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
@@ -13,11 +14,11 @@ const MAX_LINE_QTY = 10;
 
 @Component({
   selector: 'sc-cart-page',
-  imports: [RouterLink, NgOptimizedImage, TakaPipe, EmptyStateComponent],
+  imports: [RouterLink, NgOptimizedImage, TakaPipe, EmptyStateComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-sc py-6">
-      <h1 class="section-title">Shopping cart</h1>
+      <h1 class="section-title">{{ 'cart.title' | t }}</h1>
       @let c = cart.cart();
       @if (!c || c.items.length === 0) {
         <sc-empty
@@ -95,7 +96,7 @@ const MAX_LINE_QTY = 10;
           </ul>
 
           <aside class="card h-fit space-y-4 p-5 lg:sticky lg:top-28">
-            <h2 class="text-lg font-bold">Order summary</h2>
+            <h2 class="text-lg font-bold">{{ 'checkout.summary' | t }}</h2>
             @if (c.coupon_code) {
               <div class="flex items-center justify-between rounded bg-green-50 px-3 py-2 text-sm">
                 <span

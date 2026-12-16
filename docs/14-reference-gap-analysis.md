@@ -140,6 +140,23 @@ M1 → M4 (P1), then M5–M6, then M7–M8. The API is unchanged; reuse the stor
 **Phase E — Optional (P3)**
 S11 compare, S12 recently viewed, S13 password login, S14 social login (backend OAuth), S15 product video (`video_url` migration), S16 Messenger, D5 mini-cart hover, A4 newsletter, A6 attribute defs, S6 contact page, P6 app links.
 
+## 4a. Implementation status (2026-12-16)
+
+All phases A–E are implemented. Gap IDs S1–S16, D1–D6, A1–A7, P1–P6 and M1–M8 are covered, with these exceptions and caveats:
+
+| Item | State |
+|---|---|
+| Push delivery (M5, A7 "push" channel) | Device registration and in-app notifications work. The backend push provider only logs (`ConsolePush`); plug in FCM to deliver. |
+| Admin Q&A "unanswered" filter, audit-log date range | API has no such filters; the admin UI filters the loaded page only. |
+| i18n (P5) | Chrome and key commerce strings translated; remaining pages still English. Extend `core/i18n/en.ts` and `bn.ts`. |
+| Compare / image search | Shown only when `features.compare` / `features.image_search` are true in public settings (seeded true). |
+| Mobile lists | Reviews, Q&A, orders, blog, notifications load page 1 only. |
+| Not run in a real browser or device | Google/Facebook SDKs, camera, canvas crop, service worker and install prompt, mobile screens. |
+| Test tooling | `ng test` hangs on the slow external drive; storefront passes with a serial runner config, admin specs pass under plain vitest. |
+| Bundle size | Storefront initial bundle 516.5 kB, 16.5 kB over the 500 kB budget (warning only). |
+
+Results: backend 341 tests, mobile 71, storefront 184, admin 66; storefront and admin production builds pass.
+
 ## 5. Risks & decisions
 
 | Risk / decision | Mitigation |

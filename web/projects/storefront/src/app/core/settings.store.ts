@@ -19,6 +19,7 @@ export interface PublicSettings {
   app_links: { android: string; ios: string };
   social_links: { facebook: string; instagram: string; youtube: string; tiktok: string };
   features: FeatureFlags;
+  social_login: { google_client_id: string; facebook_app_id: string };
   /** Raw key/value map, for settings that are not modelled above. */
   raw: Readonly<Record<string, unknown>>;
 }
@@ -31,6 +32,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   app_links: { android: '', ios: '' },
   social_links: { facebook: '', instagram: '', youtube: '', tiktok: '' },
   features: { image_search: false, compare: false, messenger_chat: false },
+  social_login: { google_client_id: '', facebook_app_id: '' },
   raw: {},
 };
 
@@ -61,6 +63,7 @@ export function normalizeSettings(raw: unknown): PublicSettings {
       compare: features['compare'] === true,
       messenger_chat: features['messenger_chat'] === true,
     },
+    social_login: strings(DEFAULT_SETTINGS.social_login, raw['social_login']),
     raw: { ...raw },
   };
 }

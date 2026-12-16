@@ -21,6 +21,14 @@ export const ACCOUNT_ROUTES: Routes = [
         path: 'wishlist',
         loadComponent: () => import('./wishlist.page').then((m) => m.WishlistPage),
       },
+      {
+        path: 'returns',
+        loadComponent: () => import('./returns.page').then((m) => m.ReturnsPage),
+      },
+      {
+        path: 'affiliate',
+        loadComponent: () => import('./affiliate.page').then((m) => m.AffiliatePage),
+      },
       { path: 'profile', loadComponent: () => import('./profile.page').then((m) => m.ProfilePage) },
     ],
   },

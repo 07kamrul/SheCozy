@@ -23,16 +23,25 @@
       <section aria-label="Product images" class="md:sticky md:top-28 md:self-start">
         <div class="relative aspect-[3/4] cursor-zoom-in overflow-hidden rounded-lg bg-brand-50"
              (mousemove)="onZoom($event)" (mouseleave)="zoom.set(null)">
-          @let img = images()[activeImage()] ?? images()[0];
-          <img [ngSrc]="img.url" [alt]="img.alt || prod.name_en" fill priority sizes="(max-width: 768px) 100vw, 50vw"
-               class="object-cover transition-transform duration-150"
-               [style.transform-origin]="zoom() ? zoom()!.x + '% ' + zoom()!.y + '%' : 'center'"
-               [style.transform]="zoom() ? 'scale(1.8)' : 'none'" />
+          @if (showVideo() && video(); as vid) {
+            @if (vid.kind === 'embed') {
+              <iframe [src]="embedSrc()" [title]="'product.video' | t" class="absolute inset-0 h-full w-full" loading="lazy"
+                      allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            } @else {
+              <video [src]="vid.src" controls preload="none" playsinline class="absolute inset-0 h-full w-full bg-black object-contain"></video>
+            }
+          } @else {
+            @let img = images()[activeImage()] ?? images()[0];
+            <img [ngSrc]="img.url" [alt]="img.alt || prod.name_en" fill priority sizes="(max-width: 768px) 100vw, 50vw"
+                 class="object-cover transition-transform duration-150"
+                 [style.transform-origin]="zoom() ? zoom()!.x + '% ' + zoom()!.y + '%' : 'center'"
+                 [style.transform]="zoom() ? 'scale(1.8)' : 'none'" />
+          }
           @if (prod.discount_percent > 0) {
             <span class="absolute left-3 top-3 rounded bg-brand-500 px-2 py-1 text-sm font-bold text-white">-{{ prod.discount_percent }}%</span>
           }
         </div>
-        @if (images().length > 1) {
+        @if (images().length > 1 || video()) {
           <div class="mt-3 flex gap-2 overflow-x-auto">
             @for (im of images(); track im.id; let i = $index) {
               <button class="h-20 w-16 shrink-0 overflow-hidden rounded border-2"
@@ -41,6 +50,11 @@
                 <img [src]="im.url" [alt]="''" class="h-full w-full object-cover" loading="lazy" />
               </button>
             }
+            @if (video()) {
+              <button class="flex h-20 w-16 shrink-0 items-center justify-center rounded border-2 bg-ink text-2xl text-white"
+                      [class]="showVideo() ? 'border-brand-500' : 'border-transparent'"
+                      [attr.aria-label]="'product.video' | t" (click)="activeImage.set(images().length)">▶</button>
+            }
           </div>
         }
       </section>
@@ -48,8 +62,8 @@
       <!-- Buy box -->
       <section>
         @if (prod.brand) { <p class="text-sm font-semibold uppercase tracking-wide text-muted">{{ prod.brand.name }}</p> }
-        <h1 class="text-xl font-bold leading-snug sm:text-2xl">{{ prod.name_en }}</h1>
-        @if (prod.name_bn) { <p class="text-sm text-muted">{{ prod.name_bn }}</p> }
+        <h1 class="text-xl font-bold leading-snug sm:text-2xl">{{ i18n.pick(prod.name_en, prod.name_bn) }}</h1>
+        @if (prod.name_bn && i18n.locale() === 'en') { <p class="text-sm text-muted">{{ prod.name_bn }}</p> }
         @if (prod.review_count > 0) {
           <button class="mt-1" (click)="tab.set('reviews')"><sc-stars [rating]="+prod.avg_rating" [count]="prod.review_count" /></button>
         }
@@ -130,12 +144,16 @@
             </div>
           </div>
           <div class="mt-5 grid grid-cols-2 gap-3" (scInView)="buyButtonsInView.set($event)">
-            <button class="btn-outline py-3" [disabled]="cart.busy()" (click)="addToCart()">🛒 Add to cart</button>
-            <button class="btn-primary py-3" [disabled]="cart.busy()" (click)="addToCart(true)">Buy now</button>
+            <button class="btn-outline py-3" [disabled]="cart.busy()" (click)="addToCart()">🛒 {{ 'product.addToCart' | t }}</button>
+            <button class="btn-primary py-3" [disabled]="cart.busy()" (click)="addToCart(true)">{{ 'product.buyNow' | t }}</button>
           </div>
         }
         <button class="mt-3 text-sm font-semibold hover:text-brand-600" [class]="saved() ? 'text-brand-600' : 'text-muted'"
-                [attr.aria-pressed]="saved()" (click)="toggleWishlist()">{{ saved() ? '♥ Saved to wishlist' : '♡ Add to wishlist' }}</button>
+                [attr.aria-pressed]="saved()" (click)="toggleWishlist()">{{ saved() ? ('♥ ' + ('product.savedToWishlist' | t)) : ('♡ ' + ('product.addToWishlist' | t)) }}</button>
+        @if (compareEnabled()) {
+          <button class="ml-4 mt-3 text-sm font-semibold hover:text-brand-600" [class]="compared() ? 'text-brand-600' : 'text-muted'"
+                  [attr.aria-pressed]="compared()" (click)="compare.toggle(prod.id)">⇄ {{ (compared() ? 'product.removeFromCompare' : 'product.addToCompare') | t }}</button>
+        }
         <sc-share-buttons [title]="prod.name_en" [path]="'/product/' + prod.slug" />
 
         <ul class="mt-6 space-y-2 rounded-lg bg-brand-50 p-4 text-sm">
@@ -216,7 +234,7 @@
     @defer (on viewport) {
       @if (related.hasValue() && related.value().length) {
         <section class="mt-6">
-          <h2 class="section-title">You may also like</h2>
+          <h2 class="section-title">{{ 'product.youMayLike' | t }}</h2>
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             @for (r of related.value(); track r.id) { <sc-product-card [product]="r" /> }
           </div>
@@ -225,6 +243,8 @@
     } @placeholder {
       <div class="mt-6 h-40"></div>
     }
+
+    <sc-recently-viewed [excludeId]="prod.id" />
 
     @if (sizeChartOpen() && prod.size_chart) {
       <sc-size-chart-dialog [chart]="prod.size_chart" (closed)="sizeChartOpen.set(false)" />

@@ -13,6 +13,7 @@ import {
   HomePayload,
   Order,
   OrderSummary,
+  AffiliateInfo,
   AppNotification,
   Paged,
   PaymentMethod,
@@ -23,6 +24,7 @@ import {
   ProductDetail,
   Quote,
   Review,
+  ReturnRequestSummary,
   Suggestions,
   TrackResult,
   User,
@@ -153,6 +155,7 @@ export interface PlaceOrderInput {
   note?: string | null;
   coupon_code?: string | null;
   otp_token?: string | null;
+  affiliate_code?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -273,6 +276,40 @@ export class AccountService {
   }
 }
 
+export interface ContactInput {
+  name: string;
+  phone: string;
+  email?: string | null;
+  message: string;
+}
+
+export interface AffiliateApplicationInput {
+  full_address: string;
+  channel_description: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AffiliateService {
+  private readonly api = inject(Api);
+
+  mine(): Observable<AffiliateInfo> {
+    return this.api.get('/me/affiliate');
+  }
+
+  apply(input: AffiliateApplicationInput): Observable<AffiliateInfo> {
+    return this.api.post('/me/affiliate/apply', input);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ReturnsService {
+  private readonly api = inject(Api);
+
+  mine(page = 1, limit = 10): Observable<Paged<ReturnRequestSummary[]>> {
+    return this.api.getPaged('/me/returns', { page, limit });
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class ContentService {
   private readonly api = inject(Api);
@@ -297,7 +334,7 @@ export class ContentService {
     return this.api.post('/newsletter', { email });
   }
 
-  contact(input: { name: string; phone: string; message: string }): Observable<unknown> {
+  contact(input: ContactInput): Observable<unknown> {
     return this.api.post('/contact', input);
   }
 }

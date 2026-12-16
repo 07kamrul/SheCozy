@@ -78,6 +78,18 @@ export const routes: Routes = [
       import('./features/notifications/notifications.page').then((m) => m.NotificationsPage),
   },
   {
+    path: 'compare',
+    loadComponent: () => import('./features/compare/compare.page').then((m) => m.ComparePage),
+  },
+  {
+    path: 'contact',
+    loadComponent: () => import('./features/contact/contact.page').then((m) => m.ContactPage),
+  },
+  {
+    path: 'app',
+    loadComponent: () => import('./features/app/app.page').then((m) => m.AppPage),
+  },
+  {
     path: 'faq',
     loadComponent: () => import('./features/content/faq.page').then((m) => m.FaqPage),
   },

@@ -3,7 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Observable, firstValueFrom, tap } from 'rxjs';
 
 import { Api } from './api';
-import { TokenPair, User } from './api.types';
+import { SocialAuthInput, TokenPair, User } from './api.types';
 
 /**
  * Access token lives in memory only (XSS can't read it from storage); the refresh token
@@ -31,7 +31,7 @@ export class AuthStore {
 
   requestOtp(
     phone: string,
-    purpose: 'login' | 'checkout',
+    purpose: 'login' | 'checkout' | 'reset',
   ): Observable<{ expires_in: number; debug_code: string | null }> {
     return this.api.post('/auth/otp/request', { phone, purpose });
   }
@@ -45,6 +45,30 @@ export class AuthStore {
         full_name: fullName || null,
       })
       .pipe(tap((pair) => this.applyTokens(pair)));
+  }
+
+  loginWithPassword(identifier: string, password: string): Observable<TokenPair> {
+    return this.api
+      .post<TokenPair>('/auth/login', { identifier, password })
+      .pipe(tap((pair) => this.applyTokens(pair)));
+  }
+
+  register(input: {
+    full_name: string;
+    phone: string;
+    email?: string | null;
+    password: string;
+  }): Observable<TokenPair> {
+    return this.api.post<TokenPair>('/auth/register', input).pipe(tap((pair) => this.applyTokens(pair)));
+  }
+
+  /** After `requestOtp(phone, 'reset')`. */
+  resetPassword(phone: string, code: string, newPassword: string): Observable<unknown> {
+    return this.api.post('/auth/password/reset', { phone, code, new_password: newPassword });
+  }
+
+  loginWithSocial(input: SocialAuthInput): Observable<TokenPair> {
+    return this.api.post<TokenPair>('/auth/social', input).pipe(tap((pair) => this.applyTokens(pair)));
   }
 
   verifyCheckout(phone: string, code: string): Observable<{ otp_token: string }> {

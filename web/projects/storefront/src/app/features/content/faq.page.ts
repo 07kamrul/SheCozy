@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
+import { StructuredData, faqJsonLd } from '../../core/structured-data';
 import { ErrorStateComponent } from '../../shared/state-views';
 
 @Component({
@@ -66,5 +67,8 @@ export class FaqPage {
       'FAQ',
       'Answers about sizing, delivery, cash on delivery, discreet packaging and returns at SheCozy.',
     );
+    const ld = inject(StructuredData);
+    effect(() => ld.set('faq', this.faqs.hasValue() ? faqJsonLd(this.faqs.value()) : null));
+    inject(DestroyRef).onDestroy(() => ld.set('faq', null));
   }
 }

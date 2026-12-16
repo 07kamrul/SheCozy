@@ -14,6 +14,19 @@ const make = (data: Record<string, string>): AppNotification => ({
 });
 
 describe('notificationLink', () => {
+  it('reads broadcast links from data.link_url first', () => {
+    expect(notificationLink(make({ link_url: '/collections/eid', link: '/other', code: 'SC1' }))).toBe('/collections/eid');
+  });
+
+  it('converts an absolute broadcast link_url into an in-app path', () => {
+    expect(notificationLink(make({ link_url: 'https://shecozy.com/shop?tag=new' }))).toBe('/shop?tag=new');
+  });
+
+  it('ignores a link_url that is not a safe relative or https url', () => {
+    expect(notificationLink(make({ link_url: 'javascript:alert(1)' }))).toBeNull();
+    expect(notificationLink(make({ link_url: '//evil.example/x' }))).toBeNull();
+  });
+
   it('prefers an explicit internal link', () => {
     expect(notificationLink(make({ link: '/collections/eid', code: 'SC1' }))).toBe(
       '/collections/eid',

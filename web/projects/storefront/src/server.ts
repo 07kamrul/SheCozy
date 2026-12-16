@@ -8,6 +8,8 @@ import express from 'express';
 import { request as httpRequest } from 'node:http';
 import { join } from 'node:path';
 
+import { fetchSeoDocument } from './seo-proxy';
+
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
@@ -52,6 +54,16 @@ app.use(['/api', '/media'], (req, res) => {
     }
   });
   req.pipe(upstream);
+});
+
+/** /sitemap.xml and /robots.txt come from the API (public site URL is configured there). */
+app.get(['/sitemap.xml', '/robots.txt'], async (req, res) => {
+  const doc = await fetchSeoDocument(apiOrigin, req.path);
+  if (!doc) {
+    res.status(404).end();
+    return;
+  }
+  res.status(doc.status).set({ 'Content-Type': doc.contentType, 'Cache-Control': doc.cacheControl }).send(doc.body);
 });
 
 /**

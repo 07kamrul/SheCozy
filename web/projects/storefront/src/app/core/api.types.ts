@@ -154,6 +154,7 @@ export interface ProductDetail {
   size_chart: SizeChart | null;
   seo_title: string;
   seo_description: string | null;
+  video_url?: string | null;
 }
 
 export interface Review {
@@ -398,4 +399,36 @@ export interface BlogPost extends BlogPostSummary {
   content_html: string;
   seo_title: string | null;
   seo_description: string | null;
+}
+
+export type AffiliateStatus = 'none' | 'pending' | 'approved' | 'rejected';
+
+export interface AffiliateInfo {
+  status: AffiliateStatus;
+  affiliate_code: string | null;
+  commission_percent: string | number | null;
+  stats: { delivered_orders: number; delivered_sales: string | number; commission: string | number };
+}
+
+export interface ReturnRequestItem {
+  product_name?: string | null;
+  variant_label?: string | null;
+  qty?: number;
+}
+
+export interface ReturnRequestSummary {
+  code: string;
+  order_code: string;
+  type: 'return' | 'exchange';
+  reason: string;
+  status: string;
+  description: string | null;
+  resolution_note: string | null;
+  items: ReturnRequestItem[];
+  created_at: string;
+}
+
+export interface SocialAuthInput {
+  provider: 'google' | 'facebook';
+  token: string;
 }

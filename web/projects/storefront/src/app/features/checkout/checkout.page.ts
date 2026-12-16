@@ -6,6 +6,7 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -16,6 +17,10 @@ import { Address, PaymentMethod } from '../../core/api.types';
 import { AuthStore } from '../../core/auth.store';
 import { CartStore } from '../../core/cart.store';
 import { TakaPipe } from '../../core/format';
+import { TPipe } from '../../core/t.pipe';
+import { AffiliateRef } from '../../core/affiliate-ref';
+import { Analytics } from '../../core/analytics.service';
+import { itemsFromCart } from '../../core/analytics-events';
 import { Seo } from '../../core/seo';
 import { AccountService, OrderService, PlaceOrderInput } from '../../core/services';
 import { Toasts } from '../../core/toasts';
@@ -33,7 +38,7 @@ import {
 
 @Component({
   selector: 'sc-checkout-page',
-  imports: [RouterLink, TakaPipe, AreaPickerComponent, EmptyStateComponent],
+  imports: [RouterLink, TakaPipe, AreaPickerComponent, EmptyStateComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './checkout.page.html',
 })
@@ -112,6 +117,16 @@ export class CheckoutPage {
 
   constructor() {
     inject(Seo).set('Checkout');
+    const analytics = inject(Analytics);
+    let checkoutTracked = false;
+    effect(() => {
+      const c = this.cart.cart();
+      if (checkoutTracked || !c || c.items.length === 0) return;
+      checkoutTracked = true;
+      untracked(() =>
+        analytics.track({ type: 'begin_checkout', items: itemsFromCart(c), value: Number(c.subtotal) || 0 }),
+      );
+    });
     // Prefill from the default saved address once it arrives.
     let prefilled = false;
     effect(() => {
@@ -198,8 +213,11 @@ export class CheckoutPage {
       note: this.note().trim() || null,
       coupon_code: this.cart.cart()?.coupon_code ?? null,
       otp_token: this.otpToken(),
+      affiliate_code: this.affiliateRef.code(),
     };
   }
+
+  private readonly affiliateRef = inject(AffiliateRef);
 
   private async submit(): Promise<void> {
     if (this.placing()) return;

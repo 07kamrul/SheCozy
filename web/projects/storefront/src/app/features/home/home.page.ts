@@ -1,10 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
 import { CategoryNode, HomeSection } from '../../core/api.types';
+import { RecentlyViewedComponent } from '../../shared/recently-viewed';
 import { Seo } from '../../core/seo';
+import { SettingsStore } from '../../core/settings.store';
+import { StructuredData, organizationJsonLd, websiteJsonLd } from '../../core/structured-data';
 import { CatalogService } from '../../core/services';
 import { ProductGridComponent } from '../../shared/product-grid';
 import { HomeHeroComponent } from './home-hero';
@@ -40,6 +43,7 @@ const DEFAULT_SECTIONS: HomeSection[] = [
     MoreToLoveComponent,
     ProductSectionComponent,
     ProductGridComponent,
+    RecentlyViewedComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -122,6 +126,8 @@ const DEFAULT_SECTIONS: HomeSection[] = [
           }
         }
       }
+
+      <sc-recently-viewed />
     </div>
   `,
 })
@@ -154,5 +160,15 @@ export class HomePage {
 
   constructor() {
     inject(Seo).set(null);
+    const ld = inject(StructuredData);
+    const settings = inject(SettingsStore).settings;
+    effect(() => {
+      ld.set('website', websiteJsonLd(ld.origin));
+      ld.set('organization', organizationJsonLd(ld.origin, Object.values(settings().social_links)));
+    });
+    inject(DestroyRef).onDestroy(() => {
+      ld.set('website', null);
+      ld.set('organization', null);
+    });
   }
 }

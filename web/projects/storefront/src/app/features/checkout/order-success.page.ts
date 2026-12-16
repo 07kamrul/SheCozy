@@ -3,6 +3,7 @@ import {
   Component,
   PLATFORM_ID,
   computed,
+  effect,
   inject,
   input,
 } from '@angular/core';
@@ -10,6 +11,8 @@ import { isPlatformBrowser } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
+import { Analytics } from '../../core/analytics.service';
+import { purchaseFromOrder } from '../../core/analytics-events';
 import { Order } from '../../core/api.types';
 import { AuthStore } from '../../core/auth.store';
 import { CartStore } from '../../core/cart.store';
@@ -127,6 +130,14 @@ export class OrderSuccessPage {
     inject(Seo).set('Order confirmed');
     // A gateway redirect lands here in a fresh page load; make sure the old cart is gone.
     inject(CartStore).reset();
+    const analytics = inject(Analytics);
+    effect(() => {
+      const o = this.order();
+      if (o && o.code === this.code()) {
+        const event = purchaseFromOrder(o);
+        if (event.type === 'purchase') analytics.trackPurchaseOnce(event);
+      }
+    });
   }
 
   protected paymentLabel(method: string): string {

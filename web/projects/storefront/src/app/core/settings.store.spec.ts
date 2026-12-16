@@ -36,4 +36,9 @@ describe('normalizeSettings', () => {
     const s = normalizeSettings({ hotline: '123' });
     expect(s.raw['hotline']).toBe('123');
   });
+
+  it('reads social login client ids', () => {
+    const s = normalizeSettings({ social_login: { google_client_id: ' g-id ', facebook_app_id: 7 } });
+    expect(s.social_login).toEqual({ google_client_id: 'g-id', facebook_app_id: '' });
+  });
 });

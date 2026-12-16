@@ -1,12 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
 import { AuthStore } from '../core/auth.store';
+import { CompareStore } from '../core/compare.store';
+import { I18nStore } from '../core/i18n.store';
+import { SettingsStore } from '../core/settings.store';
+import { TPipe } from '../core/t.pipe';
 import { CartStore } from '../core/cart.store';
 import { CategoryNode } from '../core/api.types';
 import { CatalogService } from '../core/services';
+import { LanguageToggleComponent } from './language-toggle';
 import { MiniCartComponent } from './mini-cart';
 import { NotificationBellComponent } from './notification-bell';
 import { SearchBoxComponent } from './search-box';
@@ -21,15 +26,18 @@ export const HOTLINE = '+880 1700-000000';
     SearchBoxComponent,
     NotificationBellComponent,
     MiniCartComponent,
+    LanguageToggleComponent,
+    TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Top strip -->
     <div class="hidden bg-ink text-xs text-gray-200 sm:block">
       <div class="container-sc flex h-8 items-center justify-between">
-        <span>📦 Discreet packaging · Cash on delivery all over Bangladesh</span>
+        <span>{{ 'topbar.promo' | t }}</span>
         <div class="flex items-center gap-4">
-          <a routerLink="/track-order" class="hover:text-white">Track order</a>
+          <sc-language-toggle />
+          <a routerLink="/track-order" class="hover:text-white">{{ 'topbar.track' | t }}</a>
           <a [href]="'tel:' + hotlineHref" class="hover:text-white">☎ {{ hotline }}</a>
         </div>
       </div>
@@ -38,7 +46,7 @@ export const HOTLINE = '+880 1700-000000';
     <!-- Main header -->
     <header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
       <div class="container-sc flex h-16 items-center gap-3 sm:h-20 sm:gap-6">
-        <button class="-ml-1 p-2 lg:hidden" aria-label="Open menu" (click)="menuOpen.set(true)">
+        <button class="-ml-1 p-2 lg:hidden" [attr.aria-label]="'header.openMenu' | t" (click)="menuOpen.set(true)">
           <svg
             class="h-6 w-6"
             viewBox="0 0 24 24"
@@ -68,7 +76,7 @@ export const HOTLINE = '+880 1700-000000';
               <circle cx="12" cy="8" r="4" />
               <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
             </svg>
-            <span class="hidden sm:block">{{ auth.isLoggedIn() ? 'Account' : 'Sign in' }}</span>
+            <span class="hidden sm:block">{{ (auth.isLoggedIn() ? 'header.account' : 'header.signIn') | t }}</span>
           </a>
           <a
             routerLink="/account/wishlist"
@@ -85,8 +93,22 @@ export const HOTLINE = '+880 1700-000000';
                 d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"
               />
             </svg>
-            <span>Wishlist</span>
+            <span>{{ 'header.wishlist' | t }}</span>
           </a>
+          @if (compareEnabled()) {
+            <a
+              routerLink="/compare"
+              class="relative hidden flex-col items-center p-2 text-xs hover:text-brand-600 sm:flex"
+            >
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+              </svg>
+              <span>{{ 'header.compare' | t }}</span>
+              @if (compare.count() > 0) {
+                <span class="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-white">{{ compare.count() }}</span>
+              }
+            </a>
+          }
           <sc-notification-bell />
           <div class="group/cart relative">
           <button
@@ -104,7 +126,7 @@ export const HOTLINE = '+880 1700-000000';
               <path d="M6 7h12l-1 13H7L6 7z" />
               <path d="M9 7a3 3 0 0 1 6 0" />
             </svg>
-            <span class="hidden sm:block">Cart</span>
+            <span class="hidden sm:block">{{ 'header.cart' | t }}</span>
             @if (cart.count() > 0) {
               <span
                 class="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-white"
@@ -128,7 +150,7 @@ export const HOTLINE = '+880 1700-000000';
                 routerLinkActive="bg-brand-700"
                 class="block px-4 py-3 hover:bg-brand-600"
               >
-                {{ cat.name_en }}
+                {{ i18n.pick(cat.name_en, cat.name_bn) }}
                 @if (cat.children.length) {
                   <span aria-hidden="true">▾</span>
                 }
@@ -142,7 +164,7 @@ export const HOTLINE = '+880 1700-000000';
                       <a
                         [routerLink]="['/category', child.slug]"
                         class="block px-4 py-2 font-medium hover:bg-brand-50 hover:text-brand-600"
-                        >{{ child.name_en }}</a
+                        >{{ i18n.pick(child.name_en, child.name_bn) }}</a
                       >
                     </li>
                   }
@@ -155,7 +177,8 @@ export const HOTLINE = '+880 1700-000000';
               routerLink="/shop"
               [queryParams]="{ sort: 'best_selling' }"
               class="block px-4 py-3 hover:bg-brand-600"
-              >🔥 Best sellers</a
+              
+              >{{ 'header.bestSellers' | t }}</a
             >
           </li>
         </ul>
@@ -187,7 +210,7 @@ export const HOTLINE = '+880 1700-000000';
                     [routerLink]="['/category', cat.slug]"
                     class="flex-1 px-4 py-3 font-semibold"
                     (click)="menuOpen.set(false)"
-                    >{{ cat.name_en }}</a
+                    >{{ i18n.pick(cat.name_en, cat.name_bn) }}</a
                   >
                   @if (cat.children.length) {
                     <button
@@ -207,7 +230,7 @@ export const HOTLINE = '+880 1700-000000';
                           [routerLink]="['/category', child.slug]"
                           class="block px-8 py-2 text-sm"
                           (click)="menuOpen.set(false)"
-                          >{{ child.name_en }}</a
+                          >{{ i18n.pick(child.name_en, child.name_bn) }}</a
                         >
                       </li>
                     }
@@ -218,10 +241,12 @@ export const HOTLINE = '+880 1700-000000';
           </ul>
           <div class="space-y-2 border-t border-line p-4 text-sm">
             <a routerLink="/track-order" class="block" (click)="menuOpen.set(false)"
-              >📦 Track order</a
+              
+              >📦 {{ 'topbar.track' | t }}</a
             >
-            <a routerLink="/faq" class="block" (click)="menuOpen.set(false)">❓ Help &amp; FAQ</a>
+            <a routerLink="/faq" class="block" (click)="menuOpen.set(false)">{{ 'header.helpFaq' | t }}</a>
             <a [href]="'tel:' + hotlineHref" class="block">☎ {{ hotline }}</a>
+            <div class="pt-2"><sc-language-toggle /></div>
           </div>
         </aside>
       </div>
@@ -237,6 +262,10 @@ export class HeaderComponent {
       .pipe(catchError(() => of([] as CategoryNode[]))),
     { initialValue: [] as CategoryNode[] },
   );
+  protected readonly i18n = inject(I18nStore);
+  protected readonly compare = inject(CompareStore);
+  private readonly settings = inject(SettingsStore).settings;
+  protected readonly compareEnabled = computed(() => this.settings().features.compare);
   protected readonly menuOpen = signal(false);
   protected readonly expanded = signal<number | null>(null);
   protected readonly hotline = HOTLINE;

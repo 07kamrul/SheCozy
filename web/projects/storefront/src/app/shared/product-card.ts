@@ -3,7 +3,11 @@ import { NgOptimizedImage } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { ProductCard } from '../core/api.types';
+import { CompareStore } from '../core/compare.store';
 import { TakaPipe } from '../core/format';
+import { I18nStore } from '../core/i18n.store';
+import { SettingsStore } from '../core/settings.store';
+import { TPipe } from '../core/t.pipe';
 import { WishlistStore } from '../core/wishlist.store';
 import { QuickAddStore } from './quick-add.store';
 import { StarsComponent } from './stars';
@@ -19,7 +23,7 @@ const QUICK_ACTION =
 
 @Component({
   selector: 'sc-product-card',
-  imports: [RouterLink, TakaPipe, StarsComponent, NgOptimizedImage],
+  imports: [RouterLink, TakaPipe, StarsComponent, NgOptimizedImage, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let p = product();
@@ -31,7 +35,7 @@ const QUICK_ACTION =
         <div class="relative aspect-[3/4] overflow-hidden bg-brand-50">
           <img
             [ngSrc]="image()"
-            [alt]="p.name_en"
+            [alt]="name()"
             fill
             [priority]="priority()"
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
@@ -48,7 +52,7 @@ const QUICK_ACTION =
             <span
               class="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-center text-xs font-semibold text-white"
             >
-              Out of stock
+              {{ 'product.outOfStock' | t }}
             </span>
           }
         </div>
@@ -56,7 +60,7 @@ const QUICK_ACTION =
           <h3
             class="line-clamp-2 min-h-[2.5rem] text-sm font-medium text-ink group-hover:text-brand-600"
           >
-            {{ p.name_en }}
+            {{ name() }}
           </h3>
           @if (p.review_count > 0) {
             <sc-stars [rating]="+p.avg_rating" [count]="p.review_count" />
@@ -101,6 +105,19 @@ const QUICK_ACTION =
               />
             </svg>
           </button>
+          @if (compareEnabled()) {
+            <button
+              type="button"
+              [class]="quickAction + ' top-[3.25rem]' + (compared() ? ' text-brand-600 [@media(hover:hover)]:opacity-100' : ' text-ink')"
+              [attr.aria-label]="(compared() ? 'product.removeFromCompare' : 'product.addToCompare') | t"
+              [attr.aria-pressed]="compared()"
+              (click)="compare.toggle(p.id)"
+            >
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+              </svg>
+            </button>
+          }
           @if (p.in_stock) {
             <button
               type="button"
@@ -144,6 +161,13 @@ export class ProductCardComponent {
   protected readonly wishlist = inject(WishlistStore);
   protected readonly quickAdd = inject(QuickAddStore);
   protected readonly quickAction = QUICK_ACTION;
+  protected readonly compare = inject(CompareStore);
+  private readonly i18n = inject(I18nStore);
+  private readonly settings = inject(SettingsStore).settings;
+
+  protected readonly compareEnabled = computed(() => this.settings().features.compare);
+  protected readonly compared = computed(() => this.compare.ids().includes(this.product().id));
+  protected readonly name = computed(() => this.i18n.pick(this.product().name_en, this.product().name_bn));
 
   protected readonly image = computed(() => this.product().image_url || PLACEHOLDER_IMAGE);
   protected readonly saved = computed(() => this.wishlist.ids().has(this.product().id));

@@ -2,6 +2,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { Api, errorMessage } from './api';
+import { Analytics } from './analytics.service';
+import { itemFromLine } from './analytics-events';
 import { Cart } from './api.types';
 import { CART_TOKEN_KEY } from './interceptors';
 import { BrowserStorage } from './storage';
@@ -13,6 +15,7 @@ export class CartStore {
   private readonly api = inject(Api);
   private readonly storage = inject(BrowserStorage);
   private readonly toasts = inject(Toasts);
+  private readonly analytics = inject(Analytics);
 
   private readonly _cart = signal<Cart | null>(null);
   private readonly _busy = signal(false);
@@ -35,6 +38,13 @@ export class CartStore {
   }
 
   async add(variantId: number, qty = 1): Promise<boolean> {
+    const added = await this.addToCart(variantId, qty);
+    const line = this._cart()?.items.find((i) => i.variant_id === variantId);
+    if (added && line) this.analytics.track({ type: 'add_to_cart', item: itemFromLine(line, qty) });
+    return added;
+  }
+
+  private addToCart(variantId: number, qty: number): Promise<boolean> {
     return this.run(async () => {
       if (!this.storage.get(CART_TOKEN_KEY)) {
         this.apply(await firstValueFrom(this.api.post<Cart>('/cart')));

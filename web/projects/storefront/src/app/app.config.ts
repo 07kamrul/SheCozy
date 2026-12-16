@@ -1,6 +1,7 @@
 import {
   ApplicationConfig,
   inject,
+  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
@@ -16,6 +17,8 @@ import {
   withInMemoryScrolling,
   withViewTransitions,
 } from '@angular/router';
+
+import { provideServiceWorker } from '@angular/service-worker';
 
 import { routes } from './app.routes';
 import { AuthStore } from './core/auth.store';
@@ -33,6 +36,11 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(withFetch(), withInterceptors([apiOriginInterceptor, authInterceptor])),
     provideClientHydration(withEventReplay(), withIncrementalHydration()),
+    // Only in production builds, and only registers in the browser (after the app is stable).
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
     provideAppInitializer(async () => {
       // Browser-only (both no-op on the server): restore session, then load the cart.
       const auth = inject(AuthStore);

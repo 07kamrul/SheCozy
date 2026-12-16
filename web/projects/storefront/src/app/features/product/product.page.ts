@@ -8,21 +8,37 @@ import {
   input,
   linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NgOptimizedImage } from '@angular/common';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { Analytics } from '../../core/analytics.service';
+import { itemFromProduct } from '../../core/analytics-events';
 import { errorMessage } from '../../core/api';
 import { CartStore } from '../../core/cart.store';
+import { CompareStore } from '../../core/compare.store';
+import { I18nStore } from '../../core/i18n.store';
+import { SettingsStore } from '../../core/settings.store';
+import { TPipe } from '../../core/t.pipe';
 import { BD_PHONE_PATTERN, TakaPipe } from '../../core/format';
 import { PageContext } from '../../core/page-context';
+import { RecentlyViewedStore } from '../../core/recently-viewed.store';
 import { Seo } from '../../core/seo';
+import {
+  StructuredData,
+  breadcrumbJsonLd,
+  productBreadcrumbs,
+  productJsonLd,
+} from '../../core/structured-data';
 import { CatalogService } from '../../core/services';
 import { Toasts } from '../../core/toasts';
 import { WishlistStore } from '../../core/wishlist.store';
 import { InViewDirective } from '../../shared/in-view.directive';
+import { RecentlyViewedComponent } from '../../shared/recently-viewed';
 import { PLACEHOLDER_IMAGE, ProductCardComponent } from '../../shared/product-card';
 import { StarsComponent } from '../../shared/stars';
 import { ErrorStateComponent } from '../../shared/state-views';
@@ -31,6 +47,7 @@ import { ShareButtonsComponent } from './share-buttons';
 import { SizeChartDialogComponent } from './size-chart-dialog';
 import { StickyBuyBarComponent } from './sticky-buy-bar';
 import { TopSellingComponent } from './top-selling';
+import { parseVideoUrl } from './video-embed';
 import { Selection, initialSelection, isValueAvailable, matchVariant } from './variant-picker';
 
 const LOW_STOCK = 5;
@@ -51,6 +68,8 @@ const MAX_QTY = 10;
     ShareButtonsComponent,
     StickyBuyBarComponent,
     TopSellingComponent,
+    RecentlyViewedComponent,
+    TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product.page.html',
@@ -62,6 +81,10 @@ export class ProductPage {
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
   protected readonly cart = inject(CartStore);
+  protected readonly compare = inject(CompareStore);
+  protected readonly i18n = inject(I18nStore);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly settings = inject(SettingsStore).settings;
 
   readonly slug = input.required<string>();
 
@@ -104,6 +127,22 @@ export class ProductPage {
     return !!p && this.wishlist.ids().has(p.id);
   });
 
+  protected readonly compareEnabled = computed(() => this.settings().features.compare);
+  protected readonly compared = computed(() => {
+    const p = this.p();
+    return !!p && this.compare.ids().includes(p.id);
+  });
+  protected readonly video = computed(() => parseVideoUrl(this.p()?.video_url));
+  /** The video is the slide after the last photo. */
+  protected readonly showVideo = computed(
+    () => this.video() !== null && this.activeImage() === this.images().length,
+  );
+  /** Safe: built by parseVideoUrl from an allow-listed host and a validated video id. */
+  protected readonly embedSrc = computed<SafeResourceUrl | null>(() => {
+    const v = this.video();
+    return v?.kind === 'embed' ? this.sanitizer.bypassSecurityTrustResourceUrl(v.src) : null;
+  });
+
   protected readonly variant = computed(() => {
     const p = this.p();
     return p ? matchVariant(p.attributes, p.variants, this.selection()) : null;
@@ -142,6 +181,25 @@ export class ProductPage {
 
   constructor() {
     const seo = inject(Seo);
+    const analytics = inject(Analytics);
+    const structured = inject(StructuredData);
+    const recent = inject(RecentlyViewedStore);
+    effect(() => {
+      const p = this.p();
+      if (!p) return;
+      untracked(() => {
+        analytics.track({ type: 'view_item', item: itemFromProduct(p) });
+        recent.record(p.id);
+      });
+    });
+    effect(() => {
+      const p = this.p();
+      structured.set('product', p ? productJsonLd(structured.origin, p) : null);
+      structured.set(
+        'breadcrumb',
+        p ? breadcrumbJsonLd(structured.origin, productBreadcrumbs(p)) : null,
+      );
+    });
     effect(() => {
       const p = this.p();
       if (p)
@@ -157,6 +215,8 @@ export class ProductPage {
     });
     effect(() => this.pageContext.stickyBarVisible.set(this.stickyBarVisible()));
     inject(DestroyRef).onDestroy(() => {
+      structured.set('product', null);
+      structured.set('breadcrumb', null);
       this.pageContext.product.set(null);
       this.pageContext.stickyBarVisible.set(false);
     });

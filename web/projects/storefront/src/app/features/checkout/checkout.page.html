@@ -1,5 +1,5 @@
 <div class="container-sc py-6">
-  <h1 class="section-title">Checkout</h1>
+  <h1 class="section-title">{{ 'checkout.title' | t }}</h1>
   @let c = cart.cart();
   @if (!c || c.items.length === 0) {
     <sc-empty title="Your cart is empty" text="Add something you love before checking out." ctaLink="/shop" />
@@ -32,7 +32,7 @@
         }
 
         <section class="card space-y-4 p-5">
-          <h2 class="font-bold">Delivery information</h2>
+          <h2 class="font-bold">{{ 'checkout.delivery' | t }}</h2>
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="block">
               <span class="label">Full name *</span>
@@ -72,7 +72,7 @@
         </section>
 
         <section class="card p-5">
-          <h2 class="mb-3 font-bold">Payment method</h2>
+          <h2 class="mb-3 font-bold">{{ 'checkout.payment' | t }}</h2>
           <div class="space-y-2" role="radiogroup" aria-label="Payment method">
             @for (opt of paymentOptions; track opt.value) {
               <label class="flex cursor-pointer items-start gap-3 rounded-lg border p-3"
@@ -88,7 +88,7 @@
 
       <!-- Summary -->
       <aside class="card h-fit space-y-4 p-5 lg:sticky lg:top-28">
-        <h2 class="text-lg font-bold">Your order</h2>
+        <h2 class="text-lg font-bold">{{ 'checkout.summary' | t }}</h2>
         <ul class="max-h-64 space-y-2 overflow-auto text-sm">
           @for (line of c.items; track line.id) {
             <li class="flex justify-between gap-2">

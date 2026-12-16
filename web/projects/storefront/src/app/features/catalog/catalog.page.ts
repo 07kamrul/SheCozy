@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
@@ -13,6 +14,7 @@ import { of } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
 import { Seo } from '../../core/seo';
+import { StructuredData, breadcrumbJsonLd } from '../../core/structured-data';
 import { CatalogService, ProductQuery, SortKey } from '../../core/services';
 import { PaginationComponent } from '../../shared/pagination';
 import { ProductGridComponent } from '../../shared/product-grid';
@@ -262,10 +264,24 @@ export class CatalogPage {
   });
 
   constructor() {
+    const ld = inject(StructuredData);
     effect(() => {
       const cat = this.category.value()?.category;
       this.seo.set(cat?.seo_title || this.heading(), cat?.seo_description ?? cat?.description);
     });
+    effect(() => {
+      const detail = this.mode() === 'category' ? this.category.value() : undefined;
+      if (!detail) return ld.set('category', null);
+      const trail = [...detail.breadcrumb.filter((b) => b.slug !== detail.category.slug), detail.category];
+      ld.set(
+        'category',
+        breadcrumbJsonLd(ld.origin, [
+          { name: 'Home', path: '/' },
+          ...trail.map((c) => ({ name: c.name_en, path: `/category/${c.slug}` })),
+        ]),
+      );
+    });
+    inject(DestroyRef).onDestroy(() => ld.set('category', null));
   }
 
   protected applyFilters(next: FilterSelection): void {

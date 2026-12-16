@@ -3,7 +3,7 @@ import { AppNotification } from '../../core/api.types';
 /** Where tapping a notification should take the shopper (in-app path), or null. */
 export function notificationLink(n: AppNotification): string | null {
   const data = n.data ?? {};
-  const explicit = data['link'] || data['url'];
+  const explicit = data['link_url'] || data['link'] || data['url'];
   if (explicit) return toInternalPath(explicit);
   const code = data['code'];
   return code ? `/account/orders/${encodeURIComponent(code)}` : null;

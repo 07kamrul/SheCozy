@@ -3,12 +3,13 @@ import { RouterLink } from '@angular/router';
 
 import { CartStore } from '../core/cart.store';
 import { TakaPipe } from '../core/format';
+import { TPipe } from '../core/t.pipe';
 
 export const FREE_SHIPPING_THRESHOLD = 3000;
 
 @Component({
   selector: 'sc-cart-drawer',
-  imports: [RouterLink, TakaPipe],
+  imports: [RouterLink, TakaPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (store.drawerOpen()) {
@@ -113,7 +114,7 @@ export const FREE_SHIPPING_THRESHOLD = 3000;
               <p class="text-xs text-muted">Delivery charge is calculated at checkout.</p>
               <div class="grid grid-cols-2 gap-2">
                 <a routerLink="/cart" class="btn-outline" (click)="close()">View cart</a>
-                <a routerLink="/checkout" class="btn-primary" (click)="close()">Checkout</a>
+                <a routerLink="/checkout" class="btn-primary" (click)="close()">{{ 'cart.checkout' | t }}</a>
               </div>
             </div>
           }

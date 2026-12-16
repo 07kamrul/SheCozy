@@ -1,0 +1,30 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+
+import { PwaInstallStore } from '../core/pwa-install.store';
+import { TPipe } from '../core/t.pipe';
+
+@Component({
+  selector: 'sc-install-prompt',
+  imports: [TPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (pwa.showBanner()) {
+      <div class="fixed inset-x-3 bottom-20 z-[54] mx-auto max-w-md rounded-lg border border-line bg-white p-4 shadow-xl lg:bottom-4 lg:left-auto lg:right-4" role="dialog" aria-label="Install app">
+        <div class="flex items-start gap-3">
+          <img src="/icons/icon-192.png" alt="" width="40" height="40" class="rounded-lg" />
+          <div class="flex-1 text-sm">
+            <p class="font-bold">{{ 'pwa.installTitle' | t }}</p>
+            <p class="text-muted">{{ 'pwa.installBody' | t }}</p>
+          </div>
+        </div>
+        <div class="mt-3 flex justify-end gap-2">
+          <button type="button" class="btn-outline px-3 py-1.5" (click)="pwa.dismiss()">{{ 'pwa.dismiss' | t }}</button>
+          <button type="button" class="btn-primary px-3 py-1.5" (click)="pwa.install()">{{ 'pwa.install' | t }}</button>
+        </div>
+      </div>
+    }
+  `,
+})
+export class InstallPromptComponent {
+  protected readonly pwa = inject(PwaInstallStore);
+}

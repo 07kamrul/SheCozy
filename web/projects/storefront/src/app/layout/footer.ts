@@ -1,9 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../core/api';
 import { ContentService } from '../core/services';
+import { SettingsStore } from '../core/settings.store';
+import { TPipe } from '../core/t.pipe';
+import { socialLinkList } from './social-links';
 import { Toasts } from '../core/toasts';
 import { HOTLINE } from './header';
 
@@ -11,7 +14,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Component({
   selector: 'sc-footer',
-  imports: [RouterLink],
+  imports: [RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="border-t border-line bg-brand-50">
@@ -43,46 +46,56 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
           <p class="mb-3 text-2xl font-bold text-white">
             She<span class="text-brand-400">Cozy</span>
           </p>
-          <p class="mb-3 leading-relaxed">
-            Comfortable, quality lingerie and nightwear for every woman in Bangladesh — delivered
-            discreetly to your door.
-          </p>
+          <p class="mb-3 leading-relaxed">{{ 'footer.about' | t }}</p>
           <p>
             ☎ <a [href]="'tel:' + hotline" class="hover:text-white">{{ hotline }}</a>
           </p>
+          @if (socials().length) {
+            <ul class="mt-3 flex gap-2" [attr.aria-label]="'footer.follow' | t">
+              @for (s of socials(); track s.name) {
+                <li>
+                  <a [href]="s.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="s.name"
+                     class="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-xs font-bold hover:bg-brand-500 hover:text-white">{{ s.glyph }}</a>
+                </li>
+              }
+            </ul>
+          }
         </div>
         <div>
-          <h3 class="mb-3 font-semibold uppercase text-white">Help</h3>
+          <h3 class="mb-3 font-semibold uppercase text-white">{{ 'footer.help' | t }}</h3>
           <ul class="space-y-2">
-            <li><a routerLink="/track-order" class="hover:text-white">Track your order</a></li>
-            <li><a routerLink="/faq" class="hover:text-white">FAQ</a></li>
-            <li><a routerLink="/page/size-guide" class="hover:text-white">Size guide</a></li>
+            <li><a routerLink="/track-order" class="hover:text-white">{{ 'footer.track' | t }}</a></li>
+            <li><a routerLink="/faq" class="hover:text-white">{{ 'footer.faq' | t }}</a></li>
+            <li><a routerLink="/page/size-guide" class="hover:text-white">{{ 'footer.sizeGuide' | t }}</a></li>
             <li>
               <a routerLink="/page/return-policy" class="hover:text-white"
-                >Return &amp; exchange policy</a
+                >{{ 'footer.returns' | t }}</a
               >
             </li>
+            <li><a routerLink="/contact" class="hover:text-white">{{ 'footer.contact' | t }}</a></li>
           </ul>
         </div>
         <div>
-          <h3 class="mb-3 font-semibold uppercase text-white">Company</h3>
+          <h3 class="mb-3 font-semibold uppercase text-white">{{ 'footer.company' | t }}</h3>
           <ul class="space-y-2">
-            <li><a routerLink="/page/about-us" class="hover:text-white">About us</a></li>
-            <li><a routerLink="/blog" class="hover:text-white">Blog</a></li>
+            <li><a routerLink="/page/about-us" class="hover:text-white">{{ 'footer.aboutUs' | t }}</a></li>
+            <li><a routerLink="/blog" class="hover:text-white">{{ 'footer.blog' | t }}</a></li>
             <li>
-              <a routerLink="/page/privacy-policy" class="hover:text-white">Privacy policy</a>
+              <a routerLink="/page/privacy-policy" class="hover:text-white">{{ 'footer.privacy' | t }}</a>
             </li>
-            <li><a routerLink="/page/terms" class="hover:text-white">Terms &amp; conditions</a></li>
+            <li><a routerLink="/page/terms" class="hover:text-white">{{ 'footer.terms' | t }}</a></li>
+            <li><a routerLink="/account/affiliate" class="hover:text-white">{{ 'footer.affiliate' | t }}</a></li>
+            <li><a routerLink="/app" class="hover:text-white">{{ 'footer.getApp' | t }}</a></li>
           </ul>
         </div>
         <div>
-          <h3 class="mb-3 font-semibold uppercase text-white">Get offers first</h3>
+          <h3 class="mb-3 font-semibold uppercase text-white">{{ 'footer.offers' | t }}</h3>
           <form class="flex" (submit)="subscribe($event, email.value); email.value = ''">
             <input
               #email
               type="email"
               required
-              placeholder="Your email"
+              [placeholder]="'footer.emailPlaceholder' | t"
               aria-label="Email address"
               class="min-w-0 flex-1 rounded-l-md border-0 bg-white/10 px-3 py-2 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-brand-400 focus:outline-none"
             />
@@ -90,14 +103,24 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
               class="rounded-r-md bg-brand-500 px-4 font-semibold text-white hover:bg-brand-600"
               [disabled]="sending()"
             >
-              Join
+              {{ 'footer.join' | t }}
             </button>
           </form>
+          @if (apps().android || apps().ios) {
+            <div class="mt-4 flex flex-wrap gap-2 text-xs">
+              @if (apps().android) {
+                <a [href]="apps().android" target="_blank" rel="noopener noreferrer" class="rounded border border-white/30 px-3 py-1.5 hover:bg-white/10">Google Play</a>
+              }
+              @if (apps().ios) {
+                <a [href]="apps().ios" target="_blank" rel="noopener noreferrer" class="rounded border border-white/30 px-3 py-1.5 hover:bg-white/10">App Store</a>
+              }
+            </div>
+          }
           <p class="mt-4 text-xs text-gray-400">We accept: Cash on delivery · bKash · Cards</p>
         </div>
       </div>
       <div class="border-t border-white/10 py-4 text-center text-xs text-gray-400">
-        © {{ year }} SheCozy. All rights reserved.
+        © {{ year }} SheCozy. {{ 'footer.rights' | t }}
       </div>
     </footer>
   `,
@@ -105,6 +128,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export class FooterComponent {
   private readonly content = inject(ContentService);
   private readonly toasts = inject(Toasts);
+  private readonly settings = inject(SettingsStore).settings;
+  protected readonly socials = computed(() => socialLinkList(this.settings().social_links));
+  protected readonly apps = computed(() => this.settings().app_links);
   protected readonly hotline = HOTLINE;
   protected readonly year = new Date().getFullYear();
   protected readonly sending = signal(false);

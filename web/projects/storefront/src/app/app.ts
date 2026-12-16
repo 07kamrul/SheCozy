@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { BottomNavComponent } from './layout/bottom-nav';
@@ -8,6 +8,10 @@ import { FooterComponent } from './layout/footer';
 import { HeaderComponent } from './layout/header';
 import { ToastHostComponent } from './layout/toast-host';
 import { QuickAddDialogComponent } from './shared/quick-add-dialog';
+import { ImageSearchDialogComponent } from './shared/image-search/image-search-dialog';
+import { ConsentBannerComponent } from './layout/consent-banner';
+import { InstallPromptComponent } from './layout/install-prompt';
+import { AffiliateRef } from './core/affiliate-ref';
 
 @Component({
   selector: 'sc-root',
@@ -20,6 +24,9 @@ import { QuickAddDialogComponent } from './shared/quick-add-dialog';
     ToastHostComponent,
     FloatingContactComponent,
     QuickAddDialogComponent,
+    ImageSearchDialogComponent,
+    ConsentBannerComponent,
+    InstallPromptComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -37,7 +44,15 @@ import { QuickAddDialogComponent } from './shared/quick-add-dialog';
     <sc-floating-contact />
     <sc-bottom-nav />
     <sc-quick-add-dialog />
+    <sc-image-search-dialog />
+    <sc-install-prompt />
+    <sc-consent-banner />
     <sc-toast-host />
   `,
 })
-export class App {}
+export class App {
+  constructor() {
+    // Starts capturing ?ref=CODE affiliate links as early as possible.
+    inject(AffiliateRef);
+  }
+}

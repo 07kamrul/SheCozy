@@ -6,6 +6,7 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
  */
 export const serverRoutes: ServerRoute[] = [
   { path: 'cart', renderMode: RenderMode.Client },
+  { path: 'compare', renderMode: RenderMode.Client },
   { path: 'checkout', renderMode: RenderMode.Client },
   { path: 'login', renderMode: RenderMode.Client },
   { path: 'account/**', renderMode: RenderMode.Client },
