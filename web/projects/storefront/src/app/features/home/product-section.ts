@@ -29,7 +29,7 @@ const DEFAULT_LIMIT = 10;
             [routerLink]="viewAllLink()"
             [queryParams]="viewAllParams()"
             class="pb-2 text-sm font-semibold text-brand-600 hover:underline"
-            >View all →</a
+            >{{ s.config.category ? 'See more' : 'View all' }} →</a
           >
         </div>
         @if (s.type === 'product_carousel' || s.type === 'flash_deal') {

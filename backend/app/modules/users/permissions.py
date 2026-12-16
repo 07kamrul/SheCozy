@@ -14,7 +14,7 @@ PERMISSIONS: tuple[str, ...] = (
     "reviews.moderate",
     "marketing.read", "marketing.write",
     "content.read", "content.write",
-    "notifications.write",
+    "notifications.write", "notifications.send",
     "reports.read", "reports.finance",
     "finance.write",
     "settings.read", "settings.write",

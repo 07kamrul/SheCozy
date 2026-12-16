@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -14,16 +15,22 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
-import { AuthStore } from '../../core/auth.store';
 import { CartStore } from '../../core/cart.store';
 import { BD_PHONE_PATTERN, TakaPipe } from '../../core/format';
+import { PageContext } from '../../core/page-context';
 import { Seo } from '../../core/seo';
-import { AccountService, CatalogService } from '../../core/services';
+import { CatalogService } from '../../core/services';
 import { Toasts } from '../../core/toasts';
+import { WishlistStore } from '../../core/wishlist.store';
+import { InViewDirective } from '../../shared/in-view.directive';
 import { PLACEHOLDER_IMAGE, ProductCardComponent } from '../../shared/product-card';
 import { StarsComponent } from '../../shared/stars';
 import { ErrorStateComponent } from '../../shared/state-views';
+import { ProductQaComponent } from './product-qa';
+import { ShareButtonsComponent } from './share-buttons';
 import { SizeChartDialogComponent } from './size-chart-dialog';
+import { StickyBuyBarComponent } from './sticky-buy-bar';
+import { TopSellingComponent } from './top-selling';
 import { Selection, initialSelection, isValueAvailable, matchVariant } from './variant-picker';
 
 const LOW_STOCK = 5;
@@ -39,14 +46,19 @@ const MAX_QTY = 10;
     ProductCardComponent,
     SizeChartDialogComponent,
     ErrorStateComponent,
+    InViewDirective,
+    ProductQaComponent,
+    ShareButtonsComponent,
+    StickyBuyBarComponent,
+    TopSellingComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product.page.html',
 })
 export class ProductPage {
   private readonly catalog = inject(CatalogService);
-  private readonly account = inject(AccountService);
-  private readonly auth = inject(AuthStore);
+  private readonly pageContext = inject(PageContext);
+  protected readonly wishlist = inject(WishlistStore);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
   protected readonly cart = inject(CartStore);
@@ -81,6 +93,16 @@ export class ProductPage {
   protected readonly zoom = signal<{ x: number; y: number } | null>(null);
   protected readonly attempted = signal(false);
   protected readonly alertPhone = signal('');
+  /** Main buy buttons on screen? Drives the sticky mobile bar (D4). */
+  protected readonly buyButtonsInView = signal(true);
+  protected readonly stickyBarVisible = computed(() => {
+    const p = this.p();
+    return !!p && p.in_stock && this.variant()?.in_stock !== false && !this.buyButtonsInView();
+  });
+  protected readonly saved = computed(() => {
+    const p = this.p();
+    return !!p && this.wishlist.ids().has(p.id);
+  });
 
   protected readonly variant = computed(() => {
     const p = this.p();
@@ -129,6 +151,15 @@ export class ProductPage {
           p.images[0]?.url,
         );
     });
+    effect(() => {
+      const p = this.p();
+      this.pageContext.product.set(p ? { name: p.name_en, path: `/product/${p.slug}` } : null);
+    });
+    effect(() => this.pageContext.stickyBarVisible.set(this.stickyBarVisible()));
+    inject(DestroyRef).onDestroy(() => {
+      this.pageContext.product.set(null);
+      this.pageContext.stickyBarVisible.set(false);
+    });
   }
 
   protected isAvailable(attributeId: number, valueId: number): boolean {
@@ -156,19 +187,9 @@ export class ProductPage {
     }
   }
 
-  protected async addToWishlist(): Promise<void> {
+  protected toggleWishlist(): void {
     const p = this.p();
-    if (!p) return;
-    if (!this.auth.isLoggedIn()) {
-      void this.router.navigate(['/login'], { queryParams: { returnUrl: `/product/${p.slug}` } });
-      return;
-    }
-    try {
-      await firstValueFrom(this.account.addToWishlist(p.id));
-      this.toasts.success('Saved to your wishlist');
-    } catch (err) {
-      this.toasts.error(errorMessage(err));
-    }
+    if (p) void this.wishlist.toggle(p.id, `/product/${p.slug}`);
   }
 
   protected async requestStockAlert(): Promise<void> {

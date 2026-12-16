@@ -46,9 +46,7 @@ class CartState {
 
 /// Cart with SharedPreferences persistence; quantities clamp to 1..10 like the API.
 class CartBloc extends Bloc<CartEvent, CartState> {
-  CartBloc({required SharedPreferences prefs})
-      : _prefs = prefs,
-        super(const CartState()) {
+  CartBloc({required this._prefs}) : super(const CartState()) {
     on<CartItemAdded>(_onAdded);
     on<CartQtyChanged>(_onQtyChanged);
     on<CartLineRemoved>(_onRemoved);

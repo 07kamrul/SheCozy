@@ -196,6 +196,12 @@ class NewsletterIn(BaseModel):
     email: EmailStr
 
 
+class NewsletterSubscriberOut(Schema):
+    id: int
+    email: str
+    created_at: datetime
+
+
 class ContactIn(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     phone: str = Field(min_length=10, max_length=16)

@@ -61,7 +61,9 @@ class CampaignProduct(Base):
 
 class Banner(IdMixin, TimestampMixin, Base):
     __tablename__ = "banners"
-    placement: Mapped[str] = mapped_column(String(20), default="home_hero")
+    placement: Mapped[str] = mapped_column(
+        String(20), default="home_hero"
+    )  # home_hero | home_side | category_top | footer_strip
     title: Mapped[str | None] = mapped_column(String(120))
     image_desktop: Mapped[str] = mapped_column(String(500))
     image_mobile: Mapped[str | None] = mapped_column(String(500))
@@ -76,7 +78,7 @@ class HomeSection(IdMixin, TimestampMixin, Base):
     __tablename__ = "home_sections"
     type: Mapped[str] = mapped_column(
         String(20)
-    )  # banner_slider|category_tiles|flash_deal|product_grid|product_carousel
+    )  # banner_slider|category_tiles|flash_deal|product_grid|product_carousel|more_to_love
     title_en: Mapped[str | None] = mapped_column(String(120))
     title_bn: Mapped[str | None] = mapped_column(String(120))
     config: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)

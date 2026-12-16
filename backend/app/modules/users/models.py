@@ -10,6 +10,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import CITEXT, JSONB
@@ -62,6 +63,20 @@ class User(IdMixin, TimestampMixin, Base):
     @property
     def permission_codes(self) -> list[str]:
         return sorted({p.code for r in self.roles for p in r.permissions})
+
+
+class UserIdentity(IdMixin, Base):
+    """External login identity (Google / Facebook) linked to a user."""
+
+    __tablename__ = "user_identities"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[str] = mapped_column(String(20))  # google | facebook
+    provider_user_id: Mapped[str] = mapped_column(String(255))
+    email: Mapped[str | None] = mapped_column(CITEXT)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (
+        UniqueConstraint("provider", "provider_user_id", name="uq_user_identities_provider_uid"),
+    )
 
 
 class RefreshToken(IdMixin, Base):

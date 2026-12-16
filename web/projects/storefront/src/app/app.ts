@@ -3,9 +3,11 @@ import { RouterOutlet } from '@angular/router';
 
 import { BottomNavComponent } from './layout/bottom-nav';
 import { CartDrawerComponent } from './layout/cart-drawer';
+import { FloatingContactComponent } from './layout/floating-contact';
 import { FooterComponent } from './layout/footer';
 import { HeaderComponent } from './layout/header';
 import { ToastHostComponent } from './layout/toast-host';
+import { QuickAddDialogComponent } from './shared/quick-add-dialog';
 
 @Component({
   selector: 'sc-root',
@@ -16,6 +18,8 @@ import { ToastHostComponent } from './layout/toast-host';
     CartDrawerComponent,
     BottomNavComponent,
     ToastHostComponent,
+    FloatingContactComponent,
+    QuickAddDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -30,7 +34,9 @@ import { ToastHostComponent } from './layout/toast-host';
     </main>
     <sc-footer />
     <sc-cart-drawer />
+    <sc-floating-contact />
     <sc-bottom-nav />
+    <sc-quick-add-dialog />
     <sc-toast-host />
   `,
 })

@@ -13,6 +13,7 @@ import { Toasts } from '@shecozy/core/toasts';
 import { AdminAuth } from '../../core/admin-auth';
 import { SettingsApi } from '../../core/admin.services';
 import { actionRunner } from '../../shared/ui';
+import { IntegrationsSection } from './integrations.section';
 
 interface SettingDraft {
   key: string;
@@ -34,6 +35,7 @@ export function parseSettingValue(text: string): { ok: true; value: unknown } | 
 
 @Component({
   selector: 'sca-settings-page',
+  imports: [IntegrationsSection],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-4 flex items-center justify-between">
@@ -53,6 +55,14 @@ export function parseSettingValue(text: string): { ok: true; value: unknown } | 
         <button class="underline" (click)="settings.reload()">Retry</button>
       </div>
     }
+    @if (settings.hasValue()) {
+      <sca-integrations-section
+        [settings]="settings.value()"
+        [canWrite]="canWrite()"
+        (saved)="settings.reload()"
+      />
+    }
+    <h2 class="mb-2 font-bold">All settings (JSON)</h2>
     <div class="space-y-3">
       @for (d of drafts(); track $index; let i = $index) {
         <section class="card space-y-2 p-4">

@@ -1,0 +1,16 @@
+import { Injectable, signal } from '@angular/core';
+
+export interface ProductContext {
+  name: string;
+  /** Path of the product page, e.g. /product/soft-bra */
+  path: string;
+}
+
+/** Page-level state shared with app-shell widgets (floating chat buttons). */
+@Injectable({ providedIn: 'root' })
+export class PageContext {
+  /** Set while a product page is open, to pre-fill chat messages. */
+  readonly product = signal<ProductContext | null>(null);
+  /** True while the PDP sticky buy bar is showing, so floating buttons move up. */
+  readonly stickyBarVisible = signal(false);
+}

@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:4200", "http://localhost:4300"]
     storefront_url: str = "http://localhost:4200"
     api_public_url: str = "http://localhost:8000"
+    site_url: str = "http://localhost:4200"  # public storefront origin used for sitemap/robots URLs
+
+    # Social login (unset → POST /auth/social answers 503 SOCIAL_LOGIN_DISABLED)
+    google_client_id: str | None = None
+    facebook_app_id: str | None = None
+    facebook_app_secret: str | None = None
 
     # Storage
     media_root: str = "./media"

@@ -173,6 +173,14 @@
         </section>
 
         <section class="card space-y-3 p-4">
+          <h2 class="font-bold">Product video</h2>
+          <label class="block"><span class="label">Video URL</span>
+            <input class="input" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" [value]="f.video_url" (input)="set('video_url', $any($event.target).value)" />
+            <span class="text-xs text-muted">Optional. Shown on the product page. Must start with https://</span>
+            @if (errors().video_url) { <span class="field-error">{{ errors().video_url }}</span> }</label>
+        </section>
+
+        <section class="card space-y-3 p-4">
           <h2 class="font-bold">SEO</h2>
           <label class="block"><span class="label">Title</span><input class="input" maxlength="70" [value]="f.seo_title" (input)="set('seo_title', $any($event.target).value)" /></label>
           <label class="block"><span class="label">Description ({{ f.seo_description.length }}/300)</span>

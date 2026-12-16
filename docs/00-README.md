@@ -22,6 +22,7 @@ SheCozy is a Bangladesh-focused online store for women's lingerie, nightwear and
 | 10 | Admin dashboard specification | [11-admin-dashboard.md](11-admin-dashboard.md) |
 | 11 | Customer & admin workflow diagrams | [12-workflows.md](12-workflows.md) |
 | 12–14 | Roadmap, testing, deployment, time & cost | [13-roadmap-testing-deployment-costs.md](13-roadmap-testing-deployment-costs.md) |
+| 15 | Reference parity gap analysis & plan (2026-12-15) | [14-reference-gap-analysis.md](14-reference-gap-analysis.md) |
 
 ## Key decisions (summary)
 

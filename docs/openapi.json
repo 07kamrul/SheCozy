@@ -87,6 +87,47 @@
     }
    }
   },
+  "/api/v1/auth/social": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Social Login",
+    "operationId": "social_login_api_v1_auth_social_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SocialLoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponse_TokenPair_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/auth/otp/checkout-verify": {
    "post": {
     "tags": [
@@ -493,7 +534,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/ApiResponse_list_NotificationOut__"
+         "$ref": "#/components/schemas/NotificationsResponse"
         }
        }
       }
@@ -608,6 +649,52 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ApiResponse_NoneType_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/notifications/broadcast": {
+   "post": {
+    "tags": [
+     "admin-notifications"
+    ],
+    "summary": "Broadcast",
+    "operationId": "broadcast_api_v1_admin_notifications_broadcast_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BroadcastIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponse_BroadcastOut_"
         }
        }
       }
@@ -889,6 +976,24 @@
        "type": "string",
        "default": "newest",
        "title": "Sort"
+      }
+     },
+     {
+      "name": "ids",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 650,
+         "pattern": "^\\d{1,12}(,\\d{1,12}){0,49}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Ids"
       }
      },
      {
@@ -4928,6 +5033,52 @@
     }
    }
   },
+  "/api/v1/admin/orders/bulk/status": {
+   "post": {
+    "tags": [
+     "admin-orders"
+    ],
+    "summary": "Bulk Status",
+    "operationId": "bulk_status_api_v1_admin_orders_bulk_status_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__modules__orders__schemas__BulkStatusIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponse_dict_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/admin/orders/{code}/status": {
    "post": {
     "tags": [
@@ -4983,52 +5134,6 @@
       }
      }
     }
-   }
-  },
-  "/api/v1/admin/orders/bulk/status": {
-   "post": {
-    "tags": [
-     "admin-orders"
-    ],
-    "summary": "Bulk Status",
-    "operationId": "bulk_status_api_v1_admin_orders_bulk_status_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/app__modules__orders__schemas__BulkStatusIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ApiResponse_dict_"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "HTTPBearer": []
-     }
-    ]
    }
   },
   "/api/v1/admin/orders/{code}/customer-history": {
@@ -8602,6 +8707,86 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ApiResponse_SettingOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/newsletter": {
+   "get": {
+    "tags": [
+     "admin-content"
+    ],
+    "summary": "Admin List Newsletter",
+    "operationId": "admin_list_newsletter_api_v1_admin_newsletter_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 120
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "filter by email substring",
+       "title": "Q"
+      },
+      "description": "filter by email substring"
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 24,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponse_list_NewsletterSubscriberOut__"
         }
        }
       }
@@ -12545,6 +12730,44 @@
      }
     ]
    }
+  },
+  "/api/v1/seo/sitemap.xml": {
+   "get": {
+    "tags": [
+     "seo"
+    ],
+    "summary": "Sitemap",
+    "operationId": "sitemap_api_v1_seo_sitemap_xml_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/xml": {}
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/seo/robots.txt": {
+   "get": {
+    "tags": [
+     "seo"
+    ],
+    "summary": "Robots",
+    "operationId": "robots_api_v1_seo_robots_txt_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -13474,6 +13697,17 @@
        }
       ],
       "title": "Seo Description"
+     },
+     "video_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Video Url"
      },
      "images": {
       "items": {
@@ -14857,6 +15091,47 @@
     },
     "type": "object",
     "title": "ApiResponse[BrandOut]"
+   },
+   "ApiResponse_BroadcastOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BroadcastOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ErrorBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PageMeta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "title": "ApiResponse[BroadcastOut]"
    },
    "ApiResponse_CampaignOut_": {
     "properties": {
@@ -17962,7 +18237,7 @@
     "type": "object",
     "title": "ApiResponse[list[MovementOut]]"
    },
-   "ApiResponse_list_NotificationOut__": {
+   "ApiResponse_list_NewsletterSubscriberOut__": {
     "properties": {
      "success": {
       "type": "boolean",
@@ -17973,7 +18248,7 @@
       "anyOf": [
        {
         "items": {
-         "$ref": "#/components/schemas/NotificationOut"
+         "$ref": "#/components/schemas/NewsletterSubscriberOut"
         },
         "type": "array"
        },
@@ -18005,7 +18280,7 @@
      }
     },
     "type": "object",
-    "title": "ApiResponse[list[NotificationOut]]"
+    "title": "ApiResponse[list[NewsletterSubscriberOut]]"
    },
    "ApiResponse_list_OrderSummary__": {
     "properties": {
@@ -19248,6 +19523,7 @@
       "type": "string",
       "enum": [
        "home_hero",
+       "home_side",
        "category_top",
        "footer_strip"
       ],
@@ -19342,6 +19618,7 @@
       "type": "string",
       "enum": [
        "home_hero",
+       "home_side",
        "category_top",
        "footer_strip"
       ],
@@ -20293,6 +20570,93 @@
      "booked_total"
     ],
     "title": "BreakdownRow"
+   },
+   "BroadcastIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Title"
+     },
+     "body": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Body"
+     },
+     "link_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Link Url"
+     },
+     "audience": {
+      "type": "string",
+      "enum": [
+       "all",
+       "customers_with_orders",
+       "user_ids"
+      ],
+      "title": "Audience"
+     },
+     "user_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array",
+        "maxItems": 1000,
+        "minItems": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "User Ids"
+     },
+     "channels": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "in_app",
+        "push"
+       ]
+      },
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 1,
+      "title": "Channels"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "body",
+     "audience",
+     "channels"
+    ],
+    "title": "BroadcastIn"
+   },
+   "BroadcastOut": {
+    "properties": {
+     "recipients": {
+      "type": "integer",
+      "title": "Recipients"
+     }
+    },
+    "type": "object",
+    "required": [
+     "recipients"
+    ],
+    "title": "BroadcastOut"
    },
    "BulkBookIn": {
     "properties": {
@@ -22773,7 +23137,8 @@
        "category_tiles",
        "flash_deal",
        "product_grid",
-       "product_carousel"
+       "product_carousel",
+       "more_to_love"
       ],
       "title": "Type"
      },
@@ -22842,7 +23207,8 @@
        "category_tiles",
        "flash_deal",
        "product_grid",
-       "product_carousel"
+       "product_carousel",
+       "more_to_love"
       ],
       "title": "Type"
      },
@@ -23626,6 +23992,30 @@
     ],
     "title": "NewsletterIn"
    },
+   "NewsletterSubscriberOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "created_at"
+    ],
+    "title": "NewsletterSubscriberOut"
+   },
    "NotificationOut": {
     "properties": {
      "id": {
@@ -23678,6 +24068,91 @@
      "created_at"
     ],
     "title": "NotificationOut"
+   },
+   "NotificationsMeta": {
+    "properties": {
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "facets": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Facets"
+     },
+     "unread": {
+      "type": "integer",
+      "title": "Unread",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "page",
+     "limit",
+     "total"
+    ],
+    "title": "NotificationsMeta"
+   },
+   "NotificationsResponse": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/NotificationOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Data"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ErrorBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NotificationsMeta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "title": "NotificationsResponse"
    },
    "OrderItemOut": {
     "properties": {
@@ -25120,6 +25595,17 @@
        }
       ],
       "title": "Seo Description"
+     },
+     "video_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Video Url"
      }
     },
     "type": "object",
@@ -25295,6 +25781,19 @@
        }
       ],
       "title": "Seo Description"
+     },
+     "video_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500,
+        "pattern": "^https://[^\\s/$.?#][^\\s]*$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Video Url"
      },
      "images": {
       "items": {
@@ -25604,6 +26103,19 @@
        }
       ],
       "title": "Seo Description"
+     },
+     "video_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500,
+        "pattern": "^https://[^\\s/$.?#][^\\s]*$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Video Url"
      },
      "images": {
       "anyOf": [
@@ -26631,7 +27143,7 @@
        "type": "string"
       },
       "type": "array",
-      "maxItems": 36,
+      "maxItems": 37,
       "title": "Permissions"
      }
     },
@@ -26735,7 +27247,7 @@
          "type": "string"
         },
         "type": "array",
-        "maxItems": 36
+        "maxItems": 37
        },
        {
         "type": "null"
@@ -27135,6 +27647,31 @@
     },
     "type": "object",
     "title": "SizeChartUpdate"
+   },
+   "SocialLoginIn": {
+    "properties": {
+     "provider": {
+      "type": "string",
+      "enum": [
+       "google",
+       "facebook"
+      ],
+      "title": "Provider"
+     },
+     "token": {
+      "type": "string",
+      "maxLength": 4096,
+      "minLength": 10,
+      "title": "Token",
+      "description": "Google ID token or Facebook access token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "provider",
+     "token"
+    ],
+    "title": "SocialLoginIn"
    },
    "StaffCreate": {
     "properties": {

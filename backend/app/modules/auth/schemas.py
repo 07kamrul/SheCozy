@@ -34,6 +34,11 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class SocialLoginIn(BaseModel):
+    provider: Literal["google", "facebook"]
+    token: str = Field(min_length=10, max_length=4096, description="Google ID token or Facebook access token")
+
+
 class RefreshIn(BaseModel):
     refresh_token: str | None = None
 

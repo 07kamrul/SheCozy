@@ -61,7 +61,7 @@ class CouponOut(CouponIn):
 
 
 class BannerIn(BaseModel):
-    placement: Literal["home_hero", "category_top", "footer_strip"] = "home_hero"
+    placement: Literal["home_hero", "home_side", "category_top", "footer_strip"] = "home_hero"
     title: str | None = Field(None, max_length=120)
     image_desktop: str = Field(max_length=500)
     image_mobile: str | None = Field(None, max_length=500)
@@ -86,7 +86,9 @@ class BannerOut(BannerIn):
 
 
 class HomeSectionIn(BaseModel):
-    type: Literal["banner_slider", "category_tiles", "flash_deal", "product_grid", "product_carousel"]
+    type: Literal[
+        "banner_slider", "category_tiles", "flash_deal", "product_grid", "product_carousel", "more_to_love"
+    ]
     title_en: str | None = Field(None, max_length=120)
     title_bn: str | None = Field(None, max_length=120)
     config: dict[str, Any] = Field(default_factory=dict)
@@ -322,25 +324,24 @@ async def home(db: DbSession, platform: Literal["web", "app"] = "web") -> dict:
         .scalars()
         .all()
     )
-    banners = (
-        (
-            await db.execute(
-                select(Banner)
-                .where(*_now_filter(Banner), Banner.placement == "home_hero")
-                .order_by(Banner.sort_order)
-            )
-        )
-        .scalars()
-        .all()
-    )
     data: dict[str, Any] = {
-        "banners": [
-            BannerOut.model_validate(b, from_attributes=True).model_dump(mode="json") for b in banners
-        ],
+        "banners": await _banners(db, "home_hero"),
+        "side_banners": await _banners(db, "home_side"),
         "sections": [_section_payload(s) for s in sections],
     }
     await cache.set(f"home:{platform}", data, 60)
     return ok(data)
+
+
+async def _banners(db: DbSession, placement: str) -> list[dict[str, Any]]:
+    rows = (
+        await db.execute(
+            select(Banner)
+            .where(*_now_filter(Banner), Banner.placement == placement)
+            .order_by(Banner.sort_order)
+        )
+    ).scalars()
+    return [BannerOut.model_validate(b, from_attributes=True).model_dump(mode="json") for b in rows]
 
 
 def _section_payload(section: HomeSection) -> dict[str, Any]:

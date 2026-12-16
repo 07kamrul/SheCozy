@@ -16,6 +16,8 @@
       <span class="mx-1">/</span><span class="text-ink">{{ prod.name_en }}</span>
     </nav>
 
+    <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-8">
+    <div class="min-w-0">
     <div class="grid gap-6 md:grid-cols-2 lg:gap-10">
       <!-- Gallery -->
       <section aria-label="Product images" class="md:sticky md:top-28 md:self-start">
@@ -127,12 +129,14 @@
               <button class="px-3 py-2 text-lg disabled:opacity-40" [disabled]="qty() >= maxQty()" (click)="changeQty(1)" aria-label="Increase quantity">+</button>
             </div>
           </div>
-          <div class="mt-5 grid grid-cols-2 gap-3">
+          <div class="mt-5 grid grid-cols-2 gap-3" (scInView)="buyButtonsInView.set($event)">
             <button class="btn-outline py-3" [disabled]="cart.busy()" (click)="addToCart()">🛒 Add to cart</button>
             <button class="btn-primary py-3" [disabled]="cart.busy()" (click)="addToCart(true)">Buy now</button>
           </div>
         }
-        <button class="mt-3 text-sm font-semibold text-muted hover:text-brand-600" (click)="addToWishlist()">♡ Add to wishlist</button>
+        <button class="mt-3 text-sm font-semibold hover:text-brand-600" [class]="saved() ? 'text-brand-600' : 'text-muted'"
+                [attr.aria-pressed]="saved()" (click)="toggleWishlist()">{{ saved() ? '♥ Saved to wishlist' : '♡ Add to wishlist' }}</button>
+        <sc-share-buttons [title]="prod.name_en" [path]="'/product/' + prod.slug" />
 
         <ul class="mt-6 space-y-2 rounded-lg bg-brand-50 p-4 text-sm">
           <li>🚚 Delivery: Dhaka 1–2 days, outside Dhaka 2–4 days</li>
@@ -195,6 +199,20 @@
       </div>
     </section>
 
+    <sc-product-qa [slug]="prod.slug" />
+    </div>
+
+    <aside class="hidden lg:block" aria-label="Top selling products">
+      <div class="sticky top-36">
+        @defer (on viewport) {
+          <sc-top-selling [excludeId]="prod.id" />
+        } @placeholder {
+          <div class="h-96"></div>
+        }
+      </div>
+    </aside>
+    </div>
+
     @defer (on viewport) {
       @if (related.hasValue() && related.value().length) {
         <section class="mt-6">
@@ -212,12 +230,8 @@
       <sc-size-chart-dialog [chart]="prod.size_chart" (closed)="sizeChartOpen.set(false)" />
     }
 
-    <!-- Sticky mobile buy bar -->
-    @if (prod.in_stock && variant()?.in_stock !== false) {
-      <div class="fixed inset-x-0 bottom-14 z-30 flex gap-2 border-t border-line bg-white p-2 lg:hidden">
-        <button class="btn-outline flex-1" [disabled]="cart.busy()" (click)="addToCart()">Add to cart</button>
-        <button class="btn-primary flex-1" [disabled]="cart.busy()" (click)="addToCart(true)">Buy now</button>
-      </div>
-    }
+    <!-- Sticky mobile buy bar (appears when the main buttons scroll away) -->
+    <sc-sticky-buy-bar [price]="price()" [visible]="stickyBarVisible()" [busy]="cart.busy()"
+                       (addToCart)="addToCart()" (buyNow)="addToCart(true)" />
   }
 </div>

@@ -192,6 +192,7 @@ export interface AdminProduct {
   size_chart_id: number | null;
   seo_title: string | null;
   seo_description: string | null;
+  video_url?: string | null;
   images: (ProductImageIn & { id: number; sort_order: number })[];
   variants: AdminVariant[];
   total_stock: number;
@@ -212,6 +213,7 @@ export interface ProductInput {
   size_chart_id: number | null;
   seo_title: string | null;
   seo_description: string | null;
+  video_url: string | null;
   images: ProductImageIn[];
 }
 

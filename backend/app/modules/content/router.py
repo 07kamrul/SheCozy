@@ -35,6 +35,7 @@ from app.modules.content.schemas import (
     FaqUpdate,
     MyAffiliateOut,
     NewsletterIn,
+    NewsletterSubscriberOut,
     PageCreate,
     PageOut,
     PageUpdate,
@@ -181,6 +182,17 @@ async def admin_put_setting(
 ) -> dict:
     setting = await service.put_setting(db, key, body.value, body.is_public, user.id)
     return ok(SettingOut.model_validate(setting))
+
+
+@admin_router.get("/newsletter", response_model=ApiResponse[list[NewsletterSubscriberOut]])
+async def admin_list_newsletter(
+    db: DbSession,
+    params: PageParams = Depends(),
+    q: str | None = Query(None, max_length=120, description="filter by email substring"),
+    _: User = Depends(require_permissions("marketing.read")),
+) -> dict:
+    rows, total = await service.list_subscribers(db, q, params.offset, params.limit)
+    return paged([NewsletterSubscriberOut.model_validate(r) for r in rows], params, total)
 
 
 @admin_router.get("/newsletter/export", response_class=StreamingResponse)

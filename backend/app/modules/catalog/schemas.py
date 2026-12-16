@@ -1,12 +1,16 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
 from app.core.responses import Schema
 
 ProductStatus = Literal["draft", "active", "archived"]
+MAX_PRODUCT_IDS = 50
+PRODUCT_IDS_PATTERN = rf"^\d{{1,12}}(,\d{{1,12}}){{0,{MAX_PRODUCT_IDS - 1}}}$"
+HTTPS_URL_PATTERN = r"^https://[^\s/$.?#][^\s]*$"
+VideoUrl = Annotated[str | None, Field(max_length=500, pattern=HTTPS_URL_PATTERN)]
 SortKey = Literal["newest", "price_asc", "price_desc", "best_selling", "rating"]
 
 
@@ -131,6 +135,7 @@ class ProductDetail(BaseModel):
     size_chart: SizeChartOut | None
     seo_title: str
     seo_description: str | None
+    video_url: str | None = None
 
 
 class ProductQuery(BaseModel):
@@ -144,6 +149,15 @@ class ProductQuery(BaseModel):
     price_max: Decimal | None = Field(None, ge=0)
     in_stock: bool = False
     sort: SortKey = "newest"
+    ids: str | None = Field(
+        None,
+        max_length=650,
+        pattern=PRODUCT_IDS_PATTERN,
+        description=f"comma-separated product ids (max {MAX_PRODUCT_IDS}); results keep this order",
+    )
+
+    def id_list(self) -> list[int]:
+        return [int(p) for p in self.ids.split(",")] if self.ids else []
 
     def csv(self, field: str) -> list[str]:
         raw = getattr(self, field)
@@ -209,6 +223,7 @@ class ProductIn(BaseModel):
     size_chart_id: int | None = None
     seo_title: str | None = Field(None, max_length=160)
     seo_description: str | None = Field(None, max_length=320)
+    video_url: VideoUrl = None
     images: list[ImageIn] = Field(default_factory=list)
     variants: list[VariantIn] = Field(default_factory=list)
 
@@ -229,6 +244,7 @@ class ProductUpdate(BaseModel):
     size_chart_id: int | None = None
     seo_title: str | None = None
     seo_description: str | None = None
+    video_url: VideoUrl = None
     images: list[ImageIn] | None = None
 
 
@@ -263,6 +279,7 @@ class AdminProductOut(BaseModel):
     size_chart_id: int | None
     seo_title: str | None
     seo_description: str | None
+    video_url: str | None = None
     images: list[ImageOut]
     variants: list[AdminVariantOut]
     total_stock: int

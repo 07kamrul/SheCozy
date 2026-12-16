@@ -23,6 +23,11 @@ class AuthLoggedOut extends AuthEvent {
   const AuthLoggedOut();
 }
 
+/// Go back from the code step to edit the phone number.
+class AuthCodeReset extends AuthEvent {
+  const AuthCodeReset();
+}
+
 class AuthStatusChecked extends AuthEvent {
   const AuthStatusChecked();
 }
@@ -43,26 +48,29 @@ class AuthState {
       );
 }
 
-enum AuthStatus { signedOut, codeSent, signingIn, signedIn }
+enum AuthStatus { signedOut, requestingCode, codeSent, signingIn, signedIn }
 
 /// Phone + OTP login against `/auth/otp/*`.
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
-  AuthBloc({required ApiClient api, required TokenStore tokens})
-      : _api = api,
-        _tokens = tokens,
-        super(const AuthState()) {
+  AuthBloc({required this._api, required this._tokens}) : super(const AuthState()) {
     on<AuthOtpRequested>(_onOtpRequested);
     on<AuthOtpVerified>(_onOtpVerified);
     on<AuthLoggedOut>(_onLoggedOut);
     on<AuthStatusChecked>(_onStatusChecked);
+    on<AuthCodeReset>((_, emit) => emit(state.copyWith(status: AuthStatus.signedOut, error: null)));
   }
 
   final ApiClient _api;
   final TokenStore _tokens;
 
   Future<void> _onOtpRequested(AuthOtpRequested event, Emitter<AuthState> emit) async {
-    emit(state.copyWith(phone: event.phone, status: AuthStatus.codeSent, error: null));
-    await _api.post('/auth/otp/request', body: {'phone': event.phone, 'purpose': 'login'});
+    emit(state.copyWith(phone: event.phone, status: AuthStatus.requestingCode, error: null));
+    try {
+      await _api.post('/auth/otp/request', body: {'phone': event.phone, 'purpose': 'login'});
+      emit(state.copyWith(status: AuthStatus.codeSent, error: null));
+    } on ApiException catch (e) {
+      emit(state.copyWith(status: AuthStatus.signedOut, error: e.message));
+    }
   }
 
   Future<void> _onOtpVerified(AuthOtpVerified event, Emitter<AuthState> emit) async {

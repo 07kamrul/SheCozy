@@ -236,6 +236,19 @@ async def subscribe(db: AsyncSession, email: str) -> None:
     await db.commit()
 
 
+async def list_subscribers(
+    db: AsyncSession, q: str | None, offset: int, limit: int
+) -> tuple[list[NewsletterSubscriber], int]:
+    stmt = select(NewsletterSubscriber)
+    if q and q.strip():
+        term = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        stmt = stmt.where(NewsletterSubscriber.email.ilike(f"%{term}%", escape="\\"))
+    total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    ordered = stmt.order_by(NewsletterSubscriber.created_at.desc(), NewsletterSubscriber.id.desc())
+    rows = (await db.execute(ordered.offset(offset).limit(limit))).scalars().all()
+    return list(rows), total
+
+
 async def newsletter_csv(db: AsyncSession) -> Iterator[str]:
     rows = (
         await db.execute(

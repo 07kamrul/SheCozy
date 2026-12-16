@@ -104,7 +104,8 @@ async def create_product(db: AsyncSession, body: ProductIn, actor_id: int) -> Ad
         primary_category_id=body.primary_category_id, unit=body.unit, status=body.status,
         is_featured=body.is_featured, tags=[t.strip().lower() for t in body.tags if t.strip()],
         size_chart_id=body.size_chart_id, seo_title=body.seo_title, seo_description=body.seo_description,
-        categories=cats, published_at=datetime.now(UTC) if body.status == "active" else None,
+        video_url=body.video_url, categories=cats,
+        published_at=datetime.now(UTC) if body.status == "active" else None,
         images=_images(body.images), variants=[],
     )
     db.add(product)
@@ -233,7 +234,7 @@ async def admin_product(db: AsyncSession, product_id: int) -> AdminProductOut:
         description_html=p.description_html, brand_id=p.brand_id, primary_category_id=p.primary_category_id,
         category_ids=[c.id for c in p.categories], unit=p.unit, status=p.status, is_featured=p.is_featured,
         tags=p.tags or [], size_chart_id=p.size_chart_id, seo_title=p.seo_title, seo_description=p.seo_description,
-        images=[ImageOut.model_validate(i) for i in p.images],
+        video_url=p.video_url, images=[ImageOut.model_validate(i) for i in p.images],
         variants=[_variant_out(v, stock.get(v.id, 0)) for v in p.variants],
         total_stock=sum(stock.values()), created_at=p.created_at, published_at=p.published_at,
     )

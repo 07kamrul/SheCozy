@@ -34,7 +34,7 @@ import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-vie
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         @for (p of items.value(); track p.id) {
           <div class="relative">
-            <sc-product-card [product]="p" />
+            <sc-product-card [product]="p" [quickActions]="false" />
             <button
               class="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-1 text-xs font-semibold text-red-600 shadow"
               [attr.aria-label]="'Remove ' + p.name_en + ' from wishlist'"

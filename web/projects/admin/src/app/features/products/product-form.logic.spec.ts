@@ -106,3 +106,24 @@ describe('parseSettingValue', () => {
     expect(parseSettingValue('{bad')).toEqual({ ok: false });
   });
 });
+
+describe('product video_url', () => {
+  it('accepts blank or https video links', () => {
+    expect(validateProduct({ ...valid, video_url: '' }).video_url).toBeUndefined();
+    expect(
+      validateProduct({ ...valid, video_url: 'https://youtu.be/abc' }).video_url,
+    ).toBeUndefined();
+  });
+
+  it('rejects non-https video links', () => {
+    expect(validateProduct({ ...valid, video_url: 'http://youtu.be/abc' }).video_url).toBeDefined();
+    expect(validateProduct({ ...valid, video_url: 'youtube.com/x' }).video_url).toBeDefined();
+  });
+
+  it('sends a trimmed url or null', () => {
+    expect(formToInput({ ...valid, video_url: ' https://youtu.be/abc ' }).video_url).toBe(
+      'https://youtu.be/abc',
+    );
+    expect(formToInput({ ...valid, video_url: '  ' }).video_url).toBeNull();
+  });
+});

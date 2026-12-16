@@ -13,8 +13,10 @@ import {
   HomePayload,
   Order,
   OrderSummary,
+  AppNotification,
   Paged,
   PaymentMethod,
+  ProductQuestion,
   Place,
   PlaceOrderResult,
   ProductCard,
@@ -53,8 +55,16 @@ export interface ProductQuery {
   price_max?: number | null;
   in_stock?: boolean | null;
   sort?: SortKey;
+  /** Fetch specific products (e.g. wishlist/compare/recently viewed). */
+  ids?: readonly number[];
   page?: number;
   limit?: number;
+}
+
+export interface QuestionInput {
+  question: string;
+  /** Required by the API when the shopper is not signed in. */
+  guest_name?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -98,6 +108,14 @@ export class CatalogService {
 
   createReview(slug: string, input: ReviewInput): Observable<unknown> {
     return this.api.post(`/products/${encodeURIComponent(slug)}/reviews`, input);
+  }
+
+  questions(slug: string, page = 1, limit = 5): Observable<Paged<ProductQuestion[]>> {
+    return this.api.getPaged(`/products/${encodeURIComponent(slug)}/questions`, { page, limit });
+  }
+
+  askQuestion(slug: string, input: QuestionInput): Observable<ProductQuestion> {
+    return this.api.post(`/products/${encodeURIComponent(slug)}/questions`, input);
   }
 
   suggest(q: string): Observable<Suggestions> {
@@ -281,5 +299,23 @@ export class ContentService {
 
   contact(input: { name: string; phone: string; message: string }): Observable<unknown> {
     return this.api.post('/contact', input);
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class NotificationService {
+  private readonly api = inject(Api);
+
+  /** `meta.facets.unread` carries the unread count. */
+  list(page = 1, limit = 20): Observable<Paged<AppNotification[]>> {
+    return this.api.getPaged('/me/notifications', { page, limit });
+  }
+
+  markRead(id: number): Observable<unknown> {
+    return this.api.post(`/me/notifications/${id}/read`);
+  }
+
+  markAllRead(): Observable<unknown> {
+    return this.api.post('/me/notifications/read-all');
   }
 }

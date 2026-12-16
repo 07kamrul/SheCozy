@@ -25,6 +25,7 @@ const TONE: Record<string, string> = {
   archived: 'bg-gray-200 text-gray-500',
   blocked: 'bg-red-100 text-red-700',
   published: 'bg-green-100 text-green-800',
+  hidden: 'bg-gray-200 text-gray-600',
   rejected: 'bg-red-100 text-red-700',
   requested: 'bg-amber-100 text-amber-800',
   approved: 'bg-blue-100 text-blue-800',

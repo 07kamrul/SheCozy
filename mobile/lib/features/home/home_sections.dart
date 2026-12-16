@@ -1,0 +1,298 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:shecozy_app/core/api.dart';
+import 'package:shecozy_app/core/links.dart';
+import 'package:shecozy_app/core/models.dart';
+import 'package:shecozy_app/core/widgets/common.dart';
+import 'package:shecozy_app/core/widgets/product_tile.dart';
+import 'package:shecozy_app/data/catalog_repository.dart';
+import 'package:shecozy_app/features/catalog/product_list_page.dart';
+
+const Duration kBannerAutoplay = Duration(seconds: 5);
+const int kDefaultSectionLimit = 10;
+const double kBannerAspect = 16 / 9;
+
+/// Auto-advancing hero carousel with page dots.
+class BannerCarousel extends StatefulWidget {
+  const BannerCarousel({super.key, required this.banners, this.autoplay = true});
+  final List<HomeBanner> banners;
+  final bool autoplay;
+
+  @override
+  State<BannerCarousel> createState() => _BannerCarouselState();
+}
+
+class _BannerCarouselState extends State<BannerCarousel> {
+  final _controller = PageController();
+  Timer? _timer;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoplay && widget.banners.length > 1) {
+      _timer = Timer.periodic(kBannerAutoplay, (_) => _advance());
+    }
+  }
+
+  void _advance() {
+    if (!_controller.hasClients) return;
+    final next = (_index + 1) % widget.banners.length;
+    _controller.animateToPage(next, duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.banners.isEmpty) return const SizedBox.shrink();
+    return Column(
+      children: [
+        AspectRatio(
+          aspectRatio: kBannerAspect,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: widget.banners.length,
+            onPageChanged: (i) => setState(() => _index = i),
+            itemBuilder: (context, i) {
+              final b = widget.banners[i];
+              return GestureDetector(
+                onTap: () => openLink(context, b.linkUrl),
+                child: Semantics(label: b.title ?? 'Banner', child: NetImage(b.imageUrl, icon: Icons.image_outlined)),
+              );
+            },
+          ),
+        ),
+        if (widget.banners.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < widget.banners.length; i++)
+                  Container(
+                    width: i == _index ? 16 : 6,
+                    height: 6,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    decoration: BoxDecoration(
+                      color: i == _index ? Theme.of(context).colorScheme.primary : Colors.black26,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Two-up promotional banners under the hero.
+class SideBanners extends StatelessWidget {
+  const SideBanners({super.key, required this.banners});
+  final List<HomeBanner> banners;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+        child: Row(
+          children: [
+            for (final b in banners.take(2))
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: AspectRatio(
+                      aspectRatio: 2,
+                      child: GestureDetector(
+                        onTap: () => openLink(context, b.linkUrl),
+                        child: NetImage(b.imageUrl, icon: Icons.image_outlined),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+}
+
+/// Horizontal row of round category shortcuts.
+class CategoryTiles extends StatelessWidget {
+  const CategoryTiles({super.key, required this.categories, this.title});
+  final List<Category> categories;
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) {
+    if (categories.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(title: title ?? 'Shop by category'),
+        SizedBox(
+          height: 96,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: categories.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final c = categories[i];
+              return InkWell(
+                onTap: () => Navigator.of(context).pushNamed('/category/${c.slug}'),
+                child: SizedBox(
+                  width: 68,
+                  child: Column(
+                    children: [
+                      ClipOval(child: SizedBox.square(dimension: 56, child: NetImage(c.imageUrl, icon: Icons.category))),
+                      const SizedBox(height: 4),
+                      Text(c.name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Live `HH:MM:SS` countdown to [endsAt].
+class FlashCountdown extends StatefulWidget {
+  const FlashCountdown({super.key, required this.endsAt, this.clock = DateTime.now});
+  final DateTime endsAt;
+  final DateTime Function() clock;
+
+  @override
+  State<FlashCountdown> createState() => _FlashCountdownState();
+}
+
+class _FlashCountdownState extends State<FlashCountdown> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = widget.endsAt.difference(widget.clock());
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(4)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Text(
+          left.isNegative ? 'Ended' : 'Ends in ${countdown(left)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: scheme.onPrimary, fontFeatures: const [FontFeature.tabularFigures()]),
+        ),
+      ),
+    );
+  }
+}
+
+/// End of the current day: the default flash-deal deadline when none is configured.
+DateTime endOfToday(DateTime now) => DateTime(now.year, now.month, now.day + 1);
+
+/// Query a product section's config maps to.
+ProductQuery sectionQuery(HomeSection s) => ProductQuery(
+      category: s.category,
+      tag: s.tag,
+      sort: SortKey.parse(s.sort),
+      inStock: true,
+      limit: s.limit ?? kDefaultSectionLimit,
+    );
+
+/// Product grid / carousel / flash deal: loads its own products from the section config.
+class ProductSection extends StatefulWidget {
+  const ProductSection({super.key, required this.section});
+  final HomeSection section;
+
+  @override
+  State<ProductSection> createState() => _ProductSectionState();
+}
+
+class _ProductSectionState extends State<ProductSection> {
+  late Future<ProductPage> _future = context.read<CatalogRepository>().products(sectionQuery(widget.section));
+
+  void _viewAll() {
+    final s = widget.section;
+    final query = sectionQuery(s);
+    Navigator.of(context).pushNamed('/products', arguments: ProductListArgs(title: s.title ?? 'Products', query: query.cleared()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.section;
+    return FutureBuilder<ProductPage>(
+      future: _future,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const SizedBox(height: 120, child: Center(child: CircularProgressIndicator()));
+        }
+        if (snap.hasError) {
+          final err = snap.error;
+          return ErrorView(
+            message: err is ApiException ? err.message : 'Could not load ${s.title ?? 'products'}',
+            onRetry: () => setState(
+              () => _future = context.read<CatalogRepository>().products(sectionQuery(s)),
+            ),
+          );
+        }
+        final items = snap.data?.items ?? const <ProductCard>[];
+        if (items.isEmpty) return const SizedBox.shrink();
+        final isFlash = s.type == HomeSectionType.flashDeal;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(
+              title: isFlash ? '⚡ ${s.title ?? 'Flash deal'}' : (s.title ?? ''),
+              trailing: isFlash ? FlashCountdown(endsAt: s.endsAt ?? endOfToday(DateTime.now())) : null,
+              onViewAll: _viewAll,
+            ),
+            if (s.type == HomeSectionType.productGrid) _StaticGrid(products: items) else ProductCarousel(products: items),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Non-scrolling 2-column grid for use inside the home scroll view.
+class _StaticGrid extends StatelessWidget {
+  const _StaticGrid({required this.products});
+  final List<ProductCard> products;
+
+  @override
+  Widget build(BuildContext context) => GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        gridDelegate: kProductGridDelegate,
+        itemCount: products.length,
+        itemBuilder: (context, i) => ProductTile(product: products[i]),
+      );
+}

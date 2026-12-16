@@ -5,6 +5,7 @@ Run: ~/.shecozy/venv/bin/python -m app.seed   (respects SC_ENV / SC_DATABASE_URL
 
 import asyncio
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +28,7 @@ from app.modules.inventory.models import InventoryLevel, Warehouse
 from app.modules.locations.models import Area, District, Division, ShippingZone
 from app.modules.notifications.models import NotificationTemplate
 from app.modules.notifications.service import DEFAULT_INAPP, DEFAULT_SMS
+from app.modules.promotions.models import HomeSection
 from app.modules.staff.service import seed_roles
 from app.modules.users.models import Permission, Role, User
 
@@ -179,6 +181,21 @@ SETTINGS: dict[str, dict] = {
     "shipping": {"free_threshold": 3000, "cod_otp_threshold": 3000},
     "policies": {"return_days": 3, "panties_non_returnable": True, "discreet_packaging": True},
 }
+
+# Storefront/app runtime config read via GET /settings/public (admins fill the values later).
+PUBLIC_SETTINGS: dict[str, Any] = {
+    "whatsapp_number": "",
+    "messenger_page_id": "",
+    "ga4_measurement_id": "",
+    "meta_pixel_id": "",
+    "app_links": {"android": "", "ios": ""},
+    "social_links": {"facebook": "", "instagram": "", "youtube": "", "tiktok": ""},
+    "features": {"image_search": True, "compare": True, "messenger_chat": False},
+    "social_login": {"google_client_id": "", "facebook_app_id": ""},
+}
+
+CATEGORY_GRID_LIMIT = 10
+MORE_TO_LOVE_LIMIT = 12
 
 
 async def _seed_locations(db: AsyncSession) -> None:
@@ -334,17 +351,60 @@ async def _seed_misc(db: AsyncSession) -> None:
     await db.flush()
 
 
+async def seed_public_settings(db: AsyncSession) -> None:
+    """Add missing public settings; never overwrite values an admin already set."""
+    existing = {k for (k,) in (await db.execute(select(Setting.key)))}
+    for key, value in PUBLIC_SETTINGS.items():
+        if key not in existing:
+            db.add(Setting(key=key, value=value, is_public=True))
+    await db.flush()
+
+
+def _home_section_specs(top_categories: list[Category]) -> list[tuple[str, str, dict[str, Any]]]:
+    """Reference home order: tiles, featured, best sellers, one grid per top category, more to love, new."""
+    category_grids = [
+        ("product_grid", c.name_en, {"category": c.slug, "limit": CATEGORY_GRID_LIMIT})
+        for c in top_categories
+    ]
+    return [
+        ("category_tiles", "Top Categories", {}),
+        ("product_carousel", "Featured", {"tag": "featured"}),
+        ("product_carousel", "Best sellers", {"sort": "best_selling"}),
+        *category_grids,
+        ("more_to_love", "More to Love", {"sort": "best_selling", "limit": MORE_TO_LOVE_LIMIT}),
+        ("product_carousel", "New arrivals", {"sort": "newest"}),
+    ]
+
+
+async def seed_home_sections(db: AsyncSession) -> None:
+    """Create the default home layout once (skipped when any home section exists). Hero = banners."""
+    if (await db.execute(select(func.count()).select_from(HomeSection))).scalar_one():
+        return
+    top_categories = list(
+        (
+            await db.execute(
+                select(Category)
+                .where(Category.parent_id.is_(None), Category.is_active.is_(True))
+                .order_by(Category.sort_order, Category.id)
+            )
+        ).scalars()
+    )
+    for order, (kind, title, config) in enumerate(_home_section_specs(top_categories)):
+        db.add(HomeSection(type=kind, title_en=title, config=config, sort_order=order))
+    await db.flush()
+
+
 async def main() -> None:
     async with SessionFactory() as db:
         conn = await db.connection()
         await ensure_extensions(conn)
         await conn.run_sync(Base.metadata.create_all)
         await _seed_locations(db)
-        perms = (await db.execute(select(func.count()).select_from(Permission))).scalar_one()
-        if not perms:
-            await seed_roles(db)
+        await seed_roles(db)  # idempotent: adds new permissions (e.g. notifications.send) to default roles
         await _seed_catalog(db)
         await _seed_misc(db)
+        await seed_public_settings(db)
+        await seed_home_sections(db)
         await db.commit()
         counts = {}
         for model in (

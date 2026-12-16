@@ -1,0 +1,69 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { CartStore } from '../core/cart.store';
+import { TakaPipe } from '../core/format';
+
+const PREVIEW_LINES = 4;
+
+/**
+ * Desktop (lg+) hover preview of the cart (D5). Pure CSS: shown while the parent `group/cart`
+ * is hovered or focused; the cart button itself still opens the drawer.
+ */
+@Component({
+  selector: 'sc-mini-cart',
+  imports: [RouterLink, TakaPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div
+      class="invisible absolute right-0 top-full z-50 hidden w-80 rounded-lg border border-line bg-white text-ink opacity-0 shadow-xl transition lg:block lg:group-hover/cart:visible lg:group-hover/cart:opacity-100 lg:group-focus-within/cart:visible lg:group-focus-within/cart:opacity-100"
+    >
+      @if (store.isEmpty()) {
+        <p class="p-5 text-center text-sm text-muted">Your cart is empty</p>
+      } @else {
+        @let c = store.cart()!;
+        <ul class="max-h-80 divide-y divide-line overflow-y-auto">
+          @for (line of lines(); track line.id) {
+            <li class="flex gap-3 p-3">
+              <img
+                [src]="line.image_url || '/placeholder-product.svg'"
+                [alt]="line.product_name"
+                class="h-14 w-11 shrink-0 rounded object-cover"
+                loading="lazy"
+              />
+              <div class="min-w-0 flex-1 text-sm">
+                <a
+                  [routerLink]="['/product', line.product_slug]"
+                  class="line-clamp-1 font-medium hover:text-brand-600"
+                  >{{ line.product_name }}</a
+                >
+                <p class="text-xs text-muted">{{ line.variant_label }} × {{ line.qty }}</p>
+                <p class="font-semibold">{{ line.line_total | taka }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (c.items.length > lines().length) {
+          <p class="px-3 pb-2 text-xs text-muted">
+            + {{ c.items.length - lines().length }} more item(s)
+          </p>
+        }
+        <div class="space-y-3 border-t border-line p-3">
+          <div class="flex justify-between text-sm">
+            <span>Subtotal</span><span class="font-bold">{{ c.subtotal | taka }}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <a routerLink="/cart" class="btn-outline">View cart</a>
+            <a routerLink="/checkout" class="btn-primary">Checkout</a>
+          </div>
+        </div>
+      }
+    </div>
+  `,
+})
+export class MiniCartComponent {
+  protected readonly store = inject(CartStore);
+  protected readonly lines = computed(() =>
+    (this.store.cart()?.items ?? []).slice(0, PREVIEW_LINES),
+  );
+}

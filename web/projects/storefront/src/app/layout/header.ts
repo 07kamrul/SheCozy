@@ -7,13 +7,21 @@ import { AuthStore } from '../core/auth.store';
 import { CartStore } from '../core/cart.store';
 import { CategoryNode } from '../core/api.types';
 import { CatalogService } from '../core/services';
+import { MiniCartComponent } from './mini-cart';
+import { NotificationBellComponent } from './notification-bell';
 import { SearchBoxComponent } from './search-box';
 
 export const HOTLINE = '+880 1700-000000';
 
 @Component({
   selector: 'sc-header',
-  imports: [RouterLink, RouterLinkActive, SearchBoxComponent],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    SearchBoxComponent,
+    NotificationBellComponent,
+    MiniCartComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Top strip -->
@@ -79,6 +87,8 @@ export const HOTLINE = '+880 1700-000000';
             </svg>
             <span>Wishlist</span>
           </a>
+          <sc-notification-bell />
+          <div class="group/cart relative">
           <button
             class="relative flex flex-col items-center p-2 text-xs hover:text-brand-600"
             (click)="cart.drawerOpen.set(true)"
@@ -102,6 +112,8 @@ export const HOTLINE = '+880 1700-000000';
               >
             }
           </button>
+          <sc-mini-cart />
+          </div>
         </nav>
       </div>
       <div class="container-sc pb-3 md:hidden"><sc-search-box /></div>

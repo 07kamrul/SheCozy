@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:shecozy_app/core/api.dart';
 import 'package:shecozy_app/core/models.dart';
+import 'package:shecozy_app/features/account/location_picker.dart';
 import 'package:shecozy_app/features/cart/cart_bloc.dart';
 
 /// Guest COD checkout: name, phone, area + address → server cart → POST /orders.
@@ -19,15 +20,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _address = TextEditingController();
-  Future<List<AreaChoice>>? _areas;
   int? _areaId;
   bool _placing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _areas = _loadAreas();
-  }
 
   @override
   void dispose() {
@@ -35,27 +29,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
     _phone.dispose();
     _address.dispose();
     super.dispose();
-  }
-
-  Future<List<AreaChoice>> _loadAreas() async {
-    final divisions = await widget.api.get('/locations/divisions') as List<dynamic>;
-    final out = <AreaChoice>[];
-    for (final Map<String, dynamic> div in divisions) {
-      final divId = div['id'] as int;
-      final districts =
-          await widget.api.get('/locations/districts', query: {'division_id': '$divId'}) as List<dynamic>;
-      for (final Map<String, dynamic> dis in districts) {
-        final disId = dis['id'] as int;
-        final areas = await widget.api.get('/locations/areas', query: {'district_id': '$disId'}) as List<dynamic>;
-        for (final Map<String, dynamic> j in areas) {
-          out.add(AreaChoice(
-            id: j['id'] as int,
-            label: '${j['name']} — ${dis['name']}',
-          ));
-        }
-      }
-    }
-    return out;
   }
 
   /// Creates a guest cart, fills it with the local lines, returns its token.
@@ -93,7 +66,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
         try {
           await widget.api.post('/orders', body: {
             ...payload,
-            if (otpToken != null) 'otp_token': otpToken,
+            'otp_token': ?otpToken,
           }, headers: {'X-Cart-Token': cartToken});
           placed = true;
         } on ApiException catch (e) {
@@ -154,61 +127,39 @@ class _CheckoutPageState extends State<CheckoutPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Checkout')),
-      body: FutureBuilder<List<AreaChoice>>(
-        future: _areas,
-        builder: (context, snap) {
-          final areas = snap.data ?? [];
-          return Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                TextFormField(
-                  controller: _name,
-                  decoration: const InputDecoration(labelText: 'Full name'),
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your name' : null,
-                ),
-                TextFormField(
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Phone (01XXXXXXXXX)'),
-                  validator: (v) =>
-                      RegExp(r'^(?:\+?88)?01[3-9]\d{8}$').hasMatch(v ?? '') ? null : 'Enter a valid BD phone',
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<int>(
-                  initialValue: _areaId,
-                  decoration: const InputDecoration(labelText: 'Area'),
-                  items: [
-                    for (final a in areas)
-                      DropdownMenuItem(value: a.id, child: Text(a.label, overflow: TextOverflow.ellipsis)),
-                  ],
-                  onChanged: (v) => setState(() => _areaId = v),
-                  validator: (v) => v == null ? 'Choose your area' : null,
-                ),
-                TextFormField(
-                  controller: _address,
-                  decoration: const InputDecoration(labelText: 'Address'),
-                  validator: (v) => (v == null || v.trim().length < 5) ? 'Enter your full address' : null,
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _placing ? null : _placeOrder,
-                  child: _placing
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Place COD order'),
-                ),
-              ],
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Full name'),
+              validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your name' : null,
             ),
-          );
-        },
+            TextFormField(
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: 'Phone (01XXXXXXXXX)'),
+              validator: (v) => isValidBdPhone(v) ? null : 'Enter a valid BD phone',
+            ),
+            LocationPicker(onAreaChanged: (a) => _areaId = a?.id),
+            TextFormField(
+              controller: _address,
+              decoration: const InputDecoration(labelText: 'Address'),
+              validator: (v) => (v == null || v.trim().length < 5) ? 'Enter your full address' : null,
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _placing ? null : _placeOrder,
+              child: _placing
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Place COD order'),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class AreaChoice {
-  const AreaChoice({required this.id, required this.label});
-  final int id;
-  final String label;
-}

@@ -5,7 +5,7 @@ from app.core.deps import CurrentUser, DbSession
 from app.core.errors import Unauthorized
 from app.core.rate_limit import ip_limiter
 from app.core.responses import ApiResponse, ok
-from app.modules.auth import service
+from app.modules.auth import service, social
 from app.modules.auth.schemas import (
     CheckoutOtpOut,
     LoginIn,
@@ -15,6 +15,7 @@ from app.modules.auth.schemas import (
     PasswordResetIn,
     RefreshIn,
     RegisterIn,
+    SocialLoginIn,
     TokenPair,
     UserOut,
 )
@@ -50,6 +51,22 @@ async def verify_otp(body: OtpVerifyIn, request: Request, response: Response, db
     tokens = await service.verify_login_otp(
         db, body.phone, body.code, body.full_name, request.headers.get("user-agent")
     )
+    _set_refresh_cookie(response, tokens.refresh_token)
+    return ok(tokens)
+
+
+@router.post(
+    "/social", response_model=ApiResponse[TokenPair], dependencies=[Depends(ip_limiter("social", 20, 3600))]
+)
+async def social_login(
+    body: SocialLoginIn,
+    request: Request,
+    response: Response,
+    db: DbSession,
+    verifier: social.SocialVerifier = Depends(social.get_social_verifier),
+) -> dict:
+    user_agent = request.headers.get("user-agent")
+    tokens = await social.social_login(db, body.provider, body.token, verifier, user_agent)
     _set_refresh_cookie(response, tokens.refresh_token)
     return ok(tokens)
 

@@ -13,6 +13,11 @@ const signedIn: CanMatchFn = (_route, segments) => {
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
   {
+    path: 'categories',
+    loadComponent: () =>
+      import('./features/categories/categories.page').then((m) => m.CategoriesPage),
+  },
+  {
     path: 'category/:slug',
     data: { mode: 'category' },
     loadComponent: () => import('./features/catalog/catalog.page').then((m) => m.CatalogPage),
@@ -65,6 +70,12 @@ export const routes: Routes = [
     path: 'account',
     canMatch: [signedIn],
     loadChildren: () => import('./features/account/account.routes').then((m) => m.ACCOUNT_ROUTES),
+  },
+  {
+    path: 'notifications',
+    canMatch: [signedIn],
+    loadComponent: () =>
+      import('./features/notifications/notifications.page').then((m) => m.NotificationsPage),
   },
   {
     path: 'faq',

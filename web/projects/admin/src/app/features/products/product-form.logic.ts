@@ -15,6 +15,7 @@ export interface ProductForm {
   size_chart_id: string;
   seo_title: string;
   seo_description: string;
+  video_url: string;
   images: readonly ProductImageIn[];
 }
 
@@ -33,6 +34,7 @@ export const EMPTY_PRODUCT_FORM: ProductForm = {
   size_chart_id: '',
   seo_title: '',
   seo_description: '',
+  video_url: '',
   images: [],
 };
 
@@ -52,6 +54,7 @@ export function productToForm(p: AdminProduct): ProductForm {
     size_chart_id: p.size_chart_id ? String(p.size_chart_id) : '',
     seo_title: p.seo_title ?? '',
     seo_description: p.seo_description ?? '',
+    video_url: p.video_url ?? '',
     images: [...p.images]
       .sort((a, b) => a.sort_order - b.sort_order)
       .map(({ url, alt, color_value_id }) => ({ url, alt, color_value_id })),
@@ -60,6 +63,7 @@ export function productToForm(p: AdminProduct): ProductForm {
 
 const optional = (s: string): string | null => s.trim() || null;
 const optionalId = (s: string): number | null => (s ? Number(s) : null);
+const HTTPS_URL_PATTERN = /^https:\/\/\S+$/;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export type ProductErrors = Partial<Record<keyof ProductForm, string>>;
@@ -73,6 +77,8 @@ export function validateProduct(f: ProductForm): ProductErrors {
   if (f.status === 'active' && f.images.length === 0)
     errors.images = 'Add at least one image before publishing';
   if (f.seo_description.length > 300) errors.seo_description = 'Keep it under 300 characters';
+  if (f.video_url.trim() && !HTTPS_URL_PATTERN.test(f.video_url.trim()))
+    errors.video_url = 'Use an https:// link (YouTube, Facebook or an .mp4)';
   return errors;
 }
 
@@ -96,6 +102,7 @@ export function formToInput(f: ProductForm): ProductInput {
     size_chart_id: optionalId(f.size_chart_id),
     seo_title: optional(f.seo_title),
     seo_description: optional(f.seo_description),
+    video_url: optional(f.video_url),
     images: f.images.filter((i) => i.url.trim()),
   };
 }

@@ -36,6 +36,7 @@ export const NAV: readonly NavGroup[] = [
       res('categories'),
       res('brands'),
       res('size-charts'),
+      res('attribute-defs'),
       { label: 'Inventory', path: '/inventory', permission: 'inventory.read' },
       { label: 'Reviews', path: '/reviews', permission: 'reviews.moderate' },
     ],
@@ -52,6 +53,15 @@ export const NAV: readonly NavGroup[] = [
     items: [res('coupons'), res('campaigns'), res('banners'), res('home-sections')],
   },
   {
+    label: 'Engagement',
+    items: [
+      { label: 'Product Q&A', path: '/questions', permission: 'reviews.moderate' },
+      { label: 'Notifications', path: '/notifications', permission: 'notifications.send' },
+      { label: 'Newsletter', path: '/newsletter', permission: 'marketing.read' },
+      { label: 'Affiliates', path: '/affiliates', permission: 'marketing.read' },
+    ],
+  },
+  {
     label: 'Content',
     items: [res('pages'), res('blog-posts'), res('blog-categories'), res('faqs')],
   },
@@ -65,6 +75,13 @@ export const NAV: readonly NavGroup[] = [
       { label: 'Staff & roles', path: '/staff', permission: 'users.read' },
       res('shipping-zones'),
       { label: 'Store settings', path: '/settings', permission: 'settings.read' },
+    ],
+  },
+  {
+    label: 'System',
+    items: [
+      { label: 'Audit log', path: '/audit-log', permission: 'audit.read' },
+      { label: 'Search index', path: '/search-index', permission: 'products.write' },
     ],
   },
 ];

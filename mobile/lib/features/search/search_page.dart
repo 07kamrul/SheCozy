@@ -1,0 +1,146 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:shecozy_app/core/models.dart';
+import 'package:shecozy_app/core/widgets/common.dart';
+import 'package:shecozy_app/data/catalog_repository.dart';
+import 'package:shecozy_app/features/catalog/product_list_cubit.dart';
+import 'package:shecozy_app/features/catalog/product_list_page.dart' show ProductListView;
+import 'package:shecozy_app/features/search/search_cubit.dart';
+
+/// Search: debounced suggestions while typing; submitting shows full results.
+class SearchPage extends StatelessWidget {
+  const SearchPage({super.key, this.debounce = kSuggestDebounce});
+  final Duration debounce;
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+        create: (context) => SearchCubit(context.read<CatalogRepository>(), debounce: debounce),
+        child: const _SearchView(),
+      );
+}
+
+class _SearchView extends StatefulWidget {
+  const _SearchView();
+
+  @override
+  State<_SearchView> createState() => _SearchViewState();
+}
+
+class _SearchViewState extends State<_SearchView> {
+  final _controller = TextEditingController();
+  ProductListCubit? _results;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _results?.close();
+    super.dispose();
+  }
+
+  void _submit(String raw) {
+    final q = raw.trim();
+    if (q.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    _results?.close();
+    setState(() {
+      _results = ProductListCubit(context.read<CatalogRepository>(), ProductQuery(q: q))..load();
+    });
+  }
+
+  void _onChanged(String value) {
+    if (_results != null) {
+      _results?.close();
+      setState(() => _results = null);
+    }
+    context.read<SearchCubit>().onQueryChanged(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final results = _results;
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: TextField(
+          key: const Key('search-field'),
+          controller: _controller,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: 'Search products',
+            border: InputBorder.none,
+            suffixIcon: IconButton(
+              tooltip: 'Clear',
+              icon: const Icon(Icons.close),
+              onPressed: () {
+                _controller.clear();
+                _onChanged('');
+              },
+            ),
+          ),
+          onChanged: _onChanged,
+          onSubmitted: _submit,
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Search by image',
+            icon: const Icon(Icons.photo_camera_outlined),
+            onPressed: () => Navigator.of(context).pushNamed('/image-search'),
+          ),
+        ],
+      ),
+      body: results != null
+          ? BlocProvider.value(value: results, child: const ProductListView())
+          : _Suggestions(onSearch: (q) {
+              _controller.text = q;
+              _submit(q);
+            }),
+    );
+  }
+}
+
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({required this.onSearch});
+  final ValueChanged<String> onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<SearchCubit, SearchState>(
+      builder: (context, state) {
+        final error = state.error;
+        if (state.query.length < kMinSuggestLength) {
+          return const EmptyView(message: 'Type at least 2 letters to search.', icon: Icons.search);
+        }
+        if (error != null) return ErrorView(message: error);
+        final s = state.suggestions;
+        return ListView(
+          children: [
+            if (state.isLoading) const LinearProgressIndicator(),
+            ListTile(
+              leading: const Icon(Icons.search),
+              title: Text('Search for "${state.query}"'),
+              onTap: () => onSearch(state.query),
+            ),
+            for (final c in s.categories)
+              ListTile(
+                leading: const Icon(Icons.category_outlined),
+                title: Text(c.name),
+                subtitle: const Text('Category'),
+                onTap: () => Navigator.of(context).pushNamed('/category/${c.slug}'),
+              ),
+            for (final p in s.products)
+              ListTile(
+                leading: SizedBox.square(dimension: 44, child: NetImage(p.imageUrl)),
+                title: Text(p.name),
+                subtitle: p.price == null ? null : Text(taka(p.price!)),
+                onTap: () => Navigator.of(context).pushNamed('/product/${p.slug}'),
+              ),
+            if (!state.isLoading && s.isEmpty)
+              const Padding(padding: EdgeInsets.all(16), child: Text('No suggestions. Press search to see all results.')),
+          ],
+        );
+      },
+    );
+  }
+}

@@ -4,7 +4,7 @@ from collections import defaultdict
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Select, and_, exists, func, or_, select
+from sqlalchemy import Select, and_, case, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import cache
@@ -146,6 +146,8 @@ async def _base_filters(db: AsyncSession, query: ProductQuery) -> list[Any]:
                            Product.tags.contains([query.q.strip().lower()])))
     if query.tag:
         clauses.append(Product.tags.contains([query.tag]))
+    if ids := query.id_list():
+        clauses.append(Product.id.in_(ids))
     return clauses
 
 
@@ -177,13 +179,20 @@ def _apply_sort(stmt: Select[Any], sort: str, min_price: Any) -> Select[Any]:
     return stmt.order_by(*order)
 
 
+def _order_by_ids(stmt: Select[Any], ids: list[int]) -> Select[Any]:
+    """Keep the caller's id order (e.g. recently viewed)."""
+    return stmt.order_by(case({pid: pos for pos, pid in enumerate(ids)}, value=Product.id))
+
+
 async def list_products(db: AsyncSession, query: ProductQuery, page: PageParams) -> tuple[list[ProductCard], int, dict]:
     min_price = _min_price_subquery()
     base = await _base_filters(db, query)
     selection = _selection_filters(query, min_price)
     stmt = (select(Product).join(min_price, min_price.c.product_id == Product.id).where(and_(*base, *selection)))
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
-    rows = (await db.execute(_apply_sort(stmt, query.sort, min_price).offset(page.offset).limit(page.limit))).scalars().all()
+    ids = query.id_list()
+    ordered = _order_by_ids(stmt, ids) if ids else _apply_sort(stmt, query.sort, min_price)
+    rows = (await db.execute(ordered.offset(page.offset).limit(page.limit))).scalars().all()
     facets = await _facets(db, base, min_price)
     return await to_cards(db, list(rows)), total, facets
 
@@ -283,6 +292,7 @@ async def product_detail(db: AsyncSession, slug: str) -> ProductDetail:
         in_stock=any(v.in_stock for v in variants), avg_rating=p.avg_rating, review_count=p.review_count,
         tags=p.tags or [], size_chart=SizeChartOut.model_validate(chart) if chart else None,
         seo_title=p.seo_title or f"{p.name_en} | SheCozy", seo_description=p.seo_description or p.short_description,
+        video_url=p.video_url,
     )
 
 

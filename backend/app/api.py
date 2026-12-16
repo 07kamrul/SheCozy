@@ -9,6 +9,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.catalog import admin_router as catalog_admin
 from app.modules.catalog.router import router as catalog_router
 from app.modules.inventory.router import router as inventory_router
+from app.modules.notifications.router import admin_router as notifications_admin_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.cart.router import router as cart_router
 from app.modules.locations import router as locations
@@ -29,6 +30,7 @@ CORE_ROUTERS = (
     auth_router,
     admin_auth_router,
     notifications_router,
+    notifications_admin_router,
     catalog_router,
     catalog_admin.router,
     catalog_admin.brand_router,

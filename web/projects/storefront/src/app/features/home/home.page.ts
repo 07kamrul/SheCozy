@@ -7,7 +7,8 @@ import { CategoryNode, HomeSection } from '../../core/api.types';
 import { Seo } from '../../core/seo';
 import { CatalogService } from '../../core/services';
 import { ProductGridComponent } from '../../shared/product-grid';
-import { HeroSliderComponent } from './hero-slider';
+import { HomeHeroComponent } from './home-hero';
+import { MoreToLoveComponent } from './more-to-love';
 import { ProductSectionComponent } from './product-section';
 
 const MAX_TILES = 8;
@@ -33,14 +34,20 @@ const DEFAULT_SECTIONS: HomeSection[] = [
 
 @Component({
   selector: 'sc-home-page',
-  imports: [RouterLink, HeroSliderComponent, ProductSectionComponent, ProductGridComponent],
+  imports: [
+    RouterLink,
+    HomeHeroComponent,
+    MoreToLoveComponent,
+    ProductSectionComponent,
+    ProductGridComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-sc py-4 sm:py-6">
       @if (home.isLoading()) {
         <div class="skeleton aspect-[16/7] w-full sm:aspect-[16/5]"></div>
       } @else {
-        <sc-hero-slider [banners]="banners()" />
+        <sc-home-hero [banners]="banners()" [sideBanners]="sideBanners()" [categories]="tree()" />
         @if (!banners().length) {
           <section
             class="flex flex-col items-start justify-center gap-3 rounded-lg bg-gradient-to-r from-brand-500 to-brand-700 px-6 py-10 text-white sm:px-12 sm:py-16"
@@ -95,7 +102,16 @@ const DEFAULT_SECTIONS: HomeSection[] = [
       }
 
       @for (s of sections(); track s.id) {
-        @if (s.type !== 'banner_slider' && s.type !== 'category_tiles') {
+        @if (s.type === 'more_to_love') {
+          @defer (on viewport; hydrate on viewport) {
+            <sc-more-to-love [section]="s" />
+          } @placeholder {
+            <div class="mt-10">
+              <div class="skeleton mx-auto mb-4 h-7 w-48"></div>
+              <sc-product-grid [loading]="true" />
+            </div>
+          }
+        } @else if (s.type !== 'banner_slider' && s.type !== 'category_tiles') {
           @defer (on viewport; hydrate on viewport) {
             <sc-product-section [section]="s" />
           } @placeholder {
@@ -113,7 +129,7 @@ export class HomePage {
   private readonly catalog = inject(CatalogService);
 
   protected readonly home = rxResource({ stream: () => this.catalog.home() });
-  private readonly tree = toSignal(
+  protected readonly tree = toSignal(
     this.catalog.categoryTree().pipe(catchError(() => of([] as CategoryNode[]))),
     {
       initialValue: [] as CategoryNode[],
@@ -122,6 +138,9 @@ export class HomePage {
 
   protected readonly banners = computed(() =>
     this.home.hasValue() ? this.home.value().banners : [],
+  );
+  protected readonly sideBanners = computed(() =>
+    this.home.hasValue() ? (this.home.value().side_banners ?? []) : [],
   );
   protected readonly sections = computed(() => {
     const configured = this.home.hasValue() ? this.home.value().sections : [];

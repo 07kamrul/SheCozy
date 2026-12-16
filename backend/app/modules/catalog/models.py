@@ -109,6 +109,7 @@ class Product(IdMixin, TimestampMixin, Base):
     sold_count: Mapped[int] = mapped_column(Integer, default=0)
     seo_title: Mapped[str | None] = mapped_column(String(160))
     seo_description: Mapped[str | None] = mapped_column(String(320))
+    video_url: Mapped[str | None] = mapped_column(String(500))  # https YouTube/MP4 shown in the PDP gallery
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

@@ -14,6 +14,8 @@ export interface PageMeta {
   limit: number;
   total: number;
   facets?: Facets | null;
+  /** Some list endpoints (notifications) report an unread count here or in `facets.unread`. */
+  unread?: number;
 }
 
 export interface ApiResponse<T> {
@@ -92,6 +94,7 @@ export interface Facets {
   attributes?: Record<string, FacetValue[]>;
   brands?: { slug: string; name: string; count: number }[];
   price?: { min: string | null; max: string | null };
+  unread?: number;
 }
 
 export interface AttributeValue {
@@ -324,9 +327,17 @@ export interface Banner {
   link_url: string | null;
 }
 
+export type HomeSectionType =
+  | 'banner_slider'
+  | 'category_tiles'
+  | 'flash_deal'
+  | 'product_grid'
+  | 'product_carousel'
+  | 'more_to_love';
+
 export interface HomeSection {
   id: number;
-  type: 'banner_slider' | 'category_tiles' | 'flash_deal' | 'product_grid' | 'product_carousel';
+  type: HomeSectionType;
   title_en: string | null;
   title_bn: string | null;
   config: { category?: string; tag?: string; sort?: string; limit?: number; collection?: string };
@@ -334,7 +345,27 @@ export interface HomeSection {
 
 export interface HomePayload {
   banners: Banner[];
+  /** Placement "home_side": up to two promo tiles beside the desktop hero. */
+  side_banners?: Banner[];
   sections: HomeSection[];
+}
+
+export interface ProductQuestion {
+  id: number;
+  question: string;
+  answer: string | null;
+  author_name: string;
+  created_at: string | null;
+}
+
+export interface AppNotification {
+  id: number;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, string>;
+  read_at: string | null;
+  created_at: string;
 }
 
 export interface Suggestions {
