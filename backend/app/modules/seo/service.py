@@ -3,6 +3,7 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
+from urllib.parse import quote
 from xml.sax.saxutils import escape
 
 from sqlalchemy import select
@@ -18,6 +19,7 @@ SITEMAP_CACHE_KEY = "seo:sitemap"
 SITEMAP_TTL_SECONDS = 3600
 STATIC_PATHS = ("/", "/shop", "/categories", "/faq", "/blog")
 DISALLOWED_PATHS = ("/account", "/checkout", "/cart", "/payment")
+SAFE_PATH_CHARS = "/-_.~"
 SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 
 
@@ -63,7 +65,9 @@ def _render(entries: Iterable[SitemapEntry]) -> str:
     urls = []
     for entry in entries:
         lastmod = f"<lastmod>{entry.lastmod.date().isoformat()}</lastmod>" if entry.lastmod else ""
-        urls.append(f"<url><loc>{escape(base + entry.path)}</loc>{lastmod}</url>")
+        urls.append(
+            f"<url><loc>{escape(base + quote(entry.path, safe=SAFE_PATH_CHARS))}</loc>{lastmod}</url>"
+        )
     body = "\n".join(urls)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="{SITEMAP_NS}">\n{body}\n</urlset>\n'
 

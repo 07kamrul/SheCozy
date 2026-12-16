@@ -74,7 +74,8 @@ class ConsolePush:
     """Logs push notifications; swap for an FCM provider once credentials exist."""
 
     async def send(self, token: str, title: str, body: str, data: dict[str, str]) -> None:
-        SENT_MESSAGES.append({"channel": "push", "to": token, "body": body})
+        if get_settings().env == "test":  # the outbox is a test-only inspection aid; never grow it in prod
+            SENT_MESSAGES.append({"channel": "push", "to": token, "body": body})
         log.info("push_console", title=title, length=len(body))
 
 

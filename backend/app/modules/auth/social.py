@@ -6,15 +6,17 @@ Token verification is exposed through the `get_social_verifier` dependency so te
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 import httpx
 import structlog
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.errors import AppError, Unauthorized
+from app.core.errors import AppError, Conflict, Unauthorized
 from app.modules.auth.schemas import TokenPair
 from app.modules.auth.service import issue_tokens
 from app.modules.users.models import User, UserIdentity
@@ -38,6 +40,7 @@ class SocialProfile:
     subject: str
     email: str | None
     full_name: str | None
+    email_verified: bool = False  # provider asserts the email is verified (never true for Facebook)
 
 
 SocialVerifier = Callable[[str, str], Awaitable[SocialProfile]]
@@ -76,7 +79,11 @@ async def verify_google(token: str, http: httpx.AsyncClient) -> SocialProfile:
     if not (is_ours and is_verified and info.get("sub")):
         raise _invalid("google")
     return SocialProfile(
-        provider="google", subject=str(info["sub"]), email=info.get("email"), full_name=info.get("name")
+        provider="google",
+        subject=str(info["sub"]),
+        email=info.get("email"),
+        full_name=info.get("name"),
+        email_verified=True,  # verify_google rejects tokens whose email_verified is not true
     )
 
 
@@ -127,27 +134,70 @@ async def _find_user(db: AsyncSession, profile: SocialProfile) -> tuple[User | N
     return by_email, False
 
 
+def _unverified_account_conflict() -> Conflict:
+    return Conflict(
+        "An account with this email exists. Sign in with your password or phone code, "
+        "then connect from your account.",
+        code="SOCIAL_EMAIL_UNVERIFIED_ACCOUNT",
+    )
+
+
+def _assert_can_sign_in(user: User) -> None:
+    if user.status != "active":
+        raise Unauthorized("This account is not active", code="ACCOUNT_INACTIVE")
+    if user.kind != "customer":  # staff must use the password-protected admin login
+        raise Unauthorized("Social login is only available for customer accounts", code="SOCIAL_NOT_ALLOWED")
+
+
+def _can_link_by_email(user: User, profile: SocialProfile) -> bool:
+    """Only a provider-verified email may be matched, and only to an account whose email was verified too."""
+    return profile.provider == "google" and profile.email_verified and user.email_verified_at is not None
+
+
+def _identity_for(user: User, profile: SocialProfile) -> UserIdentity:
+    return UserIdentity(
+        user_id=user.id, provider=profile.provider, provider_user_id=profile.subject, email=profile.email
+    )
+
+
+async def _resolve_user(db: AsyncSession, profile: SocialProfile) -> User:
+    """Find or create the user for this profile, linking the identity. May raise IntegrityError."""
+    user, is_linked = await _find_user(db, profile)
+    if user is None:
+        verified_at = datetime.now(UTC) if profile.email_verified and profile.email else None
+        user = User(
+            kind="customer", full_name=profile.full_name, email=profile.email, email_verified_at=verified_at
+        )
+        db.add(user)
+        await db.flush()
+        db.add(_identity_for(user, profile))
+        await db.flush()
+        return user
+    _assert_can_sign_in(user)
+    if is_linked:
+        return user
+    if not _can_link_by_email(user, profile):
+        raise _unverified_account_conflict()
+    db.add(_identity_for(user, profile))
+    await db.flush()
+    return user
+
+
+async def _resolve_user_atomically(db: AsyncSession, profile: SocialProfile) -> User:
+    """Run `_resolve_user` in a savepoint; on a concurrent-insert race retry once, then give up with 409."""
+    for attempt in range(2):
+        try:
+            async with db.begin_nested():
+                return await _resolve_user(db, profile)
+        except IntegrityError:
+            log.warning("social_login_race", provider=profile.provider, attempt=attempt)
+    raise Conflict("Sign-in is already in progress. Please try again.", code="SOCIAL_LOGIN_CONFLICT")
+
+
 async def social_login(
     db: AsyncSession, provider: str, token: str, verifier: SocialVerifier, user_agent: str | None
 ) -> TokenPair:
     ensure_configured(provider)
     profile = await verifier(provider, token)
-    user, is_linked = await _find_user(db, profile)
-    if user is None:
-        user = User(kind="customer", full_name=profile.full_name, email=profile.email)
-        db.add(user)
-        await db.flush()
-    elif user.status != "active":
-        raise Unauthorized("This account is not active", code="ACCOUNT_INACTIVE")
-    elif user.kind != "customer":  # staff must use the password-protected admin login
-        raise Unauthorized("Social login is only available for customer accounts", code="SOCIAL_NOT_ALLOWED")
-    if not is_linked:
-        db.add(
-            UserIdentity(
-                user_id=user.id,
-                provider=profile.provider,
-                provider_user_id=profile.subject,
-                email=profile.email,
-            )
-        )
+    user = await _resolve_user_atomically(db, profile)
     return await issue_tokens(db, user, user_agent)

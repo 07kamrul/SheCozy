@@ -250,7 +250,14 @@ async def list_audit_logs(
 
 # --- Seeding ---
 async def seed_roles(db: AsyncSession) -> None:
-    """Idempotently create every permission and the default roles (adds missing grants, keeps custom ones)."""
+    """Idempotently create permissions and default roles.
+
+    A permission code that already exists is never re-granted to an existing role, so grants an admin
+    removed stay removed. Codes introduced by this run are granted to the default roles that should have
+    them; a brand-new role receives its full default set.
+    """
+    known = set((await db.execute(select(Permission.code))).scalars())
+    new_codes = set(PERMISSIONS) - known
     permissions = {p.code: p for p in await ensure_permissions(db, PERMISSIONS)}
     roles = {
         r.name: r for r in (await db.execute(select(Role).where(Role.name.in_(DEFAULT_ROLES)))).scalars()
@@ -260,6 +267,9 @@ async def seed_roles(db: AsyncSession) -> None:
         if role is None:
             role = Role(name=name, description=name.replace("_", " ").title(), permissions=[])
             db.add(role)
+            grants = codes
+        else:
+            grants = codes & new_codes
         current = {p.code for p in role.permissions}
-        role.permissions = [*role.permissions, *(permissions[c] for c in sorted(codes - current))]
+        role.permissions = [*role.permissions, *(permissions[c] for c in sorted(grants - current))]
     await db.commit()

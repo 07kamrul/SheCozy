@@ -1,12 +1,16 @@
 """Admin broadcast notifications and newsletter subscriber list."""
 
+from urllib.parse import urlsplit
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.tasks import drain
 from app.modules.content.models import NewsletterSubscriber
+from app.modules.notifications import broadcast, providers
 from app.modules.notifications.models import DeviceToken, Notification
 from app.modules.notifications.providers import SENT_MESSAGES
 from app.modules.users.models import AuditLog
@@ -37,6 +41,8 @@ def test_notifications_send_permission_is_granted_to_admin_roles() -> None:
     assert "notifications.send" in PERMISSIONS
     assert "notifications.send" in DEFAULT_ROLES["super_admin"]
     assert "notifications.send" in DEFAULT_ROLES["admin"]
+    holders = {name for name, codes in DEFAULT_ROLES.items() if "notifications.send" in codes}
+    assert holders == {"super_admin", "admin"}
 
 
 async def test_broadcast_to_all_customers_creates_in_app_notifications(
@@ -125,6 +131,10 @@ async def test_broadcast_push_goes_to_registered_devices(client: AsyncClient, db
         {"link_url": "javascript:alert(1)"},
         {"link_url": "//evil.example.com"},
         {"link_url": "http://insecure.example.com"},
+        {"link_url": "https://evil.example/phish"},
+        {"link_url": "https://shecozy.com.evil.example/x"},
+        {"link_url": "/\\evil.com"},
+        {"link_url": "/shop\\..\\x"},
     ],
 )
 async def test_broadcast_validates_body(client: AsyncClient, db: AsyncSession, overrides: dict) -> None:
@@ -139,10 +149,59 @@ async def test_broadcast_accepts_https_link_and_no_link(client: AsyncClient, db:
     await make_customer(db)
     headers = await _sender(db)
 
-    with_https = await client.post(BROADCAST, headers=headers, json=_body(link_url="https://shecozy.com/x"))
+    site_host = urlsplit(get_settings().site_url).hostname
+    with_https = await client.post(BROADCAST, headers=headers, json=_body(link_url=f"https://{site_host}/x"))
     without = await client.post(BROADCAST, headers=headers, json=_body(link_url=None))
 
     assert with_https.status_code == 200 and without.status_code == 200
+
+
+@pytest.mark.parametrize("link", ["/shop", "https://www.shecozy.com/x", "https://shecozy.com/x"])
+async def test_broadcast_accepts_relative_and_site_host_links(
+    client: AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch, link: str
+) -> None:
+    monkeypatch.setattr(get_settings(), "site_url", "https://shecozy.com")
+    headers = await _sender(db)
+
+    res = await client.post(BROADCAST, headers=headers, json=_body(link_url=link))
+
+    assert res.status_code == 200
+
+
+async def test_broadcast_push_is_enqueued_in_chunks(
+    client: AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    chunk = broadcast.PUSH_CHUNK_SIZE
+    total = chunk * 2 + 1
+    monkeypatch.setattr(broadcast, "_target_user_ids", _fake_ids(total))
+    calls: list[dict] = []
+    monkeypatch.setattr(broadcast, "enqueue", lambda name, **kw: calls.append({"name": name, **kw}))
+    headers = await _sender(db)
+
+    # Act
+    res = await client.post(BROADCAST, headers=headers, json=_body(channels=["push"]))
+
+    # Assert
+    assert res.json()["data"] == {"recipients": total}
+    assert [len(c["user_ids"]) for c in calls] == [chunk, chunk, 1]
+    assert [i for c in calls for i in c["user_ids"]] == list(range(1, total + 1))
+
+
+def _fake_ids(total: int):
+    async def _ids(db: AsyncSession, body: object) -> list[int]:
+        return list(range(1, total + 1))
+
+    return _ids
+
+
+async def test_console_push_outbox_is_bounded_outside_test_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(get_settings(), "env", "local")
+    before = len(SENT_MESSAGES)
+
+    await providers.ConsolePush().send("tok", "t", "b", {})
+
+    assert len(SENT_MESSAGES) == before  # not recorded outside tests
 
 
 async def test_broadcast_requires_notifications_send(client: AsyncClient, db: AsyncSession) -> None:

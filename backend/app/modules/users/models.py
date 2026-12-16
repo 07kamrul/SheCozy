@@ -53,6 +53,7 @@ class User(IdMixin, TimestampMixin, Base):
     email: Mapped[str | None] = mapped_column(CITEXT, unique=True)
     password_hash: Mapped[str | None] = mapped_column(String(255))
     is_phone_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(10), default="active")  # active | blocked | deleted
     locale: Mapped[str] = mapped_column(String(2), default="en")
     marketing_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)

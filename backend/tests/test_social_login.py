@@ -1,6 +1,7 @@
 """Social login (Google / Facebook): account linking, config gating and token verification."""
 
 from collections.abc import AsyncIterator, Callable
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -41,8 +42,16 @@ async def _reset_overrides() -> AsyncIterator[None]:
     app.dependency_overrides.pop(get_social_verifier, None)
 
 
-def _profile(subject: str = "g-1", email: str | None = "jane@example.com") -> SocialProfile:
-    return SocialProfile(provider="google", subject=subject, email=email, full_name="Jane Doe")
+def _profile(
+    subject: str = "g-1", email: str | None = "jane@example.com", email_verified: bool = True
+) -> SocialProfile:
+    return SocialProfile(
+        provider="google", subject=subject, email=email, full_name="Jane Doe", email_verified=email_verified
+    )
+
+
+def _fb_profile(subject: str = "fb-1", email: str | None = "jane@example.com") -> SocialProfile:
+    return SocialProfile(provider="facebook", subject=subject, email=email, full_name="Jane Doe")
 
 
 async def test_social_login_returns_503_when_provider_not_configured(client: AsyncClient) -> None:
@@ -76,18 +85,139 @@ async def test_social_login_creates_customer_with_otp_verify_shape(
     assert "sc_refresh" in res.cookies
 
 
-async def test_social_login_links_existing_user_by_email(
+async def test_social_login_does_not_link_unverified_self_registered_account(
     client: AsyncClient, db: AsyncSession, configured: None
 ) -> None:
-    existing = User(kind="customer", full_name="Jane", email="jane@example.com", phone="+8801711111111")
+    # Arrange: attacker pre-registers the victim's email with their own password
+    attacker = User(
+        kind="customer", email="jane@example.com", phone="+8801711111111", password_hash="x", full_name="A"
+    )
+    db.add(attacker)
+    await db.commit()
+    _use_verifier(_profile())
+
+    # Act: victim signs in with Google
+    res = await client.post(URL, json={"provider": "google", "token": "id-token-value"})
+
+    # Assert
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "SOCIAL_EMAIL_UNVERIFIED_ACCOUNT"
+    assert (await db.execute(select(UserIdentity))).scalars().all() == []
+    assert len((await db.execute(select(User))).scalars().all()) == 1
+
+
+async def test_social_login_links_account_whose_email_is_verified(
+    client: AsyncClient, db: AsyncSession, configured: None
+) -> None:
+    existing = User(
+        kind="customer", email="jane@example.com", email_verified_at=datetime.now(UTC), full_name="Jane"
+    )
     db.add(existing)
     await db.commit()
     _use_verifier(_profile())
 
     res = await client.post(URL, json={"provider": "google", "token": "id-token-value"})
 
+    assert res.status_code == 200
     assert res.json()["data"]["user"]["id"] == existing.id
-    assert len((await db.execute(select(User))).scalars().all()) == 1
+    assert len((await db.execute(select(UserIdentity))).scalars().all()) == 1
+
+
+async def test_google_new_user_is_marked_email_verified_and_relogin_works(
+    client: AsyncClient, db: AsyncSession, configured: None
+) -> None:
+    _use_verifier(_profile())
+
+    first = await client.post(URL, json={"provider": "google", "token": "id-token-value"})
+    second = await client.post(URL, json={"provider": "google", "token": "id-token-value"})
+
+    assert first.status_code == second.status_code == 200
+    assert first.json()["data"]["user"]["id"] == second.json()["data"]["user"]["id"]
+    user = (await db.execute(select(User))).scalar_one()
+    assert user.email_verified_at is not None
+
+
+async def test_facebook_new_user_email_is_not_verified(
+    client: AsyncClient, db: AsyncSession, configured: None
+) -> None:
+    _use_verifier(_fb_profile())
+
+    res = await client.post(URL, json={"provider": "facebook", "token": "fb-access-token"})
+
+    assert res.status_code == 200
+    user = (await db.execute(select(User))).scalar_one()
+    assert user.email == "jane@example.com" and user.email_verified_at is None
+
+
+async def test_facebook_never_links_by_email_even_when_account_verified(
+    client: AsyncClient, db: AsyncSession, configured: None
+) -> None:
+    db.add(User(kind="customer", email="jane@example.com", email_verified_at=datetime.now(UTC)))
+    await db.commit()
+    _use_verifier(_fb_profile())
+
+    res = await client.post(URL, json={"provider": "facebook", "token": "fb-access-token"})
+
+    assert res.status_code == 409
+    assert res.json()["error"]["code"] == "SOCIAL_EMAIL_UNVERIFIED_ACCOUNT"
+    assert (await db.execute(select(UserIdentity))).scalars().all() == []
+
+
+async def test_social_login_rejects_staff_email_match(
+    client: AsyncClient, db: AsyncSession, configured: None
+) -> None:
+    db.add(User(kind="staff", email="jane@example.com", email_verified_at=datetime.now(UTC)))
+    await db.commit()
+    _use_verifier(_profile())
+
+    res = await client.post(URL, json={"provider": "google", "token": "id-token-value"})
+
+    assert res.status_code == 401
+    assert res.json()["error"]["code"] == "SOCIAL_NOT_ALLOWED"
+
+
+async def test_social_login_race_on_insert_resolves_to_existing_identity(
+    client: AsyncClient, db: AsyncSession, configured: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange: rows already exist, but the first lookup (check) sees nothing
+    user = User(kind="customer", email="jane@example.com", email_verified_at=datetime.now(UTC))
+    db.add(user)
+    await db.flush()
+    db.add(UserIdentity(user_id=user.id, provider="google", provider_user_id="g-1", email=user.email))
+    await db.commit()
+    real = social._find_user
+    calls = {"n": 0}
+
+    async def flaky(session: AsyncSession, profile: SocialProfile):
+        calls["n"] += 1
+        return (None, False) if calls["n"] == 1 else await real(session, profile)
+
+    monkeypatch.setattr(social, "_find_user", flaky)
+    _use_verifier(_profile())
+
+    # Act
+    res = await client.post(URL, json={"provider": "google", "token": "id-token-value"})
+
+    # Assert
+    assert res.status_code == 200 and calls["n"] == 2
+    assert res.json()["data"]["user"]["id"] == user.id
+
+
+async def test_social_login_race_unresolved_returns_409(
+    client: AsyncClient, db: AsyncSession, configured: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db.add(User(kind="customer", email="jane@example.com", password_hash="x"))
+    await db.commit()
+
+    async def blind(session: AsyncSession, profile: SocialProfile):
+        return None, False
+
+    monkeypatch.setattr(social, "_find_user", blind)
+    _use_verifier(_profile())
+
+    res = await client.post(URL, json={"provider": "google", "token": "id-token-value"})
+
+    assert res.status_code == 409
 
 
 async def test_social_login_finds_user_by_identity_even_if_email_changed(
@@ -164,7 +294,9 @@ async def test_google_verifier_accepts_valid_token(configured: None) -> None:
     async with _client(handler) as http:
         profile = await social.verify_google("tok", http)
 
-    assert profile == SocialProfile(provider="google", subject="123", email="a@b.com", full_name="A B")
+    assert profile == SocialProfile(
+        provider="google", subject="123", email="a@b.com", full_name="A B", email_verified=True
+    )
 
 
 @pytest.mark.parametrize(

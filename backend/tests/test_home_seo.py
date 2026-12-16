@@ -162,3 +162,16 @@ async def test_robots_txt_blocks_private_paths_and_points_to_sitemap(client: Asy
     for path in ("/account", "/checkout", "/cart", "/payment"):
         assert f"Disallow: {path}" in lines
     assert f"Sitemap: {SITE}/sitemap.xml" in lines
+
+
+async def test_sitemap_percent_encodes_non_ascii_slugs(client: AsyncClient, db: AsyncSession) -> None:
+    db.add(Page(slug="আমাদের-কথা", title_en="About"))
+    await db.commit()
+
+    res = await client.get(f"{API}/seo/sitemap.xml")
+
+    locs = {el.text for el in ElementTree.fromstring(res.text).findall("s:url/s:loc", NS)}
+    assert (
+        f"{SITE}/page/%E0%A6%86%E0%A6%AE%E0%A6%BE%E0%A6%A6%E0%A7%87%E0%A6%B0-%E0%A6%95%E0%A6%A5%E0%A6%BE"
+        in locs
+    )

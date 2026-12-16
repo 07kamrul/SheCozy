@@ -1,5 +1,6 @@
 """Seed additions (public settings, home sections, permissions) and contract checks for existing endpoints."""
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,8 +9,10 @@ from app.modules.catalog.models import Category
 from app.modules.content.models import Setting
 from app.modules.notifications.models import Notification
 from app.modules.promotions.models import HomeSection
+from app.modules.staff import service as staff_service
 from app.modules.staff.service import seed_roles
 from app.modules.users.models import Permission, Role
+from app.modules.users.permissions import DEFAULT_ROLES, PERMISSIONS
 from app.seed import PUBLIC_SETTINGS, seed_home_sections, seed_public_settings
 from tests.factories import headers_for, make_customer, make_staff
 
@@ -157,3 +160,45 @@ async def test_admin_attribute_defs_crud(client: AsyncClient, db: AsyncSession) 
     assert created.status_code == 201
     assert [a["code"] for a in listed.json()["data"]] == ["fabric"]
     assert patched.json()["data"]["display"] == "swatch"
+
+
+async def _role_codes(db: AsyncSession, name: str) -> set[str]:
+    role = (await db.execute(select(Role).where(Role.name == name))).scalar_one()
+    await db.refresh(role)
+    return {p.code for p in role.permissions}
+
+
+async def test_seed_roles_does_not_regrant_permission_removed_by_admin(db: AsyncSession) -> None:
+    await seed_roles(db)
+    admin = (await db.execute(select(Role).where(Role.name == "admin"))).scalar_one()
+    admin.permissions = [p for p in admin.permissions if p.code != "reports.finance"]
+    await db.commit()
+
+    await seed_roles(db)
+
+    assert "reports.finance" not in await _role_codes(db, "admin")
+
+
+async def test_seed_roles_on_fresh_db_grants_every_default(db: AsyncSession) -> None:
+    await seed_roles(db)
+
+    for name, codes in DEFAULT_ROLES.items():
+        assert await _role_codes(db, name) == codes
+
+
+async def test_seed_roles_grants_a_newly_added_code_once(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await seed_roles(db)
+    monkeypatch.setattr(staff_service, "PERMISSIONS", (*PERMISSIONS, "newfeature.use"))
+    monkeypatch.setitem(staff_service.DEFAULT_ROLES, "admin", {*DEFAULT_ROLES["admin"], "newfeature.use"})
+
+    await seed_roles(db)
+    assert "newfeature.use" in await _role_codes(db, "admin")
+
+    admin = (await db.execute(select(Role).where(Role.name == "admin"))).scalar_one()
+    admin.permissions = [p for p in admin.permissions if p.code != "newfeature.use"]
+    await db.commit()
+    await seed_roles(db)
+
+    assert "newfeature.use" not in await _role_codes(db, "admin")
