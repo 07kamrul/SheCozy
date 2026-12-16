@@ -1,4 +1,4 @@
-import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 
 import { BrowserStorage } from './storage';
@@ -34,12 +34,19 @@ export class PwaInstallStore {
     const stored = Number(this.storage.get(INSTALL_DISMISSED_KEY));
     this._dismissedAt.set(Number.isFinite(stored) && stored > 0 ? stored : null);
     const win = inject(DOCUMENT).defaultView;
-    win?.addEventListener('beforeinstallprompt', (e) => {
+    if (!win) return;
+    const onPrompt = (e: Event) => {
       e.preventDefault();
       this.deferred = e as BeforeInstallPromptEvent;
       this._canInstall.set(true);
+    };
+    const onInstalled = () => this.clearPrompt();
+    win.addEventListener('beforeinstallprompt', onPrompt);
+    win.addEventListener('appinstalled', onInstalled);
+    inject(DestroyRef).onDestroy(() => {
+      win.removeEventListener('beforeinstallprompt', onPrompt);
+      win.removeEventListener('appinstalled', onInstalled);
     });
-    win?.addEventListener('appinstalled', () => this.clearPrompt());
   }
 
   async install(): Promise<void> {

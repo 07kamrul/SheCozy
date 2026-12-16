@@ -67,3 +67,15 @@ describe('I18nStore and t pipe', () => {
     expect(pipe.transform('product.buyNow')).toBe('এখনই কিনুন');
   });
 });
+
+describe('readCookie robustness', () => {
+  it('returns null for malformed percent-encoding instead of throwing', () => {
+    expect(readCookie('sc_lang=%E0%A4%A', 'sc_lang')).toBeNull();
+  });
+
+  it('builds a cookie with Secure only on https', async () => {
+    const { localeCookie } = await import('./i18n.store');
+    expect(localeCookie('bn', true)).toBe('sc_lang=bn; Path=/; Max-Age=31536000; SameSite=Lax; Secure');
+    expect(localeCookie('en', false)).not.toContain('Secure');
+  });
+});

@@ -21,7 +21,23 @@
   "dataGroups": [
     {
       "name": "api-freshness",
-      "urls": ["/api/**"],
+      "urls": [
+        "/api/v1/products",
+        "/api/v1/products?*",
+        "/api/v1/products/**",
+        "/api/v1/categories",
+        "/api/v1/categories?*",
+        "/api/v1/categories/**",
+        "/api/v1/home",
+        "/api/v1/home?*",
+        "/api/v1/settings/public",
+        "/api/v1/brands",
+        "/api/v1/brands?*",
+        "/api/v1/collections/**",
+        "/api/v1/blog/**",
+        "/api/v1/faqs",
+        "/api/v1/pages/**"
+      ],
       "cacheConfig": {
         "strategy": "freshness",
         "maxSize": 50,

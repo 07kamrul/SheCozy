@@ -92,6 +92,7 @@ export const EN = {
   'consent.learnMore': 'Learn more',
   'consent.accept': 'Accept',
   'consent.decline': 'Decline',
+  'consent.settings': 'Cookie settings',
   // PWA
   'pwa.installTitle': 'Install the SheCozy app',
   'pwa.installBody': 'Faster shopping and order updates from your home screen.',

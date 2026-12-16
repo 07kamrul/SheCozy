@@ -9,7 +9,9 @@ import { RouterLink } from '@angular/router';
 
 import { TakaPipe } from '../../core/format';
 import { Toasts } from '../../core/toasts';
+import { FocusTrapDirective } from '../focus-trap';
 import { CropCanvasComponent } from './crop-canvas';
+import { RequestGate } from './request-gate';
 import { Rect, fullCrop, validateImageFile } from './image-math';
 import { cropToJpeg, decodeToCanvas } from './image-pipeline';
 import { ImageSearchHit, ImageSearchStore, imageSearchError } from './image-search.store';
@@ -23,13 +25,13 @@ const FILE_PROBLEMS = {
 
 @Component({
   selector: 'sc-image-search-dialog',
-  imports: [RouterLink, TakaPipe, CropCanvasComponent],
+  imports: [RouterLink, TakaPipe, CropCanvasComponent, FocusTrapDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (store.open()) {
       <div class="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Search by photo">
         <div class="absolute inset-0 bg-black/50" (click)="close()"></div>
-        <div class="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
+        <div scFocusTrap class="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
           <div class="mb-3 flex items-center justify-between">
             <h2 class="text-lg font-bold">Search by photo</h2>
             <button type="button" class="p-2 text-2xl leading-none" aria-label="Close" (click)="close()">×</button>
@@ -96,6 +98,7 @@ const FILE_PROBLEMS = {
 export class ImageSearchDialogComponent {
   protected readonly store = inject(ImageSearchStore);
   private readonly toasts = inject(Toasts);
+  private readonly gate = new RequestGate();
 
   protected readonly step = signal<Step>('pick');
   protected readonly dragging = signal(false);
@@ -125,6 +128,7 @@ export class ImageSearchDialogComponent {
   }
 
   protected reset(): void {
+    this.gate.invalidate();
     this.step.set('pick');
     this.canvas.set(null);
     this.results.set([]);
@@ -153,15 +157,18 @@ export class ImageSearchDialogComponent {
   protected async search(): Promise<void> {
     const source = this.canvas();
     if (!source || this.busy()) return;
+    const token = this.gate.begin();
     this.busy.set(true);
     try {
       const blob = await cropToJpeg(source, this.crop());
-      this.results.set(await this.store.search(blob));
+      const hits = await this.store.search(blob);
+      if (!this.gate.isCurrent(token)) return;
+      this.results.set(hits);
       this.step.set('results');
     } catch (err) {
-      this.toasts.error(imageSearchError(err));
+      if (this.gate.isCurrent(token)) this.toasts.error(imageSearchError(err));
     } finally {
-      this.busy.set(false);
+      if (this.gate.isCurrent(token)) this.busy.set(false);
     }
   }
 

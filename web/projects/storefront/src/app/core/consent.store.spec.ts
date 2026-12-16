@@ -27,3 +27,28 @@ describe('ConsentStore', () => {
     expect(localStorage.getItem(CONSENT_KEY)).toBe('declined');
   });
 });
+
+describe('ConsentStore withdrawal', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: 'browser' }] });
+  });
+
+  it('can revoke after accepting', () => {
+    const store = TestBed.inject(ConsentStore);
+    store.accept();
+    store.decline();
+    expect(store.accepted()).toBe(false);
+    expect(localStorage.getItem(CONSENT_KEY)).toBe('declined');
+  });
+
+  it('reopens the banner on demand and closes it after a choice', () => {
+    const store = TestBed.inject(ConsentStore);
+    store.accept();
+    store.reopen();
+    expect(store.choosing()).toBe(true);
+    store.accept();
+    expect(store.choosing()).toBe(false);
+  });
+});

@@ -38,23 +38,45 @@ function loadScript(src: string): Promise<void> {
   return promise;
 }
 
+let googleCallback: ((idToken: string) => void) | null = null;
+let googleInit: Promise<GoogleId> | null = null;
+let facebookInit: Promise<void> | null = null;
+
+function initGoogle(clientId: string): Promise<GoogleId> {
+  googleInit ??= loadScript(GOOGLE_SRC)
+    .then(() => {
+      const id = sdkWindow().google?.accounts?.id;
+      if (!id) throw new Error('Google sign-in unavailable');
+      id.initialize({ client_id: clientId, callback: (r) => r.credential && googleCallback?.(r.credential) });
+      return id;
+    })
+    .catch((err) => {
+      googleInit = null;
+      throw err;
+    });
+  return googleInit;
+}
+
 /** Renders Google's own button; `onCredential` receives the ID token. */
 export async function renderGoogleButton(
   host: HTMLElement,
   clientId: string,
   onCredential: (idToken: string) => void,
 ): Promise<void> {
-  await loadScript(GOOGLE_SRC);
-  const id = sdkWindow().google?.accounts?.id;
-  if (!id) throw new Error('Google sign-in unavailable');
-  id.initialize({ client_id: clientId, callback: (r) => r.credential && onCredential(r.credential) });
+  const id = await initGoogle(clientId);
+  googleCallback = onCredential;
   id.renderButton(host, { theme: 'outline', size: 'large', width: host.clientWidth || 280, text: 'continue_with' });
 }
 
-export async function loadFacebook(appId: string): Promise<void> {
-  if (sdkWindow().FB) return;
-  await loadScript(FACEBOOK_SRC);
-  sdkWindow().FB?.init({ appId, version: FACEBOOK_VERSION, cookie: false, xfbml: false });
+/** Loads the SDK and calls `FB.init` exactly once, however many callers race. */
+export function loadFacebook(appId: string): Promise<void> {
+  facebookInit ??= loadScript(FACEBOOK_SRC)
+    .then(() => sdkWindow().FB?.init({ appId, version: FACEBOOK_VERSION, cookie: false, xfbml: false }))
+    .catch((err) => {
+      facebookInit = null;
+      throw err;
+    });
+  return facebookInit;
 }
 
 /** Opens the Facebook login popup; resolves with an access token or null if cancelled. */

@@ -9,7 +9,7 @@ import { TPipe } from '../core/t.pipe';
   imports: [RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (consent.needsChoice()) {
+    @if (consent.choosing()) {
       <div
         class="fixed inset-x-3 bottom-20 z-[55] mx-auto max-w-xl rounded-lg border border-line bg-white p-4 shadow-xl lg:bottom-4"
         role="dialog"

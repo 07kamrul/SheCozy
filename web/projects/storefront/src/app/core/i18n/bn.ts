@@ -82,6 +82,7 @@ export const BN: Readonly<Record<MessageKey, string>> = {
   'consent.learnMore': 'আরও জানুন',
   'consent.accept': 'গ্রহণ করুন',
   'consent.decline': 'প্রত্যাখ্যান',
+  'consent.settings': 'কুকি সেটিংস',
   'pwa.installTitle': 'SheCozy অ্যাপ ইনস্টল করুন',
   'pwa.installBody': 'হোম স্ক্রিন থেকে দ্রুত কেনাকাটা ও অর্ডার আপডেট।',
   'pwa.install': 'ইনস্টল',

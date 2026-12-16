@@ -17,6 +17,7 @@ import { ApiFailure, errorMessage } from '../../core/api';
 import { AuthStore } from '../../core/auth.store';
 import { SettingsStore } from '../../core/settings.store';
 import { Toasts } from '../../core/toasts';
+import { socialLoginNotice } from './social-errors';
 import { facebookLogin, loadFacebook, renderGoogleButton } from './social-sdk';
 
 /** Google / Facebook sign-in. Renders nothing when neither provider is configured or the API says it is disabled. */
@@ -35,6 +36,9 @@ import { facebookLogin, loadFacebook, renderGoogleButton } from './social-sdk';
             </button>
           }
         </div>
+        @if (notice(); as n) {
+          <p class="mt-3 rounded-md bg-brand-50 p-3 text-sm" role="alert">{{ n }}</p>
+        }
       </div>
     }
   `,
@@ -51,6 +55,7 @@ export class SocialButtonsComponent {
   private readonly googleHost = viewChild<ElementRef<HTMLElement>>('google');
   private readonly disabled = signal(false);
   protected readonly busy = signal(false);
+  protected readonly notice = signal<string | null>(null);
   protected readonly googleId = computed(() => this.settings().social_login.google_client_id);
   protected readonly facebookId = computed(() => this.settings().social_login.facebook_app_id);
   protected readonly visible = computed(
@@ -83,11 +88,14 @@ export class SocialButtonsComponent {
   }
 
   private async submit(provider: 'google' | 'facebook', token: string): Promise<void> {
+    this.notice.set(null);
     try {
       await firstValueFrom(this.auth.loginWithSocial({ provider, token }));
       this.signedIn.emit();
     } catch (err) {
-      if (err instanceof ApiFailure && err.code === 'SOCIAL_LOGIN_DISABLED') this.disabled.set(true);
+      const friendly = socialLoginNotice(err);
+      if (friendly) this.notice.set(friendly);
+      else if (err instanceof ApiFailure && err.code === 'SOCIAL_LOGIN_DISABLED') this.disabled.set(true);
       else this.toasts.error(errorMessage(err));
     }
   }

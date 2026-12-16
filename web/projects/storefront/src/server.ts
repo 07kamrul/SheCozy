@@ -8,6 +8,7 @@ import express from 'express';
 import { request as httpRequest } from 'node:http';
 import { join } from 'node:path';
 
+import { cacheControlFor } from './cache-control';
 import { fetchSeoDocument } from './seo-proxy';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -71,9 +72,11 @@ app.get(['/sitemap.xml', '/robots.txt'], async (req, res) => {
  */
 app.use(
   express.static(browserDistFolder, {
-    maxAge: '1y',
     index: false,
     redirect: false,
+    setHeaders: (res, filePath) => {
+      res.setHeader('Cache-Control', cacheControlFor('/' + filePath.slice(browserDistFolder.length + 1)));
+    },
   }),
 );
 

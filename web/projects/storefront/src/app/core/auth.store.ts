@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Observable, firstValueFrom, tap } from 'rxjs';
 
 import { Api } from './api';
+import { clearServiceWorkerDataCaches } from './sw-cache';
 import { SocialAuthInput, TokenPair, User } from './api.types';
 
 /**
@@ -104,6 +105,7 @@ export class AuthStore {
       await firstValueFrom(this.api.post('/auth/logout', {}));
     } finally {
       this.clear();
+      if (this.isBrowser) void clearServiceWorkerDataCaches();
     }
   }
 

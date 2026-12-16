@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../core/api';
+import { ConsentStore } from '../core/consent.store';
 import { ContentService } from '../core/services';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
@@ -121,6 +122,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       </div>
       <div class="border-t border-white/10 py-4 text-center text-xs text-gray-400">
         © {{ year }} SheCozy. {{ 'footer.rights' | t }}
+        ·
+        <button type="button" class="underline hover:text-white" (click)="consent.reopen()">
+          {{ 'consent.settings' | t }}
+        </button>
       </div>
     </footer>
   `,
@@ -128,6 +133,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export class FooterComponent {
   private readonly content = inject(ContentService);
   private readonly toasts = inject(Toasts);
+  protected readonly consent = inject(ConsentStore);
   private readonly settings = inject(SettingsStore).settings;
   protected readonly socials = computed(() => socialLinkList(this.settings().social_links));
   protected readonly apps = computed(() => this.settings().app_links);

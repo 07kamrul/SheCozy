@@ -16,9 +16,18 @@ export function parseLocale(value: string | null | undefined): Locale {
 export function readCookie(header: string | null | undefined, name: string): string | null {
   for (const part of (header ?? '').split(';')) {
     const [key, ...rest] = part.trim().split('=');
-    if (key === name) return decodeURIComponent(rest.join('='));
+    if (key !== name) continue;
+    try {
+      return decodeURIComponent(rest.join('='));
+    } catch {
+      return null;
+    }
   }
   return null;
+}
+
+export function localeCookie(locale: Locale, secure: boolean): string {
+  return `${LOCALE_KEY}=${locale}; Path=/; Max-Age=${COOKIE_MAX_AGE_S}; SameSite=Lax${secure ? '; Secure' : ''}`;
 }
 
 export function translate(
@@ -57,8 +66,7 @@ export class I18nStore {
   set(locale: Locale): void {
     this._locale.set(locale);
     this.storage.set(LOCALE_KEY, locale);
-    if (this.isBrowser)
-      this.doc.cookie = `${LOCALE_KEY}=${locale}; path=/; max-age=${COOKIE_MAX_AGE_S}; SameSite=Lax`;
+    if (this.isBrowser) this.doc.cookie = localeCookie(locale, this.doc.location?.protocol === 'https:');
   }
 
   toggle(): void {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { CartStore } from '../core/cart.store';
@@ -9,13 +9,14 @@ import {
   isValueAvailable,
   matchVariant,
 } from '../features/product/variant-picker';
+import { FocusTrapDirective } from './focus-trap';
 import { PLACEHOLDER_IMAGE } from './product-card';
 import { QuickAddStore } from './quick-add.store';
 
 /** Bottom sheet (mobile) / dialog (desktop) to choose a variant before a quick add-to-cart. */
 @Component({
   selector: 'sc-quick-add-dialog',
-  imports: [RouterLink, TakaPipe],
+  imports: [RouterLink, TakaPipe, FocusTrapDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (store.product(); as p) {
@@ -24,10 +25,10 @@ import { QuickAddStore } from './quick-add.store';
         role="dialog"
         aria-modal="true"
         [attr.aria-label]="'Choose options for ' + p.name_en"
-        (keydown.escape)="store.close()"
       >
         <div class="absolute inset-0 bg-black/50" (click)="store.close()"></div>
         <div
+          scFocusTrap
           class="relative max-h-[85vh] w-full max-w-md overflow-auto rounded-t-xl bg-white p-5 sm:rounded-xl"
         >
           <div class="mb-4 flex gap-3">
@@ -121,6 +122,11 @@ export class QuickAddDialogComponent {
     return p ? matchVariant(p.attributes, p.variants, this.selection()) : null;
   });
   protected readonly canAdd = computed(() => this.variant()?.in_stock === true);
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (this.store.product()) this.store.close();
+  }
 
   protected isAvailable(attributeId: number, valueId: number): boolean {
     const p = this.store.product();
