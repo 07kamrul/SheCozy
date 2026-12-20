@@ -107,6 +107,7 @@ class Product(IdMixin, TimestampMixin, Base):
     avg_rating: Mapped[Decimal] = mapped_column(Numeric(2, 1), default=Decimal("0"))
     review_count: Mapped[int] = mapped_column(Integer, default=0)
     sold_count: Mapped[int] = mapped_column(Integer, default=0)
+    view_count: Mapped[int] = mapped_column(Integer, default=0)
     seo_title: Mapped[str | None] = mapped_column(String(160))
     seo_description: Mapped[str | None] = mapped_column(String(320))
     video_url: Mapped[str | None] = mapped_column(String(500))  # https YouTube/MP4 shown in the PDP gallery

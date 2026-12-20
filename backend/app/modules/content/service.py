@@ -8,7 +8,7 @@ from email.utils import parseaddr
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -57,12 +57,18 @@ async def grouped_faqs(db: AsyncSession) -> list[FaqGroupOut]:
 
 # --- Blog (public) ---
 async def list_published_posts(
-    db: AsyncSession, category_slug: str | None, offset: int, limit: int
+    db: AsyncSession, category_slug: str | None, offset: int, limit: int, q: str | None = None
 ) -> tuple[list[BlogPost], int]:
     stmt = select(BlogPost).where(BlogPost.status == PUBLISHED)
     if category_slug:
         stmt = stmt.join(BlogCategory, BlogCategory.id == BlogPost.category_id).where(
             BlogCategory.slug == category_slug
+        )
+    if q and q.strip():
+        term = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{term}%"
+        stmt = stmt.where(
+            or_(BlogPost.title.ilike(pattern, escape="\\"), BlogPost.excerpt.ilike(pattern, escape="\\"))
         )
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = await db.execute(

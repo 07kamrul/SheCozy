@@ -68,13 +68,23 @@
           <button class="mt-1" (click)="tab.set('reviews')"><sc-stars [rating]="+prod.avg_rating" [count]="prod.review_count" /></button>
         }
 
-        <div class="mt-3 flex items-baseline gap-3">
-          <span class="text-2xl font-bold text-brand-600">
-            @if (showPriceRange()) { {{ prod.price_min | taka }} – {{ prod.price_max | taka }} } @else { {{ price() | taka }} }
-          </span>
-          @if (comparePrice() && +comparePrice()! > +price()) {
-            <span class="text-muted line-through">{{ comparePrice() | taka }}</span>
-          }
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-brand-600">
+              @if (showPriceRange()) { {{ prod.price_min | taka }} – {{ prod.price_max | taka }} } @else { {{ price() | taka }} }
+            </span>
+            <span class="text-xs text-muted">/{{ prod.unit || 'pcs' }}</span>
+            @if (comparePrice() && +comparePrice()! > +price()) {
+              <span class="text-muted line-through">{{ comparePrice() | taka }}</span>
+            }
+          </div>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-600 transition hover:bg-brand-100"
+            (click)="sizeChartOpen.set(true)"
+          >
+            📏 {{ 'product.sizeChartCta' | t }}
+          </button>
         </div>
         @if (prod.short_description) { <p class="mt-3 text-sm leading-relaxed text-gray-700">{{ prod.short_description }}</p> }
 
@@ -86,8 +96,8 @@
                 {{ attr.name_en }}:
                 @for (v of attr.values; track v.id) { @if (selection()[attr.id] === v.id) { <span class="font-normal">{{ v.label_en }}</span> } }
               </legend>
-              @if (attr.code === 'size' && prod.size_chart) {
-                <button class="text-sm font-semibold text-brand-600 underline" (click)="sizeChartOpen.set(true)">📏 Size chart</button>
+              @if (attr.code === 'size') {
+                <button type="button" class="text-sm font-semibold text-brand-600 underline" (click)="sizeChartOpen.set(true)">📏 {{ 'product.sizeChart' | t }}</button>
               }
             </div>
             <div class="flex flex-wrap gap-2">
@@ -155,6 +165,16 @@
                   [attr.aria-pressed]="compared()" (click)="compare.toggle(prod.id)">⇄ {{ (compared() ? 'product.removeFromCompare' : 'product.addToCompare') | t }}</button>
         }
         <sc-share-buttons [title]="prod.name_en" [path]="'/product/' + prod.slug" />
+
+        <!-- Live social-proof pill (reference parity) -->
+        <div
+          class="mt-4 inline-flex flex-wrap items-center gap-2 rounded-full border border-brand-100 bg-brand-50/70 px-3.5 py-1.5 text-xs font-medium text-ink"
+          aria-live="polite"
+        >
+          <span>👁️ {{ i18n.t('product.viewingNow', { count: activeViewers() }) }}</span>
+          <span class="text-muted" aria-hidden="true">|</span>
+          <span>🔥 {{ i18n.t('product.totalViews', { count: totalViews() }) }}</span>
+        </div>
 
         <ul class="mt-6 space-y-2 rounded-lg bg-brand-50 p-4 text-sm">
           <li>🚚 Delivery: Dhaka 1–2 days, outside Dhaka 2–4 days</li>
@@ -246,8 +266,36 @@
 
     <sc-recently-viewed [excludeId]="prod.id" />
 
-    @if (sizeChartOpen() && prod.size_chart) {
+    @if (sizeChartOpen()) {
       <sc-size-chart-dialog [chart]="prod.size_chart" (closed)="sizeChartOpen.set(false)" />
+    }
+
+    @if (optionsModalOpen()) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        role="alertdialog"
+        aria-modal="true"
+        [attr.aria-label]="'product.selectOptionsTitle' | t"
+        (keydown.escape)="optionsModalOpen.set(false)"
+      >
+        <div class="absolute inset-0 bg-black/50" (click)="optionsModalOpen.set(false)"></div>
+        <div class="relative w-full max-w-sm rounded-xl bg-white p-6 text-center shadow-2xl">
+          <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-2xl">
+            ⚠️
+          </div>
+          <h2 class="text-lg font-bold">{{ 'product.selectOptionsTitle' | t }}</h2>
+          <p class="mt-2 text-sm text-muted">
+            {{ i18n.t('product.selectOptionsHint', { attrs: missingAttributes().join(' & ') }) }}
+          </p>
+          <button
+            type="button"
+            class="btn-primary mt-5 w-full py-2.5"
+            (click)="optionsModalOpen.set(false)"
+          >
+            {{ 'product.ok' | t }}
+          </button>
+        </div>
+      </div>
     }
 
     <!-- Sticky mobile buy bar (appears when the main buttons scroll away) -->

@@ -68,9 +68,12 @@ async def list_faqs(db: DbSession) -> dict:
 
 @public_router.get("/blog/posts", response_model=ApiResponse[list[BlogPostSummary]])
 async def list_posts(
-    db: DbSession, params: PageParams = Depends(), category: str | None = Query(None, max_length=120)
+    db: DbSession,
+    params: PageParams = Depends(),
+    category: str | None = Query(None, max_length=120),
+    q: str | None = Query(None, max_length=100),
 ) -> dict:
-    rows, total = await service.list_published_posts(db, category, params.offset, params.limit)
+    rows, total = await service.list_published_posts(db, category, params.offset, params.limit, q=q)
     return paged([BlogPostSummary.model_validate(r) for r in rows], params, total)
 
 

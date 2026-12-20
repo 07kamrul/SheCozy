@@ -89,11 +89,13 @@ def otp_required(payment_method: str, grand_total: Decimal, phone: str | None, u
 
 async def quote(
     db: AsyncSession, cart: Cart | None, user: User | None, area_id: int, payment_method: str,
-    phone_raw: str | None, coupon_code: str | None, buy_now: LineIn | None,
+    phone_raw: str | None, coupon_code: str | None, buy_now: LineIn | None = None,
+    explicit_lines: list[LineIn] | None = None,
 ) -> QuoteOut:
     phone = normalize_phone(phone_raw) if phone_raw else (user.phone if user else None)
-    items = await _items_for(db, cart, [buy_now] if buy_now else None)
-    code = coupon_code or (cart.coupon_code if cart and not buy_now else None)
+    lines = explicit_lines if explicit_lines else ([buy_now] if buy_now else None)
+    items = await _items_for(db, cart, lines)
+    code = coupon_code or (cart.coupon_code if cart and not lines else None)
     t = await compute_totals(db, items, area_id, code, phone, strict_coupon=False)
     return QuoteOut(subtotal=t.subtotal, discount_total=t.discount, shipping_fee=t.shipping_fee,
                     grand_total=t.grand_total, coupon_code=t.coupon_code, coupon_error=t.coupon_error,

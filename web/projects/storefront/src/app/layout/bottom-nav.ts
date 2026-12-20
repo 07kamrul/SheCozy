@@ -35,14 +35,18 @@ const BADGE =
         <span class="text-lg" aria-hidden="true">🗂️</span>{{ 'nav.categories' | t }}
       </a>
       <button
-        class="relative flex flex-col items-center gap-0.5 py-2"
+        type="button"
+        class="relative flex flex-col items-center justify-end gap-0.5 pb-2 pt-1"
         [attr.aria-label]="'Cart, ' + cart.count() + ' items'"
         (click)="cart.drawerOpen.set(true)"
       >
-        <span class="text-lg" aria-hidden="true">🛒</span>{{ 'nav.cart' | t }}
-        @if (cart.count() > 0) {
-          <span [class]="badge" aria-hidden="true">{{ cart.count() }}</span>
-        }
+        <span
+          class="-mt-5 flex h-11 w-11 items-center justify-center rounded-full border-4 border-white bg-brand-500 text-lg text-white shadow-md"
+          aria-hidden="true"
+        >
+          🛍️
+        </span>
+        <span class="font-semibold text-brand-600">{{ 'nav.cart' | t }} ({{ cart.count() }})</span>
       </button>
       @if (auth.isLoggedIn()) {
         <a

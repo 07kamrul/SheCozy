@@ -168,11 +168,11 @@ export class QuestionsPage {
   protected readonly canWrite = computed(() => this.auth.can('reviews.moderate'));
   protected readonly tab = signal<QuestionTab>('pending');
   protected readonly unansweredOnly = signal(false);
-  protected readonly page = linkedSignal(() => (this.tab(), 1));
+  protected readonly page = linkedSignal(() => (this.tab(), this.unansweredOnly(), 1));
   protected readonly answerFor = signal<number | null>(null);
   protected readonly answerText = signal('');
   protected readonly questions = rxResource({
-    params: () => questionQuery(this.tab(), this.page()),
+    params: () => questionQuery(this.tab(), this.page(), this.unansweredOnly()),
     stream: ({ params }) => this.api.list(params),
   });
   protected readonly items = computed(() =>

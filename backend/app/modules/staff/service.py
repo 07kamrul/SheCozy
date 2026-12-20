@@ -1,6 +1,7 @@
 """RBAC administration: roles, staff accounts, audit log queries and default role seeding."""
 
 from collections.abc import Iterable
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -237,12 +238,22 @@ async def deactivate_staff(db: AsyncSession, user_id: int, actor: User) -> None:
 
 # --- Audit ---
 async def list_audit_logs(
-    db: AsyncSession, filters: dict[str, object], offset: int, limit: int
+    db: AsyncSession,
+    filters: dict[str, object],
+    offset: int,
+    limit: int,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> tuple[list[AuditLog], int]:
     stmt = select(AuditLog)
     for column, value in filters.items():
         if value is not None:
             stmt = stmt.where(getattr(AuditLog, column) == value)
+    if date_from is not None:
+        stmt = stmt.where(AuditLog.created_at >= datetime(date_from.year, date_from.month, date_from.day, tzinfo=UTC))
+    if date_to is not None:
+        next_day = date_to + timedelta(days=1)
+        stmt = stmt.where(AuditLog.created_at < datetime(next_day.year, next_day.month, next_day.day, tzinfo=UTC))
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = await db.execute(stmt.order_by(AuditLog.id.desc()).offset(offset).limit(limit))
     return list(rows.scalars().all()), total

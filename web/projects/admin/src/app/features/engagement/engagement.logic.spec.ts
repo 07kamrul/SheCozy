@@ -8,10 +8,15 @@ import {
 } from './engagement.logic';
 
 describe('questionQuery', () => {
-  it('maps the hidden tab to the rejected status', () => {
+  it('maps the hidden tab to the rejected status and passes unanswered filter when enabled', () => {
     expect(questionQuery('hidden', 3)).toEqual({ status: 'rejected', page: 3 });
     expect(questionQuery('pending', 1)).toEqual({ status: 'pending', page: 1 });
     expect(questionQuery('all', 1)).toEqual({ status: null, page: 1 });
+    expect(questionQuery('pending', 2, true)).toEqual({
+      status: 'pending',
+      page: 2,
+      unanswered: true,
+    });
   });
 });
 

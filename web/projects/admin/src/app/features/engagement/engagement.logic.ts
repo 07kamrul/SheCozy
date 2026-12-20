@@ -15,8 +15,14 @@ const TAB_STATUS: Record<QuestionTab, string | null> = {
 };
 
 /** "Hidden" in the UI is the API's `rejected` moderation status. */
-export function questionQuery(tab: QuestionTab, page: number): { status: string | null; page: number } {
-  return { status: TAB_STATUS[tab], page };
+export function questionQuery(
+  tab: QuestionTab,
+  page: number,
+  unansweredOnly = false,
+): { status: string | null; page: number; unanswered?: boolean } {
+  return unansweredOnly
+    ? { status: TAB_STATUS[tab], page, unanswered: true }
+    : { status: TAB_STATUS[tab], page };
 }
 
 /** The API cannot filter by answer, so "unanswered only" narrows the loaded page. */

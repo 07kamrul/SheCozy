@@ -33,6 +33,18 @@
 
         <section class="card space-y-4 p-5">
           <h2 class="font-bold">{{ 'checkout.delivery' | t }}</h2>
+          <!-- Smart Auto-Fill paste helper (reference parity) -->
+          <div class="rounded-lg border border-dashed border-brand-300 bg-brand-50/40 p-3">
+            <label class="block">
+              <span class="mb-1.5 block text-xs font-semibold text-brand-700">{{ 'oneClick.smartAutofill' | t }}</span>
+              <div class="flex gap-2">
+                <input class="input bg-white text-xs" [placeholder]="'oneClick.autofillPlaceholder' | t"
+                       [value]="autofillText()" (input)="autofillText.set($any($event.target).value)" />
+                <button type="button" class="btn-primary shrink-0 px-3 py-1.5 text-xs"
+                        [disabled]="!autofillText().trim()" (click)="applyAutofill(autofillText())">{{ 'oneClick.autofillBtn' | t }}</button>
+              </div>
+            </label>
+          </div>
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="block">
               <span class="label">Full name *</span>
@@ -89,14 +101,41 @@
       <!-- Summary -->
       <aside class="card h-fit space-y-4 p-5 lg:sticky lg:top-28">
         <h2 class="text-lg font-bold">{{ 'checkout.summary' | t }}</h2>
-        <ul class="max-h-64 space-y-2 overflow-auto text-sm">
+        <ul class="max-h-72 space-y-3 overflow-auto text-sm">
           @for (line of c.items; track line.id) {
-            <li class="flex justify-between gap-2">
-              <span class="min-w-0"><span class="line-clamp-1">{{ line.product_name }}</span><span class="text-xs text-muted">{{ line.variant_label }} × {{ line.qty }}</span></span>
+            <li class="flex items-start justify-between gap-2 border-b border-line/60 pb-2.5 last:border-0 last:pb-0">
+              <div class="min-w-0 flex-1">
+                <span class="line-clamp-1 font-medium">{{ line.product_name }}</span>
+                <span class="block text-xs text-muted">{{ line.variant_label }}</span>
+                <div class="mt-1.5 inline-flex items-center gap-1">
+                  <button type="button" class="h-6 w-6 rounded border border-line text-xs font-bold hover:border-brand-400"
+                          [disabled]="cart.busy()" aria-label="Decrease quantity" (click)="changeLineQty(line.id, line.qty - 1)">−</button>
+                  <span class="min-w-6 text-center text-xs font-semibold">{{ line.qty }}</span>
+                  <button type="button" class="h-6 w-6 rounded border border-line text-xs font-bold hover:border-brand-400"
+                          [disabled]="cart.busy() || line.qty >= line.available" aria-label="Increase quantity" (click)="changeLineQty(line.id, line.qty + 1)">+</button>
+                  <button type="button" class="ml-1 h-6 w-6 rounded border border-line text-xs text-red-600 hover:bg-red-50"
+                          [disabled]="cart.busy()" aria-label="Remove item" (click)="cart.remove(line.id)">✕</button>
+                </div>
+              </div>
               <span class="shrink-0 font-semibold">{{ line.line_total | taka }}</span>
             </li>
           }
         </ul>
+        <!-- Inline coupon input (reference parity) -->
+        <div class="space-y-1.5 border-t border-line pt-3">
+          <div class="flex gap-1.5">
+            <input type="text" class="input min-w-0 flex-1 text-xs" [placeholder]="'checkout.couponPlaceholder' | t"
+                   [value]="couponDraft()" (input)="couponDraft.set($any($event.target).value)" />
+            <button type="button" class="btn-outline shrink-0 px-3 py-1.5 text-xs" [disabled]="cart.busy() || !couponDraft().trim()"
+                    (click)="applyCoupon()">{{ 'checkout.applyCoupon' | t }}</button>
+          </div>
+          @if (c.coupon_code) {
+            <p class="flex items-center justify-between text-xs text-green-700">
+              <span>Coupon <b>{{ c.coupon_code }}</b> applied</span>
+              <button type="button" class="underline" (click)="removeCoupon()">{{ 'checkout.removeCoupon' | t }}</button>
+            </p>
+          }
+        </div>
         <dl class="space-y-2 border-t border-line pt-3 text-sm">
           @if (quote.hasValue()) {
             @let q = quote.value();

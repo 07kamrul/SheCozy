@@ -157,6 +157,21 @@ All phases A–E are implemented. Gap IDs S1–S16, D1–D6, A1–A7, P1–P6 an
 
 Results: backend 341 tests, mobile 71, storefront 184, admin 66; storefront and admin production builds pass.
 
+## 4b. Live re-audit & full parity closure (2026-12-20)
+
+Re-audited live `brashopbd.com` via browser and closed the remaining live-site & caveat gaps:
+
+| Feature / Gap | Implemented |
+|---|---|
+| **1-Click Order (`/one-click-order`)** + nav CTA (`১ ক্লিকেই অর্ডার`) | Added `/one-click-order` with Step 1 Smart Product Selection (instant text search + Upload/Camera/Ctrl+V photo search + inline variant picker), Step 2 `⚡ Smart Auto-Fill` WhatsApp/Messenger address parser (EN + Bangla digits + Dhaka/Outside zone detection), quick Inside/Outside Dhaka shipping cards, coupon & direct multi-item order placement (`POST /checkout/quote` and `POST /orders` now accept `items: list[LineIn]`). |
+| **Dismissible Top Announcement Bar** | Added `sc-top-banner` (`"Cash on Delivery \| 100% Discreet Packaging \| Download App"` → `/app`) with session-persisted dismiss button. |
+| **Dual Pill Language Toggle + Header/Mobile Nav Parity** | Upgraded `sc-language-toggle` to `English` / `বাংলা` dual pill switcher visible on all breakpoints; added `1-Click Order` CTA & `Blog` nav item to desktop & mobile nav; elevated circular Cart CTA in mobile bottom nav; added payment badges (COD, bKash, Rocket, Nagad, Cards) in footer. |
+| **Homepage 18-Category Grid & Live Digital Clock** | Expanded `seed.py` taxonomy to all 18 reference categories (including `Intimate Outfit`, `Bikini Set`, `Stocking`, `Body Suit` with Bangla names), added `sc-live-clock` beside "Top Categories", expanded tiles to 18 (9×2 desktop / horizontal mobile strip), and wired `i18n.pick()` across homepage sections. |
+| **PDP Live Social Proof & 3-Tab Bilingual Size Guide** | Added `products.view_count` (migration `9d7e3f1a2b4c`) + active viewers pill (`👁️ N viewing now \| 🔥 M total views`), unified 3-tab bilingual Size Guide (`Bra Size`, `Panty Size`, `Nighty Size`) always accessible on PDP, and missing-options alert dialog. |
+| **Quick-View / Quick-Add Modal & Checkout Parity** | Added clickable gallery thumbnails, qty stepper, live total price and Buy Now to `QuickAddDialogComponent`; added inline qty `-`/`+`, remove, coupon apply/remove and Smart Auto-Fill to `/checkout`. |
+| **Blog Topic Tabs & Search + Route Aliases** | Added `q` search param to `GET /blog/posts`, topic filter tabs (`All Topics`, `Life Style`, `Care & Hygiene`) + search bar on `/blog`, and redirect aliases for reference URLs (`/track-your-order`, `/wishlists`, `/affiliate`, `/register`, `/ios-app`, policy slugs). |
+| **Admin Server-Side Filters** | Added `unanswered` filter on `GET /admin/questions` and `date_from`/`date_to` filters on `GET /admin/audit-logs`, wired to Admin Q&A and Audit Log pages. |
+
 ## 5. Risks & decisions
 
 | Risk / decision | Mitigation |

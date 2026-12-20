@@ -31,14 +31,17 @@ export const HOTLINE = '+880 1700-000000';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- Top strip -->
-    <div class="hidden bg-ink text-xs text-gray-200 sm:block">
-      <div class="container-sc flex h-8 items-center justify-between">
-        <span>{{ 'topbar.promo' | t }}</span>
-        <div class="flex items-center gap-4">
-          <sc-language-toggle />
-          <a routerLink="/track-order" class="hover:text-white">{{ 'topbar.track' | t }}</a>
-          <a [href]="'tel:' + hotlineHref" class="hover:text-white">☎ {{ hotline }}</a>
+    <!-- Utility top bar (visible on all breakpoints like reference .top-navbar) -->
+    <div class="border-b border-line bg-white text-xs text-ink">
+      <div class="container-sc flex h-9 items-center justify-between gap-3">
+        <sc-language-toggle />
+        <div class="flex items-center gap-3 sm:gap-4">
+          <a [href]="'tel:' + hotlineHref" class="hidden hover:text-brand-600 md:inline">☎ {{ hotline }}</a>
+          <a routerLink="/track-order" class="font-medium hover:text-brand-600">{{ 'topbar.track' | t }}</a>
+          @if (!auth.isLoggedIn()) {
+            <a routerLink="/login" class="hidden font-medium hover:text-brand-600 lg:inline">{{ 'header.signIn' | t }}</a>
+            <a routerLink="/register" class="hidden font-medium text-brand-600 hover:underline lg:inline">{{ 'header.register' | t }}</a>
+          }
         </div>
       </div>
     </div>
@@ -140,15 +143,56 @@ export const HOTLINE = '+880 1700-000000';
       </div>
       <div class="container-sc pb-3 md:hidden"><sc-search-box /></div>
 
+      <!-- Mobile horizontal quick nav strip (1-Click Order, Track Order, Blog, Categories) -->
+      <nav
+        class="border-t border-line bg-white lg:hidden"
+        aria-label="Quick links"
+      >
+        <div class="container-sc flex items-center gap-2 overflow-x-auto py-2 text-xs font-semibold">
+          <a
+            routerLink="/one-click-order"
+            class="shrink-0 rounded-full bg-gradient-to-r from-brand-600 to-brand-400 px-3 py-1.5 text-white shadow-sm"
+            >✨ {{ 'header.oneClickOrder' | t }}</a
+          >
+          <a routerLink="/blog" class="shrink-0 rounded-full bg-brand-50 px-3 py-1.5 text-brand-700"
+            >📖 {{ 'header.blog' | t }}</a
+          >
+          @for (cat of categories(); track cat.id) {
+            <a
+              [routerLink]="['/category', cat.slug]"
+              class="shrink-0 whitespace-nowrap px-2 py-1 text-ink hover:text-brand-600"
+              >{{ i18n.pick(cat.name_en, cat.name_bn) }}</a
+            >
+          }
+        </div>
+      </nav>
+
       <!-- Category bar (desktop) -->
       <nav class="hidden bg-brand-500 lg:block" aria-label="Categories">
-        <ul class="container-sc flex items-center text-sm font-semibold text-white">
+        <ul class="container-sc flex items-center gap-1 text-sm font-semibold text-white">
+          <li class="py-1.5 pr-1">
+            <a
+              routerLink="/one-click-order"
+              routerLinkActive="ring-2 ring-white"
+              class="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-brand-600 shadow-sm transition hover:bg-brand-50"
+            >
+              ✨ {{ 'header.oneClickOrder' | t }}
+            </a>
+          </li>
+          <li>
+            <a
+              routerLink="/blog"
+              routerLinkActive="bg-brand-700"
+              class="block px-3 py-3 hover:bg-brand-600"
+              >📖 {{ 'header.blog' | t }}</a
+            >
+          </li>
           @for (cat of categories(); track cat.id) {
             <li class="group relative">
               <a
                 [routerLink]="['/category', cat.slug]"
                 routerLinkActive="bg-brand-700"
-                class="block px-4 py-3 hover:bg-brand-600"
+                class="block whitespace-nowrap px-3 py-3 hover:bg-brand-600"
               >
                 {{ i18n.pick(cat.name_en, cat.name_bn) }}
                 @if (cat.children.length) {
@@ -176,8 +220,7 @@ export const HOTLINE = '+880 1700-000000';
             <a
               routerLink="/shop"
               [queryParams]="{ sort: 'best_selling' }"
-              class="block px-4 py-3 hover:bg-brand-600"
-              
+              class="block whitespace-nowrap px-3 py-3 hover:bg-brand-600"
               >{{ 'header.bestSellers' | t }}</a
             >
           </li>
@@ -240,8 +283,16 @@ export const HOTLINE = '+880 1700-000000';
             }
           </ul>
           <div class="space-y-2 border-t border-line p-4 text-sm">
+            <a
+              routerLink="/one-click-order"
+              class="inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-brand-600 to-brand-400 px-4 py-2 font-semibold text-white"
+              (click)="menuOpen.set(false)"
+              >✨ {{ 'header.oneClickOrder' | t }}</a
+            >
+            <a routerLink="/blog" class="block pt-1" (click)="menuOpen.set(false)"
+              >📖 {{ 'header.blog' | t }}</a
+            >
             <a routerLink="/track-order" class="block" (click)="menuOpen.set(false)"
-              
               >📦 {{ 'topbar.track' | t }}</a
             >
             <a routerLink="/faq" class="block" (click)="menuOpen.set(false)">{{ 'header.helpFaq' | t }}</a>

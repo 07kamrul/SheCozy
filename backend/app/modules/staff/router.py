@@ -1,5 +1,6 @@
 """Admin endpoints: permissions, roles, staff users, customers, blocklist and audit logs."""
 
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -141,10 +142,14 @@ async def list_audit_logs(
     entity_id: str | None = Query(None, max_length=40),
     actor_id: int | None = Query(None, ge=1),
     action: str | None = Query(None, max_length=80),
+    date_from: date | None = None,
+    date_to: date | None = None,
     _: User = Depends(require_permissions("audit.read")),
 ) -> dict:
     filters = {"entity_type": entity_type, "entity_id": entity_id, "actor_id": actor_id, "action": action}
-    rows, total = await service.list_audit_logs(db, filters, params.offset, params.limit)
+    rows, total = await service.list_audit_logs(
+        db, filters, params.offset, params.limit, date_from=date_from, date_to=date_to
+    )
     return paged([AuditLogOut.model_validate(r) for r in rows], params, total)
 
 

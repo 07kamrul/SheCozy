@@ -4,10 +4,14 @@
  * Group keys by area prefix; `{name}` placeholders are filled by `I18nStore.t(key, {name})`.
  */
 export const EN = {
+  // Announcement bar
+  'banner.promo': 'Cash on Delivery | 100% Discreet Packaging | Download App',
+  'banner.dismiss': 'Dismiss announcement',
   // Top strip / header
   'topbar.promo': '📦 Discreet packaging · Cash on delivery all over Bangladesh',
   'topbar.track': 'Track order',
   'header.signIn': 'Sign in',
+  'header.register': 'Sign up',
   'header.account': 'Account',
   'header.wishlist': 'Wishlist',
   'header.cart': 'Cart',
@@ -15,19 +19,28 @@ export const EN = {
   'header.openMenu': 'Open menu',
   'header.closeMenu': 'Close menu',
   'header.bestSellers': '🔥 Best sellers',
+  'header.oneClickOrder': '1-Click Order',
+  'header.blog': 'Blog',
   'header.helpFaq': '❓ Help & FAQ',
   'header.language': 'Language',
   'search.placeholder': 'Search bras, panties, nightwear…',
   'search.label': 'Search products',
-  'search.byPhoto': 'Search by photo',
+  'search.byPhoto': 'Search by image',
   // Bottom nav
   'nav.home': 'Home',
   'nav.categories': 'Categories',
   'nav.cart': 'Cart',
-  'nav.alerts': 'Alerts',
+  'nav.alerts': 'Notifications',
   'nav.account': 'Account',
+  // Home
+  'home.topCategories': 'Top Categories',
+  'home.seeMore': 'See more',
+  'home.viewAll': 'View all',
+  'home.moreToLove': 'More to Love',
+  'home.loadMore': 'Load more',
   // Footer
-  'footer.about': 'Comfortable, quality lingerie and nightwear for every woman in Bangladesh — delivered discreetly to your door.',
+  'footer.about':
+    'Comfortable, quality lingerie and nightwear for every woman in Bangladesh — delivered discreetly to your door.',
   'footer.help': 'Help',
   'footer.company': 'Company',
   'footer.track': 'Track your order',
@@ -45,6 +58,7 @@ export const EN = {
   'footer.emailPlaceholder': 'Your email',
   'footer.join': 'Join',
   'footer.follow': 'Follow us',
+  'footer.accept': 'We accept:',
   'footer.rights': 'All rights reserved.',
   // Product
   'product.addToCart': 'Add to cart',
@@ -54,6 +68,7 @@ export const EN = {
   'product.addToWishlist': 'Add to wishlist',
   'product.savedToWishlist': 'Saved to wishlist',
   'product.sizeChart': 'Size chart',
+  'product.sizeChartCta': 'Size Chart (সাইজ চার্ট দেখুন)',
   'product.description': 'Description',
   'product.reviews': 'Reviews',
   'product.deliveryReturns': 'Delivery & returns',
@@ -62,6 +77,12 @@ export const EN = {
   'product.addToCompare': 'Add to compare',
   'product.removeFromCompare': 'Remove from compare',
   'product.video': 'Product video',
+  'product.viewingNow': '{count} viewing now',
+  'product.totalViews': '{count} total views',
+  'product.selectOptionsTitle': 'Please select options',
+  'product.selectOptionsHint': 'Please select {attrs} before continuing.',
+  'product.ok': 'Got it',
+  'product.totalPrice': 'Total price',
   // Cart / checkout
   'cart.title': 'Shopping cart',
   'cart.empty': 'Your cart is empty',
@@ -74,6 +95,31 @@ export const EN = {
   'checkout.payment': 'Payment method',
   'checkout.summary': 'Order summary',
   'checkout.placeOrder': 'Place order',
+  'checkout.couponPlaceholder': 'Have a coupon code? Enter here',
+  'checkout.applyCoupon': 'Apply',
+  'checkout.removeCoupon': 'Remove',
+  // 1-Click Order
+  'oneClick.title': 'Upload Photo or Paste Address — Order in 1 Click!',
+  'oneClick.step1': '1. Smart Product Selection',
+  'oneClick.step2': '2. Billing Details & Address',
+  'oneClick.searchHint': 'Type product name or search with a photo',
+  'oneClick.searchPlaceholder': 'Product name or Ctrl+V photo…',
+  'oneClick.uploadPhoto': 'Upload Photo',
+  'oneClick.takePhoto': 'Take Photo',
+  'oneClick.selectedProducts': 'Selected Products',
+  'oneClick.emptyProducts': 'Search and pick a product above to add to your order.',
+  'oneClick.smartAutofill': '⚡ Smart Auto-Fill (Paste Name, Phone & Address from WhatsApp / Messenger)',
+  'oneClick.autofillPlaceholder':
+    'Paste message here (e.g. Sumaiya Akter, 01711223344, House 10, Uttara, Dhaka) — fields fill automatically.',
+  'oneClick.autofillBtn': 'Auto-Fill',
+  'oneClick.shippingMethod': 'Select Shipping Method',
+  'oneClick.insideDhaka': 'Inside Dhaka Delivery',
+  'oneClick.outsideDhaka': 'Outside Dhaka Delivery',
+  'oneClick.confirmOrder': 'Confirm Order',
+  // Blog
+  'blog.title': 'SheCozy Journal',
+  'blog.allTopics': 'All Topics',
+  'blog.searchPlaceholder': 'Search articles…',
   // Account
   'account.orders': 'My orders',
   'account.wishlist': 'Wishlist',

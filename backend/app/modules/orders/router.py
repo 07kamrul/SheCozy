@@ -25,9 +25,10 @@ router = APIRouter(tags=["orders"])
 
 @router.post("/checkout/quote", response_model=ApiResponse[QuoteOut])
 async def quote(body: QuoteIn, db: DbSession, user: OptionalUser, token: CartToken = None) -> dict:
-    cart = None if body.buy_now else await cart_service.get_cart(db, token, user, create=False)
+    explicit = body.items or ([body.buy_now] if body.buy_now else None)
+    cart = None if explicit else await cart_service.get_cart(db, token, user, create=False)
     return ok(await checkout.quote(db, cart, user, body.area_id, body.payment_method, body.phone,
-                                   body.coupon_code, body.buy_now))
+                                   body.coupon_code, body.buy_now, explicit_lines=explicit))
 
 
 @router.post("/orders", response_model=ApiResponse[PlaceOrderOut], status_code=201,
@@ -36,11 +37,12 @@ async def place_order(
     body: PlaceOrderIn, request: Request, db: DbSession, user: OptionalUser, token: CartToken = None,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key", max_length=64),
 ) -> dict:
-    cart = None if body.buy_now else await cart_service.get_cart(db, token, user, create=False)
+    explicit = body.items or ([body.buy_now] if body.buy_now else None)
+    cart = None if explicit else await cart_service.get_cart(db, token, user, create=False)
     source = "app" if request.headers.get("x-client") == "app" else "web"
     cmd = checkout.PlaceCommand(
         customer=body.customer, address=body.address, payment_method=body.payment_method, note=body.note,
-        coupon_code=body.coupon_code, lines=[body.buy_now] if body.buy_now else None, source=source,
+        coupon_code=body.coupon_code, lines=explicit, source=source,
         idempotency_key=idempotency_key, otp_token=body.otp_token, affiliate_code=body.affiliate_code,
         ip=client_ip(request),
     )

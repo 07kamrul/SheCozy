@@ -49,6 +49,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/checkout/checkout.page').then((m) => m.CheckoutPage),
   },
   {
+    path: 'one-click-order',
+    loadComponent: () =>
+      import('./features/checkout/one-click-order.page').then((m) => m.OneClickOrderPage),
+  },
+  {
     path: 'order/:code/success',
     loadComponent: () =>
       import('./features/checkout/order-success.page').then((m) => m.OrderSuccessPage),
@@ -105,6 +110,18 @@ export const routes: Routes = [
     path: 'page/:slug',
     loadComponent: () => import('./features/content/cms.page').then((m) => m.CmsPageComponent),
   },
+  // Reference URL aliases so shared/bookmarked paths resolve cleanly
+  { path: 'track-your-order', redirectTo: 'track-order', pathMatch: 'full' },
+  { path: 'wishlists', redirectTo: 'account/wishlist', pathMatch: 'full' },
+  { path: 'all-notifications', redirectTo: 'notifications', pathMatch: 'full' },
+  { path: 'affiliate', redirectTo: 'account/affiliate', pathMatch: 'full' },
+  { path: 'register', redirectTo: 'login', pathMatch: 'full' },
+  { path: 'users/login', redirectTo: 'login', pathMatch: 'full' },
+  { path: 'users/registration', redirectTo: 'login', pathMatch: 'full' },
+  { path: 'ios-app', redirectTo: 'app', pathMatch: 'full' },
+  { path: 'return-policy', redirectTo: 'page/return-policy', pathMatch: 'full' },
+  { path: 'privacy-policy', redirectTo: 'page/privacy-policy', pathMatch: 'full' },
+  { path: 'terms-conditions', redirectTo: 'page/terms', pathMatch: 'full' },
   {
     path: '**',
     loadComponent: () => import('./features/content/not-found.page').then((m) => m.NotFoundPage),

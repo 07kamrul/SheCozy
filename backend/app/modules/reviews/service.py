@@ -3,7 +3,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from sqlalchemy import Select, func, select, update
+from sqlalchemy import Select, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -230,7 +230,7 @@ async def moderate_review(
 
 
 async def admin_list_questions(
-    db: AsyncSession, status: str | None, offset: int, limit: int
+    db: AsyncSession, status: str | None, offset: int, limit: int, unanswered: bool | None = None
 ) -> tuple[list[AdminQuestionOut], int]:
     stmt = (
         select(ProductQuestion, User.full_name, Product.name_en)
@@ -239,6 +239,10 @@ async def admin_list_questions(
     )
     if status:
         stmt = stmt.where(ProductQuestion.status == status)
+    if unanswered is True:
+        stmt = stmt.where(or_(ProductQuestion.answer.is_(None), func.trim(ProductQuestion.answer) == ""))
+    elif unanswered is False:
+        stmt = stmt.where(ProductQuestion.answer.is_not(None), func.trim(ProductQuestion.answer) != "")
     total = await _count(db, stmt)
     rows = await db.execute(stmt.order_by(ProductQuestion.id.desc()).offset(offset).limit(limit))
     return [_admin_question(q, name, product) for q, name, product in rows.all()], total

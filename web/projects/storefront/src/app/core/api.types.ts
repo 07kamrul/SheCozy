@@ -138,6 +138,7 @@ export interface ProductDetail {
   name_bn: string | null;
   short_description: string | null;
   description_html: string | null;
+  unit?: string;
   brand: { slug: string; name: string } | null;
   categories: Category[];
   images: ProductImage[];
@@ -150,6 +151,8 @@ export interface ProductDetail {
   in_stock: boolean;
   avg_rating: string;
   review_count: number;
+  view_count?: number;
+  active_viewers?: number;
   tags: string[];
   size_chart: SizeChart | null;
   seo_title: string;
@@ -384,6 +387,12 @@ export interface CmsPage {
 export interface FaqGroup {
   group: string;
   items: { id: number; question_en: string; answer_en: string }[];
+}
+
+export interface BlogCategory {
+  id: number;
+  slug: string;
+  name: string;
 }
 
 export interface BlogPostSummary {

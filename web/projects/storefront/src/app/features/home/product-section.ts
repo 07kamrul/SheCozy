@@ -3,7 +3,9 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { HomeSection } from '../../core/api.types';
+import { I18nStore } from '../../core/i18n.store';
 import { CatalogService, SortKey } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
 import { ProductCardComponent } from '../../shared/product-card';
 import { ProductGridComponent } from '../../shared/product-grid';
 
@@ -12,7 +14,7 @@ const DEFAULT_LIMIT = 10;
 /** A home section that renders a product grid/carousel from its admin config. */
 @Component({
   selector: 'sc-product-section',
-  imports: [RouterLink, ProductGridComponent, ProductCardComponent],
+  imports: [RouterLink, ProductGridComponent, ProductCardComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let s = section();
@@ -23,13 +25,13 @@ const DEFAULT_LIMIT = 10;
             @if (s.type === 'flash_deal') {
               <span aria-hidden="true">⚡</span>
             }
-            {{ s.title_en }}
+            {{ i18n.pick(s.title_en || '', s.title_bn) }}
           </h2>
           <a
             [routerLink]="viewAllLink()"
             [queryParams]="viewAllParams()"
             class="pb-2 text-sm font-semibold text-brand-600 hover:underline"
-            >{{ s.config.category ? 'See more' : 'View all' }} →</a
+            >{{ (s.config.category ? 'home.seeMore' : 'home.viewAll') | t }} →</a
           >
         </div>
         @if (s.type === 'product_carousel' || s.type === 'flash_deal') {
@@ -50,6 +52,7 @@ const DEFAULT_LIMIT = 10;
 export class ProductSectionComponent {
   readonly section = input.required<HomeSection>();
   private readonly catalog = inject(CatalogService);
+  protected readonly i18n = inject(I18nStore);
 
   protected readonly products = rxResource({
     params: () => this.section().config,

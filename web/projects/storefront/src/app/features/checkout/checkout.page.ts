@@ -35,6 +35,7 @@ import {
   normalizePhone,
   validateCheckout,
 } from './checkout.logic';
+import { parseOrderText } from './smart-autofill';
 
 @Component({
   selector: 'sc-checkout-page',
@@ -61,6 +62,8 @@ export class CheckoutPage {
   protected readonly note = signal('');
   protected readonly method = signal<PaymentMethod>('cod');
   protected readonly savedAddressId = signal<number | null>(null);
+  protected readonly autofillText = signal('');
+  protected readonly couponDraft = signal('');
 
   protected readonly attempted = signal(false);
   protected readonly placing = signal(false);
@@ -151,6 +154,32 @@ export class CheckoutPage {
     this.areaId.set(null);
     this.addressLine.set('');
     this.landmark.set('');
+  }
+
+  protected applyAutofill(raw: string): void {
+    const parsed = parseOrderText(raw);
+    if (parsed.name) this.name.set(parsed.name);
+    if (parsed.phone) this.phone.set(parsed.phone);
+    if (parsed.address) this.addressLine.set(parsed.address);
+    if (parsed.name || parsed.phone || parsed.address) {
+      this.toasts.success('Address details auto-filled!');
+    }
+  }
+
+  protected async applyCoupon(): Promise<void> {
+    const code = this.couponDraft().trim().toUpperCase();
+    if (!code) return;
+    const ok = await this.cart.applyCoupon(code);
+    if (ok) this.couponDraft.set('');
+  }
+
+  protected removeCoupon(): void {
+    void this.cart.removeCoupon();
+  }
+
+  protected changeLineQty(itemId: number, nextQty: number): void {
+    if (nextQty <= 0) void this.cart.remove(itemId);
+    else void this.cart.setQty(itemId, nextQty);
   }
 
   protected async placeOrder(): Promise<void> {

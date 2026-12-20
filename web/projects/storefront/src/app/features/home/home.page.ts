@@ -4,17 +4,20 @@ import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
 import { CategoryNode, HomeSection } from '../../core/api.types';
-import { RecentlyViewedComponent } from '../../shared/recently-viewed';
+import { I18nStore } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
+import { CatalogService } from '../../core/services';
 import { SettingsStore } from '../../core/settings.store';
 import { StructuredData, organizationJsonLd, websiteJsonLd } from '../../core/structured-data';
-import { CatalogService } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
 import { ProductGridComponent } from '../../shared/product-grid';
+import { RecentlyViewedComponent } from '../../shared/recently-viewed';
 import { HomeHeroComponent } from './home-hero';
+import { buildTopCategoryTiles } from './home-helpers';
+import { LiveClockComponent } from './live-clock';
 import { MoreToLoveComponent } from './more-to-love';
 import { ProductSectionComponent } from './product-section';
 
-const MAX_TILES = 8;
 const FALLBACK_LIMIT = 15;
 
 /** Sections shown when the admin hasn't configured the home page yet. */
@@ -23,14 +26,14 @@ const DEFAULT_SECTIONS: HomeSection[] = [
     id: -1,
     type: 'product_grid',
     title_en: 'New arrivals',
-    title_bn: null,
+    title_bn: 'নতুন এসেছে',
     config: { sort: 'newest', limit: FALLBACK_LIMIT },
   },
   {
     id: -2,
     type: 'product_carousel',
     title_en: 'Best sellers',
-    title_bn: null,
+    title_bn: 'সেরা বিক্রিত',
     config: { sort: 'best_selling', limit: 12 },
   },
 ];
@@ -40,10 +43,12 @@ const DEFAULT_SECTIONS: HomeSection[] = [
   imports: [
     RouterLink,
     HomeHeroComponent,
+    LiveClockComponent,
     MoreToLoveComponent,
     ProductSectionComponent,
     ProductGridComponent,
     RecentlyViewedComponent,
+    TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -65,39 +70,59 @@ const DEFAULT_SECTIONS: HomeSection[] = [
             <p class="max-w-lg text-brand-50">
               Cash on delivery across Bangladesh. Plain packaging, every time.
             </p>
-            <a routerLink="/shop" class="btn mt-2 bg-white text-brand-600 hover:bg-brand-50"
-              >Shop now</a
-            >
+            <div class="mt-2 flex flex-wrap gap-3">
+              <a routerLink="/shop" class="btn bg-white text-brand-600 hover:bg-brand-50"
+                >Shop now</a
+              >
+              <a
+                routerLink="/one-click-order"
+                class="btn border border-white/60 bg-white/10 text-white hover:bg-white/20"
+                >✨ {{ 'header.oneClickOrder' | t }}</a
+              >
+            </div>
           </section>
         }
       }
 
       @if (tiles().length) {
         <section class="mt-8" aria-labelledby="cat-heading">
-          <h2 id="cat-heading" class="section-title text-center">Shop by category</h2>
-          <div class="grid grid-cols-4 gap-3 sm:grid-cols-8">
+          <div class="mb-4 flex items-center justify-between border-b-2 border-brand-100 pb-2">
+            <h2
+              id="cat-heading"
+              class="-mb-2.5 border-b-2 border-brand-500 pb-2 text-lg font-bold sm:text-xl"
+            >
+              {{ 'home.topCategories' | t }}
+            </h2>
+            <sc-live-clock />
+          </div>
+          <!-- Horizontal scroll on mobile, 9x2 grid on desktop matching reference -->
+          <div
+            class="-mx-3 flex gap-2.5 overflow-x-auto px-3 pb-2 sm:mx-0 sm:grid sm:grid-cols-6 sm:px-0 lg:grid-cols-9"
+          >
             @for (c of tiles(); track c.id) {
               <a
                 [routerLink]="['/category', c.slug]"
-                class="group flex flex-col items-center gap-2 text-center"
+                class="group flex w-20 shrink-0 flex-col items-center gap-2 rounded-lg border border-line bg-white p-2.5 text-center transition hover:border-brand-400 hover:shadow-sm sm:w-auto"
               >
                 <span
-                  class="flex aspect-square w-full max-w-24 items-center justify-center overflow-hidden rounded-full border-2 border-brand-100 bg-brand-50 transition group-hover:border-brand-500"
+                  class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-brand-100 bg-brand-50 transition group-hover:border-brand-500"
                 >
-                  @if (c.image_url) {
+                  @if (c.icon_url || c.image_url) {
                     <img
-                      [src]="c.image_url"
-                      [alt]="c.name_en"
+                      [src]="c.icon_url || c.image_url"
+                      [alt]="i18n.pick(c.name_en, c.name_bn)"
                       class="h-full w-full object-cover"
                       loading="lazy"
                     />
                   } @else {
-                    <span class="text-2xl font-bold text-brand-500">{{ c.name_en.charAt(0) }}</span>
+                    <span class="text-xl font-bold text-brand-500" aria-hidden="true">{{
+                      c.name_en.charAt(0)
+                    }}</span>
                   }
                 </span>
                 <span
-                  class="text-xs font-semibold leading-tight group-hover:text-brand-600 sm:text-sm"
-                  >{{ c.name_en }}</span
+                  class="line-clamp-2 text-[11px] font-semibold leading-tight group-hover:text-brand-600 sm:text-xs"
+                  >{{ i18n.pick(c.name_en, c.name_bn) }}</span
                 >
               </a>
             }
@@ -133,6 +158,7 @@ const DEFAULT_SECTIONS: HomeSection[] = [
 })
 export class HomePage {
   private readonly catalog = inject(CatalogService);
+  protected readonly i18n = inject(I18nStore);
 
   protected readonly home = rxResource({ stream: () => this.catalog.home() });
   protected readonly tree = toSignal(
@@ -152,11 +178,7 @@ export class HomePage {
     const configured = this.home.hasValue() ? this.home.value().sections : [];
     return configured.length ? configured : DEFAULT_SECTIONS;
   });
-  protected readonly tiles = computed(() => {
-    const roots = this.tree();
-    const featured = roots.filter((c) => c.is_featured);
-    return (featured.length ? featured : roots).slice(0, MAX_TILES);
-  });
+  protected readonly tiles = computed(() => buildTopCategoryTiles(this.tree()));
 
   constructor() {
     inject(Seo).set(null);

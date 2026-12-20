@@ -113,6 +113,7 @@ export class ProductPage {
   protected readonly qty = linkedSignal(() => (this.p() ? 1 : 1));
   protected readonly tab = signal<'description' | 'reviews' | 'delivery'>('description');
   protected readonly sizeChartOpen = signal(false);
+  protected readonly optionsModalOpen = signal(false);
   protected readonly zoom = signal<{ x: number; y: number } | null>(null);
   protected readonly attempted = signal(false);
   protected readonly alertPhone = signal('');
@@ -167,6 +168,8 @@ export class ProductPage {
       ? p.attributes.filter((a) => this.selection()[a.id] === undefined).map((a) => a.name_en)
       : [];
   });
+  protected readonly activeViewers = computed(() => Math.max(1, this.p()?.active_viewers ?? 1));
+  protected readonly totalViews = computed(() => Math.max(1, this.p()?.view_count ?? 1));
   protected readonly images = computed(() => {
     const p = this.p();
     if (!p || !p.images.length)
@@ -238,6 +241,10 @@ export class ProductPage {
 
   protected async addToCart(buyNow = false): Promise<void> {
     this.attempted.set(true);
+    if (this.missingAttributes().length > 0) {
+      this.optionsModalOpen.set(true);
+      return;
+    }
     const v = this.variant();
     if (!v || !v.in_stock) return;
     const ok = await this.cart.add(v.id, this.qty());

@@ -4,7 +4,9 @@ import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
 import { HomeSection, ProductCard } from '../../core/api.types';
+import { I18nStore } from '../../core/i18n.store';
 import { CatalogService, ProductQuery, SortKey } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { ProductGridComponent } from '../../shared/product-grid';
 import { appendUnique, hasMore } from './load-more';
@@ -14,13 +16,13 @@ const DEFAULT_LIMIT = 20;
 /** D1 "More to love": product grid with a page-based "Load more" button. */
 @Component({
   selector: 'sc-more-to-love',
-  imports: [ProductGridComponent],
+  imports: [ProductGridComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (first.isLoading() || items().length) {
       <section class="mt-8 sm:mt-10" [attr.aria-label]="section().title_en || 'More to love'">
         <h2 class="section-title border-b-2 border-brand-100 pb-2 text-center">
-          {{ section().title_en || 'More to love' }}
+          {{ i18n.pick(section().title_en || 'More to Love', section().title_bn) }}
         </h2>
         <sc-product-grid [products]="items()" [loading]="first.isLoading()" />
         @if (loadingMore()) {
@@ -30,7 +32,7 @@ const DEFAULT_LIMIT = 20;
         @if (canLoadMore()) {
           <div class="mt-6 flex justify-center">
             <button class="btn-outline min-w-48" [disabled]="loadingMore()" (click)="loadMore()">
-              {{ loadingMore() ? 'Loading…' : 'Load more' }}
+              {{ (loadingMore() ? 'common.loading' : 'home.loadMore') | t }}
             </button>
           </div>
         }
@@ -42,6 +44,7 @@ export class MoreToLoveComponent {
   readonly section = input.required<HomeSection>();
   private readonly catalog = inject(CatalogService);
   private readonly toasts = inject(Toasts);
+  protected readonly i18n = inject(I18nStore);
 
   private readonly query = computed<ProductQuery>(() => {
     const c = this.section().config;

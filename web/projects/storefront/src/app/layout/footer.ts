@@ -116,7 +116,16 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
               }
             </div>
           }
-          <p class="mt-4 text-xs text-gray-400">We accept: Cash on delivery · bKash · Cards</p>
+          <div class="mt-4">
+            <p class="mb-2 text-xs text-gray-400">{{ 'footer.accept' | t }}</p>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+              <span class="rounded bg-white/10 px-2 py-1 text-white">Cash on Delivery</span>
+              <span class="rounded bg-[#e2136e]/90 px-2 py-1 text-white">bKash</span>
+              <span class="rounded bg-[#8c3494]/90 px-2 py-1 text-white">Rocket</span>
+              <span class="rounded bg-[#f6921e]/90 px-2 py-1 text-white">Nagad</span>
+              <span class="rounded bg-white/10 px-2 py-1 text-white">Cards</span>
+            </div>
+          </div>
         </div>
       </div>
       <div class="border-t border-white/10 py-4 text-center text-xs text-gray-400">

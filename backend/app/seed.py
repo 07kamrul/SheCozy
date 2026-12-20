@@ -23,7 +23,7 @@ from app.modules.catalog.models import (
     ProductVariant,
     SizeChart,
 )
-from app.modules.content.models import Setting
+from app.modules.content.models import BlogCategory, Setting
 from app.modules.inventory.models import InventoryLevel, Warehouse
 from app.modules.locations.models import Area, District, Division, ShippingZone
 from app.modules.notifications.models import NotificationTemplate
@@ -90,43 +90,75 @@ ATTRS = {
     "color": ["Black", "White", "Nude", "Pink", "Maroon", "Sky Blue"],
 }
 
-CATEGORIES = [
+CATEGORIES: list[tuple[str, str, list[tuple[str, str]]]] = [
     (
-        "Bras",
-        None,
+        "All Type Bra",
+        "সব ধরনের ব্রা",
         [
-            "Padded Bra",
-            "Strapless Bra",
-            "Push Up Bra",
-            "Sports Bra",
-            "Nursing Bra",
-            "Minimizer Bra",
-            "Silicon Bra",
-            "Cotton Bra",
+            ("Padded Bra", "প্যাডেড ব্রা"),
+            ("Strapless Bra", "স্ট্র্যাপলেস ব্রা"),
+            ("Push Up Bra", "পুশ আপ ব্রা"),
+            ("Silicon Bra", "সিলিকন ব্রা"),
+            ("Minimizer Bra", "মিনিমাইজার ব্রা"),
+            ("Sports Bra", "স্পোর্টস ব্রা"),
+            ("Nursing Bra", "নার্সিং ব্রা"),
+            ("Cotton Bra", "কটন ব্রা"),
         ],
     ),
-    ("Bra Panty Set", None, []),
-    ("Panty", None, ["Cotton Panty", "Lace Panty"]),
-    ("Tops & Tunics", None, []),
-    ("Nightwear", None, ["Nighty", "Two Piece Set"]),
-    ("Shape Wear", None, []),
-    ("Accessories", None, []),
+    ("Bra Panty Set", "ব্রা প্যান্টি সেট", []),
+    ("Panty", "প্যান্টি", [("Cotton Panty", "কটন প্যান্টি"), ("Lace Panty", "লেস প্যান্টি")]),
+    ("Tops", "টপস", []),
+    ("Nightwear", "নাইটওয়্যার", [("Nighty", "নাইটি"), ("Two Piece Set", "টু পিস সেট")]),
+    ("Intimate Outfit", "ইন্টিমেট আউটফিট", []),
+    ("Shapewear", "শেপওয়্যার", []),
+    ("Bikini Set", "বিকিনি সেট", []),
+    ("Stocking", "স্টকিং", []),
+    ("Body Suit", "বডি স্যুট", []),
+    ("Accessories", "অ্যাক্সেসরিজ", []),
 ]
 
-SIZE_CHART = {
-    "bra": {
-        "32": {"underbust": "26-28", "bust": "29-31"},
-        "34": {"underbust": "28-30", "bust": "31-33"},
-        "36": {"underbust": "30-32", "bust": "33-35"},
-        "38": {"underbust": "32-34", "bust": "35-37"},
+UNIFIED_SIZE_CHART_TABS = [
+    {
+        "title": "Bra Size",
+        "columns": ["Under Bust / নিচের মাপ (ইঞ্চি)", "Over Bust / উপরের মাপ (ইঞ্চি)", "Cup / কাপ"],
+        "rows": [
+            ["32", '26" – 28"', '31" – 33"', "A / B"],
+            ["34", '28" – 30"', '33" – 35"', "B / C"],
+            ["36", '30" – 32"', '35" – 37"', "B / C"],
+            ["38", '32" – 34"', '37" – 39"', "C / D"],
+            ["40", '34" – 36"', '39" – 41"', "C / D"],
+            ["42", '36" – 38"', '41" – 43"', "D"],
+        ],
+        "note": "বিঃদ্রঃ সঠিক ফিটিংয়ের জন্য ফিতা দিয়ে বুকের নিচের মাপ (Under Bust) ও উপরের মাপ (Over Bust) মেপে সাইজ নির্বাচন করুন।",
     },
-    "panty": {
-        "S": {"waist": "24-26", "hip": "34-36"},
-        "M": {"waist": "26-28", "hip": "36-38"},
-        "L": {"waist": "28-30", "hip": "38-40"},
+    {
+        "title": "Panty Size",
+        "columns": ["Waist / কোমর (ইঞ্চি)", "Hip / হিপ (ইঞ্চি)"],
+        "rows": [
+            ["S", '24" – 26"', '34" – 36"'],
+            ["M", '26" – 28"', '36" – 38"'],
+            ["L", '28" – 30"', '38" – 40"'],
+            ["XL", '30" – 32"', '40" – 42"'],
+            ["XXL", '32" – 35"', '42" – 45"'],
+            ["Free Size", '26" – 34"', '34" – 42"'],
+        ],
+        "note": "বিঃদ্রঃ হাইজিন কারণে প্যান্টি রিটার্ন বা এক্সচেঞ্জযোগ্য নয়। দুই সাইজের মাঝামাঝি হলে বড় সাইজটি বেছে নিন।",
     },
-    "nighty": {"Free Size": {"bust": "up to 40", "length": "52 inches"}},
-}
+    {
+        "title": "Nighty Size",
+        "columns": ["Bra Size Fit", "Chest / বডি (ইঞ্চি)", "Length / লম্বা (ইঞ্চি)"],
+        "rows": [
+            ["M", "34", '36" – 38"', '52" – 54"'],
+            ["L", "36", '38" – 40"', '53" – 55"'],
+            ["XL", "38", '40" – 42"', '54" – 56"'],
+            ["XXL", "40 – 42", '42" – 44"', '55" – 56"'],
+            ["Free Size (Stretchable)", "32 – 38 Fits", '32" – 40"', '52" – 55"'],
+        ],
+        "note": "বিঃদ্রঃ Free Size Nighty গুলো স্ট্রেচেবল/অ্যাডজাস্টেবল হওয়ায় ৩২ থেকে ৩৮ বডি সাইজ পর্যন্ত আরামদায়কভাবে ফিট হবে।",
+    },
+]
+
+BLOG_CATEGORIES = [("life-style", "Life Style"), ("care-hygiene", "Care & Hygiene")]
 
 DEMO_PRODUCTS = [
     {
@@ -258,32 +290,33 @@ async def _seed_catalog(db: AsyncSession) -> None:
         for v in values:
             db.add(AttributeValue(attribute=attr, value=v, label_en=v))
     cats: dict[str, Category] = {}
-    for name, _desc, _children in CATEGORIES:
-        parent = Category(slug=name.lower().replace("& ", "").replace(" ", "-"), name_en=name)
+    for idx, (name, name_bn, _children) in enumerate(CATEGORIES):
+        parent = Category(
+            slug=name.lower().replace("& ", "").replace(" ", "-"),
+            name_en=name,
+            name_bn=name_bn,
+            sort_order=idx,
+            is_featured=True,
+        )
         db.add(parent)
         cats[name] = parent
     await db.flush()
-    for name, _desc, children in CATEGORIES:
-        for child in children:
-            c = Category(slug=child.lower().replace(" ", "-"), name_en=child, parent_id=cats[name].id)
+    for name, _name_bn, children in CATEGORIES:
+        for cidx, (child_en, child_bn) in enumerate(children):
+            c = Category(
+                slug=child_en.lower().replace(" ", "-"),
+                name_en=child_en,
+                name_bn=child_bn,
+                parent_id=cats[name].id,
+                sort_order=cidx,
+                is_featured=True,
+            )
             db.add(c)
-            cats[child] = c
+            cats[child_en] = c
 
-    def _chart(name: str, rows: dict[str, dict[str, str]]) -> SizeChart:
-        cols = list(next(iter(rows.values())).keys())
-        return SizeChart(
-            name=name,
-            content={
-                "tabs": [
-                    {"title": name, "columns": cols, "rows": [[k, *r.values()] for k, r in rows.items()]}
-                ]
-            },
-        )
-
-    bra_chart = _chart("Bra Size Chart", SIZE_CHART["bra"])
-    db.add(bra_chart)
-    db.add(_chart("Panty Size Chart", SIZE_CHART["panty"]))
-    db.add(_chart("Nighty Size Chart", SIZE_CHART["nighty"]))
+    unified_chart = SizeChart(name="Size Guide / সাইজ চার্ট (Inch)", content={"tabs": UNIFIED_SIZE_CHART_TABS})
+    db.add(unified_chart)
+    bra_chart = unified_chart
     wh = Warehouse(name="Main Warehouse", code="MAIN", is_default=True)
     db.add(wh)
     await db.flush()
@@ -335,6 +368,10 @@ async def _seed_misc(db: AsyncSession) -> None:
     for code, (subject, body) in DEFAULT_INAPP.items():
         if code not in existing_templates:
             db.add(NotificationTemplate(code=code, channel="email", subject=subject, body=body))
+    existing_blog_cats = set((await db.execute(select(BlogCategory.slug))).scalars())
+    for slug, name in BLOG_CATEGORIES:
+        if slug not in existing_blog_cats:
+            db.add(BlogCategory(slug=slug, name=name))
     admin = (await db.execute(select(User).where(User.phone == SUPER_ADMIN_PHONE))).scalar_one_or_none()
     if admin is None:
         admin = User(

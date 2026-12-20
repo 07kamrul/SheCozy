@@ -85,9 +85,10 @@ async def admin_list_questions(
     db: DbSession,
     params: PageParams = Depends(),
     status: ModerationStatus | None = None,
+    unanswered: bool | None = None,
     _: User = Depends(_moderator),
 ) -> dict:
-    items, total = await service.admin_list_questions(db, status, params.offset, params.limit)
+    items, total = await service.admin_list_questions(db, status, params.offset, params.limit, unanswered=unanswered)
     return paged(items, params, total)
 
 

@@ -4,6 +4,7 @@ import { Observable, shareReplay } from 'rxjs';
 import { Api } from './api';
 import {
   Address,
+  BlogCategory,
   BlogPost,
   BlogPostSummary,
   CategoryDetail,
@@ -148,6 +149,11 @@ export interface CheckoutAddress {
   landmark?: string | null;
 }
 
+export interface OrderLineInput {
+  variant_id: number;
+  qty: number;
+}
+
 export interface PlaceOrderInput {
   customer: CheckoutCustomer;
   address: CheckoutAddress;
@@ -156,6 +162,7 @@ export interface PlaceOrderInput {
   coupon_code?: string | null;
   otp_token?: string | null;
   affiliate_code?: string | null;
+  items?: OrderLineInput[] | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -167,12 +174,14 @@ export class OrderService {
     method: PaymentMethod,
     phone: string | null,
     coupon: string | null,
+    items?: OrderLineInput[] | null,
   ): Observable<Quote> {
     return this.api.post('/checkout/quote', {
       area_id: areaId,
       payment_method: method,
       phone,
       coupon_code: coupon,
+      ...(items && items.length ? { items } : {}),
     });
   }
 
@@ -322,8 +331,17 @@ export class ContentService {
     return this.api.get('/faqs');
   }
 
-  posts(page = 1): Observable<Paged<BlogPostSummary[]>> {
-    return this.api.getPaged('/blog/posts', { page, limit: 12 });
+  blogCategories(): Observable<BlogCategory[]> {
+    return this.api.get('/blog/categories');
+  }
+
+  posts(page = 1, category?: string | null, q?: string | null): Observable<Paged<BlogPostSummary[]>> {
+    return this.api.getPaged('/blog/posts', {
+      page,
+      limit: 12,
+      ...(category ? { category } : {}),
+      ...(q ? { q } : {}),
+    });
   }
 
   post(slug: string): Observable<BlogPost> {

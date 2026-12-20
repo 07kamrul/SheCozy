@@ -131,6 +131,8 @@ class ProductDetail(BaseModel):
     in_stock: bool
     avg_rating: Decimal
     review_count: int
+    view_count: int = 0
+    active_viewers: int = 1
     tags: list[str]
     size_chart: SizeChartOut | None
     seo_title: str

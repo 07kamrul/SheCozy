@@ -4,7 +4,7 @@ from collections import defaultdict
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Select, and_, case, exists, func, or_, select
+from sqlalchemy import Select, and_, case, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import cache
@@ -264,8 +264,25 @@ async def product_by_slug(db: AsyncSession, slug: str) -> Product:
     return product
 
 
+async def _record_view(db: AsyncSession, product: Product) -> tuple[int, int]:
+    """Increment persistent total view_count and track approximate active viewers in cache."""
+    next_views = (product.view_count or 0) + 1
+    await db.execute(update(Product).where(Product.id == product.id).values(view_count=next_views))
+    await db.commit()
+    cache_key = f"product:viewers:{product.id}"
+    active = 1
+    try:
+        current = await cache.get(cache_key)
+        active = min(99, (int(current) if isinstance(current, int) else 0) + 1)
+        await cache.set(cache_key, active, 300)
+    except Exception:
+        active = 1
+    return next_views, max(1, active)
+
+
 async def product_detail(db: AsyncSession, slug: str) -> ProductDetail:
     p = await product_by_slug(db, slug)
+    view_count, active_viewers = await _record_view(db, p)
     active = [v for v in p.variants if v.is_active]
     stock = await available_map(db, [v.id for v in active])
     pct = (await campaign_discounts(db, [p.id])).get(p.id)
@@ -290,6 +307,7 @@ async def product_detail(db: AsyncSession, slug: str) -> ProductDetail:
         compare_at_price=best.compare_at_price if best else None,
         discount_percent=_pct(best.price, best.compare_at_price) if best else 0,
         in_stock=any(v.in_stock for v in variants), avg_rating=p.avg_rating, review_count=p.review_count,
+        view_count=view_count, active_viewers=active_viewers,
         tags=p.tags or [], size_chart=SizeChartOut.model_validate(chart) if chart else None,
         seo_title=p.seo_title or f"{p.name_en} | SheCozy", seo_description=p.seo_description or p.short_description,
         video_url=p.video_url,

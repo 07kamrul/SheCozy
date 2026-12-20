@@ -32,6 +32,7 @@ class QuoteIn(BaseModel):
     phone: str | None = Field(None, max_length=16)
     coupon_code: str | None = Field(None, max_length=40)
     buy_now: LineIn | None = None
+    items: list[LineIn] | None = Field(None, min_length=1, max_length=30)
 
 
 class QuoteOut(BaseModel):
@@ -55,6 +56,7 @@ class PlaceOrderIn(BaseModel):
     coupon_code: str | None = Field(None, max_length=40)
     otp_token: str | None = Field(None, max_length=100)
     buy_now: LineIn | None = None
+    items: list[LineIn] | None = Field(None, min_length=1, max_length=30)
     affiliate_code: str | None = Field(None, max_length=20)
 
 

@@ -6,6 +6,7 @@ import { CartDrawerComponent } from './layout/cart-drawer';
 import { FloatingContactComponent } from './layout/floating-contact';
 import { FooterComponent } from './layout/footer';
 import { HeaderComponent } from './layout/header';
+import { TopBannerComponent } from './layout/top-banner';
 import { ToastHostComponent } from './layout/toast-host';
 import { QuickAddDialogComponent } from './shared/quick-add-dialog';
 import { ImageSearchDialogComponent } from './shared/image-search/image-search-dialog';
@@ -18,6 +19,7 @@ import { AffiliateRef } from './core/affiliate-ref';
   imports: [
     RouterOutlet,
     HeaderComponent,
+    TopBannerComponent,
     FooterComponent,
     CartDrawerComponent,
     BottomNavComponent,
@@ -35,6 +37,7 @@ import { AffiliateRef } from './core/affiliate-ref';
       class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-white focus:px-3 focus:py-2"
       >Skip to content</a
     >
+    <sc-top-banner />
     <sc-header />
     <main id="main" class="min-h-[60vh] pb-16 lg:pb-0">
       <router-outlet />
