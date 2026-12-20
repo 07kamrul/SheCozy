@@ -29,9 +29,12 @@ export const routes: Routes = [
       // Landing page is unguarded so a permission redirect to '/' can never loop.
       { path: '', loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage) },
       feature('orders', 'orders.read', () => import('./features/orders/orders.page').then((m) => m.OrdersPage)),
+      feature('orders/new', 'orders.write', () => import('./features/orders/order-create.page').then((m) => m.OrderCreatePage)),
       feature('orders/:code', 'orders.read', () => import('./features/orders/order-detail.page').then((m) => m.OrderDetailPage)),
+      feature('payments', 'payments.read', () => import('./features/payments/payments.page').then((m) => m.PaymentsPage)),
       feature('products', 'products.read', () => import('./features/products/products.page').then((m) => m.ProductsPage)),
       feature('products/:id', 'products.read', () => import('./features/products/product-edit.page').then((m) => m.ProductEditPage)),
+      feature('attributes', 'products.read', () => import('./features/catalog/attributes.page').then((m) => m.AttributesPage)),
       feature('inventory', 'inventory.read', () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage)),
       feature('customers', 'customers.read', () => import('./features/customers/customers.page').then((m) => m.CustomersPage)),
       feature('customers/:id', 'customers.read', () => import('./features/customers/customer-detail.page').then((m) => m.CustomerDetailPage)),

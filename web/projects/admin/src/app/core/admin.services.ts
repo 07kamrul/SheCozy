@@ -1,13 +1,16 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
-import { Api } from '@shecozy/core/api';
+import { API_BASE, Api } from '@shecozy/core/api';
 import { Paged } from '@shecozy/core/api.types';
 import {
   AdjustmentType,
   AdminCategory,
   AdminOrder,
+  AdminOrderPlaceInput,
   AdminOrderRow,
+  AdminPayment,
   AdminProduct,
   AdminProductRow,
   AdminReview,
@@ -15,13 +18,20 @@ import {
   AdminShipmentRow,
   AdminVariant,
   Attribute,
+  AttributeValue,
+  CouponsReport,
+  CouriersReport,
   Customer,
   CustomerDetail,
+  CustomersReport,
   DashboardRange,
   DashboardSummary,
+  FinanceReport,
+  InventoryReport,
   NamedRef,
   OrderTransition,
   ProductInput,
+  ProductsReport,
   PurchaseOrder,
   ReturnDecision,
   ReturnRequest,
@@ -70,6 +80,7 @@ export interface OrderFilters {
   status?: string | null;
   q?: string | null;
   payment_method?: string | null;
+  source?: string | null;
   high_risk?: boolean | null;
   date_from?: string | null;
   date_to?: string | null;
@@ -82,6 +93,10 @@ export class OrdersApi {
 
   list(filters: OrderFilters): Observable<Paged<AdminOrderRow[]>> {
     return this.api.getPaged('/admin/orders', { ...filters, limit: PAGE_SIZE });
+  }
+
+  create(body: AdminOrderPlaceInput): Observable<AdminOrder> {
+    return this.api.post('/admin/orders', body);
   }
 
   get(code: string): Observable<AdminOrder> {
@@ -197,6 +212,19 @@ export class CatalogAdminApi {
 
   attributes(): Observable<Attribute[]> {
     return this.api.get('/admin/attributes');
+  }
+
+  addAttributeValue(
+    attributeId: number,
+    body: {
+      value: string;
+      label_en: string;
+      label_bn?: string | null;
+      color_hex?: string | null;
+      sort_order?: number;
+    },
+  ): Observable<AttributeValue> {
+    return this.api.post(`/admin/attributes/${attributeId}/values`, body);
   }
 
   brands(): Observable<Paged<NamedRef[]>> {
@@ -374,8 +402,18 @@ export class PurchasingApi {
 }
 
 @Injectable({ providedIn: 'root' })
+export class PaymentsAdminApi {
+  private readonly api = inject(Api);
+
+  list(query: Query): Observable<Paged<AdminPayment[]>> {
+    return this.api.getPaged('/admin/payments', { ...query, limit: PAGE_SIZE });
+  }
+}
+
+@Injectable({ providedIn: 'root' })
 export class ReportsApi {
   private readonly api = inject(Api);
+  private readonly http = inject(HttpClient);
 
   sales(
     dateFrom: string,
@@ -387,6 +425,49 @@ export class ReportsApi {
       date_to: dateTo,
       group_by: groupBy,
     });
+  }
+
+  products(dateFrom: string, dateTo: string): Observable<ProductsReport> {
+    return this.api.get('/admin/reports/products', { date_from: dateFrom, date_to: dateTo });
+  }
+
+  inventory(): Observable<InventoryReport> {
+    return this.api.get('/admin/reports/inventory');
+  }
+
+  customers(dateFrom: string, dateTo: string): Observable<CustomersReport> {
+    return this.api.get('/admin/reports/customers', { date_from: dateFrom, date_to: dateTo });
+  }
+
+  couriers(dateFrom: string, dateTo: string): Observable<CouriersReport> {
+    return this.api.get('/admin/reports/couriers', { date_from: dateFrom, date_to: dateTo });
+  }
+
+  coupons(dateFrom: string, dateTo: string): Observable<CouponsReport> {
+    return this.api.get('/admin/reports/coupons', { date_from: dateFrom, date_to: dateTo });
+  }
+
+  finance(dateFrom: string, dateTo: string): Observable<FinanceReport> {
+    return this.api.get('/admin/reports/finance', { date_from: dateFrom, date_to: dateTo });
+  }
+
+  downloadCsv(name: string, query: Query): Observable<{ blob: Blob; filename: string }> {
+    let params = new HttpParams().set('format', 'csv');
+    for (const [k, v] of Object.entries(query)) {
+      if (v !== null && v !== undefined && v !== '') params = params.set(k, String(v));
+    }
+    return this.http
+      .get(`${API_BASE}/admin/reports/${encodeURIComponent(name)}`, {
+        params,
+        responseType: 'blob',
+        observe: 'response',
+      })
+      .pipe(
+        map((res) => ({
+          blob: res.body ?? new Blob([], { type: 'text/csv' }),
+          filename: `${name}_report.csv`,
+        })),
+      );
   }
 
   /** Generic JSON for the other report endpoints (products, inventory, customers, …). */

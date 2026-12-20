@@ -93,11 +93,24 @@ export interface AdminPayment {
   id: number;
   order_id?: number;
   method: string;
+  provider_ref?: string | null;
   provider_txn_id: string | null;
   amount: string;
   status: string;
   paid_at: string | null;
   created_at: string;
+}
+
+export type AdminOrderSource = 'admin_phone' | 'whatsapp' | 'facebook';
+
+export interface AdminOrderPlaceInput {
+  customer: { name: string; phone: string; email?: string | null };
+  address: { area_id: number; address_line: string; landmark?: string | null };
+  items: { variant_id: number; qty: number }[];
+  payment_method: 'cod' | 'bkash' | 'sslcommerz';
+  note?: string | null;
+  coupon_code?: string | null;
+  source: AdminOrderSource;
 }
 
 export interface AdminOrder {
@@ -221,13 +234,18 @@ export interface AttributeValue {
   id: number;
   value: string;
   label_en: string;
+  label_bn?: string | null;
   color_hex: string | null;
+  sort_order?: number;
 }
 
 export interface Attribute {
   id: number;
   code: string;
   name_en: string;
+  name_bn?: string | null;
+  display?: string;
+  sort_order?: number;
   values: AttributeValue[];
 }
 
@@ -361,6 +379,104 @@ export interface SalesReport {
   totals: Omit<SalesRow, 'period'>;
   by_payment_method: { key: string; orders: number; booked_total: string }[];
   by_source: { key: string; orders: number; booked_total: string }[];
+}
+
+export interface ProductReportRow {
+  product_id: number;
+  product_name: string;
+  units: number;
+  booked_sales: string;
+  revenue: string;
+  returned_units: number;
+  return_rate: number | null;
+}
+
+export interface ProductsReport {
+  period: { date_from: string; date_to: string };
+  rows: ProductReportRow[];
+}
+
+export interface InventoryReportRow {
+  variant_id: number;
+  sku: string;
+  product_name: string;
+  on_hand: number;
+  reserved: number;
+  available: number;
+  reorder_point: number;
+  cost_price: string;
+  stock_value: string;
+  sold_30d: number;
+  cover_days: number | null;
+  is_low_stock: boolean;
+}
+
+export interface InventoryReport {
+  rows: InventoryReportRow[];
+  totals: {
+    variants: number;
+    on_hand: number;
+    stock_value: string;
+    low_stock: number;
+    out_of_stock: number;
+  };
+}
+
+export interface CustomersReport {
+  period: { date_from: string; date_to: string };
+  customers: number;
+  new_customers: number;
+  returning_customers: number;
+  repeat_rate: number | null;
+  new_accounts: number;
+  top_customers: { phone: string; name: string; orders: number; revenue: string }[];
+}
+
+export interface CourierReportRow {
+  courier: string;
+  shipments: number;
+  delivered: number;
+  returned: number;
+  delivered_pct: number | null;
+  returned_pct: number | null;
+  delivery_charges: string;
+  cod_fees: string;
+}
+
+export interface CouriersReport {
+  period: { date_from: string; date_to: string };
+  rows: CourierReportRow[];
+}
+
+export interface CouponReportRow {
+  code: string;
+  redemptions: number;
+  discount_total: string;
+  order_total: string;
+}
+
+export interface CouponsReport {
+  period: { date_from: string; date_to: string };
+  rows: CouponReportRow[];
+  total_redemptions: number;
+  total_discount: string;
+}
+
+export interface FinanceReport {
+  period: { date_from: string; date_to: string };
+  gross_sales: string;
+  discounts: string;
+  shipping_collected: string;
+  net_sales: string;
+  cogs: string;
+  gross_profit: string;
+  logistics_cost: string;
+  gateway_fees: string;
+  refunds: string;
+  expenses: { category: string; amount: string }[];
+  expenses_total: string;
+  operating_profit: string;
+  cod_receivable: string;
 }
 
 export interface Role {

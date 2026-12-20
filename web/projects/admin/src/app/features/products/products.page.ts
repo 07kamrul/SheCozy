@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   inject,
+  input,
   linkedSignal,
   signal,
 } from '@angular/core';
@@ -29,8 +30,8 @@ import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
           type="search"
           placeholder="Search name or SKU"
           aria-label="Search products"
-          [value]="q()"
-          (change)="q.set($any($event.target).value)"
+          [value]="searchText()"
+          (change)="searchText.set($any($event.target).value)"
         />
         <select
           class="input w-36"
@@ -155,16 +156,18 @@ export class ProductsPage {
   private readonly auth = inject(AdminAuth);
   private readonly runner = actionRunner();
 
+  readonly q = input<string | undefined>();
+
   protected readonly pageSize = PAGE_SIZE;
   protected readonly busy = this.runner.busy;
   protected readonly canWrite = computed(() => this.auth.can('products.write'));
-  protected readonly q = signal('');
+  protected readonly searchText = linkedSignal(() => this.q() ?? '');
   protected readonly status = signal('');
-  protected readonly page = linkedSignal(() => (this.q(), this.status(), 1));
+  protected readonly page = linkedSignal(() => (this.searchText(), this.status(), 1));
   protected readonly selected = signal<ReadonlySet<number>>(new Set());
 
   protected readonly products = rxResource({
-    params: () => ({ q: this.q() || null, status: this.status() || null, page: this.page() }),
+    params: () => ({ q: this.searchText() || null, status: this.status() || null, page: this.page() }),
     stream: ({ params }) => this.api.products(params),
   });
 

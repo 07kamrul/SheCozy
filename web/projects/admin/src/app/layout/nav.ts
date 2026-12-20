@@ -23,7 +23,9 @@ export const NAV: readonly NavGroup[] = [
     label: 'Sales',
     items: [
       { label: 'Orders', path: '/orders', permission: 'orders.read' },
+      { label: 'Create order (POS)', path: '/orders/new', permission: 'orders.write' },
       { label: 'Shipments', path: '/shipments', permission: 'shipping.read' },
+      { label: 'Payments', path: '/payments', permission: 'payments.read' },
       { label: 'Returns', path: '/returns', permission: 'returns.read' },
       { label: 'Customers', path: '/customers', permission: 'customers.read' },
       res('blocklist'),
@@ -36,7 +38,7 @@ export const NAV: readonly NavGroup[] = [
       res('categories'),
       res('brands'),
       res('size-charts'),
-      res('attribute-defs'),
+      { label: 'Attributes & values', path: '/attributes', permission: 'products.read' },
       { label: 'Inventory', path: '/inventory', permission: 'inventory.read' },
       { label: 'Reviews', path: '/reviews', permission: 'reviews.moderate' },
     ],
@@ -67,7 +69,7 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     label: 'Finance',
-    items: [{ label: 'Reports', path: '/reports', permission: 'reports.read' }, res('expenses')],
+    items: [{ label: 'Reports & P&L', path: '/reports', permission: 'reports.read' }, res('expenses')],
   },
   {
     label: 'Settings',
@@ -91,4 +93,34 @@ export function visibleNav(can: (permission: string) => boolean): NavGroup[] {
   return NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(i.permission)) })).filter(
     (g) => g.items.length,
   );
+}
+
+/** Filter visible sidebar groups by search term (Active eCommerce "Search in menu" parity). */
+export function filterNav(groups: readonly NavGroup[], rawQuery: string): NavGroup[] {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return [...groups];
+  return groups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter(
+        (i) => i.label.toLowerCase().includes(q) || g.label.toLowerCase().includes(q),
+      ),
+    }))
+    .filter((g) => g.items.length > 0);
+}
+
+/** Route global header quick-search input to order detail, orders search, or products search. */
+export function resolveQuickSearch(
+  rawQuery: string,
+): { commands: string[]; queryParams?: Record<string, string> } | null {
+  const q = rawQuery.trim();
+  if (!q) return null;
+  if (/^SC\d{4,}$/i.test(q)) {
+    return { commands: ['/orders', q.toUpperCase()] };
+  }
+  const digits = q.replace(/[\s+-]/g, '');
+  if (/^(?:880)?0?1[3-9]\d{4,}$/.test(digits)) {
+    return { commands: ['/orders'], queryParams: { q } };
+  }
+  return { commands: ['/products'], queryParams: { q } };
 }

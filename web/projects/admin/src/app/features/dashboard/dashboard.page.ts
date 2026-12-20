@@ -22,7 +22,12 @@ const RANGES: { value: DashboardRange; label: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-xl font-bold">Dashboard</h1>
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-xl font-bold">Dashboard</h1>
+        <a routerLink="/orders/new" class="btn-primary py-1 text-xs">+ New Order (POS)</a>
+        <a routerLink="/products/new" class="btn-outline py-1 text-xs">+ New Product</a>
+        <a routerLink="/reports" class="btn-outline py-1 text-xs">Reports &amp; P&amp;L</a>
+      </div>
       <div
         class="flex rounded-md border border-line bg-white p-0.5"
         role="group"
@@ -248,7 +253,7 @@ export class DashboardPage {
         query: { status: 'requested' },
       },
       { label: 'Reviews to moderate', count: a.reviews_to_moderate, link: '/reviews', query: {} },
-      { label: 'Unanswered questions', count: a.unanswered_questions, link: '/reviews', query: {} },
+      { label: 'Unanswered questions', count: a.unanswered_questions, link: '/questions', query: {} },
     ];
   });
 }

@@ -27,10 +27,15 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-xl font-bold">Orders</h1>
-      <form class="flex flex-wrap gap-2" (submit)="$event.preventDefault(); applySearch()">
+      <div class="flex items-center gap-3">
+        <h1 class="text-xl font-bold">Orders</h1>
+        @if (canWrite()) {
+          <a routerLink="/orders/new" class="btn-primary py-1.5 text-sm">+ New order (POS)</a>
+        }
+      </div>
+      <form class="flex flex-wrap items-center gap-2" (submit)="$event.preventDefault(); applySearch()">
         <input
-          class="input w-56"
+          class="input w-48"
           type="search"
           placeholder="Code, phone or name"
           aria-label="Search orders"
@@ -38,7 +43,17 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
           (input)="draftQ.set($any($event.target).value)"
         />
         <select
-          class="input w-40"
+          class="input w-36"
+          aria-label="Order source"
+          (change)="setFilter('source', $any($event.target).value)"
+        >
+          <option value="">All sources</option>
+          @for (s of ['web', 'app', 'admin_phone', 'whatsapp', 'facebook']; track s) {
+            <option [value]="s" [selected]="source() === s">{{ s.replaceAll('_', ' ') }}</option>
+          }
+        </select>
+        <select
+          class="input w-36"
           aria-label="Payment method"
           (change)="setFilter('payment_method', $any($event.target).value)"
         >
@@ -47,6 +62,20 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
             <option [value]="m" [selected]="payment_method() === m">{{ m.toUpperCase() }}</option>
           }
         </select>
+        <input
+          class="input w-36"
+          type="date"
+          aria-label="From date"
+          [value]="date_from() ?? ''"
+          (change)="setFilter('date_from', $any($event.target).value || null)"
+        />
+        <input
+          class="input w-36"
+          type="date"
+          aria-label="To date"
+          [value]="date_to() ?? ''"
+          (change)="setFilter('date_to', $any($event.target).value || null)"
+        />
         <label class="flex items-center gap-1 text-sm"
           ><input
             type="checkbox"
@@ -63,7 +92,7 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
     <div class="mb-3 flex gap-1 overflow-x-auto border-b border-line">
       @for (t of tabs; track t.value) {
         <button
-          class="-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-semibold"
+          class="-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold"
           [class]="
             (status() ?? '') === t.value
               ? 'border-brand-500 text-brand-600'
@@ -71,7 +100,10 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
           "
           (click)="setFilter('status', t.value || null)"
         >
-          {{ t.label }}
+          <span>{{ t.label }}</span>
+          @if (statusCount(t.value); as count) {
+            <span class="rounded-full bg-gray-100 px-1.5 py-0.5 text-[11px] text-ink">{{ count }}</span>
+          }
         </button>
       }
     </div>
@@ -209,6 +241,9 @@ export class OrdersPage {
   readonly status = input<string | undefined>();
   readonly q = input<string | undefined>();
   readonly payment_method = input<string | undefined>();
+  readonly source = input<string | undefined>();
+  readonly date_from = input<string | undefined>();
+  readonly date_to = input<string | undefined>();
   readonly high_risk = input<string | undefined>();
   readonly page = input<string | undefined>();
 
@@ -225,11 +260,24 @@ export class OrdersPage {
       status: this.status() || null,
       q: this.q() || null,
       payment_method: this.payment_method() || null,
+      source: this.source() || null,
+      date_from: this.date_from() || null,
+      date_to: this.date_to() || null,
       high_risk: this.high_risk() === 'true' ? true : null,
       page: this.pageNo(),
     }),
     stream: ({ params }) => this.ordersApi.list(params),
   });
+
+  protected statusCount(tabStatus: string): number | null {
+    const facets = this.orders.value()?.meta.facets as
+      | { status_counts?: Record<string, number> }
+      | undefined;
+    const counts = facets?.status_counts;
+    if (!counts) return null;
+    if (!tabStatus) return Object.values(counts).reduce((sum, n) => sum + n, 0) || null;
+    return counts[tabStatus] ?? null;
+  }
 
   protected readonly allSelected = computed(() => {
     const rows = this.orders.value()?.items ?? [];

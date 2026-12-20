@@ -14,6 +14,7 @@ import { AdminAuth } from '../../core/admin-auth';
 import { SettingsApi } from '../../core/admin.services';
 import { actionRunner } from '../../shared/ui';
 import { IntegrationsSection } from './integrations.section';
+import { StoreSetupSection } from './store-setup.section';
 
 interface SettingDraft {
   key: string;
@@ -35,7 +36,7 @@ export function parseSettingValue(text: string): { ok: true; value: unknown } | 
 
 @Component({
   selector: 'sca-settings-page',
-  imports: [IntegrationsSection],
+  imports: [StoreSetupSection, IntegrationsSection],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-4 flex items-center justify-between">
@@ -56,6 +57,11 @@ export function parseSettingValue(text: string): { ok: true; value: unknown } | 
       </div>
     }
     @if (settings.hasValue()) {
+      <sca-store-setup-section
+        [settings]="settings.value()"
+        [canWrite]="canWrite()"
+        (saved)="settings.reload()"
+      />
       <sca-integrations-section
         [settings]="settings.value()"
         [canWrite]="canWrite()"

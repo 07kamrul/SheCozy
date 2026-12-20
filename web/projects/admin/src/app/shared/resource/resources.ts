@@ -191,6 +191,7 @@ export const RESOURCES: readonly ResourceConfig[] = [
     canDelete: true,
     unpaged: true,
     columns: [
+      { key: 'icon_url', label: 'Icon', type: 'image' },
       { key: 'id', label: 'ID' },
       { key: 'name_en', label: 'Name' },
       { key: 'slug', label: 'Slug' },
@@ -204,7 +205,8 @@ export const RESOURCES: readonly ResourceConfig[] = [
       { key: 'slug', label: 'Slug', type: 'text', help: 'Leave blank to generate' },
       { key: 'parent_id', label: 'Parent category ID', type: 'number' },
       { key: 'description', label: 'Description', type: 'textarea' },
-      { key: 'image_url', label: 'Image', type: 'image' },
+      { key: 'icon_url', label: 'Icon image (top categories tile)', type: 'image' },
+      { key: 'image_url', label: 'Banner / cover image', type: 'image' },
       { key: 'size_chart_id', label: 'Size chart ID', type: 'number' },
       { key: 'is_featured', label: 'Featured on home', type: 'bool' },
       { key: 'seo_title', label: 'SEO title', type: 'text' },
