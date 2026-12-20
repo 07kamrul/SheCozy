@@ -43,7 +43,7 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
               <a
                 [routerLink]="item.path"
                 routerLinkActive="bg-white/10 text-white border-brand-400"
-                [routerLinkActiveOptions]="{ exact: item.path === '/' || item.path === '/orders' }"
+                [routerLinkActiveOptions]="{ exact: item.path === '/' || item.path === '/orders/new' }"
                 class="block border-l-2 border-transparent px-5 py-1.5 text-sm hover:bg-white/5 hover:text-white"
                 >{{ item.label }}</a
               >

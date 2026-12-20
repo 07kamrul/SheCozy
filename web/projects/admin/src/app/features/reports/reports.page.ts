@@ -13,7 +13,6 @@ import {
   InventoryReport,
   ProductsReport,
   SalesReport,
-  SalesRow,
 } from '../../core/admin.types';
 import { saveBlob } from '../../shared/download';
 import { actionRunner } from '../../shared/ui';
@@ -40,27 +39,8 @@ const ALL_TABS: readonly { id: ReportTab; label: string; financeOnly?: boolean }
 
 const DEFAULT_RANGE_DAYS = 30;
 const DAY_MS = 86_400_000;
-const CSV_COLUMNS: readonly (keyof SalesRow)[] = [
-  'period',
-  'orders',
-  'booked_total',
-  'revenue',
-  'delivered_orders',
-  'discounts',
-  'shipping',
-  'aov',
-];
-
 function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
-}
-
-/** CSV for the sales rows; every cell quoted. */
-export function salesCsv(report: SalesReport): string {
-  const rows = report.rows.map((r) =>
-    CSV_COLUMNS.map((c) => `"${String(r[c] ?? '').replaceAll('"', '""')}"`).join(','),
-  );
-  return [CSV_COLUMNS.join(','), ...rows].join('\n');
 }
 
 @Component({
@@ -599,7 +579,8 @@ export class ReportsPage {
               ...(active === 'sales' ? { group_by: this.groupBy() } : {}),
             };
       const file = await firstValueFrom(this.api.downloadCsv(active, query));
-      saveBlob(file.blob, `${active}_${this.from()}_${this.to()}.csv`);
+      const suffix = active === 'inventory' ? isoDate(new Date()) : `${this.from()}_${this.to()}`;
+      saveBlob(file.blob, `${active}_${suffix}.csv`);
     });
   }
 }
