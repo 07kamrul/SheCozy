@@ -1,5 +1,10 @@
 import { Setting } from '../../core/admin.types';
 
+/**
+ * Editable store-level settings. Only keys stored in the `settings` table belong here:
+ * free-delivery thresholds live on shipping zones, the COD OTP threshold is server config,
+ * and the storefront banner text is i18n — editing them here would have no effect.
+ */
 export interface StoreSetupForm {
   store: {
     name_en: string;
@@ -8,28 +13,24 @@ export interface StoreSetupForm {
     email: string;
     address: string;
   };
-  shipping: {
-    free_threshold: number;
-    cod_otp_threshold: number;
-  };
   policies: {
     return_days: number;
     panties_non_returnable: boolean;
     discreet_packaging: boolean;
   };
-  announcement: {
-    enabled: boolean;
-    text_en: string;
-    text_bn: string;
-    link_url: string;
-  };
 }
 
+export type StoreSetupKey = keyof StoreSetupForm;
+export type RawStoreSetup = Record<StoreSetupKey, Record<string, unknown>>;
+
 export interface SettingChange {
-  key: 'store' | 'shipping' | 'policies' | 'announcement';
-  value: unknown;
+  key: StoreSetupKey;
+  value: Record<string, unknown>;
   isPublic: boolean;
 }
+
+const VISIBILITY: Readonly<Record<StoreSetupKey, boolean>> = { store: true, policies: true };
+const KEYS: readonly StoreSetupKey[] = ['store', 'policies'];
 
 const rec = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -37,17 +38,18 @@ const rec = (v: unknown): Record<string, unknown> =>
 const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
 const num = (v: unknown, fallback: number): number => {
   const n = Number(v);
-  return Number.isFinite(n) ? n : fallback;
+  return v !== null && v !== '' && Number.isFinite(n) ? n : fallback;
 };
 const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
 
-export function storeSetupFromSettings(settings: readonly Setting[]): StoreSetupForm {
+/** Raw stored value per key, so a save can preserve keys this form does not edit. */
+export function rawStoreSetup(settings: readonly Setting[]): RawStoreSetup {
   const byKey = new Map(settings.map((s) => [s.key, s.value]));
-  const st = rec(byKey.get('store'));
-  const sh = rec(byKey.get('shipping'));
-  const po = rec(byKey.get('policies'));
-  const an = rec(byKey.get('announcement'));
+  return { store: rec(byKey.get('store')), policies: rec(byKey.get('policies')) };
+}
 
+export function storeSetupFromSettings(settings: readonly Setting[]): StoreSetupForm {
+  const { store: st, policies: po } = rawStoreSetup(settings);
   return {
     store: {
       name_en: str(st['name_en'], 'SheCozy'),
@@ -56,37 +58,24 @@ export function storeSetupFromSettings(settings: readonly Setting[]): StoreSetup
       email: str(st['email'], 'care@shecozy.com.bd'),
       address: str(st['address'], ''),
     },
-    shipping: {
-      free_threshold: num(sh['free_threshold'], 3000),
-      cod_otp_threshold: num(sh['cod_otp_threshold'], 3000),
-    },
     policies: {
       return_days: num(po['return_days'], 3),
       panties_non_returnable: bool(po['panties_non_returnable'], true),
       discreet_packaging: bool(po['discreet_packaging'], true),
     },
-    announcement: {
-      enabled: bool(an['enabled'], true),
-      text_en: str(an['text_en'], 'Cash on Delivery | 100% Discreet Packaging | Download App'),
-      text_bn: str(an['text_bn'], 'ক্যাশ অন ডেলিভারি | ১০০% গোপনীয় প্যাকেজিং | অ্যাপ ডাউনলোড করুন'),
-      link_url: str(an['link_url'], '/app'),
-    },
   };
 }
 
+/**
+ * Changed groups only. Each value is the stored object merged with the edited fields,
+ * so unknown keys (e.g. a logo URL added later) survive the save.
+ */
 export function changedStoreSetupSettings(
   original: StoreSetupForm,
   current: StoreSetupForm,
+  raw: Partial<RawStoreSetup> = {},
 ): SettingChange[] {
-  const out: SettingChange[] = [];
-  const check = (key: SettingChange['key'], isPublic: boolean): void => {
-    if (JSON.stringify(original[key]) !== JSON.stringify(current[key])) {
-      out.push({ key, value: current[key], isPublic });
-    }
-  };
-  check('store', true);
-  check('shipping', false);
-  check('policies', true);
-  check('announcement', true);
-  return out;
+  return KEYS.filter((key) => JSON.stringify(original[key]) !== JSON.stringify(current[key])).map(
+    (key) => ({ key, value: { ...(raw[key] ?? {}), ...current[key] }, isPublic: VISIBILITY[key] }),
+  );
 }

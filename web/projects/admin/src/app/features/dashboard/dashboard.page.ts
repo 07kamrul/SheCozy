@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { ApiFailure } from '@shecozy/core/api';
 import { TakaPipe, formatTaka } from '@shecozy/core/format';
 import { DashboardRange } from '../../core/admin.types';
+import { AdminAuth } from '../../core/admin-auth';
 import { DashboardApi } from '../../core/admin.services';
 import { StatusBadgeComponent } from '../../shared/ui';
 import { buildBars, formatKpi } from './dashboard.logic';
@@ -24,9 +25,15 @@ const RANGES: { value: DashboardRange; label: string }[] = [
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
         <h1 class="text-xl font-bold">Dashboard</h1>
-        <a routerLink="/orders/new" class="btn-primary py-1 text-xs">+ New Order (POS)</a>
-        <a routerLink="/products/new" class="btn-outline py-1 text-xs">+ New Product</a>
-        <a routerLink="/reports" class="btn-outline py-1 text-xs">Reports &amp; P&amp;L</a>
+        @if (auth.can('orders.write')) {
+          <a routerLink="/orders/new" class="btn-primary py-1 text-xs">+ New Order (POS)</a>
+        }
+        @if (auth.can('products.write')) {
+          <a routerLink="/products/new" class="btn-outline py-1 text-xs">+ New Product</a>
+        }
+        @if (auth.can('reports.read')) {
+          <a routerLink="/reports" class="btn-outline py-1 text-xs">Reports &amp; P&amp;L</a>
+        }
       </div>
       <div
         class="flex rounded-md border border-line bg-white p-0.5"
@@ -179,6 +186,7 @@ const RANGES: { value: DashboardRange; label: string }[] = [
   `,
 })
 export class DashboardPage {
+  protected readonly auth = inject(AdminAuth);
   private readonly api = inject(DashboardApi);
   protected readonly ranges = RANGES;
   protected readonly range = signal<DashboardRange>('7d');

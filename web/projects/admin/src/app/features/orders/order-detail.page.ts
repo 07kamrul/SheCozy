@@ -135,7 +135,11 @@ export class OrderDetailPage {
   protected printLabel(): void {
     const ord = this.o();
     if (!ord) return;
-    const due = ord.payment_status === 'paid' ? '0' : ord.grand_total;
+    const paid = ord.payments
+      .filter((p) => p.status === 'paid')
+      .reduce((sum, p) => sum + Number(p.amount), 0);
+    const due = Math.max(0, Number(ord.grand_total) - paid).toFixed(2);
+    const collectLabel = Number(due) > 0 ? `COLLECT: Tk ${due}` : 'PREPAID — COLLECT NOTHING';
     const esc = (s: string) =>
       s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
     const items = ord.items
@@ -148,7 +152,7 @@ ul{margin:6px 0;padding-left:18px}</style></head><body><div class="box">
 <div style="display:flex;justify-content:space-between;border-bottom:1px solid #000;padding-bottom:6px">
 <b>ORDER #${esc(ord.code)}</b><span>DISCREET PARCEL</span></div>
 <p><b>TO:</b> ${esc(ord.customer_name)}<br><b>PHONE:</b> ${esc(ord.phone)}<br>${esc(ord.address_text)}</p>
-<div class="cod">COD COLLECT: Tk ${esc(String(due))}</div>
+<div class="cod">${esc(collectLabel)}</div>
 <p style="margin:4px 0"><b>SKU Summary (${ord.items.reduce((s, i) => s + i.qty, 0)} pcs):</b></p><ul>${items}</ul>
 </div><script>window.print()</script></body></html>`;
     const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
@@ -160,7 +164,7 @@ ul{margin:6px 0;padding-left:18px}</style></head><body><div class="box">
     const ord = this.o();
     if (!ord) return;
     this.editName.set(ord.customer_name);
-    this.editAddressLine.set(ord.address_text.split(',')[0]?.trim() ?? ord.address_text);
+    this.editAddressLine.set(ord.address_line ?? '');
     this.editingAddress.set(true);
   }
 

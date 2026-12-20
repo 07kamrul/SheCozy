@@ -38,7 +38,7 @@ describe('navigation', () => {
     ['Engagement', '/notifications', 'notifications.send'],
     ['System', '/audit-log', 'audit.read'],
     ['System', '/search-index', 'products.write'],
-    ['Catalog', '/r/attribute-defs', 'products.read'],
+    ['Catalog', '/attributes', 'products.read'],
   ])('%s group links %s gated by %s', (group, path, permission) => {
     expect(paths).toContainEqual([group, path, permission]);
   });

@@ -15,19 +15,20 @@ import { actionRunner } from '../../shared/ui';
 import {
   StoreSetupForm,
   changedStoreSetupSettings,
+  rawStoreSetup,
   storeSetupFromSettings,
 } from './store-setup.logic';
 
-/** Structured editor for store identity, shipping rules, policies, and announcement banner. */
+/** Structured editor for store identity and return/packaging policies. */
 @Component({
   selector: 'sca-store-setup-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card mb-6 space-y-5 p-4">
       <div>
-        <h2 class="font-bold">Store profile, checkout rules &amp; banner</h2>
+        <h2 class="font-bold">Store profile &amp; policies</h2>
         <p class="text-sm text-muted">
-          Core business details, COD/free-delivery thresholds, return policies and top announcement bar.
+          Core business details and return/packaging policies.
         </p>
       </div>
 
@@ -84,35 +85,7 @@ import {
         </div>
       </fieldset>
 
-      <div class="grid gap-5 border-t border-line pt-4 md:grid-cols-2">
-        <fieldset class="space-y-3">
-          <legend class="text-sm font-semibold">Checkout &amp; shipping rules</legend>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="block">
-              <span class="label">Free delivery over (৳)</span>
-              <input
-                class="input"
-                type="number"
-                min="0"
-                [readOnly]="!canWrite()"
-                [value]="form().shipping.free_threshold"
-                (input)="patchShipping('free_threshold', +$any($event.target).value)"
-              />
-            </label>
-            <label class="block">
-              <span class="label">COD OTP required over (৳)</span>
-              <input
-                class="input"
-                type="number"
-                min="0"
-                [readOnly]="!canWrite()"
-                [value]="form().shipping.cod_otp_threshold"
-                (input)="patchShipping('cod_otp_threshold', +$any($event.target).value)"
-              />
-            </label>
-          </div>
-        </fieldset>
-
+      <div class="border-t border-line pt-4">
         <fieldset class="space-y-3">
           <legend class="text-sm font-semibold">Return &amp; packaging policy</legend>
           <div class="flex flex-wrap items-center gap-4">
@@ -152,51 +125,10 @@ import {
         </fieldset>
       </div>
 
-      <fieldset class="space-y-3 border-t border-line pt-4">
-        <div class="flex items-center justify-between">
-          <legend class="text-sm font-semibold">Top announcement banner</legend>
-          <label class="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              class="accent-brand-500"
-              [disabled]="!canWrite()"
-              [checked]="form().announcement.enabled"
-              (change)="patchAnnouncement('enabled', $any($event.target).checked)"
-            />
-            Visible on storefront
-          </label>
-        </div>
-        <div class="grid gap-3 sm:grid-cols-3">
-          <label class="block">
-            <span class="label">Banner text (EN)</span>
-            <input
-              class="input"
-              [readOnly]="!canWrite()"
-              [value]="form().announcement.text_en"
-              (input)="patchAnnouncement('text_en', $any($event.target).value)"
-            />
-          </label>
-          <label class="block">
-            <span class="label">Banner text (BN)</span>
-            <input
-              class="input"
-              [readOnly]="!canWrite()"
-              [value]="form().announcement.text_bn"
-              (input)="patchAnnouncement('text_bn', $any($event.target).value)"
-            />
-          </label>
-          <label class="block">
-            <span class="label">Link URL</span>
-            <input
-              class="input"
-              placeholder="/app"
-              [readOnly]="!canWrite()"
-              [value]="form().announcement.link_url"
-              (input)="patchAnnouncement('link_url', $any($event.target).value)"
-            />
-          </label>
-        </div>
-      </fieldset>
+      <p class="text-xs text-muted">
+        Free-delivery thresholds are set per zone under Shipping zones; the COD OTP threshold is
+        server configuration.
+      </p>
 
       @if (canWrite()) {
         <button class="btn-primary py-1.5" [disabled]="busy() || !dirty()" (click)="save()">
@@ -215,6 +147,7 @@ export class StoreSetupSection {
   readonly saved = output<void>();
 
   protected readonly busy = this.runner.busy;
+  private readonly raw = computed(() => rawStoreSetup(this.settings()));
   private readonly original = computed(() => storeSetupFromSettings(this.settings()));
   protected readonly form = linkedSignal<StoreSetupForm>(() => this.original());
   protected readonly dirty = computed(
@@ -228,13 +161,6 @@ export class StoreSetupSection {
     this.form.update((f) => ({ ...f, store: { ...f.store, [key]: val } }));
   }
 
-  protected patchShipping<K extends keyof StoreSetupForm['shipping']>(
-    key: K,
-    val: StoreSetupForm['shipping'][K],
-  ): void {
-    this.form.update((f) => ({ ...f, shipping: { ...f.shipping, [key]: val } }));
-  }
-
   protected patchPolicies<K extends keyof StoreSetupForm['policies']>(
     key: K,
     val: StoreSetupForm['policies'][K],
@@ -242,20 +168,16 @@ export class StoreSetupSection {
     this.form.update((f) => ({ ...f, policies: { ...f.policies, [key]: val } }));
   }
 
-  protected patchAnnouncement<K extends keyof StoreSetupForm['announcement']>(
-    key: K,
-    val: StoreSetupForm['announcement'][K],
-  ): void {
-    this.form.update((f) => ({ ...f, announcement: { ...f.announcement, [key]: val } }));
-  }
-
   protected async save(): Promise<void> {
-    const changes = changedStoreSetupSettings(this.original(), this.form());
+    const changes = changedStoreSetupSettings(this.original(), this.form(), this.raw());
+    let savedCount = 0;
     const ok = await this.runner.run(async () => {
       for (const c of changes) {
         await firstValueFrom(this.api.save(c.key, c.value, c.isPublic));
+        savedCount += 1;
       }
     }, 'Store settings saved');
-    if (ok) this.saved.emit();
+    // Reload after a partial failure too, so already-saved groups stop showing as dirty.
+    if (ok || savedCount > 0) this.saved.emit();
   }
 }

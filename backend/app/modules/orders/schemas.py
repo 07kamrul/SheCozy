@@ -149,6 +149,8 @@ class OrderOut(Schema):
 
 class AdminOrderOut(OrderOut):
     id: int
+    address_line: str
+    landmark: str | None
     user_id: int | None
     source: str
     admin_note: str | None

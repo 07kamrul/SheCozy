@@ -123,6 +123,8 @@ export interface AdminOrder {
   phone: string;
   email: string | null;
   address_text: string;
+  address_line?: string;
+  landmark?: string | null;
   area_id: number;
   subtotal: string;
   discount_total: string;

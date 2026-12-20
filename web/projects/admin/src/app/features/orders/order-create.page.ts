@@ -13,7 +13,7 @@ import { TakaPipe } from '@shecozy/core/format';
 import { OrderService } from '@shecozy/core/services';
 import { Toasts } from '@shecozy/core/toasts';
 import { AreaPickerComponent } from '@shecozy/shared/area-picker';
-import { parseOrderText } from '@shecozy/shared/smart-autofill';
+import { normalizeDigits, parseOrderText } from '@shecozy/shared/smart-autofill';
 import { CatalogAdminApi, OrdersApi } from '../../core/admin.services';
 import { AdminOrderSource, AdminProduct, AdminVariant } from '../../core/admin.types';
 import { actionRunner } from '../../shared/ui';
@@ -26,6 +26,18 @@ interface PosLine {
   price: number;
   available: number;
   qty: number;
+}
+
+/** Per-line quantity cap for staff-entered orders (mirrors the storefront cart limit). */
+const MAX_LINE_QTY = 10;
+const MIN_NAME_LENGTH = 2;
+const MIN_ADDRESS_LENGTH = 5;
+
+/** Normalise a Bangladeshi mobile number to 01XXXXXXXXX, or null when invalid. */
+export function normalizeBdMobile(raw: string): string | null {
+  const digits = normalizeDigits(raw).replace(/\D/g, '');
+  const local = digits.startsWith('880') ? '0' + digits.slice(3) : digits;
+  return /^01[3-9]\d{8}$/.test(local) ? local : null;
 }
 
 const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
@@ -423,7 +435,7 @@ export class OrderCreatePage {
       const existing = list.find((i) => i.variantId === v.id);
       if (existing) {
         return list.map((i) =>
-          i.variantId === v.id ? { ...i, qty: Math.min(Math.min(10, i.available), i.qty + 1) } : i,
+          i.variantId === v.id ? { ...i, qty: Math.min(MAX_LINE_QTY, i.available, i.qty + 1) } : i,
         );
       }
       return [
@@ -446,7 +458,7 @@ export class OrderCreatePage {
       list
         .map((i) =>
           i.variantId === variantId
-            ? { ...i, qty: Math.max(0, Math.min(Math.min(10, i.available), i.qty + delta)) }
+            ? { ...i, qty: Math.max(0, Math.min(MAX_LINE_QTY, i.available, i.qty + delta)) }
             : i,
         )
         .filter((i) => i.qty > 0),
@@ -470,15 +482,19 @@ export class OrderCreatePage {
   protected async submit(): Promise<void> {
     this.attempted.set(true);
     const name = this.name().trim();
-    const phone = this.phone().trim();
+    const phone = normalizeBdMobile(this.phone());
     const addressLine = this.addressLine().trim();
     const areaId = this.areaId();
     if (this.lines().length === 0) {
       this.toasts.error('Add at least one product.');
       return;
     }
-    if (name.length < 2 || phone.length < 10 || addressLine.length < 5 || !areaId) {
-      this.toasts.error('Fill in customer name, mobile number, delivery area and full address.');
+    if (!phone) {
+      this.toasts.error('Enter a valid Bangladeshi mobile number (01XXXXXXXXX).');
+      return;
+    }
+    if (name.length < MIN_NAME_LENGTH || addressLine.length < MIN_ADDRESS_LENGTH || !areaId) {
+      this.toasts.error('Fill in customer name, delivery area and full address.');
       return;
     }
     let createdCode: string | null = null;
