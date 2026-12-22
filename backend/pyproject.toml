@@ -27,6 +27,7 @@ dependencies = [
 
 [project.optional-dependencies]
 imagesearch = ["open-clip-torch>=2.29", "torch>=2.5"]
+scraper = ["beautifulsoup4>=4.12", "lxml>=5.3"]
 
 [dependency-groups]
 dev = [

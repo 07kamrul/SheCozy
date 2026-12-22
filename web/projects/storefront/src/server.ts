@@ -14,7 +14,19 @@ import { fetchSeoDocument } from './seo-proxy';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
-const angularApp = new AngularNodeAppEngine();
+/**
+ * Hosts Angular SSR accepts (SSRF protection). Loopback is always allowed so container
+ * healthchecks work; add public domains via SC_ALLOWED_HOSTS (comma-separated).
+ */
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1'];
+const allowedHosts = [
+  ...LOOPBACK_HOSTS,
+  ...(process.env['SC_ALLOWED_HOSTS'] ?? '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean),
+];
+const angularApp = new AngularNodeAppEngine({ allowedHosts });
 
 /**
  * Forward /api and /media to the FastAPI backend (SC_API_ORIGIN, e.g. http://api:8000),
@@ -50,7 +62,13 @@ app.use(['/api', '/media'], (req, res) => {
   );
   upstream.on('error', () => {
     if (!res.headersSent) {
-      res.status(502).json({ success: false, data: null, error: { code: 'BAD_GATEWAY', message: 'Service temporarily unavailable' } });
+      res
+        .status(502)
+        .json({
+          success: false,
+          data: null,
+          error: { code: 'BAD_GATEWAY', message: 'Service temporarily unavailable' },
+        });
     } else {
       res.end();
     }
@@ -65,7 +83,10 @@ app.get(['/sitemap.xml', '/robots.txt'], async (req, res) => {
     res.status(404).end();
     return;
   }
-  res.status(doc.status).set({ 'Content-Type': doc.contentType, 'Cache-Control': doc.cacheControl }).send(doc.body);
+  res
+    .status(doc.status)
+    .set({ 'Content-Type': doc.contentType, 'Cache-Control': doc.cacheControl })
+    .send(doc.body);
 });
 
 /**
@@ -85,9 +106,7 @@ app.use(
 app.use((req, res, next) => {
   angularApp
     .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
+    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });
 
@@ -102,7 +121,9 @@ if (isMainModule(import.meta.url) || process.env['pm_id']) {
       throw error;
     }
 
-    console.log(`Node Express server listening on http://0.0.0.0:${port} (API: ${apiOrigin.origin})`);
+    console.log(
+      `Node Express server listening on http://0.0.0.0:${port} (API: ${apiOrigin.origin})`,
+    );
   });
 }
 

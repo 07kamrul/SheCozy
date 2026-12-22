@@ -1,1 +1,4 @@
 infra/.env
+backend/data/scraped/
+backend/media/scraped/
+
