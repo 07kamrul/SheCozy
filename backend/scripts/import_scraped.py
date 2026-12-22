@@ -1,0 +1,404 @@
+"""Idempotent importer: backend/data/scraped/*.json -> SheCozy PostgreSQL database.
+
+Usage:
+    cd backend
+    .venv/bin/python -m scripts.import_scraped [--replace-demo] [--data-dir path/to/scraped]
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import hashlib
+import json
+import re
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.db import Base, SessionFactory, ensure_extensions
+from app.models_registry import *  # noqa: F401,F403
+from app.modules.catalog.models import (
+    Attribute,
+    AttributeValue,
+    Brand,
+    Category,
+    Product,
+    ProductImage,
+    ProductVariant,
+    SizeChart,
+)
+from app.modules.content.models import BlogCategory, BlogPost, Page
+from app.modules.inventory.models import InventoryLevel, Warehouse
+from app.modules.promotions.models import Banner, HomeSection
+from app.seed import DEMO_PRODUCTS, UNIFIED_SIZE_CHART_TABS, seed_home_sections
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_DATA_DIR = BACKEND_DIR / "data" / "scraped"
+
+COLOR_HEX_MAP: dict[str, str] = {
+    "black": "#111111",
+    "white": "#FFFFFF",
+    "nude": "#E8C3A9",
+    "skin": "#E8C3A9",
+    "beige": "#F5F5DC",
+    "pink": "#F48FB1",
+    "red": "#D32F2F",
+    "maroon": "#800000",
+    "purple": "#7B1FA2",
+    "blue": "#1976D2",
+    "sky blue": "#64B5F6",
+    "navy": "#1A237E",
+    "green": "#388E3C",
+    "grey": "#9E9E9E",
+    "gray": "#9E9E9E",
+    "brown": "#6D4C41",
+    "yellow": "#FBC02D",
+    "orange": "#F57C00",
+    "peach": "#FFAB91",
+    "cream": "#FFFDD0",
+    "ash": "#B0BEC5",
+}
+
+
+def slugify(text: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return s or hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
+
+
+def _load_json(path: Path) -> list[Any]:
+    if not path.exists():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+async def _ensure_prerequisites(db: AsyncSession) -> tuple[Warehouse, SizeChart, dict[str, Attribute]]:
+    wh = (await db.execute(select(Warehouse).where(Warehouse.code == "MAIN"))).scalar_one_or_none()
+    if wh is None:
+        wh = Warehouse(name="Main Warehouse", code="MAIN", is_default=True)
+        db.add(wh)
+
+    chart = (await db.execute(select(SizeChart).limit(1))).scalar_one_or_none()
+    if chart is None:
+        chart = SizeChart(name="Size Guide / সাইজ চার্ট (Inch)", content={"tabs": UNIFIED_SIZE_CHART_TABS})
+        db.add(chart)
+
+    attrs: dict[str, Attribute] = {}
+    for code, name_en, display in (("size", "Size", "button"), ("color", "Color", "swatch")):
+        attr = (await db.execute(select(Attribute).where(Attribute.code == code))).scalar_one_or_none()
+        if attr is None:
+            attr = Attribute(code=code, name_en=name_en, display=display)
+            db.add(attr)
+        attrs[code] = attr
+
+    await db.flush()
+    return wh, chart, attrs
+
+
+async def _get_or_create_attr_value(
+    db: AsyncSession,
+    attr: Attribute,
+    value: str,
+    cache: dict[tuple[int, str], AttributeValue],
+) -> AttributeValue:
+    clean_val = value.strip()[:60] or "Standard"
+    key = (attr.id, clean_val.lower())
+    if key in cache:
+        return cache[key]
+
+    existing = (
+        await db.execute(
+            select(AttributeValue).where(
+                AttributeValue.attribute_id == attr.id,
+                func.lower(AttributeValue.value) == clean_val.lower(),
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is None:
+        color_hex = COLOR_HEX_MAP.get(clean_val.lower()) if attr.code == "color" else None
+        existing = AttributeValue(
+            attribute_id=attr.id,
+            value=clean_val,
+            label_en=clean_val,
+            color_hex=color_hex,
+        )
+        db.add(existing)
+        await db.flush()
+    cache[key] = existing
+    return existing
+
+
+async def import_scraped_data(
+    db: AsyncSession,
+    data_dir: Path = DEFAULT_DATA_DIR,
+    replace_demo: bool = False,
+) -> dict[str, int]:
+    wh, chart, attrs = await _ensure_prerequisites(db)
+
+    if replace_demo:
+        demo_slugs = [d["slug"] for d in DEMO_PRODUCTS]
+        if demo_slugs:
+            await db.execute(
+                update(Product)
+                .where(Product.slug.in_(demo_slugs))
+                .values(status="archived", deleted_at=datetime.now(UTC))
+            )
+            await db.flush()
+
+    # 1. Categories (parents first, then children)
+    raw_cats = _load_json(data_dir / "categories.json")
+    cat_by_slug: dict[str, Category] = {
+        c.slug: c for c in (await db.execute(select(Category))).scalars().all()
+    }
+    parents = [c for c in raw_cats if not c.get("parent_slug")]
+    children = [c for c in raw_cats if c.get("parent_slug")]
+
+    for idx, spec in enumerate(parents + children):
+        slug = spec["slug"][:120]
+        parent = cat_by_slug.get(spec.get("parent_slug") or "")
+        cat = cat_by_slug.get(slug)
+        if cat is None:
+            cat = Category(
+                slug=slug,
+                name_en=spec["name_en"][:120],
+                parent_id=parent.id if parent else None,
+                image_url=spec.get("image_url"),
+                sort_order=idx,
+                is_active=True,
+                is_featured=True,
+                size_chart_id=chart.id,
+            )
+            db.add(cat)
+            await db.flush()
+            cat_by_slug[slug] = cat
+        else:
+            if spec.get("image_url") and not cat.image_url:
+                cat.image_url = spec["image_url"]
+            if parent and cat.parent_id is None:
+                cat.parent_id = parent.id
+
+    # 2. Brands
+    raw_brands = _load_json(data_dir / "brands.json")
+    brand_by_slug: dict[str, Brand] = {
+        b.slug: b for b in (await db.execute(select(Brand))).scalars().all()
+    }
+    for b_name in raw_brands:
+        b_slug = slugify(b_name)[:120]
+        if b_slug not in brand_by_slug:
+            b = Brand(slug=b_slug, name=b_name[:120], is_active=True)
+            db.add(b)
+            await db.flush()
+            brand_by_slug[b_slug] = b
+
+    # 3. Products, Images, Variants, Inventory
+    raw_products = _load_json(data_dir / "products.json")
+    attr_cache: dict[tuple[int, str], AttributeValue] = {}
+    products_upserted = 0
+    variants_upserted = 0
+    now = datetime.now(UTC)
+
+    fallback_cat = next(iter(cat_by_slug.values()), None)
+    for spec in raw_products:
+        slug = spec["slug"][:200]
+        cat_objs = [cat_by_slug[cs] for cs in spec.get("categories", []) if cs in cat_by_slug]
+        if not cat_objs and fallback_cat:
+            cat_objs = [fallback_cat]
+        if not cat_objs:
+            continue
+
+        brand_obj = brand_by_slug.get(slugify(spec["brand"])[:120]) if spec.get("brand") else None
+        product = (await db.execute(select(Product).where(Product.slug == slug))).scalar_one_or_none()
+        if product is None:
+            product = Product(
+                slug=slug,
+                name_en=spec["name_en"][:200],
+                short_description=(spec.get("short_description") or "")[:500] or None,
+                description_html=spec.get("description_html") or f"<p>{spec['name_en']}</p>",
+                brand_id=brand_obj.id if brand_obj else None,
+                primary_category_id=cat_objs[0].id,
+                size_chart_id=chart.id,
+                status="active",
+                is_featured=products_upserted < 16,
+                tags=["new"] if products_upserted < 24 else [],
+                seo_title=(spec.get("seo_title") or spec["name_en"])[:160],
+                seo_description=(spec.get("seo_description") or "")[:320] or None,
+                published_at=now,
+            )
+            product.categories = cat_objs
+            db.add(product)
+            await db.flush()
+        else:
+            product.name_en = spec["name_en"][:200]
+            product.short_description = (spec.get("short_description") or "")[:500] or product.short_description
+            product.description_html = spec.get("description_html") or product.description_html
+            product.primary_category_id = cat_objs[0].id
+            product.categories = cat_objs
+            product.status = "active"
+
+        # Sync images (explicit query to avoid async lazy-load on newly flushed Product)
+        existing_urls = set(
+            (await db.execute(select(ProductImage.url).where(ProductImage.product_id == product.id))).scalars().all()
+        )
+        for idx, img_url in enumerate(spec.get("images", [])):
+            if img_url and img_url not in existing_urls:
+                db.add(
+                    ProductImage(
+                        product_id=product.id,
+                        url=img_url[:500],
+                        alt=product.name_en[:200],
+                        sort_order=idx,
+                    )
+                )
+                existing_urls.add(img_url)
+
+        # Sync variants
+        price = Decimal(str(spec.get("price") or 0))
+        compare_at = Decimal(str(spec["compare_at_price"])) if spec.get("compare_at_price") else None
+        sizes = spec.get("sizes") or ["Free Size"]
+        colors = spec.get("colors") or ["Assorted"]
+        on_hand = 20 if spec.get("in_stock", True) else 0
+
+        existing_skus = {
+            v.sku: v
+            for v in (
+                await db.execute(select(ProductVariant).where(ProductVariant.product_id == product.id))
+            ).scalars().all()
+        }
+        for s_val in sizes:
+            s_attr = await _get_or_create_attr_value(db, attrs["size"], s_val, attr_cache)
+            for c_val in colors:
+                c_attr = await _get_or_create_attr_value(db, attrs["color"], c_val, attr_cache)
+                combo_hash = hashlib.sha1(f"{s_val}|{c_val}".encode("utf-8")).hexdigest()[:6].upper()
+                sku = f"SC-{product.id}-{combo_hash}"
+                variant = existing_skus.get(sku)
+                if variant is None:
+                    variant = ProductVariant(
+                        product_id=product.id,
+                        sku=sku,
+                        price=price,
+                        compare_at_price=compare_at,
+                        is_active=True,
+                    )
+                    variant.values = [s_attr, c_attr]
+                    db.add(variant)
+                    await db.flush()
+                    db.add(InventoryLevel(variant_id=variant.id, warehouse_id=wh.id, on_hand=on_hand, reserved=0))
+                    existing_skus[sku] = variant
+                else:
+                    variant.price = price
+                    variant.compare_at_price = compare_at
+                variants_upserted += 1
+
+        products_upserted += 1
+
+    # 4. Banners
+    raw_banners = _load_json(data_dir / "banners.json")
+    existing_banner_imgs = set((await db.execute(select(Banner.image_desktop))).scalars().all())
+    banners_added = 0
+    for b in raw_banners:
+        img = b.get("image_url")
+        if not img or img in existing_banner_imgs:
+            continue
+        db.add(
+            Banner(
+                placement="home_hero",
+                title=(b.get("title") or "")[:120] or None,
+                image_desktop=img[:500],
+                image_mobile=img[:500],
+                link_url=(b.get("link_url") or "/")[:500],
+                sort_order=b.get("sort_order", banners_added),
+                is_active=True,
+            )
+        )
+        existing_banner_imgs.add(img)
+        banners_added += 1
+
+    # 5. Blogs
+    raw_blogs = _load_json(data_dir / "blogs.json")
+    blog_cats = {bc.slug: bc for bc in (await db.execute(select(BlogCategory))).scalars().all()}
+    blogs_upserted = 0
+    for bl in raw_blogs:
+        cat_name = bl.get("category") or "Care & Hygiene"
+        cat_slug = slugify(cat_name)[:120]
+        bc = blog_cats.get(cat_slug)
+        if bc is None:
+            bc = BlogCategory(slug=cat_slug, name=cat_name[:120])
+            db.add(bc)
+            await db.flush()
+            blog_cats[cat_slug] = bc
+
+        b_slug = bl["slug"][:200]
+        post = (await db.execute(select(BlogPost).where(BlogPost.slug == b_slug))).scalar_one_or_none()
+        if post is None:
+            post = BlogPost(
+                slug=b_slug,
+                title=bl["title"][:200],
+                excerpt=(bl.get("excerpt") or "")[:500] or None,
+                content_html=bl.get("content_html") or "",
+                cover_url=bl.get("cover_url"),
+                category_id=bc.id,
+                status="published",
+                published_at=now,
+            )
+            db.add(post)
+        blogs_upserted += 1
+
+    # 6. Policy Pages
+    raw_pages = _load_json(data_dir / "pages.json")
+    pages_upserted = 0
+    for pg in raw_pages:
+        p_slug = pg["slug"][:120]
+        page = (await db.execute(select(Page).where(Page.slug == p_slug))).scalar_one_or_none()
+        if page is None:
+            page = Page(
+                slug=p_slug,
+                title_en=pg["title_en"][:200],
+                title_bn=pg.get("title_bn"),
+                content_en=pg.get("content_en") or "",
+                is_active=True,
+            )
+            db.add(page)
+        else:
+            if pg.get("content_en"):
+                page.content_en = pg["content_en"]
+        pages_upserted += 1
+
+    # Ensure home sections exist
+    await seed_home_sections(db)
+    await db.flush()
+
+    return {
+        "categories": len(cat_by_slug),
+        "brands": len(brand_by_slug),
+        "products_upserted": products_upserted,
+        "variants_upserted": variants_upserted,
+        "banners_added": banners_added,
+        "blogs_upserted": blogs_upserted,
+        "pages_upserted": pages_upserted,
+    }
+
+
+async def _run(data_dir: Path, replace_demo: bool) -> None:
+    async with SessionFactory() as db:
+        conn = await db.connection()
+        await ensure_extensions(conn)
+        await conn.run_sync(Base.metadata.create_all)
+        summary = await import_scraped_data(db, data_dir=data_dir, replace_demo=replace_demo)
+        await db.commit()
+        print("Import complete:", summary)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Import scraped brashopbd.com data into SheCozy DB.")
+    parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
+    parser.add_argument("--replace-demo", action="store_true", help="Remove seed.py demo products before import.")
+    args = parser.parse_args()
+    asyncio.run(_run(args.data_dir, args.replace_demo))
+
+
+if __name__ == "__main__":
+    main()
