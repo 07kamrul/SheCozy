@@ -6,6 +6,7 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 import { join } from 'node:path';
 
 import { fetchSeoDocument } from './seo-proxy';
@@ -29,11 +30,12 @@ app.use(['/api', '/media'], (req, res) => {
   }
   headers['x-forwarded-for'] = req.ip ?? '';
   headers['x-forwarded-proto'] = req.protocol;
-  const upstream = httpRequest(
+  const requestFn = apiOrigin.protocol === 'https:' ? httpsRequest : httpRequest;
+  const upstream = requestFn(
     {
       protocol: apiOrigin.protocol,
       hostname: apiOrigin.hostname,
-      port: apiOrigin.port,
+      port: apiOrigin.port || (apiOrigin.protocol === 'https:' ? 443 : 80),
       method: req.method,
       path: req.originalUrl,
       headers,
@@ -94,13 +96,13 @@ app.use((req, res, next) => {
  * The server listens on the port defined by the `PORT` environment variable, or defaults to 8080.
  */
 if (isMainModule(import.meta.url) || process.env['pm_id']) {
-  const port = process.env['PORT'] || 8080;
-  app.listen(port, (error) => {
+  const port = Number(process.env['PORT'] || 8080);
+  app.listen(port, '0.0.0.0', (error) => {
     if (error) {
       throw error;
     }
 
-    console.log(`Node Express server listening on http://localhost:${port}`);
+    console.log(`Node Express server listening on http://0.0.0.0:${port} (API: ${apiOrigin.origin})`);
   });
 }
 

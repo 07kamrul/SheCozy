@@ -12,7 +12,9 @@ ENV NODE_ENV=production \
     SC_API_ORIGIN=http://api:8000
 WORKDIR /app
 COPY --from=build /app/dist/storefront ./dist/storefront
+COPY web/entrypoint.sh ./entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:${PORT}/ >/dev/null || exit 1
-CMD ["node", "dist/storefront/server/server.mjs"]
+CMD ["/app/entrypoint.sh"]
