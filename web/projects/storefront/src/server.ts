@@ -14,19 +14,25 @@ import { fetchSeoDocument } from './seo-proxy';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
+app.set('trust proxy', true);
 /**
  * Hosts Angular SSR accepts (SSRF protection). Loopback is always allowed so container
  * healthchecks work; add public domains via SC_ALLOWED_HOSTS (comma-separated).
  */
 const LOOPBACK_HOSTS = ['localhost', '127.0.0.1'];
-const allowedHosts = [
-  ...LOOPBACK_HOSTS,
-  ...(process.env['SC_ALLOWED_HOSTS'] ?? '')
-    .split(',')
-    .map((host) => host.trim())
-    .filter(Boolean),
-];
-const angularApp = new AngularNodeAppEngine({ allowedHosts });
+const DEFAULT_ALLOWED_HOSTS = ['shecozy.anshintech.dpdns.org', '*.anshintech.dpdns.org'];
+const envAllowedHosts = (process.env['SC_ALLOWED_HOSTS'] ?? '')
+  .split(',')
+  .map((host) => host.trim())
+  .filter(Boolean);
+const allowedHosts = Array.from(
+  new Set([
+    ...LOOPBACK_HOSTS,
+    ...(envAllowedHosts.length > 0 ? envAllowedHosts : DEFAULT_ALLOWED_HOSTS),
+  ]),
+);
+const trustProxyHeaders = process.env['SC_TRUST_PROXY_HEADERS'] !== 'false';
+const angularApp = new AngularNodeAppEngine({ allowedHosts, trustProxyHeaders });
 
 /**
  * Forward /api and /media to the FastAPI backend (SC_API_ORIGIN, e.g. http://api:8000),
