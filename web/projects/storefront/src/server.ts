@@ -40,12 +40,23 @@ const angularApp = new AngularNodeAppEngine({ allowedHosts, trustProxyHeaders })
  */
 const apiOrigin = new URL(process.env['SC_API_ORIGIN'] || 'http://localhost:8000');
 const HOP_BY_HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'host']);
+const STRIP_UPSTREAM_HEADERS = new Set([
+  ...HOP_BY_HOP,
+  'x-forwarded-host',
+  'x-forwarded-port',
+  'x-forwarded-server',
+  'cdn-loop',
+]);
 
 app.use(['/api', '/media'], (req, res) => {
   const headers: Record<string, string | string[]> = {};
   for (const [key, value] of Object.entries(req.headers)) {
-    if (value !== undefined && !HOP_BY_HOP.has(key)) headers[key] = value;
+    const lower = key.toLowerCase();
+    if (value !== undefined && !STRIP_UPSTREAM_HEADERS.has(lower) && !lower.startsWith('cf-')) {
+      headers[key] = value;
+    }
   }
+  headers['host'] = apiOrigin.host;
   headers['x-forwarded-for'] = req.ip ?? '';
   headers['x-forwarded-proto'] = req.protocol;
   const requestFn = apiOrigin.protocol === 'https:' ? httpsRequest : httpRequest;
@@ -61,12 +72,13 @@ app.use(['/api', '/media'], (req, res) => {
     (upRes) => {
       res.status(upRes.statusCode ?? 502);
       for (const [key, value] of Object.entries(upRes.headers)) {
-        if (value !== undefined && !HOP_BY_HOP.has(key)) res.setHeader(key, value);
+        if (value !== undefined && !HOP_BY_HOP.has(key.toLowerCase())) res.setHeader(key, value);
       }
       upRes.pipe(res);
     },
   );
-  upstream.on('error', () => {
+  upstream.on('error', (err) => {
+    console.error(`[proxy] ${req.method} ${req.originalUrl} -> ${apiOrigin.origin} failed:`, err.message);
     if (!res.headersSent) {
       res
         .status(502)

@@ -3,8 +3,10 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_PG_SCHEMES_TO_NORMALIZE = frozenset({"postgres", "postgresql", "postgresql+asyncpg"})
 
 
 class Settings(BaseSettings):
@@ -16,6 +18,15 @@ class Settings(BaseSettings):
     debug: bool = False
 
     database_url: str = "postgresql+psycopg://postgres@localhost:5433/shecozy"
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_installed_pg_driver(cls, value: str) -> str:
+        """Rewrite postgres://, postgresql:// or +asyncpg URLs to the installed psycopg driver."""
+        scheme, sep, rest = value.partition("://")
+        if sep and scheme in _PG_SCHEMES_TO_NORMALIZE:
+            return f"postgresql+psycopg://{rest}"
+        return value
     redis_url: str | None = None  # None → in-memory cache/rate-limit, eager tasks
 
     jwt_secret: str = Field(default="change-me-in-production-please-32+chars", min_length=32)
