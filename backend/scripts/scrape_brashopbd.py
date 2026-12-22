@@ -86,6 +86,7 @@ def rebrand_text(text: str) -> str:
     text = re.sub(r"https?://(?:www\.)?brashopbd\.com", "https://shecozy.com.bd", text, flags=re.I)
     text = re.sub(r"\bbrashopbd\.com\b", "shecozy.com.bd", text, flags=re.I)
     text = re.sub(r"\bBra\s*Shop\s*BD\b", "SheCozy", text, flags=re.I)
+    text = re.sub(r"\bBra\s*Shop\b", "SheCozy", text, flags=re.I)
     text = re.sub(r"\bBraShop\b", "SheCozy", text, flags=re.I)
     return text
 
@@ -111,28 +112,26 @@ def extract_img_url(img: Tag | None) -> str | None:
 def parse_home_html(html: str) -> dict[str, Any]:
     soup = BeautifulSoup(html, "lxml")
 
-    # Hero banners: first carousel inside .home-banner-area
+    # Hero banners: all slides inside .home-banner-area
     banners: list[dict[str, Any]] = []
     seen_banners: set[str] = set()
     banner_area = soup.select_one(".home-banner-area")
     if banner_area:
-        carousel = banner_area.select_one(".aiz-carousel") or banner_area
-        for box in carousel.select(".carousel-box, a"):
-            img = box.select_one("img") if box.name != "img" else box
+        for img in banner_area.select("img"):
             src = extract_img_url(img)
             if not src or src in seen_banners:
                 continue
-            # Filter out tiny category icons that might live in home-banner-area
-            if any(k in (img.get("alt") or "").lower() for k in ("icon",)):
+            alt = (img.get("alt") or "").strip()
+            if any(k in alt.lower() for k in ("icon",)):
                 continue
             seen_banners.add(src)
-            link_tag = box if box.name == "a" else box.select_one("a")
+            link_tag = img.find_parent("a")
             href = link_tag.get("href") if link_tag else None
             if href and href.startswith(BASE_URL):
                 href = urlparse(href).path
             banners.append(
                 {
-                    "title": (img.get("alt") or "").strip()[:120] or f"Banner {len(banners) + 1}",
+                    "title": rebrand_text(alt)[:120] or f"Banner {len(banners) + 1}",
                     "image_url": src,
                     "link_url": href or "/",
                     "sort_order": len(banners),
@@ -476,11 +475,28 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
             await asyncio.gather(*[_scrape_one(u) for u in batch])
             print(f"      Products scraped: {min(i + 30, len(all_product_urls))}/{len(all_product_urls)}")
 
-        # 4. Scrape blogs and policy pages
+        # 4. Scrape blogs, policy pages, and brands
         blogs: list[dict[str, Any]] = []
         pages: list[dict[str, Any]] = []
+        scraped_brands: dict[str, dict[str, Any]] = {}
         if not skip_content:
-            print("[4/5] Scraping blogs and policy pages...")
+            print("[4/5] Scraping brands, blogs, and policy pages...")
+            brands_html = await fetch_text(client, f"{BASE_URL}/brands", sem)
+            if brands_html:
+                br_soup = BeautifulSoup(brands_html, "lxml")
+                for a in br_soup.select("a[href*='/brand/']"):
+                    href = a.get("href") or ""
+                    b_slug = slug_from_url(href, "brand")
+                    if not b_slug or b_slug in scraped_brands:
+                        continue
+                    img = a.select_one("img")
+                    b_name = a.get_text(" ", strip=True) or (img.get("alt") if img else "") or b_slug.replace("-", " ").title()
+                    scraped_brands[b_slug] = {
+                        "slug": b_slug,
+                        "name": b_name.strip()[:120],
+                        "logo_url": extract_img_url(img),
+                    }
+
             blog_index = await fetch_text(client, f"{BASE_URL}/blog", sem)
             if blog_index:
                 bsoup = BeautifulSoup(blog_index, "lxml")
@@ -497,8 +513,13 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
                         continue
                     s = BeautifulSoup(b_html, "lxml")
                     title_el = s.select_one("h1, h2.fs-20")
-                    body_el = s.select_one(".aiz-editor-data, .card-body .mb-4, article")
-                    cover_el = s.select_one("section img.img-fluid, .card img")
+                    body_el = s.select_one(".bs-w10-txt, .bs-w10-body, .aiz-editor-data, .card-body .mb-4, article")
+                    cover_url = None
+                    for img in s.select(".bs-w10-card img, section img.img-fluid, section img"):
+                        cand = extract_img_url(img)
+                        if cand and not any(skip in cand.lower() for skip in ("play.png", "app.png", "logo")):
+                            cover_url = cand
+                            break
                     b_slug = slug_from_url(b_url, "blog")
                     if not b_slug or set(b_slug) == {"-"}:
                         b_slug = f"post-{hashlib.sha1(b_url.encode()).hexdigest()[:8]}"
@@ -512,7 +533,7 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
                             if body_el
                             else None,
                             "content_html": sanitize_html(str(body_el)) if body_el else "",
-                            "cover_url": extract_img_url(cover_el),
+                            "cover_url": cover_url,
                             "category": "Care & Hygiene",
                         }
                     )
@@ -522,7 +543,9 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
                 if not p_html:
                     continue
                 s = BeautifulSoup(p_html, "lxml")
-                body = s.select_one(".p-4.bg-white, section.mb-4 .container, main")
+                # Pick the section.mb-4 with the largest content (skipping breadcrumb header)
+                candidates = s.select("section.mb-4:not(.pt-4), .p-4.bg-white, section.mb-4 .container, main")
+                body = max(candidates, key=lambda el: len(el.get_text(" ", strip=True)), default=None)
                 pages.append(
                     {
                         "slug": p_slug,
@@ -545,6 +568,9 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
             for bl in blogs:
                 if bl.get("cover_url"):
                     bl["cover_url"] = await download_image(client, bl["cover_url"], "blog", img_sem)
+            for br in scraped_brands.values():
+                if br.get("logo_url"):
+                    br["logo_url"] = await download_image(client, br["logo_url"], "brands", img_sem)
 
             async def _dl_product_imgs(prod: dict[str, Any]) -> None:
                 if not prod["images"]:
@@ -559,8 +585,13 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
                 await asyncio.gather(*[_dl_product_imgs(p) for p in products[i : i + 20]])
                 print(f"      Product images processed: {min(i + 20, len(products))}/{len(products)}")
 
-    # Extract unique brands
-    brands = sorted({p["brand"] for p in products if p.get("brand")})
+    # Merge brands from /brands and product pages
+    for p in products:
+        if p.get("brand"):
+            b_slug = re.sub(r"[^a-z0-9]+", "-", p["brand"].lower()).strip("-")
+            if b_slug and b_slug not in scraped_brands:
+                scraped_brands[b_slug] = {"slug": b_slug, "name": p["brand"][:120], "logo_url": None}
+    brands = list(scraped_brands.values())
 
     # Write JSON outputs
     (DATA_DIR / "categories.json").write_text(json.dumps(categories, indent=2, ensure_ascii=False))

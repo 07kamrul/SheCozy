@@ -186,13 +186,23 @@ async def import_scraped_data(
     brand_by_slug: dict[str, Brand] = {
         b.slug: b for b in (await db.execute(select(Brand))).scalars().all()
     }
-    for b_name in raw_brands:
-        b_slug = slugify(b_name)[:120]
-        if b_slug not in brand_by_slug:
-            b = Brand(slug=b_slug, name=b_name[:120], is_active=True)
+    for b_item in raw_brands:
+        if isinstance(b_item, dict):
+            b_name = b_item["name"]
+            b_slug = (b_item.get("slug") or slugify(b_name))[:120]
+            b_logo = b_item.get("logo_url")
+        else:
+            b_name = str(b_item)
+            b_slug = slugify(b_name)[:120]
+            b_logo = None
+        existing_b = brand_by_slug.get(b_slug)
+        if existing_b is None:
+            b = Brand(slug=b_slug, name=b_name[:120], logo_url=b_logo, is_active=True)
             db.add(b)
             await db.flush()
             brand_by_slug[b_slug] = b
+        elif b_logo and not existing_b.logo_url:
+            existing_b.logo_url = b_logo
 
     # 3. Products, Images, Variants, Inventory
     raw_products = _load_json(data_dir / "products.json")
@@ -345,6 +355,14 @@ async def import_scraped_data(
                 published_at=now,
             )
             db.add(post)
+        else:
+            post.title = bl["title"][:200]
+            if bl.get("excerpt"):
+                post.excerpt = bl["excerpt"][:500]
+            if bl.get("content_html"):
+                post.content_html = bl["content_html"]
+            if bl.get("cover_url"):
+                post.cover_url = bl["cover_url"]
         blogs_upserted += 1
 
     # 6. Policy Pages
