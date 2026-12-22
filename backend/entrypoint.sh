@@ -31,6 +31,20 @@ if [ -z "${SC_COURIER_WEBHOOK_SECRET:-}" ]; then
 fi
 
 if [ "${SC_SKIP_MIGRATIONS:-false}" != "true" ]; then
+  echo "Bootstrapping database schema..."
+  python3 -c '
+import asyncio
+from app import models_registry  # noqa: F401
+from app.core.db import Base, engine, ensure_extensions
+
+async def bootstrap():
+    async with engine.begin() as conn:
+        await ensure_extensions(conn)
+        await conn.run_sync(Base.metadata.create_all)
+    await engine.dispose()
+
+asyncio.run(bootstrap())
+'
   echo "Running database migrations..."
   alembic upgrade head
 fi
