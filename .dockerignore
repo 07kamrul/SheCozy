@@ -1,0 +1,16 @@
+.git
+.github
+docs
+mobile
+**/node_modules
+**/dist
+**/.angular
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/coverage
+*.log
+.env
+.env.*
+!.env.example

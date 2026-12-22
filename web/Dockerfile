@@ -1,9 +1,9 @@
 # SheCozy storefront: Angular SSR served by Node, proxying /api and /media to the API container.
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY . .
+COPY web/ .
 RUN npx ng build storefront --configuration production
 
 FROM node:22-alpine

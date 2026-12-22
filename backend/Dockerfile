@@ -6,9 +6,11 @@ COPY pyproject.toml ./
 COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./
+COPY entrypoint.sh ./
+RUN chmod +x /app/entrypoint.sh
 RUN pip install --no-cache-dir . && apt-get purge -y build-essential libpq-dev && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
 RUN useradd -m shecozy && mkdir -p /app/media && chown -R shecozy /app
 USER shecozy
 EXPOSE ${PORT}
 HEALTHCHECK --interval=30s --timeout=5s CMD curl -sf http://localhost:${PORT}/healthz || exit 1
-CMD ["sh", "-c", "exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port ${PORT}"]
+CMD ["/app/entrypoint.sh"]

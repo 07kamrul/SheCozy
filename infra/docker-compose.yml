@@ -49,15 +49,17 @@ services:
     restart: unless-stopped
 
   web:
-    build: ../web
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
     depends_on: [api]
     ports: ["80:8080"]
     restart: unless-stopped
 
   admin:
     build:
-      context: ../web
-      dockerfile: Dockerfile.admin
+      context: ..
+      dockerfile: web/Dockerfile.admin
     depends_on: [api]
     ports: ["81:80"]
     restart: unless-stopped
