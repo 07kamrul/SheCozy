@@ -116,3 +116,79 @@ def test_scraper_json_roundtrip(tmp_path: Path):
     p.write_text(json.dumps(sample), encoding="utf-8")
     loaded = json.loads(p.read_text(encoding="utf-8"))
     assert loaded[0]["slug"] == "test-bra"
+
+
+def _write_catalog(data_dir: Path, products: list[dict]) -> Path:
+    data_dir.mkdir(parents=True, exist_ok=True)
+    (data_dir / "categories.json").write_text(
+        json.dumps([{"slug": "padded-bra", "name_en": "Padded Bra"}]), encoding="utf-8"
+    )
+    (data_dir / "products.json").write_text(json.dumps(products), encoding="utf-8")
+    return data_dir
+
+
+def _spec(slug: str, name: str, price: float) -> dict:
+    return {
+        "slug": slug,
+        "name_en": name,
+        "price": price,
+        "categories": ["padded-bra"],
+        "sizes": ["34"],
+        "colors": ["Black"],
+        "images": [f"/media/scraped/products/{slug}.jpg"],
+    }
+
+
+async def _product_state(db, slug: str) -> tuple[str, str, list[float]]:
+    from sqlalchemy import select
+
+    from app.modules.catalog.models import Product, ProductVariant
+
+    product = (await db.execute(select(Product).where(Product.slug == slug))).scalar_one()
+    prices = (
+        (await db.execute(select(ProductVariant.price).where(ProductVariant.product_id == product.id)))
+        .scalars()
+        .all()
+    )
+    return product.name_en, product.status, [float(p) for p in prices]
+
+
+async def test_import_add_only_keeps_admin_edits_and_adds_new_products(db, tmp_path: Path):
+    from scripts.import_scraped import import_scraped_data
+
+    # Arrange: first import, then an admin edits name/price and archives the product
+    data_dir = _write_catalog(tmp_path / "scraped", [_spec("bra-a", "Bra A", 500)])
+    await import_scraped_data(db, data_dir=data_dir)
+    name, status, prices = await _product_state(db, "bra-a")
+    assert (name, status, prices) == ("Bra A", "active", [500.0])
+    from sqlalchemy import update
+
+    from app.modules.catalog.models import Product, ProductVariant
+
+    await db.execute(
+        update(Product).where(Product.slug == "bra-a").values(name_en="Admin Name", status="archived")
+    )
+    await db.execute(update(ProductVariant).values(price=999))
+
+    # Act: source changed bra-a and added bra-b; re-import without updating existing rows
+    _write_catalog(data_dir, [_spec("bra-a", "Bra A v2", 450), _spec("bra-b", "Bra B", 700)])
+    summary = await import_scraped_data(db, data_dir=data_dir, update_existing=False)
+
+    # Assert
+    assert await _product_state(db, "bra-a") == ("Admin Name", "archived", [999.0])
+    assert await _product_state(db, "bra-b") == ("Bra B", "active", [700.0])
+    assert summary["products_created"] == 1
+    assert summary["products_skipped"] == 1
+
+
+async def test_import_full_sync_mirrors_source(db, tmp_path: Path):
+    from scripts.import_scraped import import_scraped_data
+
+    data_dir = _write_catalog(tmp_path / "scraped", [_spec("bra-a", "Bra A", 500)])
+    await import_scraped_data(db, data_dir=data_dir)
+
+    _write_catalog(data_dir, [_spec("bra-a", "Bra A v2", 450)])
+    summary = await import_scraped_data(db, data_dir=data_dir, update_existing=True)
+
+    assert await _product_state(db, "bra-a") == ("Bra A v2", "active", [450.0])
+    assert summary["products_updated"] == 1

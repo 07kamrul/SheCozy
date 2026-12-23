@@ -34,7 +34,7 @@ from app.modules.catalog.models import (
 )
 from app.modules.content.models import BlogCategory, BlogPost, Page
 from app.modules.inventory.models import InventoryLevel, Warehouse
-from app.modules.promotions.models import Banner, HomeSection
+from app.modules.promotions.models import Banner
 from app.seed import DEMO_PRODUCTS, UNIFIED_SIZE_CHART_TABS, seed_home_sections
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -136,7 +136,10 @@ async def import_scraped_data(
     db: AsyncSession,
     data_dir: Path = DEFAULT_DATA_DIR,
     replace_demo: bool = False,
+    update_existing: bool = True,
 ) -> dict[str, int]:
+    """Import scraped JSON. With update_existing=False, rows that already exist (products and their
+    variants/images, blog posts, pages) are left untouched so admin edits survive re-imports."""
     wh, chart, attrs = await _ensure_prerequisites(db)
 
     if replace_demo:
@@ -208,6 +211,9 @@ async def import_scraped_data(
     raw_products = _load_json(data_dir / "products.json")
     attr_cache: dict[tuple[int, str], AttributeValue] = {}
     products_upserted = 0
+    products_created = 0
+    products_updated = 0
+    products_skipped = 0
     variants_upserted = 0
     now = datetime.now(UTC)
 
@@ -241,7 +247,12 @@ async def import_scraped_data(
             product.categories = cat_objs
             db.add(product)
             await db.flush()
+            products_created += 1
+        elif not update_existing:
+            products_skipped += 1
+            continue
         else:
+            products_updated += 1
             product.name_en = spec["name_en"][:200]
             product.short_description = (spec.get("short_description") or "")[:500] or product.short_description
             product.description_html = spec.get("description_html") or product.description_html
@@ -282,7 +293,7 @@ async def import_scraped_data(
             s_attr = await _get_or_create_attr_value(db, attrs["size"], s_val, attr_cache)
             for c_val in colors:
                 c_attr = await _get_or_create_attr_value(db, attrs["color"], c_val, attr_cache)
-                combo_hash = hashlib.sha1(f"{s_val}|{c_val}".encode("utf-8")).hexdigest()[:6].upper()
+                combo_hash = hashlib.sha1(f"{s_val}|{c_val}".encode()).hexdigest()[:6].upper()
                 sku = f"SC-{product.id}-{combo_hash}"
                 variant = existing_skus.get(sku)
                 if variant is None:
@@ -355,7 +366,7 @@ async def import_scraped_data(
                 published_at=now,
             )
             db.add(post)
-        else:
+        elif update_existing:
             post.title = bl["title"][:200]
             if bl.get("excerpt"):
                 post.excerpt = bl["excerpt"][:500]
@@ -380,9 +391,8 @@ async def import_scraped_data(
                 is_active=True,
             )
             db.add(page)
-        else:
-            if pg.get("content_en"):
-                page.content_en = pg["content_en"]
+        elif update_existing and pg.get("content_en"):
+            page.content_en = pg["content_en"]
         pages_upserted += 1
 
     # Ensure home sections exist
@@ -393,6 +403,9 @@ async def import_scraped_data(
         "categories": len(cat_by_slug),
         "brands": len(brand_by_slug),
         "products_upserted": products_upserted,
+        "products_created": products_created,
+        "products_updated": products_updated,
+        "products_skipped": products_skipped,
         "variants_upserted": variants_upserted,
         "banners_added": banners_added,
         "blogs_upserted": blogs_upserted,

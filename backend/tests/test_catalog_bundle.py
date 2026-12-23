@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import sys
 import tarfile
 from pathlib import Path
 
@@ -124,3 +125,61 @@ def test_extract_bundle_rejects_symlinks(tmp_path):
 
     with pytest.raises(BundleError, match="unsafe"):
         extract_bundle(bundle, tmp_path / "data", tmp_path / "media")
+
+
+def _run_cli(monkeypatch, argv: list[str]) -> tuple[int, list[tuple]]:
+    import scripts.catalog_bundle as cb
+
+    calls: list[tuple] = []
+
+    async def fake_import(data_dir: Path, replace_demo: bool, dry_run: bool, update_existing: bool) -> dict:
+        calls.append((data_dir, replace_demo, dry_run, update_existing))
+        return {}
+
+    monkeypatch.setattr(cb, "_import", fake_import)
+    monkeypatch.setattr(sys, "argv", ["catalog_bundle", *argv])
+    with pytest.raises(SystemExit) as exit_info:
+        cb.main()
+    return exit_info.value.code, calls
+
+
+def test_import_command_imports_in_place_without_updating_existing(tmp_path, monkeypatch):
+    data_dir, media_root = _write_scrape(tmp_path, [_product("a", ["/media/scraped/products/a.jpg"])])
+    (media_root / "scraped" / "products" / "a.jpg").write_bytes(b"img")
+
+    code, calls = _run_cli(
+        monkeypatch, ["--data-dir", str(data_dir), "--media-root", str(media_root), "import"]
+    )
+
+    assert code == 0
+    assert calls == [(data_dir, False, False, False)]
+
+
+def test_import_command_passes_update_existing_and_dry_run(tmp_path, monkeypatch):
+    data_dir, media_root = _write_scrape(tmp_path, [_product("a", ["/media/scraped/products/a.jpg"])])
+    (media_root / "scraped" / "products" / "a.jpg").write_bytes(b"img")
+    argv = [
+        "--data-dir",
+        str(data_dir),
+        "--media-root",
+        str(media_root),
+        "import",
+        "--update-existing",
+        "--dry-run",
+    ]
+
+    code, calls = _run_cli(monkeypatch, argv)
+
+    assert code == 0
+    assert calls == [(data_dir, False, True, True)]
+
+
+def test_import_command_refuses_when_media_missing(tmp_path, monkeypatch):
+    data_dir, media_root = _write_scrape(tmp_path, [_product("a", ["/media/scraped/products/missing.jpg"])])
+
+    code, calls = _run_cli(
+        monkeypatch, ["--data-dir", str(data_dir), "--media-root", str(media_root), "import"]
+    )
+
+    assert code == 2
+    assert calls == []

@@ -5,7 +5,10 @@ Usage (local, after scripts.scrape_brashopbd):
     .venv/bin/python -m scripts.catalog_bundle build --out shecozy-catalog.tar.gz
 
 Usage (server, inside the api container):
-    python -m scripts.catalog_bundle install shecozy-catalog.tar.gz [--dry-run] [--replace-demo]
+    python -m scripts.catalog_bundle install shecozy-catalog.tar.gz [--dry-run] [--update-existing]
+    python -m scripts.catalog_bundle import [--dry-run] [--update-existing]   # data already scraped here
+
+Existing products, blog posts and pages are left untouched unless --update-existing is given.
 """
 
 from __future__ import annotations
@@ -162,7 +165,7 @@ def extract_bundle(bundle: Path, data_dest: Path, media_root: Path) -> int:
     return written
 
 
-async def _import(data_dir: Path, replace_demo: bool, dry_run: bool) -> dict[str, int]:
+async def _import(data_dir: Path, replace_demo: bool, dry_run: bool, update_existing: bool) -> dict[str, int]:
     # Imported lazily so verify/build/extract work without a database.
     from app.core.db import Base, SessionFactory, ensure_extensions
     from scripts.import_scraped import import_scraped_data
@@ -171,7 +174,9 @@ async def _import(data_dir: Path, replace_demo: bool, dry_run: bool) -> dict[str
         conn = await db.connection()
         await ensure_extensions(conn)
         await conn.run_sync(Base.metadata.create_all)  # mirrors entrypoint.sh bootstrap; no-op if present
-        summary = await import_scraped_data(db, data_dir=data_dir, replace_demo=replace_demo)
+        summary = await import_scraped_data(
+            db, data_dir=data_dir, replace_demo=replace_demo, update_existing=update_existing
+        )
         if dry_run:
             await db.rollback()
         else:
@@ -192,16 +197,30 @@ def _cmd_build(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_install(args: argparse.Namespace) -> int:
-    written = extract_bundle(args.bundle, args.data_dir, args.media_root)
-    logger.info("extracted %d files", written)
+def _verify_then_import(args: argparse.Namespace) -> int:
     report = verify_scrape(args.data_dir, args.media_root)
     logger.info(format_report(report))
     if report.missing_files:
-        raise BundleError("media files missing after extraction; aborting import")
-    summary = asyncio.run(_import(args.data_dir, args.replace_demo, args.dry_run))
+        raise BundleError(f"{len(report.missing_files)} media files missing; aborting import")
+    summary = asyncio.run(_import(args.data_dir, args.replace_demo, args.dry_run, args.update_existing))
     logger.info("%s import: %s", "DRY-RUN (rolled back)" if args.dry_run else "COMMITTED", summary)
     return 0
+
+
+def _cmd_install(args: argparse.Namespace) -> int:
+    written = extract_bundle(args.bundle, args.data_dir, args.media_root)
+    logger.info("extracted %d files", written)
+    return _verify_then_import(args)
+
+
+def _add_import_flags(cmd: argparse.ArgumentParser) -> None:
+    cmd.add_argument("--dry-run", action="store_true", help="Import inside a transaction, then roll back.")
+    cmd.add_argument("--replace-demo", action="store_true", help="Remove seed demo products first.")
+    cmd.add_argument(
+        "--update-existing",
+        action="store_true",
+        help="Overwrite existing products/prices/blogs/pages from the source (default: add new only).",
+    )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -217,13 +236,15 @@ def _parser() -> argparse.ArgumentParser:
     build = sub.add_parser("build")
     build.add_argument("--out", type=Path, default=Path("shecozy-catalog.tar.gz"))
     build.set_defaults(func=_cmd_build)
-    install = sub.add_parser("install")
+    install = sub.add_parser("install", help="Extract a bundle, then import it.")
     install.add_argument("bundle", type=Path)
-    install.add_argument(
-        "--dry-run", action="store_true", help="Import inside a transaction, then roll back."
-    )
-    install.add_argument("--replace-demo", action="store_true", help="Remove seed demo products first.")
+    _add_import_flags(install)
     install.set_defaults(func=_cmd_install)
+    import_cmd = sub.add_parser(
+        "import", help="Import --data-dir as-is (after scrape_brashopbd on this host)."
+    )
+    _add_import_flags(import_cmd)
+    import_cmd.set_defaults(func=_verify_then_import)
     return parser
 
 

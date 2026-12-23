@@ -49,4 +49,11 @@ asyncio.run(bootstrap())
   alembic upgrade head
 fi
 
+# Scrape brashopbd.com and import the catalog + images on every deploy/start, in the background so
+# the API comes up immediately. Logs are prefixed [catalog-sync]. Disable with SC_CATALOG_SYNC_ON_START=false.
+if [ "${SC_CATALOG_SYNC_ON_START:-true}" = "true" ]; then
+  echo "Starting catalog sync from brashopbd.com in the background..."
+  sh /app/scripts/catalog_sync.sh &
+fi
+
 exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port "${PORT:-8000}"

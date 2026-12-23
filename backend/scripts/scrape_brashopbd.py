@@ -11,6 +11,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -31,7 +32,8 @@ HEADERS = {
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BACKEND_DIR / "data" / "scraped"
-MEDIA_DIR = BACKEND_DIR / "media" / "scraped"
+# Images must land where the API serves /media from (SC_MEDIA_ROOT on the server).
+MEDIA_DIR = Path(os.environ.get("SC_MEDIA_ROOT") or BACKEND_DIR / "media") / "scraped"
 
 ALLOWED_HTML_TAGS = {
     "p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li",

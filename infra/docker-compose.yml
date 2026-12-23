@@ -30,6 +30,9 @@ services:
       SC_JWT_SECRET: ${SC_JWT_SECRET:?set SC_JWT_SECRET in infra/.env}
       SC_COURIER_WEBHOOK_SECRET: ${SC_COURIER_WEBHOOK_SECRET:?set SC_COURIER_WEBHOOK_SECRET in infra/.env}
       SC_STOREFRONT_URL: ${SC_STOREFRONT_URL:-http://localhost}
+      # brashopbd.com catalog sync on every start (backend/scripts/catalog_sync.sh)
+      SC_CATALOG_SYNC_ON_START: ${SC_CATALOG_SYNC_ON_START:-true}
+      SC_CATALOG_SYNC_UPDATE_EXISTING: ${SC_CATALOG_SYNC_UPDATE_EXISTING:-false}
     volumes: [media:/app/media]
     ports: ["8000:8000"]
     restart: unless-stopped
