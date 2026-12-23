@@ -7,6 +7,7 @@ COPY app ./app
 COPY alembic ./alembic
 COPY alembic.ini ./
 COPY entrypoint.sh ./
+COPY scripts ./scripts
 RUN chmod +x /app/entrypoint.sh
 RUN pip install --no-cache-dir . && apt-get purge -y build-essential libpq-dev && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
 RUN useradd -m shecozy && mkdir -p /app/media && chown -R shecozy /app
