@@ -1,8 +1,11 @@
 """Idempotent seed: roles, locations+zones, attributes, size charts, demo catalog, settings, super admin.
 
-Run: ~/.shecozy/venv/bin/python -m app.seed   (respects SC_ENV / SC_DATABASE_URL)
+Run:
+    python -m app.seed             # full seed (including demo catalog)
+    python -m app.seed --base-only # base data only (locations, roles, settings, super admin)
 """
 
+import argparse
 import asyncio
 from decimal import Decimal
 from typing import Any
@@ -431,17 +434,23 @@ async def seed_home_sections(db: AsyncSession) -> None:
     await db.flush()
 
 
-async def main() -> None:
+async def seed_base_data(db: AsyncSession) -> None:
+    """Idempotently seed non-catalog base data required by checkout, settings, and admin."""
+    await _seed_locations(db)
+    await seed_roles(db)  # idempotent: adds new permissions (e.g. notifications.send) to default roles
+    await _seed_misc(db)
+    await seed_public_settings(db)
+
+
+async def main(base_only: bool = False) -> None:
     async with SessionFactory() as db:
         conn = await db.connection()
         await ensure_extensions(conn)
         await conn.run_sync(Base.metadata.create_all)
-        await _seed_locations(db)
-        await seed_roles(db)  # idempotent: adds new permissions (e.g. notifications.send) to default roles
-        await _seed_catalog(db)
-        await _seed_misc(db)
-        await seed_public_settings(db)
-        await seed_home_sections(db)
+        await seed_base_data(db)
+        if not base_only:
+            await _seed_catalog(db)
+            await seed_home_sections(db)
         await db.commit()
         counts = {}
         for model in (
@@ -464,4 +473,11 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description="Seed SheCozy database.")
+    parser.add_argument(
+        "--base-only",
+        action="store_true",
+        help="Seed only locations, roles, settings, templates, and super admin (no demo products).",
+    )
+    args = parser.parse_args()
+    asyncio.run(main(base_only=args.base_only))

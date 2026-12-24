@@ -47,6 +47,7 @@ class VerifyReport:
     missing_files: tuple[str, ...]
     products_without_images: tuple[str, ...]
     products_without_price: tuple[str, ...]
+    faq_count: int = 0
 
     @property
     def is_ok(self) -> bool:
@@ -90,6 +91,8 @@ def verify_scrape(data_dir: Path, media_root: Path) -> VerifyReport:
     if not products_path.is_file():
         raise BundleError(f"{products_path} not found; run scripts.scrape_brashopbd first")
     products = _load_json(products_path)
+    faqs_path = data_dir / "faqs.json"
+    faqs = _load_json(faqs_path) if faqs_path.is_file() else []
     refs = collect_media_refs(data_dir)
     images = [img for p in products for img in p.get("images", [])]
     return VerifyReport(
@@ -99,12 +102,13 @@ def verify_scrape(data_dir: Path, media_root: Path) -> VerifyReport:
         missing_files=tuple(sorted(r for r in refs if not _media_file(media_root, r).is_file())),
         products_without_images=tuple(p["slug"] for p in products if not p.get("images")),
         products_without_price=tuple(p["slug"] for p in products if not p.get("price")),
+        faq_count=len(faqs),
     )
 
 
 def format_report(report: VerifyReport) -> str:
     lines = [
-        f"products={report.product_count} media_refs={report.media_ref_count} "
+        f"products={report.product_count} faqs={report.faq_count} media_refs={report.media_ref_count} "
         f"remote_images={report.remote_image_count}",
     ]
     for label, items in (
@@ -168,7 +172,7 @@ def extract_bundle(bundle: Path, data_dest: Path, media_root: Path) -> int:
 async def _import(data_dir: Path, replace_demo: bool, dry_run: bool, update_existing: bool) -> dict[str, int]:
     # Imported lazily so verify/build/extract work without a database.
     from app.core.db import Base, SessionFactory, ensure_extensions
-    from scripts.import_scraped import import_scraped_data
+    from scripts.import_scraped import import_scraped_data, invalidate_storefront_caches
 
     async with SessionFactory() as db:
         conn = await db.connection()
@@ -181,7 +185,9 @@ async def _import(data_dir: Path, replace_demo: bool, dry_run: bool, update_exis
             await db.rollback()
         else:
             await db.commit()
-        return summary
+    if not dry_run:
+        await invalidate_storefront_caches()
+    return summary
 
 
 def _cmd_verify(args: argparse.Namespace) -> int:

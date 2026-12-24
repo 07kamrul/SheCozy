@@ -2,14 +2,22 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 
+import httpx
+
 from scripts.scrape_brashopbd import (
     clean_price,
+    download_image,
+    extract_csrf_token,
+    parse_blog_index_html,
     parse_category_page_html,
+    parse_faq_html,
     parse_home_html,
     parse_product_html,
+    parse_sitemap_products,
     rebrand_text,
 )
 
@@ -18,37 +26,62 @@ def test_clean_price_and_rebrand():
     assert clean_price("৳1,250 /Pcs") == 1250.0
     assert clean_price("৳650") == 650.0
     assert clean_price("No price") is None
-    assert rebrand_text("Welcome to BraShop BD at https://brashopbd.com") == (
-        "Welcome to SheCozy at https://shecozy.com.bd"
+    assert rebrand_text("Welcome to BraShop BD at https://brashopbd.com (+8809638-078908)") == (
+        "Welcome to SheCozy at https://shecozy.com.bd (+880 1700-000000)"
     )
 
 
-def test_parse_home_html():
+def test_parse_home_html_separates_responsive_banners_and_excludes_category_tiles():
     html = """
-    <div class="home-banner-area">
-      <div class="aiz-carousel">
-        <div class="carousel-box">
-          <a href="https://brashopbd.com/category/padded-bra">
-            <img data-src="https://brashopbd.com/public/uploads/all/banner1.webp" alt="Summer Sale" />
+    <html>
+      <head><meta name="csrf-token" content="tok123" /></head>
+      <body>
+        <div class="home-banner-area">
+          <div class="aiz-carousel d-none d-lg-block">
+            <a href="#">
+              <img data-src="https://brashopbd.com/public/uploads/all/desk1.jpg" alt="Bra Shop" />
+            </a>
+          </div>
+          <div class="aiz-carousel d-block d-lg-none">
+            <a href="#">
+              <img data-src="https://brashopbd.com/public/uploads/all/mob1.png" alt="Bra Shop" />
+            </a>
+          </div>
+          <a href="https://brashopbd.com/category/padded-bra" class="d-block text-center p-2">
+            <img data-src="https://brashopbd.com/public/uploads/all/cat_icon.webp" alt="Padded Bra" />
           </a>
         </div>
-      </div>
-    </div>
-    <nav>
-      <a href="https://brashopbd.com/category/padded-bra">Padded Bra</a>
-      <a href="https://brashopbd.com/category/panty">Panty</a>
-    </nav>
+        <nav>
+          <a href="https://brashopbd.com/category/padded-bra">Padded Bra</a>
+          <a href="https://brashopbd.com/category/panty">Panty</a>
+          <a href="https://brashopbd.com/category/nav-element-list">Bogus</a>
+        </nav>
+        <section class="footer-widget">
+          <div class="col-lg-4">
+            About Us Bra Shop is a trusted online lingerie store in Dhaka, Bangladesh daily.
+          </div>
+        </section>
+      </body>
+    </html>
     """
+    assert extract_csrf_token(html) == "tok123"
     res = parse_home_html(html)
     assert len(res["banners"]) == 1
-    assert res["banners"][0]["link_url"] == "/category/padded-bra"
+    assert res["banners"][0]["image_url"].endswith("/desk1.jpg")
+    assert res["banners"][0]["image_mobile"].endswith("/mob1.png")
+    assert res["banners"][0]["link_url"] == "/shop"
+    assert res["banners"][0]["title"] == "SheCozy"
+
     slugs = {c["slug"] for c in res["categories"]}
+    assert "nav-element-list" not in slugs
     assert {"padded-bra", "panty", "all-type-bra"} <= slugs
     padded = next(c for c in res["categories"] if c["slug"] == "padded-bra")
     assert padded["parent_slug"] == "all-type-bra"
+    assert padded["name_bn"] == "প্যাডেড ব্রা"
+    assert "SheCozy" in res["about_us_html"]
 
 
-def test_parse_category_page_html():
+def test_parse_category_page_html_and_sitemap():
     html = """
     <div class="aiz-card-box"><a href="https://brashopbd.com/product/bra-a">Bra A</a></div>
     <div class="aiz-card-box"><a href="https://brashopbd.com/product/bra-b?ref=1">Bra B</a></div>
@@ -64,50 +97,119 @@ def test_parse_category_page_html():
     ]
     assert res["max_page"] == 5
 
+    xml = """
+    <urlset>
+      <url><loc>https://brashopbd.com/category/panty</loc></url>
+      <url><loc>https://brashopbd.com/product/bra-a</loc></url>
+      <url><loc>https://brashopbd.com/product/bra-c</loc></url>
+    </urlset>
+    """
+    assert parse_sitemap_products(xml) == [
+        "https://brashopbd.com/product/bra-a",
+        "https://brashopbd.com/product/bra-c",
+    ]
 
-def test_parse_product_html():
+
+def test_parse_product_html_handles_h4_discounted_price_and_video():
     html = """
     <html>
       <head>
-        <title>Anti Sagging Bra | BraShop BD</title>
+        <title>Full Sleeve Bodystocking | BraShop BD</title>
         <meta name="description" content="Buy at brashopbd.com" />
+        <meta property="og:price:amount" content="৳893" />
       </head>
       <body>
         <div class="product-gallery">
           <img data-src="https://brashopbd.com/public/uploads/all/img1.webp" />
           <img src="https://brashopbd.com/public/uploads/all/img2.webp" />
         </div>
-        <div class="product-info">
-          <h1>Anti Sagging Push Up Bra</h1>
-          <del class="opacity-60">৳850</del>
-          <strong class="h2 text-primary">৳650</strong>
+        <div class="text-left">
+          <h1>Full Sleeve Bodystocking</h1>
+          <div class="fs-20 opacity-60"><del>৳1,050 /Pcs</del></div>
+          <strong class="h4 fw-600 text-primary mb-0">৳893</strong>
           <form id="option-choice-form">
             <div class="row">
               <div>Size:</div>
               <input type="radio" name="attribute_id_2" value="34" />
               <input type="radio" name="attribute_id_2" value="36" />
+              <input type="radio" name="attribute_id_2" value="34" />
             </div>
             <div class="row">
               <div>Color:</div>
               <input type="radio" name="attribute_id_8" value="Black" />
+              <input type="radio" name="attribute_id_8" value="black" />
               <input type="radio" name="attribute_id_8" value="Skin" />
             </div>
           </form>
         </div>
         <div id="tab_default_1"><p>Soft fabric from BraShop BD.</p><script>alert(1)</script></div>
+        <div id="tab_default_2"><iframe src="https://www.youtube.com/embed/abc123"></iframe></div>
       </body>
     </html>
     """
-    prod = parse_product_html(html, "https://brashopbd.com/product/anti-sagging-push-up-bra", ["padded-bra"])
-    assert prod["slug"] == "anti-sagging-push-up-bra"
-    assert prod["price"] == 650.0
-    assert prod["compare_at_price"] == 850.0
+    prod = parse_product_html(html, "https://brashopbd.com/product/full-sleeve-bodystocking", ["body-suit"])
+    assert prod["slug"] == "full-sleeve-bodystocking"
+    assert prod["price"] == 893.0
+    assert prod["compare_at_price"] == 1050.0
     assert prod["sizes"] == ["34", "36"]
     assert prod["colors"] == ["Black", "Skin"]
+    assert prod["video_url"] == "https://www.youtube.com/embed/abc123"
     assert len(prod["images"]) == 2
     assert "<script>" not in prod["description_html"]
     assert "SheCozy" in prod["description_html"]
     assert "SheCozy" in prod["seo_title"]
+
+
+def test_parse_faq_and_blog_index():
+    faq_html = """
+    <section class="pt-4 mb-4"><h1>FAQ</h1></section>
+    <section class="mb-4">
+      <div class="p-4 bg-white">
+        <div>1. How do I place an order?</div>
+        <div>Order on Bra Shop or call +8809638-078908.</div>
+        <div>2. Is Cash on Delivery available?</div>
+        <div>Yes, 100% COD across Bangladesh.</div>
+      </div>
+    </section>
+    """
+    faqs = parse_faq_html(faq_html)
+    assert len(faqs) == 2
+    assert faqs[0]["question_en"] == "How do I place an order?"
+    assert "SheCozy" in faqs[0]["answer_en"]
+    assert "+880 1700-000000" in faqs[0]["answer_en"]
+    assert faqs[1]["question_en"] == "Is Cash on Delivery available?"
+
+    blog_html = """
+    <div class="card">
+      <span class="opacity-50">Editorial</span>
+      <a href="https://brashopbd.com/blog/care-guide"><img data-src="https://brashopbd.com/img/b1.webp" /></a>
+    </div>
+    """
+    entries = parse_blog_index_html(blog_html)
+    assert len(entries) == 1
+    assert entries[0]["category"] == "Editorial"
+    assert entries[0]["cover_url"] == "https://brashopbd.com/img/b1.webp"
+
+
+def test_download_image_preserves_svg_extension(tmp_path: Path):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"<svg></svg>")
+
+    async def _run() -> str:
+        transport = httpx.MockTransport(handler)
+        async with httpx.AsyncClient(transport=transport) as client:
+            return await download_image(
+                client,
+                "https://brashopbd.com/public/uploads/all/logo.svg",
+                "brands",
+                asyncio.Semaphore(2),
+                media_dir=tmp_path / "scraped",
+            )
+
+    public_path = asyncio.run(_run())
+    assert public_path.startswith("/media/scraped/brands/")
+    assert public_path.endswith(".svg")
+    assert (tmp_path / public_path.removeprefix("/media/")).read_bytes() == b"<svg></svg>"
 
 
 def test_scraper_json_roundtrip(tmp_path: Path):
@@ -118,16 +220,34 @@ def test_scraper_json_roundtrip(tmp_path: Path):
     assert loaded[0]["slug"] == "test-bra"
 
 
-def _write_catalog(data_dir: Path, products: list[dict]) -> Path:
+def _write_catalog(
+    data_dir: Path,
+    products: list[dict],
+    *,
+    faqs: list[dict] | None = None,
+    banners: list[dict] | None = None,
+) -> Path:
     data_dir.mkdir(parents=True, exist_ok=True)
     (data_dir / "categories.json").write_text(
-        json.dumps([{"slug": "padded-bra", "name_en": "Padded Bra"}]), encoding="utf-8"
+        json.dumps([{"slug": "padded-bra", "name_en": "Padded Bra", "name_bn": "প্যাডেড ব্রা"}]),
+        encoding="utf-8",
     )
     (data_dir / "products.json").write_text(json.dumps(products), encoding="utf-8")
+    if faqs is not None:
+        (data_dir / "faqs.json").write_text(json.dumps(faqs), encoding="utf-8")
+    if banners is not None:
+        (data_dir / "banners.json").write_text(json.dumps(banners), encoding="utf-8")
     return data_dir
 
 
-def _spec(slug: str, name: str, price: float) -> dict:
+def _spec(
+    slug: str,
+    name: str,
+    price: float,
+    *,
+    is_featured: bool = False,
+    best_seller_rank: int | None = None,
+) -> dict:
     return {
         "slug": slug,
         "name_en": name,
@@ -136,6 +256,8 @@ def _spec(slug: str, name: str, price: float) -> dict:
         "sizes": ["34"],
         "colors": ["Black"],
         "images": [f"/media/scraped/products/{slug}.jpg"],
+        "is_featured": is_featured,
+        "best_seller_rank": best_seller_rank,
     }
 
 
@@ -181,14 +303,53 @@ async def test_import_add_only_keeps_admin_edits_and_adds_new_products(db, tmp_p
     assert summary["products_skipped"] == 1
 
 
-async def test_import_full_sync_mirrors_source(db, tmp_path: Path):
+async def test_import_full_sync_mirrors_source_and_seeds_base_data_faqs_featured(db, tmp_path: Path):
+    from sqlalchemy import func, select
+
+    from app.modules.catalog.models import Category, Product
+    from app.modules.content.models import Faq, Setting
+    from app.modules.locations.models import Division
+    from app.modules.promotions.models import Banner
     from scripts.import_scraped import import_scraped_data
 
-    data_dir = _write_catalog(tmp_path / "scraped", [_spec("bra-a", "Bra A", 500)])
-    await import_scraped_data(db, data_dir=data_dir)
+    data_dir = _write_catalog(
+        tmp_path / "scraped",
+        [_spec("bra-a", "Bra A", 500, is_featured=True, best_seller_rank=1)],
+        faqs=[
+            {
+                "group": "General",
+                "question_en": "How to order?",
+                "answer_en": "Click Buy Now.",
+                "sort_order": 0,
+            }
+        ],
+        banners=[
+            {
+                "title": "Hero",
+                "image_url": "/media/scraped/banners/d.jpg",
+                "image_mobile": "/media/scraped/banners/m.png",
+                "link_url": "/shop",
+                "sort_order": 0,
+            }
+        ],
+    )
+    summary = await import_scraped_data(db, data_dir=data_dir)
 
-    _write_catalog(data_dir, [_spec("bra-a", "Bra A v2", 450)])
-    summary = await import_scraped_data(db, data_dir=data_dir, update_existing=True)
+    prod = (await db.execute(select(Product).where(Product.slug == "bra-a"))).scalar_one()
+    cat = (await db.execute(select(Category).where(Category.slug == "padded-bra"))).scalar_one()
+    banner = (await db.execute(select(Banner))).scalar_one()
+    assert "featured" in prod.tags
+    assert prod.sold_count == 200
+    assert cat.name_bn == "প্যাডেড ব্রা"
+    assert banner.image_desktop == "/media/scraped/banners/d.jpg"
+    assert banner.image_mobile == "/media/scraped/banners/m.png"
+    assert summary["faqs_upserted"] == 1
+    assert (await db.execute(select(func.count()).select_from(Faq))).scalar_one() == 1
+    assert (await db.execute(select(func.count()).select_from(Division))).scalar_one() > 0
+    assert (await db.execute(select(func.count()).select_from(Setting))).scalar_one() > 0
+
+    _write_catalog(data_dir, [_spec("bra-a", "Bra A v2", 450, is_featured=True)])
+    summary2 = await import_scraped_data(db, data_dir=data_dir, update_existing=True)
 
     assert await _product_state(db, "bra-a") == ("Bra A v2", "active", [450.0])
-    assert summary["products_updated"] == 1
+    assert summary2["products_updated"] == 1

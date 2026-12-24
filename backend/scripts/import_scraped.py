@@ -2,7 +2,7 @@
 
 Usage:
     cd backend
-    .venv/bin/python -m scripts.import_scraped [--replace-demo] [--data-dir path/to/scraped]
+    python -m scripts.import_scraped [--replace-demo] [--data-dir path/to/scraped]
 """
 
 from __future__ import annotations
@@ -19,7 +19,9 @@ from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
+from app.core.cache import cache
 from app.core.db import Base, SessionFactory, ensure_extensions
 from app.models_registry import *  # noqa: F401,F403
 from app.modules.catalog.models import (
@@ -32,10 +34,11 @@ from app.modules.catalog.models import (
     ProductVariant,
     SizeChart,
 )
-from app.modules.content.models import BlogCategory, BlogPost, Page
+from app.modules.catalog.queries import invalidate_catalog_cache
+from app.modules.content.models import BlogCategory, BlogPost, Faq, Page
 from app.modules.inventory.models import InventoryLevel, Warehouse
 from app.modules.promotions.models import Banner
-from app.seed import DEMO_PRODUCTS, UNIFIED_SIZE_CHART_TABS, seed_home_sections
+from app.seed import DEMO_PRODUCTS, UNIFIED_SIZE_CHART_TABS, seed_base_data, seed_home_sections
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_DIR = BACKEND_DIR / "data" / "scraped"
@@ -62,6 +65,8 @@ COLOR_HEX_MAP: dict[str, str] = {
     "peach": "#FFAB91",
     "cream": "#FFFDD0",
     "ash": "#B0BEC5",
+    "wine": "#722F37",
+    "coffee": "#6F4E37",
 }
 
 
@@ -74,6 +79,30 @@ def _load_json(path: Path) -> list[Any]:
     if not path.exists():
         return []
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _dedupe_ci(values: list[str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for val in values:
+        clean = val.strip()[:60]
+        if not clean:
+            continue
+        low = clean.lower()
+        if low not in seen:
+            seen.add(low)
+            out.append(clean)
+    return out
+
+
+async def invalidate_storefront_caches() -> None:
+    """Clear catalog and home caches so newly imported data is immediately visible."""
+    try:
+        await invalidate_catalog_cache()
+        await cache.delete("home:web")
+        await cache.delete("home:app")
+    except Exception:
+        pass
 
 
 async def _ensure_prerequisites(db: AsyncSession) -> tuple[Warehouse, SizeChart, dict[str, Attribute]]:
@@ -103,12 +132,12 @@ async def _get_or_create_attr_value(
     db: AsyncSession,
     attr: Attribute,
     value: str,
-    cache: dict[tuple[int, str], AttributeValue],
+    cache_map: dict[tuple[int, str], AttributeValue],
 ) -> AttributeValue:
     clean_val = value.strip()[:60] or "Standard"
     key = (attr.id, clean_val.lower())
-    if key in cache:
-        return cache[key]
+    if key in cache_map:
+        return cache_map[key]
 
     existing = (
         await db.execute(
@@ -128,7 +157,7 @@ async def _get_or_create_attr_value(
         )
         db.add(existing)
         await db.flush()
-    cache[key] = existing
+    cache_map[key] = existing
     return existing
 
 
@@ -139,7 +168,8 @@ async def import_scraped_data(
     update_existing: bool = True,
 ) -> dict[str, int]:
     """Import scraped JSON. With update_existing=False, rows that already exist (products and their
-    variants/images, blog posts, pages) are left untouched so admin edits survive re-imports."""
+    variants/images, blog posts, pages, FAQs) are left untouched so admin edits survive re-imports."""
+    await seed_base_data(db)
     wh, chart, attrs = await _ensure_prerequisites(db)
 
     if replace_demo:
@@ -163,11 +193,13 @@ async def import_scraped_data(
     for idx, spec in enumerate(parents + children):
         slug = spec["slug"][:120]
         parent = cat_by_slug.get(spec.get("parent_slug") or "")
+        name_bn = (spec.get("name_bn") or "")[:120] or None
         cat = cat_by_slug.get(slug)
         if cat is None:
             cat = Category(
                 slug=slug,
                 name_en=spec["name_en"][:120],
+                name_bn=name_bn,
                 parent_id=parent.id if parent else None,
                 image_url=spec.get("image_url"),
                 sort_order=idx,
@@ -181,6 +213,8 @@ async def import_scraped_data(
         else:
             if spec.get("image_url") and not cat.image_url:
                 cat.image_url = spec["image_url"]
+            if name_bn and not cat.name_bn:
+                cat.name_bn = name_bn
             if parent and cat.parent_id is None:
                 cat.parent_id = parent.id
 
@@ -209,6 +243,7 @@ async def import_scraped_data(
 
     # 3. Products, Images, Variants, Inventory
     raw_products = _load_json(data_dir / "products.json")
+    any_explicit_featured = any(bool(p.get("is_featured")) for p in raw_products)
     attr_cache: dict[tuple[int, str], AttributeValue] = {}
     products_upserted = 0
     products_created = 0
@@ -227,7 +262,23 @@ async def import_scraped_data(
             continue
 
         brand_obj = brand_by_slug.get(slugify(spec["brand"])[:120]) if spec.get("brand") else None
-        product = (await db.execute(select(Product).where(Product.slug == slug))).scalar_one_or_none()
+        is_featured = (
+            bool(spec.get("is_featured")) if any_explicit_featured else (products_upserted < 16)
+        )
+        tags: list[str] = []
+        if is_featured:
+            tags.append("featured")
+        if products_upserted < 24:
+            tags.append("new")
+        rank = spec.get("best_seller_rank")
+        initial_sold = max(1, 200 - (int(rank) - 1) * 5) if isinstance(rank, int) and rank > 0 else 0
+        video_url = (spec.get("video_url") or "")[:500] or None
+
+        product = (
+            await db.execute(
+                select(Product).options(selectinload(Product.categories)).where(Product.slug == slug)
+            )
+        ).scalar_one_or_none()
         if product is None:
             product = Product(
                 slug=slug,
@@ -238,8 +289,10 @@ async def import_scraped_data(
                 primary_category_id=cat_objs[0].id,
                 size_chart_id=chart.id,
                 status="active",
-                is_featured=products_upserted < 16,
-                tags=["new"] if products_upserted < 24 else [],
+                is_featured=is_featured,
+                tags=tags,
+                sold_count=initial_sold,
+                video_url=video_url,
                 seo_title=(spec.get("seo_title") or spec["name_en"])[:160],
                 seo_description=(spec.get("seo_description") or "")[:320] or None,
                 published_at=now,
@@ -254,16 +307,24 @@ async def import_scraped_data(
         else:
             products_updated += 1
             product.name_en = spec["name_en"][:200]
-            product.short_description = (spec.get("short_description") or "")[:500] or product.short_description
+            product.short_description = (
+                (spec.get("short_description") or "")[:500] or product.short_description
+            )
             product.description_html = spec.get("description_html") or product.description_html
+            product.brand_id = brand_obj.id if brand_obj else product.brand_id
             product.primary_category_id = cat_objs[0].id
             product.categories = cat_objs
+            product.is_featured = is_featured
+            product.tags = sorted(set((product.tags or []) + tags)) if tags else (product.tags or [])
+            if initial_sold and not product.sold_count:
+                product.sold_count = initial_sold
+            if video_url and not product.video_url:
+                product.video_url = video_url
             product.status = "active"
 
         # Sync images (explicit query to avoid async lazy-load on newly flushed Product)
-        existing_urls = set(
-            (await db.execute(select(ProductImage.url).where(ProductImage.product_id == product.id))).scalars().all()
-        )
+        img_stmt = select(ProductImage.url).where(ProductImage.product_id == product.id)
+        existing_urls = set((await db.execute(img_stmt)).scalars().all())
         for idx, img_url in enumerate(spec.get("images", [])):
             if img_url and img_url not in existing_urls:
                 db.add(
@@ -276,11 +337,11 @@ async def import_scraped_data(
                 )
                 existing_urls.add(img_url)
 
-        # Sync variants
+        # Sync variants (case-insensitively deduplicated to guarantee unique SKUs)
         price = Decimal(str(spec.get("price") or 0))
         compare_at = Decimal(str(spec["compare_at_price"])) if spec.get("compare_at_price") else None
-        sizes = spec.get("sizes") or ["Free Size"]
-        colors = spec.get("colors") or ["Assorted"]
+        sizes = _dedupe_ci(spec.get("sizes") or []) or ["Free Size"]
+        colors = _dedupe_ci(spec.get("colors") or []) or ["Assorted"]
         on_hand = 20 if spec.get("in_stock", True) else 0
 
         existing_skus = {
@@ -307,7 +368,11 @@ async def import_scraped_data(
                     variant.values = [s_attr, c_attr]
                     db.add(variant)
                     await db.flush()
-                    db.add(InventoryLevel(variant_id=variant.id, warehouse_id=wh.id, on_hand=on_hand, reserved=0))
+                    db.add(
+                        InventoryLevel(
+                            variant_id=variant.id, warehouse_id=wh.id, on_hand=on_hand, reserved=0
+                        )
+                    )
                     existing_skus[sku] = variant
                 else:
                     variant.price = price
@@ -324,13 +389,17 @@ async def import_scraped_data(
         img = b.get("image_url")
         if not img or img in existing_banner_imgs:
             continue
+        mobile_img = b.get("image_mobile") or img
+        link_url = b.get("link_url") or "/shop"
+        if link_url == "#":
+            link_url = "/shop"
         db.add(
             Banner(
                 placement="home_hero",
                 title=(b.get("title") or "")[:120] or None,
                 image_desktop=img[:500],
-                image_mobile=img[:500],
-                link_url=(b.get("link_url") or "/")[:500],
+                image_mobile=mobile_img[:500],
+                link_url=link_url[:500],
                 sort_order=b.get("sort_order", banners_added),
                 is_active=True,
             )
@@ -368,6 +437,7 @@ async def import_scraped_data(
             db.add(post)
         elif update_existing:
             post.title = bl["title"][:200]
+            post.category_id = bc.id
             if bl.get("excerpt"):
                 post.excerpt = bl["excerpt"][:500]
             if bl.get("content_html"):
@@ -395,6 +465,35 @@ async def import_scraped_data(
             page.content_en = pg["content_en"]
         pages_upserted += 1
 
+    # 7. FAQs
+    raw_faqs = _load_json(data_dir / "faqs.json")
+    existing_faqs = {
+        f.question_en.strip().lower(): f for f in (await db.execute(select(Faq))).scalars().all()
+    }
+    faqs_upserted = 0
+    for idx, fq in enumerate(raw_faqs):
+        q_en = (fq.get("question_en") or "").strip()[:300]
+        a_en = (fq.get("answer_en") or "").strip()
+        if not q_en or not a_en:
+            continue
+        existing_f = existing_faqs.get(q_en.lower())
+        if existing_f is None:
+            faq = Faq(
+                group=(fq.get("group") or "General")[:60],
+                question_en=q_en,
+                answer_en=a_en,
+                question_bn=(fq.get("question_bn") or "")[:300] or None,
+                answer_bn=fq.get("answer_bn") or None,
+                sort_order=fq.get("sort_order", idx),
+            )
+            db.add(faq)
+            existing_faqs[q_en.lower()] = faq
+            faqs_upserted += 1
+        elif update_existing:
+            existing_f.answer_en = a_en
+            existing_f.sort_order = fq.get("sort_order", idx)
+            faqs_upserted += 1
+
     # Ensure home sections exist
     await seed_home_sections(db)
     await db.flush()
@@ -410,6 +509,7 @@ async def import_scraped_data(
         "banners_added": banners_added,
         "blogs_upserted": blogs_upserted,
         "pages_upserted": pages_upserted,
+        "faqs_upserted": faqs_upserted,
     }
 
 
@@ -420,13 +520,16 @@ async def _run(data_dir: Path, replace_demo: bool) -> None:
         await conn.run_sync(Base.metadata.create_all)
         summary = await import_scraped_data(db, data_dir=data_dir, replace_demo=replace_demo)
         await db.commit()
-        print("Import complete:", summary)
+    await invalidate_storefront_caches()
+    print("Import complete:", summary)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Import scraped brashopbd.com data into SheCozy DB.")
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR)
-    parser.add_argument("--replace-demo", action="store_true", help="Remove seed.py demo products before import.")
+    parser.add_argument(
+        "--replace-demo", action="store_true", help="Remove seed.py demo products before import."
+    )
     args = parser.parse_args()
     asyncio.run(_run(args.data_dir, args.replace_demo))
 

@@ -2,13 +2,14 @@
 
 Usage:
     cd backend
-    .venv/bin/python -m scripts.scrape_brashopbd [--limit N] [--concurrency 6] [--skip-images] [--skip-content]
+    python -m scripts.scrape_brashopbd [--limit N] [--concurrency 6] [--skip-images] [--skip-content]
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import hashlib
 import json
 import os
@@ -41,6 +42,8 @@ ALLOWED_HTML_TAGS = {
     "tr", "th", "td", "blockquote", "span", "div", "a",
 }
 
+ALLOWED_IMAGE_EXTS = {".webp", ".jpg", ".jpeg", ".png", ".gif", ".svg"}
+
 PRICE_RE = re.compile(r"৳\s*([\d,]+(?:\.\d{1,2})?)")
 
 POLICY_PAGES = [
@@ -61,6 +64,36 @@ BRA_SUBCATEGORY_SLUGS = {
     "sports-bra",
     "nursing-bra",
     "cotton-bra",
+}
+
+INVALID_CATEGORY_SLUGS = {"", "nav-element-list"}
+
+CATEGORY_BN_MAP: dict[str, str] = {
+    "all-type-bra": "সব ধরনের ব্রা",
+    "padded-bra": "প্যাডেড ব্রা",
+    "strapless-bra": "স্ট্র্যাপলেস ব্রা",
+    "push-up-bra": "পুশ আপ ব্রা",
+    "silicon-bra": "সিলিকন ব্রা",
+    "minimizer-bra": "মিনিমাইজার ব্রা",
+    "sports-bra": "স্পোর্টস ব্রা",
+    "nursing-bra": "নার্সিং ব্রা",
+    "cotton-bra": "কটন ব্রা",
+    "bra-panty-set": "ব্রা প্যান্টি সেট",
+    "panty": "প্যান্টি",
+    "tops": "টপস",
+    "nightwear": "নাইটওয়্যার",
+    "intimate-outfit": "ইন্টিমেট আউটফিট",
+    "shapewear": "শেপওয়্যার",
+    "bikini-set": "বিকিনি সেট",
+    "stocking": "স্টকিং",
+    "body-suit": "বডি স্যুট",
+    "accessories": "অ্যাক্সেসরিজ",
+}
+
+COLOR_WORDS = {
+    "black", "white", "red", "pink", "blue", "skin", "nude", "purple",
+    "green", "maroon", "grey", "gray", "beige", "navy", "yellow", "brown",
+    "peach", "cream", "ash", "orange", "sky blue", "wine", "coffee",
 }
 
 
@@ -90,6 +123,7 @@ def rebrand_text(text: str) -> str:
     text = re.sub(r"\bBra\s*Shop\s*BD\b", "SheCozy", text, flags=re.I)
     text = re.sub(r"\bBra\s*Shop\b", "SheCozy", text, flags=re.I)
     text = re.sub(r"\bBraShop\b", "SheCozy", text, flags=re.I)
+    text = re.sub(r"(?:\+?88)?0?9638[-\s]?078908", "+880 1700-000000", text)
     return text
 
 
@@ -111,43 +145,70 @@ def extract_img_url(img: Tag | None) -> str | None:
     return None
 
 
-def parse_home_html(html: str) -> dict[str, Any]:
-    soup = BeautifulSoup(html, "lxml")
+def _normalize_banner_link(href: str | None) -> str:
+    if not href:
+        return "/shop"
+    cleaned = href.strip()
+    if not cleaned or cleaned == "#" or cleaned.lower().startswith("javascript:"):
+        return "/shop"
+    if cleaned.startswith(BASE_URL):
+        cleaned = urlparse(cleaned).path or "/shop"
+    return cleaned if cleaned.startswith("/") else "/shop"
 
-    # Hero banners: all slides inside .home-banner-area
-    banners: list[dict[str, Any]] = []
-    seen_banners: set[str] = set()
-    banner_area = soup.select_one(".home-banner-area")
-    if banner_area:
-        for img in banner_area.select("img"):
-            src = extract_img_url(img)
-            if not src or src in seen_banners:
-                continue
-            alt = (img.get("alt") or "").strip()
-            if any(k in alt.lower() for k in ("icon",)):
-                continue
-            seen_banners.add(src)
-            link_tag = img.find_parent("a")
-            href = link_tag.get("href") if link_tag else None
-            if href and href.startswith(BASE_URL):
-                href = urlparse(href).path
-            banners.append(
-                {
-                    "title": rebrand_text(alt)[:120] or f"Banner {len(banners) + 1}",
-                    "image_url": src,
-                    "link_url": href or "/",
-                    "sort_order": len(banners),
-                }
-            )
-            if len(banners) >= 10:
-                break
 
-    # Categories from all links to /category/
-    categories: dict[str, dict[str, Any]] = {}
+def _dedupe_ci(values: list[str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for val in values:
+        clean = val.strip()
+        if not clean:
+            continue
+        low = clean.lower()
+        if low not in seen:
+            seen.add(low)
+            out.append(clean)
+    return out
+
+
+def extract_csrf_token(html: str) -> str | None:
+    m = re.search(r'<meta[^>]+name=["\']csrf-token["\'][^>]+content=["\']([^"\']+)["\']', html, re.I)
+    if m:
+        return m.group(1).strip()
+    m = re.search(r'content=["\']([^"\']+)["\'][^>]+name=["\']csrf-token["\']', html, re.I)
+    return m.group(1).strip() if m else None
+
+
+def _extract_carousel_slides(carousel: Tag) -> list[dict[str, Any]]:
+    slides: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for img in carousel.select("img"):
+        src = extract_img_url(img)
+        if not src or src in seen:
+            continue
+        alt = (img.get("alt") or "").strip()
+        if "icon" in alt.lower():
+            continue
+        link_tag = img.find_parent("a")
+        href = link_tag.get("href") if link_tag else None
+        # Skip category tile thumbnails that sometimes sit inside .home-banner-area
+        if link_tag and "text-center" in (link_tag.get("class") or []):
+            continue
+        seen.add(src)
+        slides.append(
+            {
+                "title": rebrand_text(alt)[:120] or f"Banner {len(slides) + 1}",
+                "image_url": src,
+                "link_url": _normalize_banner_link(href),
+            }
+        )
+    return slides
+
+
+def _merge_categories_from_soup(soup: BeautifulSoup, categories: dict[str, dict[str, Any]]) -> None:
     for a in soup.select("a[href*='/category/']"):
         href = a.get("href") or ""
         slug = slug_from_url(href, "category")
-        if not slug:
+        if not slug or slug in INVALID_CATEGORY_SLUGS or " " in slug:
             continue
         img = a.select_one("img")
         img_url = extract_img_url(img)
@@ -161,6 +222,7 @@ def parse_home_html(html: str) -> dict[str, Any]:
             categories[slug] = {
                 "slug": slug,
                 "name_en": name[:120],
+                "name_bn": CATEGORY_BN_MAP.get(slug),
                 "url": urljoin(BASE_URL, f"/category/{slug}"),
                 "image_url": img_url,
                 "parent_slug": "all-type-bra" if slug in BRA_SUBCATEGORY_SLUGS else None,
@@ -168,8 +230,52 @@ def parse_home_html(html: str) -> dict[str, Any]:
         else:
             if not existing["image_url"] and img_url:
                 existing["image_url"] = img_url
+            if not existing.get("name_bn") and slug in CATEGORY_BN_MAP:
+                existing["name_bn"] = CATEGORY_BN_MAP[slug]
             if len(name) > len(existing["name_en"]) and len(name) <= 60:
                 existing["name_en"] = name
+
+
+def parse_home_html(html: str) -> dict[str, Any]:
+    soup = BeautifulSoup(html, "lxml")
+
+    # Hero banners: separate desktop (.d-lg-block) and mobile (.d-lg-none) carousels
+    banners: list[dict[str, Any]] = []
+    banner_area = soup.select_one(".home-banner-area")
+    if banner_area:
+        desktop_slides: list[dict[str, Any]] = []
+        mobile_slides: list[dict[str, Any]] = []
+        generic_slides: list[dict[str, Any]] = []
+        for car in banner_area.select(".aiz-carousel"):
+            classes = set(car.get("class") or [])
+            slides = _extract_carousel_slides(car)
+            if "d-lg-block" in classes:
+                desktop_slides.extend(slides)
+            elif "d-lg-none" in classes:
+                mobile_slides.extend(slides)
+            else:
+                generic_slides.extend(slides)
+
+        primary = desktop_slides or generic_slides or mobile_slides
+        for idx, slide in enumerate(primary[:10]):
+            mobile_img = (
+                mobile_slides[idx]["image_url"]
+                if idx < len(mobile_slides)
+                else (mobile_slides[0]["image_url"] if mobile_slides else slide["image_url"])
+            )
+            banners.append(
+                {
+                    "title": slide["title"],
+                    "image_url": slide["image_url"],
+                    "image_mobile": mobile_img,
+                    "link_url": slide["link_url"],
+                    "sort_order": idx,
+                }
+            )
+
+    # Categories from all links to /category/
+    categories: dict[str, dict[str, Any]] = {}
+    _merge_categories_from_soup(soup, categories)
 
     # Ensure parent "all-type-bra" exists if any bra subcategory exists
     if any(c["parent_slug"] == "all-type-bra" for c in categories.values()):
@@ -178,15 +284,27 @@ def parse_home_html(html: str) -> dict[str, Any]:
             {
                 "slug": "all-type-bra",
                 "name_en": "All Type Bra",
+                "name_bn": CATEGORY_BN_MAP["all-type-bra"],
                 "url": urljoin(BASE_URL, "/category/all-type-bra"),
                 "image_url": None,
                 "parent_slug": None,
             },
         )
 
+    # Extract footer About Us copy (used as fallback when /about-us returns 404)
+    about_us_html = ""
+    footer = soup.select_one("section.footer-widget, footer")
+    if footer:
+        for col in footer.select(".col-lg-4, .col-xl-4, .col-md-4, .my-3, div"):
+            txt = col.get_text(" ", strip=True)
+            if txt.lower().startswith("about us") and 60 <= len(txt) <= 2000:
+                about_us_html = sanitize_html(str(col))
+                break
+
     return {
         "banners": banners,
         "categories": list(categories.values()),
+        "about_us_html": about_us_html,
     }
 
 
@@ -223,6 +341,19 @@ def parse_category_page_html(html: str, category_slug: str) -> dict[str, Any]:
     }
 
 
+def parse_sitemap_products(xml_text: str) -> list[str]:
+    urls: list[str] = []
+    seen: set[str] = set()
+    for loc in re.findall(r"<loc>\s*(.*?)\s*</loc>", xml_text):
+        if "/product/" not in loc:
+            continue
+        full = urljoin(BASE_URL, loc.split("?")[0].split("#")[0])
+        if full not in seen:
+            seen.add(full)
+            urls.append(full)
+    return urls
+
+
 def parse_product_html(html: str, url: str, category_slugs: list[str]) -> dict[str, Any]:
     soup = BeautifulSoup(html, "lxml")
     slug = slug_from_url(url, "product")
@@ -237,29 +368,52 @@ def parse_product_html(html: str, url: str, category_slugs: list[str]) -> dict[s
     seo_description = (
         rebrand_text((meta_desc.get("content") or "").strip())[:320] if meta_desc else None
     )
+    if seo_description == "":
+        seo_description = None
 
-    # Price: search inside the main product info container (closest container to h1 or option-choice-form)
+    # Price: search inside the main product info container (parent of form#option-choice-form)
     form = soup.select_one("form#option-choice-form")
     price_scope = form.parent if form and form.parent else soup
     price: float | None = None
     compare_at_price: float | None = None
 
-    # Active eCommerce puts sale price in strong.h2.text-primary and original in del.opacity-60
+    # Active eCommerce puts original price in <del> and current/sale price in strong.h4 / strong.h2
     del_el = price_scope.select_one("del")
     if del_el:
         compare_at_price = clean_price(del_el.get_text(" ", strip=True))
 
-    for sel in ("strong.h2", ".h2.fw-600.text-primary", ".text-primary strong", ".fs-20.fw-600"):
-        el = price_scope.select_one(sel)
-        if el:
+    for sel in (
+        "strong.h4.text-primary",
+        "strong.h4",
+        "strong.h2",
+        ".h2.fw-600.text-primary",
+        ".h4.fw-600.text-primary",
+        "strong.text-primary",
+        ".text-primary strong",
+        ".fs-20.fw-600",
+    ):
+        for el in price_scope.select(sel):
+            if el.find_parent("del") is not None:
+                continue
             val = clean_price(el.get_text(" ", strip=True))
             if val is not None:
                 price = val
                 break
+        if price is not None:
+            break
 
     if price is None:
-        # Fallback: first ৳ price in page
-        price = clean_price(price_scope.get_text(" ", strip=True)) or 0.0
+        og_price = soup.select_one("meta[property='og:price:amount']")
+        if og_price and og_price.get("content"):
+            price = clean_price(og_price["content"])
+
+    if price is None:
+        # Fallback: first ৳ price in price_scope excluding <del> text
+        scope_text = " ".join(
+            s for s in price_scope.stripped_strings
+            if not (del_el and s in del_el.get_text(" ", strip=True))
+        )
+        price = clean_price(scope_text) or compare_at_price or 0.0
 
     if compare_at_price is not None and compare_at_price <= price:
         compare_at_price = None
@@ -277,6 +431,14 @@ def parse_product_html(html: str, url: str, category_slugs: list[str]) -> dict[s
         if og_img and og_img.get("content"):
             images.append(urljoin(BASE_URL, og_img["content"].strip()))
 
+    # Product video embed (optional)
+    video_url: str | None = None
+    video_el = soup.select_one("#tab_default_2 iframe[src], iframe[src*='youtube'], iframe[src*='youtu.be']")
+    if video_el and video_el.get("src"):
+        cand = video_el["src"].strip()
+        if cand.startswith(("http://", "https://")):
+            video_url = cand[:500]
+
     # Variants (sizes & colors) from form#option-choice-form
     sizes: list[str] = []
     colors: list[str] = []
@@ -286,56 +448,58 @@ def parse_product_html(html: str, url: str, category_slugs: list[str]) -> dict[s
             inputs = row.select("input[type='radio']")
             if not inputs:
                 continue
-            vals = []
-            for inp in inputs:
-                v = (inp.get("value") or "").strip()
-                if v and v not in vals:
-                    vals.append(v)
+            vals = _dedupe_ci([(inp.get("value") or "").strip() for inp in inputs])
             if not vals:
                 continue
             if "color" in label_text or any(inp.get("name") == "color" for inp in inputs):
-                colors.extend(v for v in vals if v not in colors)
+                colors.extend(vals)
             elif "size" in label_text:
-                sizes.extend(v for v in vals if v not in sizes)
+                sizes.extend(vals)
             else:
-                # Heuristic: if values look like colors, put in colors; else sizes
-                color_words = {"black", "white", "red", "pink", "blue", "skin", "nude", "purple", "green", "maroon", "grey", "gray", "beige", "navy", "yellow", "brown"}
-                if any(v.lower() in color_words for v in vals):
-                    colors.extend(v for v in vals if v not in colors)
+                if any(v.lower() in COLOR_WORDS for v in vals):
+                    colors.extend(vals)
                 else:
-                    sizes.extend(v for v in vals if v not in sizes)
+                    sizes.extend(vals)
 
-    if not sizes:
-        sizes = ["Free Size"]
-    if not colors:
-        colors = ["Assorted"]
+    sizes = _dedupe_ci(sizes) or ["Free Size"]
+    colors = _dedupe_ci(colors) or ["Assorted"]
 
     # Stock check
     in_stock = True
     qty_el = soup.select_one("#available-quantity")
     if qty_el:
-        try:
+        with contextlib.suppress(ValueError):
             in_stock = int(qty_el.get_text(strip=True)) > 0
-        except ValueError:
-            pass
     if "out of stock" in (price_scope.get_text(" ", strip=True).lower()):
-        # Only mark out of stock if button says out of stock
         oos_btn = soup.select_one("button.out-of-stock:not(.d-none)")
         if oos_btn:
             in_stock = False
 
     # Description
-    desc_el = soup.select_one("#tab_default_1")
-    description_html = sanitize_html(str(desc_el)) if desc_el else f"<p>{name_en}</p>"
-    short_desc = seo_description or (
-        rebrand_text(desc_el.get_text(" ", strip=True))[:450] if desc_el else name_en
-    )
+    desc_el = soup.select_one("#tab_default_1 .aiz-editor-data, #tab_default_1")
+    desc_text = rebrand_text(desc_el.get_text(" ", strip=True)) if desc_el else ""
+    description_html = sanitize_html(str(desc_el)) if (desc_el and desc_text) else f"<p>{name_en}</p>"
+    short_desc = seo_description or (desc_text[:450] if desc_text else name_en)
 
     # Brand
     brand_name: str | None = None
     brand_link = soup.select_one("a[href*='/brand/']")
     if brand_link:
-        brand_name = brand_link.get_text(" ", strip=True) or None
+        brand_img = brand_link.select_one("img")
+        brand_name = (
+            brand_link.get_text(" ", strip=True)
+            or (brand_img.get("alt", "").strip() if brand_img else "")
+            or slug_from_url(brand_link.get("href") or "", "brand").replace("-", " ").title()
+            or None
+        )
+
+    # Fallback category slugs from breadcrumbs if not already assigned via category crawl
+    resolved_cats = list(category_slugs)
+    if not resolved_cats:
+        for a in soup.select(".breadcrumb a[href*='/category/'], a.text-reset[href*='/category/']"):
+            c_slug = slug_from_url(a.get("href") or "", "category")
+            if c_slug and c_slug not in INVALID_CATEGORY_SLUGS and c_slug not in resolved_cats:
+                resolved_cats.append(c_slug)
 
     return {
         "slug": slug,
@@ -344,11 +508,12 @@ def parse_product_html(html: str, url: str, category_slugs: list[str]) -> dict[s
         "price": price,
         "compare_at_price": compare_at_price,
         "brand": brand_name,
-        "categories": category_slugs,
+        "categories": resolved_cats,
         "sizes": sizes,
         "colors": colors,
         "in_stock": in_stock,
         "images": images,
+        "video_url": video_url,
         "short_description": short_desc[:500] if short_desc else None,
         "description_html": description_html,
         "seo_title": seo_title,
@@ -356,7 +521,79 @@ def parse_product_html(html: str, url: str, category_slugs: list[str]) -> dict[s
     }
 
 
-async def fetch_text(client: httpx.AsyncClient, url: str, sem: asyncio.Semaphore, retries: int = 3) -> str | None:
+def parse_faq_html(html: str) -> list[dict[str, Any]]:
+    """Parse numbered FAQ Q&As from brashopbd.com/faq into structured Faq records."""
+    soup = BeautifulSoup(html, "lxml")
+    candidates = soup.select("section.mb-4:not(.pt-4) .p-4.bg-white, section.mb-4:not(.pt-4)")
+    body = max(candidates, key=lambda el: len(el.get_text(" ", strip=True)), default=None)
+    if body is None:
+        return []
+
+    raw_text = rebrand_text(body.get_text("\n", strip=True))
+    # Split on numbered headings like "1. How do I place an order?"
+    pattern = re.compile(r"(?:^|\n)\s*(\d+)\.\s+([^\n?]{5,280}\?)\s*\n?")
+    matches = list(pattern.finditer(raw_text))
+    faqs: list[dict[str, Any]] = []
+    for idx, m in enumerate(matches):
+        question = re.sub(r"\s+", " ", m.group(2)).strip()[:300]
+        start = m.end()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(raw_text)
+        answer = re.sub(r"\s+", " ", raw_text[start:end]).strip()
+        if not question or not answer:
+            continue
+        faqs.append(
+            {
+                "group": "General",
+                "question_en": question,
+                "answer_en": answer,
+                "sort_order": len(faqs),
+            }
+        )
+    return faqs
+
+
+def parse_blog_index_html(html: str) -> list[dict[str, Any]]:
+    """Extract blog post URLs, category names, and fallback titles/covers from /blog."""
+    soup = BeautifulSoup(html, "lxml")
+    entries: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+    for card in soup.select(".card, article, .aiz-card-box"):
+        a = card.select_one("a[href*='/blog/']")
+        if not a or not a.get("href"):
+            continue
+        url = urljoin(BASE_URL, a["href"].split("?")[0].split("#")[0])
+        if url in seen_urls:
+            continue
+        seen_urls.add(url)
+        img = card.select_one("img")
+        cat_el = card.select_one(".opacity-50, .badge, .text-primary, .fs-12")
+        cat_text = cat_el.get_text(" ", strip=True) if cat_el else ""
+        # Filter out dates or numeric view counts
+        if not cat_text or re.match(r"^\d", cat_text) or len(cat_text) > 40:
+            cat_text = "Care & Hygiene"
+        entries.append(
+            {
+                "url": url,
+                "category": cat_text,
+                "cover_url": extract_img_url(img),
+            }
+        )
+
+    # Fallback if blog cards don't use .card/.article wrappers
+    if not entries:
+        for a in soup.select("a[href*='/blog/']"):
+            if not a.get("href"):
+                continue
+            url = urljoin(BASE_URL, a["href"].split("?")[0].split("#")[0])
+            if url not in seen_urls:
+                seen_urls.add(url)
+                entries.append({"url": url, "category": "Care & Hygiene", "cover_url": None})
+    return entries
+
+
+async def fetch_text(
+    client: httpx.AsyncClient, url: str, sem: asyncio.Semaphore, retries: int = 3
+) -> str | None:
     for attempt in range(retries):
         try:
             async with sem:
@@ -371,21 +608,47 @@ async def fetch_text(client: httpx.AsyncClient, url: str, sem: asyncio.Semaphore
     return None
 
 
+async def post_home_section(
+    client: httpx.AsyncClient,
+    section: str,
+    csrf: str | None,
+    sem: asyncio.Semaphore,
+) -> str | None:
+    if not csrf:
+        return None
+    for attempt in range(2):
+        try:
+            async with sem:
+                resp = await client.post(
+                    f"{BASE_URL}/home/section/{section}",
+                    data={"_token": csrf},
+                    headers={"X-Requested-With": "XMLHttpRequest", "Referer": f"{BASE_URL}/"},
+                )
+            if resp.status_code == 200 and resp.text:
+                return resp.text
+        except Exception:
+            pass
+        await asyncio.sleep(0.4 * (attempt + 1))
+    return None
+
+
 async def download_image(
     client: httpx.AsyncClient,
     url: str,
     subdir: str,
     sem: asyncio.Semaphore,
+    media_dir: Path | None = None,
 ) -> str:
-    """Download image into backend/media/scraped/<subdir>/ and return /media/scraped/... path."""
+    """Download image into <media_dir>/<subdir>/ and return /media/scraped/... path."""
     if not url or url.startswith("/media/"):
         return url
+    target_root = media_dir or MEDIA_DIR
     parsed = urlparse(url)
     ext = Path(parsed.path).suffix.lower()
-    if ext not in {".webp", ".jpg", ".jpeg", ".png", ".gif"}:
+    if ext not in ALLOWED_IMAGE_EXTS:
         ext = ".webp"
     digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
-    rel_dir = MEDIA_DIR / subdir
+    rel_dir = target_root / subdir
     rel_dir.mkdir(parents=True, exist_ok=True)
     filename = f"{digest}{ext}"
     dest = rel_dir / filename
@@ -406,24 +669,71 @@ async def download_image(
     return url  # fallback to original URL if download fails
 
 
-async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, skip_content: bool) -> dict[str, Any]:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+async def scrape_all(
+    limit: int | None,
+    concurrency: int,
+    skip_images: bool,
+    skip_content: bool,
+    data_dir: Path | None = None,
+    media_root: Path | None = None,
+) -> dict[str, Any]:
+    out_data_dir = data_dir or DATA_DIR
+    out_media_dir = (media_root / "scraped") if media_root else MEDIA_DIR
+    out_data_dir.mkdir(parents=True, exist_ok=True)
+    out_media_dir.mkdir(parents=True, exist_ok=True)
     sem = asyncio.Semaphore(concurrency)
 
     async with httpx.AsyncClient(headers=HEADERS, follow_redirects=True, timeout=25.0) as client:
-        print(f"[1/5] Fetching homepage: {BASE_URL}")
+        print(f"[1/5] Fetching homepage, categories, and AJAX home sections: {BASE_URL}")
         home_html = await fetch_text(client, BASE_URL, sem)
         if not home_html:
             raise RuntimeError(f"Failed to fetch {BASE_URL}")
         home_data = parse_home_html(home_html)
-        categories = home_data["categories"]
+        categories_map: dict[str, dict[str, Any]] = {c["slug"]: c for c in home_data["categories"]}
         banners = home_data["banners"]
-        print(f"      Found {len(categories)} categories, {len(banners)} hero banners.")
+        footer_about_html = home_data.get("about_us_html") or ""
 
-        # 2. Crawl all categories & pagination
-        print("[2/5] Crawling category pages...")
+        # Merge categories from /categories page as well
+        cats_page_html = await fetch_text(client, f"{BASE_URL}/categories", sem)
+        if cats_page_html:
+            _merge_categories_from_soup(BeautifulSoup(cats_page_html, "lxml"), categories_map)
+
+        # Fetch AJAX homepage sections (featured, best_selling, home_categories)
+        csrf = extract_csrf_token(home_html)
+        featured_html, best_html, home_cats_html = await asyncio.gather(
+            post_home_section(client, "featured", csrf, sem),
+            post_home_section(client, "best_selling", csrf, sem),
+            post_home_section(client, "home_categories", csrf, sem),
+        )
+        featured_slugs: set[str] = set()
+        if featured_html:
+            for u in parse_category_page_html(featured_html, "featured")["product_urls"]:
+                featured_slugs.add(slug_from_url(u, "product"))
+
+        best_seller_rank: dict[str, int] = {}
+        if best_html:
+            best_urls = parse_category_page_html(best_html, "best_selling")["product_urls"]
+            for idx, u in enumerate(best_urls, start=1):
+                best_seller_rank[slug_from_url(u, "product")] = idx
+
+        if home_cats_html:
+            _merge_categories_from_soup(BeautifulSoup(home_cats_html, "lxml"), categories_map)
+
+        categories = list(categories_map.values())
+        print(
+            f"      Found {len(categories)} categories, {len(banners)} hero banners, "
+            f"{len(featured_slugs)} featured, {len(best_seller_rank)} best-selling."
+        )
+
+        # 2. Crawl all categories, /search pagination, and /sitemap.xml
+        print("[2/5] Discovering products across categories, /search, and /sitemap.xml...")
         product_to_cats: dict[str, list[str]] = {}
+
+        def _register_product(p_url: str, c_slug: str | None = None) -> None:
+            cats_list = product_to_cats.setdefault(p_url, [])
+            if c_slug and c_slug not in cats_list:
+                cats_list.append(c_slug)
+
         for cat in categories:
             c_slug = cat["slug"]
             first_html = await fetch_text(client, cat["url"], sem)
@@ -431,9 +741,7 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
                 continue
             parsed = parse_category_page_html(first_html, c_slug)
             for p_url in parsed["product_urls"]:
-                product_to_cats.setdefault(p_url, [])
-                if c_slug not in product_to_cats[p_url]:
-                    product_to_cats[p_url].append(c_slug)
+                _register_product(p_url, c_slug)
 
             if parsed["max_page"] > 1:
                 page_tasks = [
@@ -446,9 +754,36 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
                         continue
                     p_parsed = parse_category_page_html(p_html, c_slug)
                     for p_url in p_parsed["product_urls"]:
-                        product_to_cats.setdefault(p_url, [])
-                        if c_slug not in product_to_cats[p_url]:
-                            product_to_cats[p_url].append(c_slug)
+                        _register_product(p_url, c_slug)
+
+        # Also crawl /search pagination to catch any products outside top categories
+        search_first = await fetch_text(client, f"{BASE_URL}/search", sem)
+        if search_first:
+            sp = parse_category_page_html(search_first, "search")
+            for p_url in sp["product_urls"]:
+                _register_product(p_url)
+            if sp["max_page"] > 1:
+                s_tasks = [
+                    fetch_text(client, f"{BASE_URL}/search?page={p}", sem)
+                    for p in range(2, sp["max_page"] + 1)
+                ]
+                for s_html in await asyncio.gather(*s_tasks):
+                    if not s_html:
+                        continue
+                    for p_url in parse_category_page_html(s_html, "search")["product_urls"]:
+                        _register_product(p_url)
+
+        # Also union /sitemap.xml product URLs so zero live products are missed
+        sitemap_xml = await fetch_text(client, f"{BASE_URL}/sitemap.xml", sem)
+        if sitemap_xml:
+            for p_url in parse_sitemap_products(sitemap_xml):
+                _register_product(p_url)
+
+        # Also include any URLs seen in home AJAX sections
+        for sec_html in (featured_html, best_html, home_cats_html):
+            if sec_html:
+                for p_url in parse_category_page_html(sec_html, "home")["product_urls"]:
+                    _register_product(p_url)
 
         all_product_urls = list(product_to_cats.keys())
         if limit is not None:
@@ -467,6 +802,8 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
                 return
             try:
                 prod = parse_product_html(html, p_url, product_to_cats[p_url])
+                prod["is_featured"] = prod["slug"] in featured_slugs
+                prod["best_seller_rank"] = best_seller_rank.get(prod["slug"])
                 products.append(prod)
             except Exception:
                 failed_products.append(p_url)
@@ -477,12 +814,13 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
             await asyncio.gather(*[_scrape_one(u) for u in batch])
             print(f"      Products scraped: {min(i + 30, len(all_product_urls))}/{len(all_product_urls)}")
 
-        # 4. Scrape blogs, policy pages, and brands
+        # 4. Scrape brands, blogs, FAQs, and policy pages
         blogs: list[dict[str, Any]] = []
         pages: list[dict[str, Any]] = []
+        faqs: list[dict[str, Any]] = []
         scraped_brands: dict[str, dict[str, Any]] = {}
         if not skip_content:
-            print("[4/5] Scraping brands, blogs, and policy pages...")
+            print("[4/5] Scraping brands, blogs, FAQs, and policy pages...")
             brands_html = await fetch_text(client, f"{BASE_URL}/brands", sem)
             if brands_html:
                 br_soup = BeautifulSoup(brands_html, "lxml")
@@ -492,7 +830,11 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
                     if not b_slug or b_slug in scraped_brands:
                         continue
                     img = a.select_one("img")
-                    b_name = a.get_text(" ", strip=True) or (img.get("alt") if img else "") or b_slug.replace("-", " ").title()
+                    b_name = (
+                        a.get_text(" ", strip=True)
+                        or (img.get("alt") if img else "")
+                        or b_slug.replace("-", " ").title()
+                    )
                     scraped_brands[b_slug] = {
                         "slug": b_slug,
                         "name": b_name.strip()[:120],
@@ -501,85 +843,114 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
 
             blog_index = await fetch_text(client, f"{BASE_URL}/blog", sem)
             if blog_index:
-                bsoup = BeautifulSoup(blog_index, "lxml")
-                blog_urls = sorted(
-                    {
-                        urljoin(BASE_URL, a["href"])
-                        for a in bsoup.select("a[href*='/blog/']")
-                        if a.get("href")
-                    }
-                )
-                for b_url in blog_urls:
+                blog_entries = parse_blog_index_html(blog_index)
+                seen_blog_slugs: set[str] = set()
+                for entry in blog_entries:
+                    b_url = entry["url"]
                     b_html = await fetch_text(client, b_url, sem)
                     if not b_html:
                         continue
                     s = BeautifulSoup(b_html, "lxml")
                     title_el = s.select_one("h1, h2.fs-20")
-                    body_el = s.select_one(".bs-w10-txt, .bs-w10-body, .aiz-editor-data, .card-body .mb-4, article")
-                    cover_url = None
-                    for img in s.select(".bs-w10-card img, section img.img-fluid, section img"):
-                        cand = extract_img_url(img)
-                        if cand and not any(skip in cand.lower() for skip in ("play.png", "app.png", "logo")):
-                            cover_url = cand
-                            break
+                    body_el = s.select_one(
+                        ".bs-w10-txt, .bs-w10-body, .aiz-editor-data, .card-body .mb-4, article"
+                    )
+                    cover_url = entry.get("cover_url")
+                    if not cover_url:
+                        for img in s.select(".bs-w10-card img, section img.img-fluid, section img"):
+                            cand = extract_img_url(img)
+                            if cand and not any(
+                                skip in cand.lower() for skip in ("play.png", "app.png", "logo")
+                            ):
+                                cover_url = cand
+                                break
                     b_slug = slug_from_url(b_url, "blog")
-                    if not b_slug or set(b_slug) == {"-"}:
-                        b_slug = f"post-{hashlib.sha1(b_url.encode()).hexdigest()[:8]}"
+                    title = (
+                        rebrand_text(title_el.get_text(" ", strip=True))[:200]
+                        if title_el
+                        else b_slug
+                    )
+                    if not b_slug or set(b_slug) == {"-"} or b_slug in seen_blog_slugs:
+                        b_slug = f"post-{hashlib.sha1(f'{b_url}|{title}'.encode()).hexdigest()[:8]}"
+                    seen_blog_slugs.add(b_slug)
                     blogs.append(
                         {
                             "slug": b_slug,
-                            "title": rebrand_text(title_el.get_text(" ", strip=True))[:200]
-                            if title_el
-                            else b_slug,
+                            "title": title,
                             "excerpt": rebrand_text(body_el.get_text(" ", strip=True))[:300]
                             if body_el
                             else None,
                             "content_html": sanitize_html(str(body_el)) if body_el else "",
                             "cover_url": cover_url,
-                            "category": "Care & Hygiene",
+                            "category": entry.get("category") or "Care & Hygiene",
                         }
                     )
 
+            faq_html = await fetch_text(client, f"{BASE_URL}/faq", sem)
+            if faq_html:
+                faqs = parse_faq_html(faq_html)
+
             for p_slug, title_en, title_bn in POLICY_PAGES:
                 p_html = await fetch_text(client, f"{BASE_URL}/{p_slug}", sem)
-                if not p_html:
+                content_en = ""
+                if p_html:
+                    s = BeautifulSoup(p_html, "lxml")
+                    candidates = s.select(
+                        "section.mb-4:not(.pt-4), .p-4.bg-white, section.mb-4 .container, main"
+                    )
+                    body = max(candidates, key=lambda el: len(el.get_text(" ", strip=True)), default=None)
+                    content_en = sanitize_html(str(body)) if body else ""
+                elif p_slug == "about-us" and footer_about_html:
+                    content_en = footer_about_html
+                else:
                     continue
-                s = BeautifulSoup(p_html, "lxml")
-                # Pick the section.mb-4 with the largest content (skipping breadcrumb header)
-                candidates = s.select("section.mb-4:not(.pt-4), .p-4.bg-white, section.mb-4 .container, main")
-                body = max(candidates, key=lambda el: len(el.get_text(" ", strip=True)), default=None)
                 pages.append(
                     {
                         "slug": p_slug,
                         "title_en": title_en,
                         "title_bn": title_bn,
-                        "content_en": sanitize_html(str(body)) if body else "",
+                        "content_en": content_en,
                     }
                 )
 
         # 5. Download images locally
         if not skip_images:
-            print("[5/5] Downloading images locally to backend/media/scraped/ ...")
+            print(f"[5/5] Downloading images locally to {out_media_dir} ...")
             img_sem = asyncio.Semaphore(max(concurrency, 8))
 
             for b in banners:
-                b["image_url"] = await download_image(client, b["image_url"], "banners", img_sem)
+                b["image_url"] = await download_image(
+                    client, b["image_url"], "banners", img_sem, out_media_dir
+                )
+                if b.get("image_mobile"):
+                    b["image_mobile"] = await download_image(
+                        client, b["image_mobile"], "banners", img_sem, out_media_dir
+                    )
             for c in categories:
                 if c.get("image_url"):
-                    c["image_url"] = await download_image(client, c["image_url"], "categories", img_sem)
+                    c["image_url"] = await download_image(
+                        client, c["image_url"], "categories", img_sem, out_media_dir
+                    )
             for bl in blogs:
                 if bl.get("cover_url"):
-                    bl["cover_url"] = await download_image(client, bl["cover_url"], "blog", img_sem)
+                    bl["cover_url"] = await download_image(
+                        client, bl["cover_url"], "blog", img_sem, out_media_dir
+                    )
             for br in scraped_brands.values():
                 if br.get("logo_url"):
-                    br["logo_url"] = await download_image(client, br["logo_url"], "brands", img_sem)
+                    br["logo_url"] = await download_image(
+                        client, br["logo_url"], "brands", img_sem, out_media_dir
+                    )
 
             async def _dl_product_imgs(prod: dict[str, Any]) -> None:
                 if not prod["images"]:
                     return
                 prod["images"] = list(
                     await asyncio.gather(
-                        *[download_image(client, u, "products", img_sem) for u in prod["images"]]
+                        *[
+                            download_image(client, u, "products", img_sem, out_media_dir)
+                            for u in prod["images"]
+                        ]
                     )
                 )
 
@@ -595,24 +966,42 @@ async def scrape_all(limit: int | None, concurrency: int, skip_images: bool, ski
                 scraped_brands[b_slug] = {"slug": b_slug, "name": p["brand"][:120], "logo_url": None}
     brands = list(scraped_brands.values())
 
-    # Write JSON outputs
-    (DATA_DIR / "categories.json").write_text(json.dumps(categories, indent=2, ensure_ascii=False))
-    (DATA_DIR / "brands.json").write_text(json.dumps(brands, indent=2, ensure_ascii=False))
-    (DATA_DIR / "products.json").write_text(json.dumps(products, indent=2, ensure_ascii=False))
-    (DATA_DIR / "banners.json").write_text(json.dumps(banners, indent=2, ensure_ascii=False))
-    (DATA_DIR / "blogs.json").write_text(json.dumps(blogs, indent=2, ensure_ascii=False))
-    (DATA_DIR / "pages.json").write_text(json.dumps(pages, indent=2, ensure_ascii=False))
+    # Write JSON outputs (explicit UTF-8 for Bengali/৳ compatibility across OSes)
+    (out_data_dir / "categories.json").write_text(
+        json.dumps(categories, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    (out_data_dir / "brands.json").write_text(
+        json.dumps(brands, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    (out_data_dir / "products.json").write_text(
+        json.dumps(products, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    (out_data_dir / "banners.json").write_text(
+        json.dumps(banners, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    (out_data_dir / "blogs.json").write_text(
+        json.dumps(blogs, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    (out_data_dir / "pages.json").write_text(
+        json.dumps(pages, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    (out_data_dir / "faqs.json").write_text(
+        json.dumps(faqs, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
     report = {
         "categories": len(categories),
         "brands": len(brands),
         "products": len(products),
         "failed_products": len(failed_products),
+        "featured_products": sum(1 for p in products if p.get("is_featured")),
+        "best_selling_products": sum(1 for p in products if p.get("best_seller_rank")),
         "banners": len(banners),
         "blogs": len(blogs),
+        "faqs": len(faqs),
         "pages": len(pages),
     }
-    (DATA_DIR / "scrape_report.json").write_text(json.dumps(report, indent=2))
+    (out_data_dir / "scrape_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print("Scrape complete:", report)
     return report
 
@@ -622,9 +1011,25 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=None, help="Limit number of products to scrape.")
     parser.add_argument("--concurrency", type=int, default=6, help="Max concurrent HTTP requests.")
     parser.add_argument("--skip-images", action="store_true", help="Skip downloading images locally.")
-    parser.add_argument("--skip-content", action="store_true", help="Skip blogs and policy pages.")
+    parser.add_argument("--skip-content", action="store_true", help="Skip blogs, FAQs, and policy pages.")
+    parser.add_argument("--data-dir", type=Path, default=None, help="Output directory for scraped JSON.")
+    parser.add_argument(
+        "--media-root",
+        type=Path,
+        default=None,
+        help="Media root directory (writes under <media-root>/scraped).",
+    )
     args = parser.parse_args()
-    asyncio.run(scrape_all(args.limit, args.concurrency, args.skip_images, args.skip_content))
+    asyncio.run(
+        scrape_all(
+            args.limit,
+            args.concurrency,
+            args.skip_images,
+            args.skip_content,
+            data_dir=args.data_dir,
+            media_root=args.media_root,
+        )
+    )
 
 
 if __name__ == "__main__":

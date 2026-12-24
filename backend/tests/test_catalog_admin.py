@@ -393,3 +393,45 @@ async def test_attributes_list_and_add_value(client: AsyncClient, db: AsyncSessi
                               headers=headers)).status_code == 422
     missing = await client.post(f"{API}/attributes/999999/values", json=body, headers=headers)
     assert missing.status_code == 404
+
+
+# ---------- catalog sync ----------
+
+async def test_catalog_sync_status_and_trigger(
+    client: AsyncClient, db: AsyncSession, tmp_path: Path, monkeypatch
+) -> None:
+    import app.modules.catalog.admin_router as admin_router_mod
+
+    await make_catalog(db)
+    headers = await _admin(db)
+    reader = await _reader(db)
+
+    status_file = tmp_path / "sync-status.json"
+    status_file.write_text('{"state": "succeeded", "stage": "done"}', encoding="utf-8")
+    monkeypatch.setenv("SC_SYNC_STATUS_FILE", str(status_file))
+
+    assert (await client.get(f"{API}/catalog-sync/status", headers=reader)).status_code == 403
+    res = await client.get(f"{API}/catalog-sync/status", headers=headers)
+    assert res.status_code == 200
+    body = res.json()["data"]
+    assert body["sync"]["state"] == "succeeded"
+    assert body["counts"]["products"] == 1
+    assert body["counts"]["categories"] == 1
+
+    spawned: list[tuple[list[str], dict]] = []
+
+    class _FakeProc:
+        pid = 43210
+
+    async def fake_exec(*cmd, env=None):
+        spawned.append((list(cmd), env or {}))
+        return _FakeProc()
+
+    monkeypatch.setattr(admin_router_mod.asyncio, "create_subprocess_exec", fake_exec)
+    trig = await client.post(
+        f"{API}/catalog-sync/trigger", params={"update_existing": "true"}, headers=headers
+    )
+    assert trig.status_code == 202
+    assert trig.json()["data"] == {"started": True, "pid": 43210, "update_existing": True}
+    assert len(spawned) == 1
+    assert spawned[0][1]["SC_CATALOG_SYNC_UPDATE_EXISTING"] == "true"

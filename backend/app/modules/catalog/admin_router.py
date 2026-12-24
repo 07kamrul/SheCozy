@@ -1,16 +1,22 @@
 """Admin catalog endpoints."""
 
+import asyncio
+import json
+import os
+import tempfile
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, File, Query, UploadFile
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.crud import crud_router
 from app.core.deps import DbSession, require_permissions
-from app.core.errors import NotFound
+from app.core.errors import AppError, NotFound
 from app.core.responses import ApiResponse, PageParams, ok, paged
 from app.core.storage import save_image
 from app.core.text import slugify
 from app.modules.catalog import admin_service as svc
-from app.modules.catalog.models import Attribute, AttributeValue, Brand, Category, SizeChart
+from app.modules.catalog.models import Attribute, AttributeValue, Brand, Category, Product, SizeChart
 from app.modules.catalog.queries import invalidate_catalog_cache
 from app.modules.catalog.schemas import (
     AdminProductOut,
@@ -38,6 +44,8 @@ from app.modules.catalog.schemas import (
     VariantIn,
     VariantUpdate,
 )
+from app.modules.content.models import BlogPost, Faq, Page
+from app.modules.promotions.models import Banner
 from app.modules.users.models import User
 
 router = APIRouter(prefix="/admin", tags=["admin-catalog"])
@@ -161,6 +169,55 @@ async def add_attribute_value(
     db.add(value)
     await db.commit()
     return ok(AttributeValueOut.model_validate(value))
+
+
+def _sync_status_path() -> Path:
+    default = Path(tempfile.gettempdir()) / "shecozy-catalog-sync-status.json"
+    return Path(os.environ.get("SC_SYNC_STATUS_FILE") or default)
+
+
+def _sync_script_path() -> Path:
+    return Path(__file__).resolve().parents[3] / "scripts" / "catalog_sync.sh"
+
+
+@router.get("/catalog-sync/status", response_model=ApiResponse[dict])
+async def catalog_sync_status(db: DbSession, _: User = Depends(CATALOG)) -> dict:
+    status_data: dict | None = None
+    path = _sync_status_path()
+    if path.is_file():
+        try:
+            status_data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            status_data = {"state": "unknown", "message": "Status file unreadable"}
+
+    counts = {
+        "categories": (await db.execute(select(func.count()).select_from(Category))).scalar_one(),
+        "brands": (await db.execute(select(func.count()).select_from(Brand))).scalar_one(),
+        "products": (
+            await db.execute(
+                select(func.count()).select_from(Product).where(Product.deleted_at.is_(None))
+            )
+        ).scalar_one(),
+        "banners": (await db.execute(select(func.count()).select_from(Banner))).scalar_one(),
+        "blogs": (await db.execute(select(func.count()).select_from(BlogPost))).scalar_one(),
+        "faqs": (await db.execute(select(func.count()).select_from(Faq))).scalar_one(),
+        "pages": (await db.execute(select(func.count()).select_from(Page))).scalar_one(),
+    }
+    return ok({"sync": status_data, "counts": counts})
+
+
+@router.post("/catalog-sync/trigger", response_model=ApiResponse[dict], status_code=202)
+async def catalog_sync_trigger(
+    update_existing: bool = Query(False),
+    _: User = Depends(CATALOG),
+) -> dict:
+    script = _sync_script_path()
+    if not script.is_file():
+        raise AppError("Catalog sync script not found on this server", code="SYNC_SCRIPT_MISSING", status=500)
+    env = os.environ.copy()
+    env["SC_CATALOG_SYNC_UPDATE_EXISTING"] = "true" if update_existing else "false"
+    proc = await asyncio.create_subprocess_exec("sh", str(script), env=env)
+    return ok({"started": True, "pid": proc.pid, "update_existing": update_existing})
 
 
 brand_router = crud_router(model=Brand, create_schema=BrandIn, update_schema=BrandUpdate, out_schema=BrandOut,
