@@ -220,6 +220,45 @@ async def catalog_sync_trigger(
     return ok({"started": True, "pid": proc.pid, "update_existing": update_existing})
 
 
+@router.post("/catalog-sync/upload-bundle", response_model=ApiResponse[dict])
+async def catalog_sync_upload_bundle(
+    db: DbSession,
+    file: UploadFile = File(...),
+    update_existing: bool = Query(False),
+    dry_run: bool = Query(False),
+    _: User = Depends(CATALOG),
+) -> dict:
+    from app.core.config import get_settings
+    from scripts.catalog_bundle import BundleError, extract_bundle, verify_scrape
+    from scripts.import_scraped import import_scraped_data, invalidate_storefront_caches
+
+    media_root = Path(get_settings().media_root)
+    with tempfile.TemporaryDirectory(prefix="shecozy-bundle-") as tmp:
+        tmp_dir = Path(tmp)
+        bundle_path = tmp_dir / "catalog.tar.gz"
+        data_dir = tmp_dir / "scraped"
+        with bundle_path.open("wb") as out:
+            while chunk := await file.read(1024 * 1024):
+                out.write(chunk)
+        try:
+            extracted = extract_bundle(bundle_path, data_dir, media_root)
+            report = verify_scrape(data_dir, media_root)
+            if report.missing_files:
+                raise BundleError(f"{len(report.missing_files)} media files missing")
+        except BundleError as exc:
+            raise AppError(str(exc), code="INVALID_BUNDLE", status=400) from exc
+
+        summary = await import_scraped_data(
+            db, data_dir=data_dir, replace_demo=False, update_existing=update_existing
+        )
+        if dry_run:
+            await db.rollback()
+        else:
+            await db.commit()
+            await invalidate_storefront_caches()
+        return ok({"extracted_files": extracted, "dry_run": dry_run, "summary": summary})
+
+
 brand_router = crud_router(model=Brand, create_schema=BrandIn, update_schema=BrandUpdate, out_schema=BrandOut,
                            prefix="/admin/brands", tag="admin-brands", read_perm="products.read",
                            write_perm="catalog.write", search_fields=("name",), order_by=Brand.name)

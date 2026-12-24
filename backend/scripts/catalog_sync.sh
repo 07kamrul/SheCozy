@@ -20,6 +20,7 @@ MEDIA_ROOT="${SC_MEDIA_ROOT:-$APP_DIR/media}"
 TMP_BASE="${TMPDIR:-/tmp}"
 LOCK_DIR="$TMP_BASE/shecozy-catalog-sync.lock"
 STATUS_FILE="${SC_SYNC_STATUS_FILE:-$TMP_BASE/shecozy-catalog-sync-status.json}"
+LOG_FILE="$TMP_BASE/shecozy-catalog-sync.log"
 STALE_LOCK_MINUTES=180
 CONCURRENCY="${SC_CATALOG_SYNC_CONCURRENCY:-4}"
 PYTHON="${PYTHON:-$(command -v python3 || command -v python)}"
@@ -37,12 +38,20 @@ write_status() {
 import json, pathlib, sys
 status_path = pathlib.Path(sys.argv[1])
 report_path = pathlib.Path(sys.argv[6]) / "data" / "scraped" / "scrape_report.json"
+log_path = pathlib.Path(sys.argv[10])
 report = None
 if report_path.is_file():
     try:
         report = json.loads(report_path.read_text(encoding="utf-8"))
     except Exception:
         report = None
+log_tail = None
+if log_path.is_file():
+    try:
+        lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        log_tail = "\n".join(lines[-40:])
+    except Exception:
+        log_tail = None
 payload = {
     "state": sys.argv[2],
     "stage": sys.argv[3],
@@ -52,10 +61,11 @@ payload = {
     "updated_at": sys.argv[8],
     "media_root": sys.argv[9],
     "scrape_report": report,
+    "log_tail": log_tail,
 }
 status_path.parent.mkdir(parents=True, exist_ok=True)
 status_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-' "$STATUS_FILE" "$state" "$STAGE" "$exit_code" "$message" "$APP_DIR" "$STARTED_AT" "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$MEDIA_ROOT" 2>/dev/null || true
+' "$STATUS_FILE" "$state" "$STAGE" "$exit_code" "$message" "$APP_DIR" "$STARTED_AT" "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$MEDIA_ROOT" "$LOG_FILE" 2>/dev/null || true
 }
 
 # One sync at a time per container. Put lock in /tmp so media volume permissions never mask errors.
@@ -92,10 +102,12 @@ fi
 cd "$APP_DIR"
 export SC_MEDIA_ROOT="$MEDIA_ROOT"
 
+: > "$LOG_FILE" 2>/dev/null || true
+
 STAGE="scrape"
 write_status "running" 0 "Scraping https://brashopbd.com"
 log "step 1/2: scraping https://brashopbd.com (concurrency $CONCURRENCY, python=$PYTHON) into $MEDIA_ROOT/scraped"
-"$PYTHON" -m scripts.scrape_brashopbd --concurrency "$CONCURRENCY" --media-root "$MEDIA_ROOT"
+"$PYTHON" -u -m scripts.scrape_brashopbd --concurrency "$CONCURRENCY" --media-root "$MEDIA_ROOT" >>"$LOG_FILE" 2>&1
 
 set --
 if is_true "${SC_CATALOG_SYNC_UPDATE_EXISTING:-false}"; then set -- "$@" --update-existing; fi
@@ -104,5 +116,5 @@ if is_true "${SC_CATALOG_SYNC_DRY_RUN:-false}"; then set -- "$@" --dry-run; fi
 STAGE="import"
 write_status "running" 0 "Verifying files and importing into database"
 log "step 2/2: verifying files and importing into the database $*"
-"$PYTHON" -m scripts.catalog_bundle --media-root "$MEDIA_ROOT" import "$@"
+"$PYTHON" -u -m scripts.catalog_bundle --media-root "$MEDIA_ROOT" import "$@" >>"$LOG_FILE" 2>&1
 STAGE="done"
