@@ -20,6 +20,7 @@ from app.core.rate_limit import enforce_limit
 from app.core.security import normalize_phone
 from app.core.tasks import enqueue
 from app.core.text import sanitize_html, slugify
+from app.modules.content.caching import invalidate_content_cache
 from app.modules.content.models import BlogCategory, BlogPost, Faq, NewsletterSubscriber, Page, Setting
 from app.modules.content.schemas import (
     AppConfigOut,
@@ -138,6 +139,7 @@ async def create_post(db: AsyncSession, body: BlogPostCreate, actor_id: int) -> 
     await _save(db, "A post with this slug already exists or the category is invalid")
     record_audit(db, actor_id, "create", "blog_posts", post.id, after=body.model_dump(mode="json"))
     await db.commit()
+    await invalidate_content_cache()
     await db.refresh(post)
     return post
 
@@ -159,6 +161,7 @@ async def update_post(db: AsyncSession, post_id: int, body: BlogPostUpdate, acto
         after=body.model_dump(mode="json", exclude_unset=True),
     )
     await db.commit()
+    await invalidate_content_cache()
     await db.refresh(post)
     return post
 
@@ -168,6 +171,7 @@ async def delete_post(db: AsyncSession, post_id: int, actor_id: int) -> None:
     await db.delete(post)
     record_audit(db, actor_id, "delete", "blog_posts", post_id)
     await db.commit()
+    await invalidate_content_cache()
 
 
 # --- Settings ---
@@ -231,6 +235,7 @@ async def put_setting(
         after={"value": value, "is_public": setting.is_public},
     )
     await db.commit()
+    await invalidate_content_cache()
     await db.refresh(setting)
     return setting
 

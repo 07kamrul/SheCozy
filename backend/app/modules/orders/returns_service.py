@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.errors import AppError, Conflict, NotFound
+from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.models import Category, product_categories
 from app.modules.inventory.service import adjust
 from app.modules.notifications.service import notify_order_event
@@ -208,6 +209,8 @@ async def transition(
         after={"status": to, "note": note},
     )
     await db.commit()
+    if to == "received":
+        await invalidate_catalog_cache()
     notify_order_event(order, "return_update", {"code": req.code, "status": to})
     await db.refresh(req)
     return req

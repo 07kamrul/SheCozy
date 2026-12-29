@@ -28,6 +28,7 @@ class Settings(BaseSettings):
             return f"postgresql+psycopg://{rest}"
         return value
     redis_url: str | None = None  # None → in-memory cache/rate-limit, eager tasks
+    response_cache_max_mb: int = Field(default=64, ge=0)  # public response cache per process; 0 disables it
 
     jwt_secret: str = Field(default="change-me-in-production-please-32+chars", min_length=32)
     jwt_algorithm: str = "HS256"

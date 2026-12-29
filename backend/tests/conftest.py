@@ -18,9 +18,11 @@ from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 from app.core.cache import MemoryCache, cache  # noqa: E402
 from app.core.db import SessionFactory, engine  # noqa: E402
+from app.core.response_cache import response_cache  # noqa: E402
 from app.core.tasks import drain  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models_registry import Base  # noqa: E402
+from app.modules.catalog.views import view_counter  # noqa: E402
 from app.modules.notifications.providers import SENT_MESSAGES  # noqa: E402
 
 
@@ -44,6 +46,8 @@ async def _clean() -> AsyncIterator[None]:
         await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     if isinstance(cache, MemoryCache):
         cache.clear()
+    response_cache.clear()
+    view_counter.clear()
     SENT_MESSAGES.clear()
 
 

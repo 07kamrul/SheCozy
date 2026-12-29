@@ -4,18 +4,24 @@ from collections import defaultdict
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Select, and_, case, exists, func, or_, select, update
+from pydantic_core import to_json
+from sqlalchemy import Select, and_, case, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer, load_only, raiseload, selectinload
 
-from app.core.cache import cache
+from app.core.cached_response import cache_key
+from app.core.db import SessionFactory
 from app.core.errors import NotFound
+from app.core.response_cache import PARSED_JSON_SIZE_FACTOR, Loaded, response_cache
 from app.core.responses import PageParams
+from app.modules.catalog.caching import PRICED
 from app.modules.catalog.models import (
     Attribute,
     AttributeValue,
     Brand,
     Category,
     Product,
+    ProductImage,
     ProductVariant,
     SizeChart,
     product_categories,
@@ -38,15 +44,41 @@ from app.modules.inventory.models import InventoryLevel
 from app.modules.inventory.service import available_map
 from app.modules.promotions.pricing import campaign_discounts, effective_price
 
-TREE_CACHE_KEY = "catalog:tree"
-TREE_TTL = 300
+RELATED_LIMIT = 12
+TOP_SELLING_LIMIT = 6
+
+
+def card_options() -> tuple[Any, ...]:
+    """Load only what to_cards() reads; raiseload turns an accidental extra lazy load into an error."""
+    return (
+        load_only(Product.slug, Product.name_en, Product.name_bn, Product.avg_rating, Product.review_count,
+                  Product.tags),
+        raiseload(Product.brand),
+        raiseload(Product.categories),
+        selectinload(Product.images).load_only(ProductImage.product_id, ProductImage.url,
+                                               ProductImage.sort_order),
+        selectinload(Product.variants).options(
+            load_only(ProductVariant.product_id, ProductVariant.price, ProductVariant.compare_at_price,
+                      ProductVariant.is_active),
+            raiseload(ProductVariant.product),
+            raiseload(ProductVariant.values),
+        ),
+    )
+
+
+def _detail_options() -> tuple[Any, ...]:
+    return (
+        selectinload(Product.images).options(defer(ProductImage.embedding)),
+        selectinload(Product.variants).options(
+            raiseload(ProductVariant.product),
+            selectinload(ProductVariant.values).selectinload(AttributeValue.attribute)
+            .raiseload(Attribute.values),
+        ),
+    )
 
 
 # ---------- categories ----------
 async def category_tree(db: AsyncSession) -> list[dict[str, Any]]:
-    cached = await cache.get(TREE_CACHE_KEY)
-    if cached is not None:
-        return cached
     rows = (
         await db.execute(select(Category).where(Category.is_active.is_(True)).order_by(Category.sort_order, Category.id))
     ).scalars().all()
@@ -55,14 +87,7 @@ async def category_tree(db: AsyncSession) -> list[dict[str, Any]]:
     for node in nodes.values():
         parent = nodes.get(node.parent_id) if node.parent_id else None
         (parent.children if parent else roots).append(node)
-    tree = [r.model_dump(mode="json") for r in roots]
-    await cache.set(TREE_CACHE_KEY, tree, TREE_TTL)
-    return tree
-
-
-async def invalidate_catalog_cache() -> None:
-    await cache.delete(TREE_CACHE_KEY)
-    await cache.delete_prefix("search:")
+    return [r.model_dump(mode="json") for r in roots]
 
 
 async def descendant_ids(db: AsyncSession, root_id: int) -> list[int]:
@@ -185,6 +210,9 @@ def _order_by_ids(stmt: Select[Any], ids: list[int]) -> Select[Any]:
 
 
 async def list_products(db: AsyncSession, query: ProductQuery, page: PageParams) -> tuple[list[ProductCard], int, dict]:
+    # Before the first use of `db`: the facets load has its own connection, and waiting for it while
+    # already holding one could exhaust the pool under load.
+    facets = await cached_facets(query)
     min_price = _min_price_subquery()
     base = await _base_filters(db, query)
     selection = _selection_filters(query, min_price)
@@ -192,24 +220,43 @@ async def list_products(db: AsyncSession, query: ProductQuery, page: PageParams)
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     ids = query.id_list()
     ordered = _order_by_ids(stmt, ids) if ids else _apply_sort(stmt, query.sort, min_price)
-    rows = (await db.execute(ordered.offset(page.offset).limit(page.limit))).scalars().all()
-    facets = await _facets(db, base, min_price)
+    rows = (
+        await db.execute(ordered.options(*card_options()).offset(page.offset).limit(page.limit))
+    ).scalars().all()
     return await to_cards(db, list(rows)), total, facets
+
+
+async def cached_facets(query: ProductQuery) -> dict[str, Any]:
+    """Filter counts depend only on the base filters, so every page, sort and selection shares them."""
+    base_query = ProductQuery(category=query.category, q=query.q, tag=query.tag, ids=query.ids)
+
+    async def _load() -> Loaded:
+        async with SessionFactory() as db:
+            facets = await _facets(db, await _base_filters(db, base_query), _min_price_subquery())
+        return Loaded(facets, len(to_json(facets)) * PARSED_JSON_SIZE_FACTOR)
+
+    return (await response_cache.get(cache_key("facets", base_query), PRICED, _load)).value
 
 
 async def _facets(db: AsyncSession, base: list[Any], min_price: Any) -> dict[str, Any]:
     product_ids = select(Product.id).where(and_(*base)).scalar_subquery()
+    # Dedupe on integer ids first: grouping every variant row by the text columns is several times slower.
+    offered = (
+        select(variant_attribute_values.c.attribute_value_id.label("value_id"), ProductVariant.product_id)
+        .join(ProductVariant, ProductVariant.id == variant_attribute_values.c.variant_id)
+        .where(ProductVariant.product_id.in_(product_ids), ProductVariant.is_active.is_(True))
+        .distinct()
+        .subquery()
+    )
     attr_rows = await db.execute(
         select(Attribute.code, AttributeValue.value, AttributeValue.label_en, AttributeValue.color_hex,
-               AttributeValue.sort_order, func.count(func.distinct(ProductVariant.product_id)))
-        .select_from(ProductVariant)
-        .join(variant_attribute_values, variant_attribute_values.c.variant_id == ProductVariant.id)
-        .join(AttributeValue, AttributeValue.id == variant_attribute_values.c.attribute_value_id)
+               AttributeValue.sort_order, func.count(func.distinct(offered.c.product_id)))
+        .select_from(offered)
+        .join(AttributeValue, AttributeValue.id == offered.c.value_id)
         .join(Attribute, Attribute.id == AttributeValue.attribute_id)
-        .where(ProductVariant.product_id.in_(product_ids), ProductVariant.is_active.is_(True))
         .group_by(Attribute.code, AttributeValue.value, AttributeValue.label_en, AttributeValue.color_hex,
                   AttributeValue.sort_order)
-        .order_by(Attribute.code, AttributeValue.sort_order)
+        .order_by(Attribute.code, AttributeValue.sort_order, AttributeValue.value)
     )
     attributes: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for code, value, label, hex_, _, count in attr_rows.all():
@@ -254,35 +301,21 @@ async def to_cards(db: AsyncSession, products: list[Product]) -> list[ProductCar
 
 
 # ---------- detail ----------
-async def product_by_slug(db: AsyncSession, slug: str) -> Product:
+async def product_by_slug(db: AsyncSession, slug: str, options: tuple[Any, ...] = ()) -> Product:
     product = (
-        await db.execute(select(Product).where(Product.slug == slug, Product.status == "active",
-                                               Product.deleted_at.is_(None)))
+        await db.execute(
+            select(Product).options(*options)
+            .where(Product.slug == slug, Product.status == "active", Product.deleted_at.is_(None))
+        )
     ).scalar_one_or_none()
     if product is None:
         raise NotFound("Product not found")
     return product
 
 
-async def _record_view(db: AsyncSession, product: Product) -> tuple[int, int]:
-    """Increment persistent total view_count and track approximate active viewers in cache."""
-    next_views = (product.view_count or 0) + 1
-    await db.execute(update(Product).where(Product.id == product.id).values(view_count=next_views))
-    await db.commit()
-    cache_key = f"product:viewers:{product.id}"
-    active = 1
-    try:
-        current = await cache.get(cache_key)
-        active = min(99, (int(current) if isinstance(current, int) else 0) + 1)
-        await cache.set(cache_key, active, 300)
-    except Exception:
-        active = 1
-    return next_views, max(1, active)
-
-
 async def product_detail(db: AsyncSession, slug: str) -> ProductDetail:
-    p = await product_by_slug(db, slug)
-    view_count, active_viewers = await _record_view(db, p)
+    """Cacheable part of the product page: view_count is the saved total, without the current visitor."""
+    p = await product_by_slug(db, slug, _detail_options())
     active = [v for v in p.variants if v.is_active]
     stock = await available_map(db, [v.id for v in active])
     pct = (await campaign_discounts(db, [p.id])).get(p.id)
@@ -307,7 +340,7 @@ async def product_detail(db: AsyncSession, slug: str) -> ProductDetail:
         compare_at_price=best.compare_at_price if best else None,
         discount_percent=_pct(best.price, best.compare_at_price) if best else 0,
         in_stock=any(v.in_stock for v in variants), avg_rating=p.avg_rating, review_count=p.review_count,
-        view_count=view_count, active_viewers=active_viewers,
+        view_count=p.view_count or 0,
         tags=p.tags or [], size_chart=SizeChartOut.model_validate(chart) if chart else None,
         seo_title=p.seo_title or f"{p.name_en} | SheCozy", seo_description=p.seo_description or p.short_description,
         video_url=p.video_url,
@@ -337,8 +370,11 @@ def _attributes_from_variants(variants: list[ProductVariant]) -> list[AttributeO
     return result
 
 
-async def related_products(db: AsyncSession, slug: str, limit: int = 12) -> dict[str, list[ProductCard]]:
-    p = await product_by_slug(db, slug)
+async def related_products(
+    db: AsyncSession, slug: str, limit: int = RELATED_LIMIT
+) -> dict[str, list[ProductCard]]:
+    p = await product_by_slug(db, slug, (raiseload(Product.brand), raiseload(Product.images),
+                                         raiseload(Product.variants)))
     cat_ids = [c.id for c in p.categories] or [p.primary_category_id]
     related = (
         await db.execute(
@@ -346,15 +382,21 @@ async def related_products(db: AsyncSession, slug: str, limit: int = 12) -> dict
             .where(Product.id != p.id, Product.status == "active", Product.deleted_at.is_(None),
                    exists(select(1).where(product_categories.c.product_id == Product.id,
                                           product_categories.c.category_id.in_(cat_ids))))
-            .order_by(Product.sold_count.desc(), Product.id.desc()).limit(limit)
+            .order_by(Product.sold_count.desc(), Product.id.desc()).limit(limit).options(*card_options())
         )
     ).scalars().all()
     top = (
         await db.execute(select(Product).where(Product.id != p.id, Product.status == "active",
                                                Product.deleted_at.is_(None))
-                         .order_by(Product.sold_count.desc(), Product.id.desc()).limit(6))
+                         .order_by(Product.sold_count.desc(), Product.id.desc()).limit(TOP_SELLING_LIMIT)
+                         .options(*card_options()))
     ).scalars().all()
-    return {"related": await to_cards(db, list(related)), "top_selling": await to_cards(db, list(top))}
+    unique = {product.id: product for product in (*related, *top)}
+    cards = {card.id: card for card in await to_cards(db, list(unique.values()))}
+    return {
+        "related": [cards[product.id] for product in related if product.id in cards],
+        "top_selling": [cards[product.id] for product in top if product.id in cards],
+    }
 
 
 async def list_brands(db: AsyncSession) -> list[BrandOut]:

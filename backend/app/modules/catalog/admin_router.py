@@ -16,8 +16,8 @@ from app.core.responses import ApiResponse, PageParams, ok, paged
 from app.core.storage import save_image
 from app.core.text import slugify
 from app.modules.catalog import admin_service as svc
+from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.models import Attribute, AttributeValue, Brand, Category, Product, SizeChart
-from app.modules.catalog.queries import invalidate_catalog_cache
 from app.modules.catalog.schemas import (
     AdminProductOut,
     AdminProductRow,
@@ -168,6 +168,7 @@ async def add_attribute_value(
     value = AttributeValue(attribute_id=attribute_id, **body.model_dump())
     db.add(value)
     await db.commit()
+    await invalidate_catalog_cache()
     return ok(AttributeValueOut.model_validate(value))
 
 
@@ -261,10 +262,13 @@ async def catalog_sync_upload_bundle(
 
 brand_router = crud_router(model=Brand, create_schema=BrandIn, update_schema=BrandUpdate, out_schema=BrandOut,
                            prefix="/admin/brands", tag="admin-brands", read_perm="products.read",
-                           write_perm="catalog.write", search_fields=("name",), order_by=Brand.name)
+                           write_perm="catalog.write", search_fields=("name",), order_by=Brand.name,
+                           on_change=invalidate_catalog_cache)
 attribute_router = crud_router(model=Attribute, create_schema=AttributeIn, update_schema=AttributeUpdate,
                                out_schema=AttributeOut, prefix="/admin/attribute-defs", tag="admin-attributes",
-                               read_perm="products.read", write_perm="catalog.write")
+                               read_perm="products.read", write_perm="catalog.write",
+                               on_change=invalidate_catalog_cache)
 size_chart_router = crud_router(model=SizeChart, create_schema=SizeChartIn, update_schema=SizeChartUpdate,
                                 out_schema=SizeChartOut, prefix="/admin/size-charts", tag="admin-size-charts",
-                                read_perm="products.read", write_perm="catalog.write", search_fields=("name",))
+                                read_perm="products.read", write_perm="catalog.write", search_fields=("name",),
+                                on_change=invalidate_catalog_cache)

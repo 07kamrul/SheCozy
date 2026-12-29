@@ -2,14 +2,17 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Path, Query
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi.responses import Response, StreamingResponse
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cached_response import cached_json
 from app.core.crud import crud_router
 from app.core.deps import CurrentUser, DbSession, require_permissions
 from app.core.rate_limit import ip_limiter
 from app.core.responses import ApiResponse, PageParams, ok, paged
 from app.modules.content import affiliates, service
+from app.modules.content.caching import CONTENT, invalidate_content_cache
 from app.modules.content.models import BlogCategory, Expense, Faq, Page
 from app.modules.content.schemas import (
     SETTING_KEY_PATTERN,
@@ -57,34 +60,49 @@ SettingKey = Path(pattern=SETTING_KEY_PATTERN)
 
 # --- Public ---
 @public_router.get("/pages/{slug}", response_model=ApiResponse[PageOut])
-async def get_page(slug: str, db: DbSession) -> dict:
-    return ok(PageOut.model_validate(await service.get_active_page(db, slug)))
+async def get_page(slug: str, request: Request) -> Response:
+    async def load(db: AsyncSession) -> dict:
+        return ok(PageOut.model_validate(await service.get_active_page(db, slug)))
+
+    return await cached_json(request, CONTENT, ApiResponse[PageOut], load)
 
 
 @public_router.get("/faqs", response_model=ApiResponse[list[FaqGroupOut]])
-async def list_faqs(db: DbSession) -> dict:
-    return ok(await service.grouped_faqs(db))
+async def list_faqs(request: Request) -> Response:
+    async def load(db: AsyncSession) -> dict:
+        return ok(await service.grouped_faqs(db))
+
+    return await cached_json(request, CONTENT, ApiResponse[list[FaqGroupOut]], load)
 
 
 @public_router.get("/blog/posts", response_model=ApiResponse[list[BlogPostSummary]])
 async def list_posts(
-    db: DbSession,
+    request: Request,
     params: PageParams = Depends(),
     category: str | None = Query(None, max_length=120),
     q: str | None = Query(None, max_length=100),
-) -> dict:
-    rows, total = await service.list_published_posts(db, category, params.offset, params.limit, q=q)
-    return paged([BlogPostSummary.model_validate(r) for r in rows], params, total)
+) -> Response:
+    async def load(db: AsyncSession) -> dict:
+        rows, total = await service.list_published_posts(db, category, params.offset, params.limit, q=q)
+        return paged([BlogPostSummary.model_validate(r) for r in rows], params, total)
+
+    return await cached_json(request, CONTENT, ApiResponse[list[BlogPostSummary]], load, params, category, q)
 
 
 @public_router.get("/blog/posts/{slug}", response_model=ApiResponse[BlogPostOut])
-async def get_post(slug: str, db: DbSession) -> dict:
-    return ok(BlogPostOut.model_validate(await service.get_published_post(db, slug)))
+async def get_post(slug: str, request: Request) -> Response:
+    async def load(db: AsyncSession) -> dict:
+        return ok(BlogPostOut.model_validate(await service.get_published_post(db, slug)))
+
+    return await cached_json(request, CONTENT, ApiResponse[BlogPostOut], load)
 
 
 @public_router.get("/blog/categories", response_model=ApiResponse[list[BlogCategoryOut]])
-async def list_blog_categories(db: DbSession) -> dict:
-    return ok([BlogCategoryOut.model_validate(c) for c in await service.list_blog_categories(db)])
+async def list_blog_categories(request: Request) -> Response:
+    async def load(db: AsyncSession) -> dict:
+        return ok([BlogCategoryOut.model_validate(c) for c in await service.list_blog_categories(db)])
+
+    return await cached_json(request, CONTENT, ApiResponse[list[BlogCategoryOut]], load)
 
 
 @public_router.post(
@@ -109,13 +127,19 @@ async def contact(body: ContactIn, db: DbSession) -> dict:
 
 
 @public_router.get("/settings/public", response_model=ApiResponse[dict])
-async def public_settings(db: DbSession) -> dict:
-    return ok(await service.public_settings(db))
+async def public_settings(request: Request) -> Response:
+    async def load(db: AsyncSession) -> dict:
+        return ok(await service.public_settings(db))
+
+    return await cached_json(request, CONTENT, ApiResponse[dict], load)
 
 
 @public_router.get("/app/config", response_model=ApiResponse[AppConfigOut])
-async def app_config(db: DbSession) -> dict:
-    return ok(await service.app_config(db))
+async def app_config(request: Request) -> Response:
+    async def load(db: AsyncSession) -> dict:
+        return ok(await service.app_config(db))
+
+    return await cached_json(request, CONTENT, ApiResponse[AppConfigOut], load)
 
 
 # --- Admin: blog posts (custom: slug + published_at + sanitization) ---
@@ -266,6 +290,7 @@ pages_admin = crud_router(
     write_perm="content.write",
     search_fields=("slug", "title_en"),
     html_fields=("content_en", "content_bn"),
+    on_change=invalidate_content_cache,
 )
 faqs_admin = crud_router(
     model=Faq,
@@ -278,6 +303,7 @@ faqs_admin = crud_router(
     write_perm="content.write",
     search_fields=("question_en", "group"),
     order_by=Faq.sort_order,
+    on_change=invalidate_content_cache,
 )
 blog_categories_admin = crud_router(
     model=BlogCategory,
@@ -289,6 +315,7 @@ blog_categories_admin = crud_router(
     read_perm="content.read",
     write_perm="content.write",
     search_fields=("name", "slug"),
+    on_change=invalidate_content_cache,
 )
 expenses_admin = crud_router(
     model=Expense,

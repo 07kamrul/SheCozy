@@ -10,6 +10,7 @@ from app.core.audit import record_audit
 from app.core.errors import AppError, Conflict, NotFound
 from app.core.responses import PageParams
 from app.core.security import mask_phone, normalize_phone
+from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.models import Product
 from app.modules.inventory import service as inventory
 from app.modules.notifications.service import notify_order_event
@@ -17,6 +18,8 @@ from app.modules.orders.models import Order, OrderStatusHistory, Shipment
 from app.modules.orders.schemas import AdminOrderRow, AdminOrderUpdate, OrderSummary, TrackOut
 from app.modules.orders.state import CUSTOMER_CANCELLABLE, NOTIFY_ON, RESERVED_STATES, can_transition
 from app.modules.shipping.fees import resolve_area
+
+RESTOCKING_STATUSES = frozenset({"cancelled", "returned"})
 
 
 def _lines(order: Order) -> list[inventory.StockLine]:
@@ -90,6 +93,8 @@ async def change_status(db: AsyncSession, code: str, target: str, actor_type: st
     order = await get_by_code(db, code, for_update=True)
     await transition(db, order, target, actor_type, actor_id, note)
     await db.commit()
+    if target in RESTOCKING_STATUSES:
+        await invalidate_catalog_cache()
     if target in NOTIFY_ON:
         notify_order_event(order, NOTIFY_ON[target])
     return order

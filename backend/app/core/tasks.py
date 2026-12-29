@@ -5,7 +5,7 @@ after the response via an asyncio task, so behavior is identical minus durabilit
 """
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Coroutine
 from typing import Any
 
 import structlog
@@ -14,7 +14,7 @@ from app.core.config import get_settings
 
 log = structlog.get_logger()
 _REGISTRY: dict[str, Callable[..., Awaitable[None]]] = {}
-_pending: set[asyncio.Task[None]] = set()
+_pending: set[asyncio.Task[Any]] = set()
 
 
 def task(name: str) -> Callable[[Callable[..., Awaitable[None]]], Callable[..., Awaitable[None]]]:
@@ -46,12 +46,21 @@ def enqueue(name: str, **kwargs: Any) -> None:
 
         celery_app.send_task("shecozy.run", args=[name], kwargs=kwargs)
         return
-    t = asyncio.get_event_loop().create_task(_run_safely(name, kwargs))
+    spawn(_run_safely(name, kwargs))
+
+
+def spawn[T](coro: Coroutine[Any, Any, T]) -> asyncio.Task[T]:
+    """Run a coroutine in this process without waiting for it. Keeps a reference so it isn't GC'd."""
+    t = asyncio.get_running_loop().create_task(coro)
     _pending.add(t)
     t.add_done_callback(_pending.discard)
+    return t
 
 
 async def drain() -> None:
     """Wait for in-process tasks (used by tests)."""
     while _pending:
         await asyncio.gather(*list(_pending), return_exceptions=True)
+        # gather() returns without yielding when every task is already done; yield so their
+        # callbacks can empty _pending, otherwise this loop never ends.
+        await asyncio.sleep(0)

@@ -1,12 +1,13 @@
 """Generic admin CRUD router factory for simple resources (DRY across brands, suppliers, pages…)."""
 
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.db import Base
@@ -34,9 +35,17 @@ def crud_router(
     search_fields: Sequence[str] = (),
     order_by: Any = None,
     html_fields: Sequence[str] = (),
+    on_change: Callable[[], Awaitable[None]] | None = None,
 ) -> APIRouter:
+    """`on_change` runs after each committed create, update or delete (e.g. to clear a cache)."""
     router = APIRouter(prefix=prefix, tags=[tag])
     entity = model.__tablename__
+
+    async def _commit(db: AsyncSession) -> None:
+        await db.commit()
+        if on_change is not None:
+            await on_change()
+
     default_order = order_by if order_by is not None else model.id.desc()  # type: ignore[attr-defined]
 
     @router.get("", response_model=ApiResponse[list[out_schema]])  # type: ignore[valid-type]
@@ -73,7 +82,7 @@ def crud_router(
             await db.rollback()
             raise Conflict(f"{tag} already exists or references missing data") from exc
         record_audit(db, user.id, "create", entity, obj.id, after=body.model_dump(mode="json"))  # type: ignore[attr-defined]
-        await db.commit()
+        await _commit(db)
         await db.refresh(obj)
         return ok(out_schema.model_validate(obj))
 
@@ -95,7 +104,7 @@ def crud_router(
             raise Conflict(f"{tag} conflicts with existing data") from exc
         record_audit(db, user.id, "update", entity, item_id, before=before,
                      after=body.model_dump(mode="json", exclude_unset=True))
-        await db.commit()
+        await _commit(db)
         await db.refresh(obj)
         return ok(out_schema.model_validate(obj))
 
@@ -111,7 +120,7 @@ def crud_router(
             await db.rollback()
             raise Conflict(f"{tag} is in use and cannot be deleted") from exc
         record_audit(db, user.id, "delete", entity, item_id)
-        await db.commit()
+        await _commit(db)
         return ok()
 
     return router

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
 from app.core.errors import AppError, Conflict, Forbidden, NotFound
+from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.models import Product, ProductQuestion, Review
 from app.modules.orders.models import Order, OrderItem
 from app.modules.reviews.schemas import (
@@ -223,6 +224,7 @@ async def moderate_review(
         await recompute_product_rating(db, review.product_id)
     record_audit(db, actor_id, "review.moderate", "reviews", review_id, before=before, after=changes)
     await db.commit()
+    await invalidate_catalog_cache()  # product pages and cards show the rating
     await db.refresh(review)
     author = await db.get(User, review.user_id)
     product = await db.get(Product, review.product_id)

@@ -13,6 +13,7 @@ from app.core.db import SessionFactory
 from app.core.deps import DbSession, require_permissions
 from app.core.responses import ApiResponse, PageParams, Schema, ok, paged
 from app.core.tasks import enqueue, task
+from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.models import Product, ProductVariant
 from app.modules.inventory import service
 from app.modules.inventory.models import InventoryLevel, StockAlertSubscription, StockMovement
@@ -97,6 +98,7 @@ async def adjust(body: AdjustmentIn, db: DbSession, user: User = Depends(WRITE))
                                "manual", None, None, user.id)
     record_audit(db, user.id, "stock_adjust", "variant", body.variant_id, after=body.model_dump())
     await db.commit()
+    await invalidate_catalog_cache()
     return ok({"variant_id": body.variant_id, "on_hand": lvl.on_hand, "available": lvl.available})
 
 

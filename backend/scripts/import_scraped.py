@@ -21,9 +21,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.cache import cache
 from app.core.db import Base, SessionFactory, ensure_extensions
 from app.models_registry import *  # noqa: F401,F403
+from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.models import (
     Attribute,
     AttributeValue,
@@ -34,7 +34,7 @@ from app.modules.catalog.models import (
     ProductVariant,
     SizeChart,
 )
-from app.modules.catalog.queries import invalidate_catalog_cache
+from app.modules.content.caching import invalidate_content_cache
 from app.modules.content.models import BlogCategory, BlogPost, Faq, Page
 from app.modules.inventory.models import InventoryLevel, Warehouse
 from app.modules.promotions.models import Banner
@@ -96,13 +96,13 @@ def _dedupe_ci(values: list[str]) -> list[str]:
 
 
 async def invalidate_storefront_caches() -> None:
-    """Clear catalog and home caches so newly imported data is immediately visible."""
-    try:
-        await invalidate_catalog_cache()
-        await cache.delete("home:web")
-        await cache.delete("home:app")
-    except Exception:
-        pass
+    """Clear public response caches so newly imported data is visible at once.
+
+    Run as a script, this reaches the API process only through Redis; without Redis the API shows new
+    data as its cached entries expire. Neither call raises.
+    """
+    await invalidate_catalog_cache()
+    await invalidate_content_cache()
 
 
 async def _ensure_prerequisites(db: AsyncSession) -> tuple[Warehouse, SizeChart, dict[str, Attribute]]:

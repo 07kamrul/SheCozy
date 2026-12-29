@@ -12,6 +12,7 @@ from app.core.errors import AppError, Conflict, NotFound
 from app.core.responses import PageParams
 from app.core.tasks import enqueue
 from app.core.text import sanitize_html, slugify
+from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.models import (
     AttributeValue,
     Category,
@@ -19,7 +20,6 @@ from app.modules.catalog.models import (
     ProductImage,
     ProductVariant,
 )
-from app.modules.catalog.queries import invalidate_catalog_cache
 from app.modules.catalog.schemas import (
     AdminProductOut,
     AdminProductRow,
@@ -174,6 +174,7 @@ async def add_variant(db: AsyncSession, product_id: int, body: VariantIn, actor_
     product = await _get(db, product_id)
     await _add_variant(db, product, body, actor_id)
     await db.commit()
+    await invalidate_catalog_cache()
     return await admin_product(db, product_id)
 
 
@@ -190,6 +191,7 @@ async def generate_variants(db: AsyncSession, product_id: int, body: GenerateVar
                                                   cost_price=body.cost_price, value_ids=list(combo),
                                                   opening_stock=body.opening_stock), actor_id)
     await db.commit()
+    await invalidate_catalog_cache()
     return await admin_product(db, product_id)
 
 
@@ -207,6 +209,7 @@ async def update_variant(db: AsyncSession, variant_id: int, body: VariantUpdate,
         raise Conflict("SKU already exists", code="DUPLICATE_SKU") from exc
     record_audit(db, actor_id, "update", "variant", variant_id, after=body.model_dump(mode="json", exclude_unset=True))
     await db.commit()
+    await invalidate_catalog_cache()
     stock = await inventory.available_map(db, [variant.id])
     return _variant_out(variant, stock.get(variant.id, 0))
 

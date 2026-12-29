@@ -6,6 +6,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.audit import record_audit
 from app.core.errors import Conflict, NotFound
+from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.models import ProductVariant
 from app.modules.inventory.models import PurchaseOrder, PurchaseOrderItem
 from app.modules.inventory.service import adjust
@@ -89,4 +90,5 @@ async def receive(db: AsyncSession, po_id: int, body: ReceiveIn, actor_id: int |
         after={"lines": [line.model_dump(mode="json") for line in body.lines]},
     )
     await db.commit()
+    await invalidate_catalog_cache()
     return await _po(db, po.id)

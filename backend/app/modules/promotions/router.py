@@ -4,19 +4,21 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.cache import cache
+from app.core.cached_response import cached_json
 from app.core.crud import crud_router
 from app.core.deps import DbSession, require_permissions
 from app.core.responses import ApiResponse, PageParams, ok, paged
+from app.modules.catalog.caching import PRICED, invalidate_catalog_cache, seconds_until_schedule_change
 from app.modules.catalog.models import Product
-from app.modules.catalog.queries import to_cards
+from app.modules.catalog.queries import card_options, to_cards
 from app.modules.promotions.models import Banner, Campaign, CampaignProduct, Coupon, HomeSection
-from app.modules.promotions.pricing import effective_price
 from app.modules.users.models import User
 
 admin_router = APIRouter(prefix="/admin", tags=["admin-promotions"])
@@ -152,6 +154,7 @@ banner_admin = crud_router(
     search_fields=("title",),
     order_by=Banner.sort_order,
     html_fields=(),
+    on_change=invalidate_catalog_cache,
 )
 section_admin = crud_router(
     model=HomeSection,
@@ -165,6 +168,7 @@ section_admin = crud_router(
     search_fields=("title_en",),
     order_by=HomeSection.sort_order,
     html_fields=(),
+    on_change=invalidate_catalog_cache,
 )
 
 
@@ -214,6 +218,7 @@ async def create_campaign(
     await db.flush()
     await _set_campaign_products(db, campaign, body.product_ids)
     await db.commit()
+    await invalidate_catalog_cache()
     return ok(
         CampaignOut(
             id=campaign.id,
@@ -251,6 +256,7 @@ async def update_campaign(
     if body.product_ids is not None:
         await _set_campaign_products(db, campaign, body.product_ids)
     await db.commit()
+    await invalidate_catalog_cache()
     links = (
         (await db.execute(select(CampaignProduct).where(CampaignProduct.campaign_id == campaign.id)))
         .scalars()
@@ -277,7 +283,6 @@ async def _set_campaign_products(db: DbSession, campaign: Campaign, product_ids:
     await db.execute(delete(CampaignProduct).where(CampaignProduct.campaign_id == campaign.id))
     for pid in product_ids:
         db.add(CampaignProduct(campaign_id=campaign.id, product_id=pid))
-    await cache.delete("home:web")
 
 
 @admin_router.post("/campaigns/{campaign_id}/products", response_model=ApiResponse[dict], status_code=201)
@@ -295,7 +300,7 @@ async def add_campaign_product(
         raise NotFound("Campaign not found")
     campaign.products.append(CampaignProduct(product_id=product_id, discount_percent=discount_percent))
     await db.commit()
-    await cache.delete("home:web")
+    await invalidate_catalog_cache()
     return ok({"campaign_id": campaign_id, "product_id": product_id})
 
 
@@ -309,10 +314,15 @@ def _now_filter(model) -> list[Any]:
 
 
 @public_router.get("/home", response_model=ApiResponse[dict])
-async def home(db: DbSession, platform: Literal["web", "app"] = "web") -> dict:
-    cached = await cache.get(f"home:{platform}")
-    if cached is not None:
-        return ok(cached)
+async def home(request: Request, platform: Literal["web", "app"] = "web") -> Response:
+    async def load(db: AsyncSession) -> dict:
+        return ok(await _home(db, platform))
+
+    return await cached_json(request, PRICED, ApiResponse[dict], load, platform,
+                             expires_in=seconds_until_schedule_change)
+
+
+async def _home(db: AsyncSession, platform: str) -> dict[str, Any]:
     sections = (
         (
             await db.execute(
@@ -324,16 +334,14 @@ async def home(db: DbSession, platform: Literal["web", "app"] = "web") -> dict:
         .scalars()
         .all()
     )
-    data: dict[str, Any] = {
+    return {
         "banners": await _banners(db, "home_hero"),
         "side_banners": await _banners(db, "home_side"),
         "sections": [_section_payload(s) for s in sections],
     }
-    await cache.set(f"home:{platform}", data, 60)
-    return ok(data)
 
 
-async def _banners(db: DbSession, placement: str) -> list[dict[str, Any]]:
+async def _banners(db: AsyncSession, placement: str) -> list[dict[str, Any]]:
     rows = (
         await db.execute(
             select(Banner)
@@ -356,7 +364,15 @@ def _section_payload(section: HomeSection) -> dict[str, Any]:
 
 
 @public_router.get("/collections/{slug}", response_model=ApiResponse[dict])
-async def collection(slug: str, db: DbSession, page: PageParams = Depends()) -> dict:
+async def collection(slug: str, request: Request, page: PageParams = Depends()) -> Response:
+    async def load(db: AsyncSession) -> dict:
+        return await _collection(db, slug, page)
+
+    return await cached_json(request, PRICED, ApiResponse[dict], load, page,
+                             expires_in=seconds_until_schedule_change)
+
+
+async def _collection(db: AsyncSession, slug: str, page: PageParams) -> dict[str, Any]:
     campaign = (
         await db.execute(select(Campaign).where(Campaign.slug == slug, Campaign.is_active.is_(True)))
     ).scalar_one_or_none()
@@ -376,19 +392,18 @@ async def collection(slug: str, db: DbSession, page: PageParams = Depends()) -> 
         .all()
     )
     product_ids = [cp.product_id for cp in links]
-    discounts = {cp.product_id: cp.discount_percent for cp in links if cp.discount_percent}
     total = len(product_ids)
     page_ids = product_ids[page.offset : page.offset + page.limit]
     products = (
-        list((await db.execute(select(Product).where(Product.id.in_(page_ids)))).scalars().all())
+        list(
+            (await db.execute(select(Product).options(*card_options()).where(Product.id.in_(page_ids))))
+            .scalars()
+            .all()
+        )
         if page_ids
         else []
     )
-    cards = await to_cards(db, products)
-    for card in cards:
-        pct = discounts.get(card.id)
-        if pct:
-            card.price = effective_price(card.price, card.compare_at_price, pct)
+    cards = await to_cards(db, products)  # already includes any running campaign discount
     return paged(
         {
             "slug": campaign.slug,
