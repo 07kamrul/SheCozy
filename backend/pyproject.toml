@@ -40,6 +40,10 @@ dev = [
   "mypy>=1.13",
 ]
 
+# Only app is a package; without this, pip refuses to build next to alembic/ and datastored/.
+[tool.setuptools.packages.find]
+include = ["app*"]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
