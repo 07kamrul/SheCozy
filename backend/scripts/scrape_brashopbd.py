@@ -127,11 +127,15 @@ def rebrand_text(text: str) -> str:
     return text
 
 
+def maybe_rebrand(text: str, rebrand: bool = True) -> str:
+    return rebrand_text(text) if rebrand else text
+
+
 def sanitize_html(html: str, rebrand: bool = True) -> str:
     if not html:
         return ""
     cleaned = nh3.clean(html, tags=ALLOWED_HTML_TAGS)
-    return rebrand_text(cleaned) if rebrand else cleaned
+    return maybe_rebrand(cleaned, rebrand)
 
 
 def extract_img_url(img: Tag | None) -> str | None:
@@ -178,7 +182,7 @@ def extract_csrf_token(html: str) -> str | None:
     return m.group(1).strip() if m else None
 
 
-def _extract_carousel_slides(carousel: Tag) -> list[dict[str, Any]]:
+def _extract_carousel_slides(carousel: Tag, rebrand: bool = True) -> list[dict[str, Any]]:
     slides: list[dict[str, Any]] = []
     seen: set[str] = set()
     for img in carousel.select("img"):
@@ -196,7 +200,7 @@ def _extract_carousel_slides(carousel: Tag) -> list[dict[str, Any]]:
         seen.add(src)
         slides.append(
             {
-                "title": rebrand_text(alt)[:120] or f"Banner {len(slides) + 1}",
+                "title": maybe_rebrand(alt, rebrand)[:120] or f"Banner {len(slides) + 1}",
                 "image_url": src,
                 "link_url": _normalize_banner_link(href),
             }
@@ -236,7 +240,7 @@ def _merge_categories_from_soup(soup: BeautifulSoup, categories: dict[str, dict[
                 existing["name_en"] = name
 
 
-def parse_home_html(html: str) -> dict[str, Any]:
+def parse_home_html(html: str, rebrand: bool = True) -> dict[str, Any]:
     soup = BeautifulSoup(html, "lxml")
 
     # Hero banners: separate desktop (.d-lg-block) and mobile (.d-lg-none) carousels
@@ -248,7 +252,7 @@ def parse_home_html(html: str) -> dict[str, Any]:
         generic_slides: list[dict[str, Any]] = []
         for car in banner_area.select(".aiz-carousel"):
             classes = set(car.get("class") or [])
-            slides = _extract_carousel_slides(car)
+            slides = _extract_carousel_slides(car, rebrand=rebrand)
             if "d-lg-block" in classes:
                 desktop_slides.extend(slides)
             elif "d-lg-none" in classes:
@@ -298,7 +302,7 @@ def parse_home_html(html: str) -> dict[str, Any]:
         for col in footer.select(".col-lg-4, .col-xl-4, .col-md-4, .my-3, div"):
             txt = col.get_text(" ", strip=True)
             if txt.lower().startswith("about us") and 60 <= len(txt) <= 2000:
-                about_us_html = sanitize_html(str(col))
+                about_us_html = sanitize_html(str(col), rebrand=rebrand)
                 break
 
     return {
@@ -354,7 +358,9 @@ def parse_sitemap_products(xml_text: str) -> list[str]:
     return urls
 
 
-def parse_product_html(html: str, url: str, category_slugs: list[str]) -> dict[str, Any]:
+def parse_product_html(
+    html: str, url: str, category_slugs: list[str], rebrand: bool = True
+) -> dict[str, Any]:
     soup = BeautifulSoup(html, "lxml")
     slug = slug_from_url(url, "product")
 
@@ -363,10 +369,14 @@ def parse_product_html(html: str, url: str, category_slugs: list[str]) -> dict[s
 
     # SEO metadata
     title_tag = soup.select_one("title")
-    seo_title = rebrand_text(title_tag.get_text(" ", strip=True))[:160] if title_tag else name_en[:160]
+    seo_title = (
+        maybe_rebrand(title_tag.get_text(" ", strip=True), rebrand)[:160]
+        if title_tag
+        else name_en[:160]
+    )
     meta_desc = soup.select_one("meta[name='description']")
     seo_description = (
-        rebrand_text((meta_desc.get("content") or "").strip())[:320] if meta_desc else None
+        maybe_rebrand((meta_desc.get("content") or "").strip(), rebrand)[:320] if meta_desc else None
     )
     if seo_description == "":
         seo_description = None
@@ -477,8 +487,10 @@ def parse_product_html(html: str, url: str, category_slugs: list[str]) -> dict[s
 
     # Description
     desc_el = soup.select_one("#tab_default_1 .aiz-editor-data, #tab_default_1")
-    desc_text = rebrand_text(desc_el.get_text(" ", strip=True)) if desc_el else ""
-    description_html = sanitize_html(str(desc_el)) if (desc_el and desc_text) else f"<p>{name_en}</p>"
+    desc_text = maybe_rebrand(desc_el.get_text(" ", strip=True), rebrand) if desc_el else ""
+    description_html = (
+        sanitize_html(str(desc_el), rebrand=rebrand) if (desc_el and desc_text) else f"<p>{name_en}</p>"
+    )
     short_desc = seo_description or (desc_text[:450] if desc_text else name_en)
 
     # Brand
@@ -521,7 +533,7 @@ def parse_product_html(html: str, url: str, category_slugs: list[str]) -> dict[s
     }
 
 
-def parse_faq_html(html: str) -> list[dict[str, Any]]:
+def parse_faq_html(html: str, rebrand: bool = True) -> list[dict[str, Any]]:
     """Parse numbered FAQ Q&As from brashopbd.com/faq into structured Faq records."""
     soup = BeautifulSoup(html, "lxml")
     candidates = soup.select("section.mb-4:not(.pt-4) .p-4.bg-white, section.mb-4:not(.pt-4)")
@@ -529,7 +541,7 @@ def parse_faq_html(html: str) -> list[dict[str, Any]]:
     if body is None:
         return []
 
-    raw_text = rebrand_text(body.get_text("\n", strip=True))
+    raw_text = maybe_rebrand(body.get_text("\n", strip=True), rebrand)
     # Split on numbered headings like "1. How do I place an order?"
     pattern = re.compile(r"(?:^|\n)\s*(\d+)\.\s+([^\n?]{5,280}\?)\s*\n?")
     matches = list(pattern.finditer(raw_text))
@@ -591,21 +603,46 @@ def parse_blog_index_html(html: str) -> list[dict[str, Any]]:
     return entries
 
 
-async def fetch_text(
+async def fetch_text_with_status(
     client: httpx.AsyncClient, url: str, sem: asyncio.Semaphore, retries: int = 3
-) -> str | None:
+) -> tuple[str | None, int | None, str | None]:
+    """Fetch URL text and return (text, status_code, error_reason)."""
+    last_status: int | None = None
+    last_reason: str | None = None
     for attempt in range(retries):
+        delay = 0.5 * (2**attempt)
         try:
             async with sem:
                 resp = await client.get(url)
+            last_status = resp.status_code
             if resp.status_code == 200:
-                return resp.text
+                return resp.text, 200, None
             if resp.status_code == 404:
-                return None
-        except Exception:
-            pass
-        await asyncio.sleep(0.5 * (attempt + 1))
-    return None
+                return None, 404, "http_404"
+            if resp.status_code == 429 or resp.status_code >= 500:
+                last_reason = f"http_{resp.status_code}"
+                retry_after = resp.headers.get("Retry-After")
+                if retry_after:
+                    with contextlib.suppress(ValueError):
+                        delay = min(float(retry_after), 10.0)
+            else:
+                return None, resp.status_code, f"http_{resp.status_code}"
+        except httpx.TimeoutException:
+            last_status = None
+            last_reason = "timeout"
+        except Exception as exc:
+            last_status = None
+            last_reason = type(exc).__name__
+        if attempt + 1 < retries:
+            await asyncio.sleep(delay)
+    return None, last_status, last_reason or "unknown_error"
+
+
+async def fetch_text(
+    client: httpx.AsyncClient, url: str, sem: asyncio.Semaphore, retries: int = 3
+) -> str | None:
+    text, _, _ = await fetch_text_with_status(client, url, sem, retries=retries)
+    return text
 
 
 async def post_home_section(
@@ -638,6 +675,7 @@ async def download_image(
     subdir: str,
     sem: asyncio.Semaphore,
     media_dir: Path | None = None,
+    stats: dict[str, int] | None = None,
 ) -> str:
     """Download image into <media_dir>/<subdir>/ and return /media/scraped/... path."""
     if not url or url.startswith("/media/"):
@@ -654,6 +692,8 @@ async def download_image(
     dest = rel_dir / filename
     public_path = f"/media/scraped/{subdir}/{filename}"
     if dest.exists() and dest.stat().st_size > 0:
+        if stats is not None:
+            stats["cached"] = stats.get("cached", 0) + 1
         return public_path
 
     for attempt in range(3):
@@ -662,10 +702,14 @@ async def download_image(
                 resp = await client.get(url)
             if resp.status_code == 200 and resp.content:
                 dest.write_bytes(resp.content)
+                if stats is not None:
+                    stats["downloaded"] = stats.get("downloaded", 0) + 1
                 return public_path
         except Exception:
             pass
         await asyncio.sleep(0.4 * (attempt + 1))
+    if stats is not None:
+        stats["failed"] = stats.get("failed", 0) + 1
     return url  # fallback to original URL if download fails
 
 
@@ -676,6 +720,7 @@ async def scrape_all(
     skip_content: bool,
     data_dir: Path | None = None,
     media_root: Path | None = None,
+    rebrand: bool = True,
 ) -> dict[str, Any]:
     out_data_dir = data_dir or DATA_DIR
     out_media_dir = (media_root / "scraped") if media_root else MEDIA_DIR
@@ -688,7 +733,7 @@ async def scrape_all(
         home_html = await fetch_text(client, BASE_URL, sem)
         if not home_html:
             raise RuntimeError(f"Failed to fetch {BASE_URL}")
-        home_data = parse_home_html(home_html)
+        home_data = parse_home_html(home_html, rebrand=rebrand)
         categories_map: dict[str, dict[str, Any]] = {c["slug"]: c for c in home_data["categories"]}
         banners = home_data["banners"]
         footer_about_html = home_data.get("about_us_html") or ""
@@ -793,20 +838,24 @@ async def scrape_all(
         # 3. Scrape product detail pages
         print("[3/5] Scraping product detail pages...")
         products: list[dict[str, Any]] = []
-        failed_products: list[str] = []
+        failed_products: list[dict[str, Any]] = []
 
         async def _scrape_one(p_url: str) -> None:
-            html = await fetch_text(client, p_url, sem)
+            html, status_code, error_reason = await fetch_text_with_status(client, p_url, sem)
             if not html:
-                failed_products.append(p_url)
+                failed_products.append(
+                    {"url": p_url, "status_code": status_code, "reason": error_reason or "fetch_failed"}
+                )
                 return
             try:
-                prod = parse_product_html(html, p_url, product_to_cats[p_url])
+                prod = parse_product_html(html, p_url, product_to_cats[p_url], rebrand=rebrand)
                 prod["is_featured"] = prod["slug"] in featured_slugs
                 prod["best_seller_rank"] = best_seller_rank.get(prod["slug"])
                 products.append(prod)
-            except Exception:
-                failed_products.append(p_url)
+            except Exception as exc:
+                failed_products.append(
+                    {"url": p_url, "status_code": 200, "reason": f"parse_error:{type(exc).__name__}"}
+                )
 
         # Process in batches of 30 for clean progress logging
         for i in range(0, len(all_product_urls), 30):
@@ -866,7 +915,7 @@ async def scrape_all(
                                 break
                     b_slug = slug_from_url(b_url, "blog")
                     title = (
-                        rebrand_text(title_el.get_text(" ", strip=True))[:200]
+                        maybe_rebrand(title_el.get_text(" ", strip=True), rebrand)[:200]
                         if title_el
                         else b_slug
                     )
@@ -877,10 +926,10 @@ async def scrape_all(
                         {
                             "slug": b_slug,
                             "title": title,
-                            "excerpt": rebrand_text(body_el.get_text(" ", strip=True))[:300]
+                            "excerpt": maybe_rebrand(body_el.get_text(" ", strip=True), rebrand)[:300]
                             if body_el
                             else None,
-                            "content_html": sanitize_html(str(body_el)) if body_el else "",
+                            "content_html": sanitize_html(str(body_el), rebrand=rebrand) if body_el else "",
                             "cover_url": cover_url,
                             "category": entry.get("category") or "Care & Hygiene",
                         }
@@ -888,7 +937,7 @@ async def scrape_all(
 
             faq_html = await fetch_text(client, f"{BASE_URL}/faq", sem)
             if faq_html:
-                faqs = parse_faq_html(faq_html)
+                faqs = parse_faq_html(faq_html, rebrand=rebrand)
 
             for p_slug, title_en, title_bn in POLICY_PAGES:
                 p_html = await fetch_text(client, f"{BASE_URL}/{p_slug}", sem)
@@ -899,7 +948,7 @@ async def scrape_all(
                         "section.mb-4:not(.pt-4), .p-4.bg-white, section.mb-4 .container, main"
                     )
                     body = max(candidates, key=lambda el: len(el.get_text(" ", strip=True)), default=None)
-                    content_en = sanitize_html(str(body)) if body else ""
+                    content_en = sanitize_html(str(body), rebrand=rebrand) if body else ""
                 elif p_slug == "about-us" and footer_about_html:
                     content_en = footer_about_html
                 else:
@@ -914,32 +963,33 @@ async def scrape_all(
                 )
 
         # 5. Download images locally
+        img_stats: dict[str, int] = {"downloaded": 0, "cached": 0, "failed": 0}
         if not skip_images:
             print(f"[5/5] Downloading images locally to {out_media_dir} ...")
             img_sem = asyncio.Semaphore(max(concurrency, 8))
 
             for b in banners:
                 b["image_url"] = await download_image(
-                    client, b["image_url"], "banners", img_sem, out_media_dir
+                    client, b["image_url"], "banners", img_sem, out_media_dir, img_stats
                 )
                 if b.get("image_mobile"):
                     b["image_mobile"] = await download_image(
-                        client, b["image_mobile"], "banners", img_sem, out_media_dir
+                        client, b["image_mobile"], "banners", img_sem, out_media_dir, img_stats
                     )
             for c in categories:
                 if c.get("image_url"):
                     c["image_url"] = await download_image(
-                        client, c["image_url"], "categories", img_sem, out_media_dir
+                        client, c["image_url"], "categories", img_sem, out_media_dir, img_stats
                     )
             for bl in blogs:
                 if bl.get("cover_url"):
                     bl["cover_url"] = await download_image(
-                        client, bl["cover_url"], "blog", img_sem, out_media_dir
+                        client, bl["cover_url"], "blog", img_sem, out_media_dir, img_stats
                     )
             for br in scraped_brands.values():
                 if br.get("logo_url"):
                     br["logo_url"] = await download_image(
-                        client, br["logo_url"], "brands", img_sem, out_media_dir
+                        client, br["logo_url"], "brands", img_sem, out_media_dir, img_stats
                     )
 
             async def _dl_product_imgs(prod: dict[str, Any]) -> None:
@@ -948,7 +998,7 @@ async def scrape_all(
                 prod["images"] = list(
                     await asyncio.gather(
                         *[
-                            download_image(client, u, "products", img_sem, out_media_dir)
+                            download_image(client, u, "products", img_sem, out_media_dir, img_stats)
                             for u in prod["images"]
                         ]
                     )
@@ -988,18 +1038,28 @@ async def scrape_all(
     (out_data_dir / "faqs.json").write_text(
         json.dumps(faqs, indent=2, ensure_ascii=False), encoding="utf-8"
     )
+    (out_data_dir / "failed_products.json").write_text(
+        json.dumps(failed_products, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+
+    failed_reasons: dict[str, int] = {}
+    for item in failed_products:
+        reason = item.get("reason") or "unknown"
+        failed_reasons[reason] = failed_reasons.get(reason, 0) + 1
 
     report = {
         "categories": len(categories),
         "brands": len(brands),
         "products": len(products),
         "failed_products": len(failed_products),
+        "failed_reasons": failed_reasons,
         "featured_products": sum(1 for p in products if p.get("is_featured")),
         "best_selling_products": sum(1 for p in products if p.get("best_seller_rank")),
         "banners": len(banners),
         "blogs": len(blogs),
         "faqs": len(faqs),
         "pages": len(pages),
+        "images": img_stats,
     }
     (out_data_dir / "scrape_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print("Scrape complete:", report)
@@ -1019,6 +1079,11 @@ def main() -> None:
         default=None,
         help="Media root directory (writes under <media-root>/scraped).",
     )
+    parser.add_argument(
+        "--no-rebrand",
+        action="store_true",
+        help="Preserve original brashopbd.com text instead of rebranding to SheCozy.",
+    )
     args = parser.parse_args()
     asyncio.run(
         scrape_all(
@@ -1028,6 +1093,7 @@ def main() -> None:
             args.skip_content,
             data_dir=args.data_dir,
             media_root=args.media_root,
+            rebrand=not args.no_rebrand,
         )
     )
 

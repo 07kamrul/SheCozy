@@ -12,6 +12,7 @@ from scripts.scrape_brashopbd import (
     clean_price,
     download_image,
     extract_csrf_token,
+    fetch_text_with_status,
     parse_blog_index_html,
     parse_category_page_html,
     parse_faq_html,
@@ -353,3 +354,93 @@ async def test_import_full_sync_mirrors_source_and_seeds_base_data_faqs_featured
 
     assert await _product_state(db, "bra-a") == ("Bra A v2", "active", [450.0])
     assert summary2["products_updated"] == 1
+
+
+async def test_fetch_text_with_status_handles_404_and_429_retry():
+    calls: dict[str, int] = {"404": 0, "429": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/missing":
+            calls["404"] += 1
+            return httpx.Response(404, text="Not Found")
+        if request.url.path == "/flaky":
+            calls["429"] += 1
+            if calls["429"] == 1:
+                return httpx.Response(429, headers={"Retry-After": "0"})
+            return httpx.Response(200, text="recovered")
+        return httpx.Response(200, text="ok")
+
+    sem = asyncio.Semaphore(2)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        text, status, reason = await fetch_text_with_status(
+            client, "https://brashopbd.com/missing", sem, retries=3
+        )
+        assert text is None
+        assert status == 404
+        assert reason == "http_404"
+        assert calls["404"] == 1  # never retried on 404
+
+        text2, status2, reason2 = await fetch_text_with_status(
+            client, "https://brashopbd.com/flaky", sem, retries=3
+        )
+        assert text2 == "recovered"
+        assert status2 == 200
+        assert reason2 is None
+        assert calls["429"] == 2
+
+
+def test_parse_home_and_product_with_no_rebrand():
+    home_html = """
+    <html><body>
+      <div class="home-banner-area">
+        <div class="aiz-carousel d-none d-lg-block">
+          <a href="#"><img data-src="https://brashopbd.com/b.jpg" alt="Bra Shop BD Sale" /></a>
+        </div>
+      </div>
+    </body></html>
+    """
+    res = parse_home_html(home_html, rebrand=False)
+    assert res["banners"][0]["title"] == "Bra Shop BD Sale"
+
+    prod_html = """
+    <html>
+      <head>
+        <title>Bra A - Bra Shop BD</title>
+        <meta name="description" content="Visit https://brashopbd.com" />
+      </head>
+      <body>
+        <h1>Bra A</h1>
+        <form id="option-choice-form"></form>
+        <strong class="h4 text-primary">৳500</strong>
+        <div id="tab_default_1"><p>Original Bra Shop copy</p></div>
+      </body>
+    </html>
+    """
+    prod = parse_product_html(prod_html, "https://brashopbd.com/product/bra-a", [], rebrand=False)
+    assert "Bra Shop BD" in prod["seo_title"]
+    assert "brashopbd.com" in (prod["seo_description"] or "")
+    assert "Bra Shop" in prod["description_html"]
+
+
+async def test_download_image_tracks_stats(tmp_path: Path):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/ok.webp"):
+            return httpx.Response(200, content=b"img-bytes")
+        return httpx.Response(500)
+
+    stats: dict[str, int] = {"downloaded": 0, "cached": 0, "failed": 0}
+    sem = asyncio.Semaphore(2)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        p1 = await download_image(
+            client, "https://brashopbd.com/ok.webp", "products", sem, media_dir=tmp_path, stats=stats
+        )
+        p2 = await download_image(
+            client, "https://brashopbd.com/ok.webp", "products", sem, media_dir=tmp_path, stats=stats
+        )
+        p3 = await download_image(
+            client, "https://brashopbd.com/bad.webp", "products", sem, media_dir=tmp_path, stats=stats
+        )
+    assert p1 == p2 and p1.startswith("/media/scraped/products/")
+    assert p3 == "https://brashopbd.com/bad.webp"
+    assert stats == {"downloaded": 1, "cached": 1, "failed": 1}
+

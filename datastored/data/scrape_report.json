@@ -1,0 +1,20 @@
+{
+  "categories": 19,
+  "brands": 9,
+  "products": 410,
+  "failed_products": 228,
+  "failed_reasons": {
+    "http_404": 228
+  },
+  "featured_products": 12,
+  "best_selling_products": 20,
+  "banners": 1,
+  "blogs": 4,
+  "faqs": 6,
+  "pages": 5,
+  "images": {
+    "downloaded": 2670,
+    "cached": 52,
+    "failed": 1
+  }
+}
