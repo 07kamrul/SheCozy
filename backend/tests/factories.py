@@ -11,7 +11,9 @@ from app.modules.locations.models import Area, District, Division, ShippingZone
 from app.modules.users.models import Permission, Role, User
 
 
-async def make_staff(db: AsyncSession, permissions: list[str] | None = None, super_admin: bool = False) -> User:
+async def make_staff(
+    db: AsyncSession, permissions: list[str] | None = None, super_admin: bool = False
+) -> User:
     role = Role(name="super_admin" if super_admin else f"role_{len(permissions or [])}")
     role.permissions = [Permission(code=c) for c in (permissions or [])]
     user = User(kind="staff", full_name="Staff", email=f"staff{id(role)}@shecozy.test",
@@ -68,8 +70,12 @@ async def make_catalog(db: AsyncSession, stock: int = 10, price: str = "650") ->
     await db.flush()
     product = Product(slug="soft-push-up-bra", name_en="Soft Push Up Bra", primary_category_id=cat.id,
                       status="active", categories=[cat], tags=["new-arrival"])
-    v1 = ProductVariant(sku="SC-PU-34-BLK", price=Decimal(price), cost_price=Decimal("300"), values=[s34, black])
-    v2 = ProductVariant(sku="SC-PU-36-BLK", price=Decimal(price), cost_price=Decimal("300"), values=[s36, black])
+    v1 = ProductVariant(
+        sku="SC-PU-34-BLK", price=Decimal(price), cost_price=Decimal("300"), values=[s34, black]
+    )
+    v2 = ProductVariant(
+        sku="SC-PU-36-BLK", price=Decimal(price), cost_price=Decimal("300"), values=[s36, black]
+    )
     product.variants = [v1, v2]
     db.add(product)
     await db.flush()

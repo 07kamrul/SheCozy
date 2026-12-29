@@ -43,9 +43,18 @@ async def list_orders(
     source: str | None = None, payment_method: str | None = None, high_risk: bool = False,
     user: User = Depends(READ),
 ) -> dict:
-    rows, total = await service.admin_list(db, page, _can_view_phone(user), status=status, q=q, date_from=date_from,
-                                           date_to=date_to, source=source, payment_method=payment_method,
-                                           high_risk=high_risk)
+    rows, total = await service.admin_list(
+        db,
+        page,
+        _can_view_phone(user),
+        status=status,
+        q=q,
+        date_from=date_from,
+        date_to=date_to,
+        source=source,
+        payment_method=payment_method,
+        high_risk=high_risk,
+    )
     counts = dict((await db.execute(select(Order.status, func.count()).group_by(Order.status))).all())
     return paged(rows, page, total, {"status_counts": counts})
 

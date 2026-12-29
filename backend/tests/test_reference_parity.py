@@ -1,4 +1,7 @@
-"""Tests for live brashopbd.com parity additions: view_count, multi-item 1-Click orders, blog search, admin filters."""
+"""Tests for live brashopbd.com parity additions.
+
+Covers view_count, multi-item 1-Click orders, blog search and admin filters.
+"""
 
 from datetime import UTC, datetime, timedelta
 
@@ -109,7 +112,9 @@ async def test_admin_questions_unanswered_filter(client: AsyncClient, db: AsyncS
     staff = await make_staff(db, ["reviews.moderate"])
     db.add_all(
         [
-            ProductQuestion(product_id=cat["product"].id, guest_name="A", question="True to size?", status="pending"),
+            ProductQuestion(
+                product_id=cat["product"].id, guest_name="A", question="True to size?", status="pending"
+            ),
             ProductQuestion(
                 product_id=cat["product"].id,
                 guest_name="B",

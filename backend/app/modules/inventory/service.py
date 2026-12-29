@@ -48,7 +48,9 @@ async def available_map(db: AsyncSession, variant_ids: Iterable[int]) -> dict[in
     return {vid: max(found.get(vid, 0), 0) for vid in ids}
 
 
-async def _locked_levels(db: AsyncSession, variant_ids: Sequence[int], warehouse_id: int) -> dict[int, InventoryLevel]:
+async def _locked_levels(
+    db: AsyncSession, variant_ids: Sequence[int], warehouse_id: int
+) -> dict[int, InventoryLevel]:
     rows = (
         await db.execute(
             select(InventoryLevel)
@@ -94,7 +96,9 @@ async def release(db: AsyncSession, lines: Iterable[StockLine]) -> None:
             lvl.reserved = max(lvl.reserved - line.qty, 0)
 
 
-async def commit_sale(db: AsyncSession, lines: Iterable[StockLine], ref_id: str, actor_id: int | None) -> None:
+async def commit_sale(
+    db: AsyncSession, lines: Iterable[StockLine], ref_id: str, actor_id: int | None
+) -> None:
     """Order dispatched: deduct on-hand and the matching reservation."""
     merged = _merge(lines)
     wid = await default_warehouse_id(db)

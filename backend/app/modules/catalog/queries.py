@@ -80,8 +80,16 @@ def _detail_options() -> tuple[Any, ...]:
 # ---------- categories ----------
 async def category_tree(db: AsyncSession) -> list[dict[str, Any]]:
     rows = (
-        await db.execute(select(Category).where(Category.is_active.is_(True)).order_by(Category.sort_order, Category.id))
-    ).scalars().all()
+        (
+            await db.execute(
+                select(Category)
+                .where(Category.is_active.is_(True))
+                .order_by(Category.sort_order, Category.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
     nodes = {c.id: CategoryNode.model_validate(c) for c in rows}
     roots: list[CategoryNode] = []
     for node in nodes.values():
@@ -104,7 +112,9 @@ async def descendant_ids(db: AsyncSession, root_id: int) -> list[int]:
 
 
 async def category_detail(db: AsyncSession, slug: str) -> CategoryDetail:
-    cat = (await db.execute(select(Category).where(Category.slug == slug, Category.is_active.is_(True)))).scalar_one_or_none()
+    cat = (
+        await db.execute(select(Category).where(Category.slug == slug, Category.is_active.is_(True)))
+    ).scalar_one_or_none()
     if cat is None:
         raise NotFound("Category not found")
     all_rows = {c.id: c for c in (await db.execute(select(Category))).scalars().all()}
@@ -112,7 +122,9 @@ async def category_detail(db: AsyncSession, slug: str) -> CategoryDetail:
     while cursor.parent_id and cursor.parent_id in all_rows:
         cursor = all_rows[cursor.parent_id]
         breadcrumb.insert(0, CategoryOut.model_validate(cursor))
-    children = [CategoryOut.model_validate(c) for c in all_rows.values() if c.parent_id == cat.id and c.is_active]
+    children = [
+        CategoryOut.model_validate(c) for c in all_rows.values() if c.parent_id == cat.id and c.is_active
+    ]
     chart_id = cat.size_chart_id or next((all_rows[b.id].size_chart_id for b in reversed(breadcrumb)
                                           if all_rows[b.id].size_chart_id), None)
     chart = await db.get(SizeChart, chart_id) if chart_id else None
@@ -159,7 +171,9 @@ def _in_stock_clause() -> Any:
 async def _base_filters(db: AsyncSession, query: ProductQuery) -> list[Any]:
     clauses: list[Any] = [Product.status == "active", Product.deleted_at.is_(None)]
     if query.category:
-        cat_id = (await db.execute(select(Category.id).where(Category.slug == query.category))).scalar_one_or_none()
+        cat_id = (
+            await db.execute(select(Category.id).where(Category.slug == query.category))
+        ).scalar_one_or_none()
         if cat_id is None:
             raise NotFound("Category not found")
         ids = await descendant_ids(db, cat_id)
@@ -209,14 +223,18 @@ def _order_by_ids(stmt: Select[Any], ids: list[int]) -> Select[Any]:
     return stmt.order_by(case({pid: pos for pos, pid in enumerate(ids)}, value=Product.id))
 
 
-async def list_products(db: AsyncSession, query: ProductQuery, page: PageParams) -> tuple[list[ProductCard], int, dict]:
+async def list_products(
+    db: AsyncSession, query: ProductQuery, page: PageParams
+) -> tuple[list[ProductCard], int, dict]:
     # Before the first use of `db`: the facets load has its own connection, and waiting for it while
     # already holding one could exhaust the pool under load.
     facets = await cached_facets(query)
     min_price = _min_price_subquery()
     base = await _base_filters(db, query)
     selection = _selection_filters(query, min_price)
-    stmt = (select(Product).join(min_price, min_price.c.product_id == Product.id).where(and_(*base, *selection)))
+    stmt = (
+        select(Product).join(min_price, min_price.c.product_id == Product.id).where(and_(*base, *selection))
+    )
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     ids = query.id_list()
     ordered = _order_by_ids(stmt, ids) if ids else _apply_sort(stmt, query.sort, min_price)
@@ -331,18 +349,30 @@ async def product_detail(db: AsyncSession, slug: str) -> ProductDetail:
     prices = [v.price for v in variants] or [Decimal("0")]
     best = min(variants, key=lambda v: v.price) if variants else None
     return ProductDetail(
-        id=p.id, slug=p.slug, name_en=p.name_en, name_bn=p.name_bn, short_description=p.short_description,
-        description_html=p.description_html, unit=p.unit,
+        id=p.id,
+        slug=p.slug,
+        name_en=p.name_en,
+        name_bn=p.name_bn,
+        short_description=p.short_description,
+        description_html=p.description_html,
+        unit=p.unit,
         brand=BrandOut.model_validate(p.brand) if p.brand else None,
         categories=[CategoryOut.model_validate(c) for c in p.categories],
-        images=[ImageOut.model_validate(i) for i in p.images], attributes=attributes, variants=variants,
-        price_min=min(prices), price_max=max(prices),
+        images=[ImageOut.model_validate(i) for i in p.images],
+        attributes=attributes,
+        variants=variants,
+        price_min=min(prices),
+        price_max=max(prices),
         compare_at_price=best.compare_at_price if best else None,
         discount_percent=_pct(best.price, best.compare_at_price) if best else 0,
-        in_stock=any(v.in_stock for v in variants), avg_rating=p.avg_rating, review_count=p.review_count,
+        in_stock=any(v.in_stock for v in variants),
+        avg_rating=p.avg_rating,
+        review_count=p.review_count,
         view_count=p.view_count or 0,
-        tags=p.tags or [], size_chart=SizeChartOut.model_validate(chart) if chart else None,
-        seo_title=p.seo_title or f"{p.name_en} | SheCozy", seo_description=p.seo_description or p.short_description,
+        tags=p.tags or [],
+        size_chart=SizeChartOut.model_validate(chart) if chart else None,
+        seo_title=p.seo_title or f"{p.name_en} | SheCozy",
+        seo_description=p.seo_description or p.short_description,
         video_url=p.video_url,
     )
 
@@ -400,5 +430,9 @@ async def related_products(
 
 
 async def list_brands(db: AsyncSession) -> list[BrandOut]:
-    rows = (await db.execute(select(Brand).where(Brand.is_active.is_(True)).order_by(Brand.name))).scalars().all()
+    rows = (
+        (await db.execute(select(Brand).where(Brand.is_active.is_(True)).order_by(Brand.name)))
+        .scalars()
+        .all()
+    )
     return [BrandOut.model_validate(b) for b in rows]

@@ -44,7 +44,9 @@ async def initiate(db: AsyncSession, order: Order) -> PaymentAction:
 
 
 async def _payment_by_ref(db: AsyncSession, reference: str) -> Payment:
-    payment = (await db.execute(select(Payment).where(Payment.provider_ref == reference).with_for_update())).scalar_one_or_none()
+    payment = (
+        await db.execute(select(Payment).where(Payment.provider_ref == reference).with_for_update())
+    ).scalar_one_or_none()
     if payment is None:
         raise NotFound("Payment not found")
     return payment
@@ -52,7 +54,10 @@ async def _payment_by_ref(db: AsyncSession, reference: str) -> Payment:
 
 async def _mark_success(db: AsyncSession, payment: Payment, order: Order, result: VerifyResult) -> None:
     if result.amount is not None and result.amount < payment.amount:
-        payment.status, payment.raw_response = "failed", {**(payment.raw_response or {}), "amount_mismatch": True}
+        payment.status, payment.raw_response = (
+            "failed",
+            {**(payment.raw_response or {}), "amount_mismatch": True},
+        )
         log.warning("payment_amount_mismatch", order=order.code)
         return
     payment.status, payment.provider_txn_id, payment.paid_at = "succeeded", result.txn_id, datetime.now(UTC)
@@ -91,16 +96,31 @@ async def switch_to_cod(db: AsyncSession, order: Order) -> Order:
     if order.payment_status == "paid" or order.status not in ("pending", "on_hold"):
         raise Conflict("Payment method can no longer be changed", code="NOT_CHANGEABLE")
     order.payment_method, order.payment_status = "cod", "unpaid"
-    order.history.append(OrderStatusHistory(from_status=order.status, to_status=order.status,
-                                            note="Customer switched to cash on delivery", actor_type="customer"))
+    order.history.append(
+        OrderStatusHistory(
+            from_status=order.status,
+            to_status=order.status,
+            note="Customer switched to cash on delivery",
+            actor_type="customer",
+        )
+    )
     await db.commit()
     notify_order_event(order, "order_placed")
     return order
 
 
-async def record_manual(db: AsyncSession, order: Order, method: str, amount: Decimal, txn_id: str | None) -> Payment:
-    payment = Payment(order_id=order.id, method=method, amount=amount, status="succeeded",
-                      provider_txn_id=txn_id, paid_at=datetime.now(UTC), provider_ref=f"manual-{uuid.uuid4().hex[:10]}")
+async def record_manual(
+    db: AsyncSession, order: Order, method: str, amount: Decimal, txn_id: str | None
+) -> Payment:
+    payment = Payment(
+        order_id=order.id,
+        method=method,
+        amount=amount,
+        status="succeeded",
+        provider_txn_id=txn_id,
+        paid_at=datetime.now(UTC),
+        provider_ref=f"manual-{uuid.uuid4().hex[:10]}",
+    )
     db.add(payment)
     paid = sum((p.amount for p in order.payments if p.status == "succeeded"), Decimal("0")) + amount
     order.payment_status = "paid" if paid >= order.grand_total else "partially_paid"

@@ -59,11 +59,15 @@ def crud_router(
         if q and search_fields:
             stmt = stmt.where(or_(*[getattr(model, f).ilike(f"%{q}%") for f in search_fields]))
         total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
-        rows = (await db.execute(stmt.order_by(default_order).offset(params.offset).limit(params.limit))).scalars()
+        rows = (
+            await db.execute(stmt.order_by(default_order).offset(params.offset).limit(params.limit))
+        ).scalars()
         return paged([out_schema.model_validate(r) for r in rows], params, total)
 
     @router.get("/{item_id}", response_model=ApiResponse[out_schema])  # type: ignore[valid-type]
-    async def get_item(item_id: int, db: DbSession, _: User = Depends(require_permissions(read_perm))) -> dict:
+    async def get_item(
+        item_id: int, db: DbSession, _: User = Depends(require_permissions(read_perm))
+    ) -> dict:
         obj = await db.get(model, item_id)
         if obj is None:
             raise NotFound(f"{tag} not found")
@@ -88,7 +92,10 @@ def crud_router(
 
     @router.patch("/{item_id}", response_model=ApiResponse[out_schema])  # type: ignore[valid-type]
     async def update_item(
-        item_id: int, body: update_schema, db: DbSession, user: User = Depends(require_permissions(write_perm))  # type: ignore[valid-type]
+        item_id: int,
+        body: update_schema,  # type: ignore[valid-type]
+        db: DbSession,
+        user: User = Depends(require_permissions(write_perm)),
     ) -> dict:
         obj = await db.get(model, item_id)
         if obj is None:
@@ -109,7 +116,9 @@ def crud_router(
         return ok(out_schema.model_validate(obj))
 
     @router.delete("/{item_id}", response_model=ApiResponse[None])
-    async def delete_item(item_id: int, db: DbSession, user: User = Depends(require_permissions(write_perm))) -> dict:
+    async def delete_item(
+        item_id: int, db: DbSession, user: User = Depends(require_permissions(write_perm))
+    ) -> dict:
         obj = await db.get(model, item_id)
         if obj is None:
             raise NotFound(f"{tag} not found")

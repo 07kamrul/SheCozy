@@ -89,7 +89,9 @@ def _bkash_handler(create=None, execute=None, status=None, token=None):
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if path.endswith("/token/grant"):
-            return httpx.Response(200, json=token if token is not None else {"id_token": "TOK", "expires_in": 3600})
+            return httpx.Response(
+                200, json=token if token is not None else {"id_token": "TOK", "expires_in": 3600}
+            )
         if path.endswith("/create"):
             return httpx.Response(200, json=create or {})
         if path.endswith("/execute"):
@@ -139,17 +141,35 @@ async def test_bkash_verify_execute_completed(monkeypatch):
 
 
 async def test_bkash_verify_falls_back_to_status_query(monkeypatch):
-    calls = _mock_http(monkeypatch, _bkash_handler(
-        execute={"statusCode": "2117"},
-        status={"transactionStatus": "Completed", "merchantInvoiceNumber": REF, "trxID": "TRX2", "amount": "720"}))
+    calls = _mock_http(
+        monkeypatch,
+        _bkash_handler(
+            execute={"statusCode": "2117"},
+            status={
+                "transactionStatus": "Completed",
+                "merchantInvoiceNumber": REF,
+                "trxID": "TRX2",
+                "amount": "720",
+            },
+        ),
+    )
     result = await BkashProvider().verify(REF, "PID1", {"status": "success"})
     assert result.success and result.txn_id == "TRX2"
     assert any(c.url.path.endswith("/payment/status") for c in calls)
 
 
 async def test_bkash_verify_rejects_mismatched_invoice(monkeypatch):
-    _mock_http(monkeypatch, _bkash_handler(execute={
-        "transactionStatus": "Completed", "merchantInvoiceNumber": "other", "trxID": "TRX3", "amount": "720"}))
+    _mock_http(
+        monkeypatch,
+        _bkash_handler(
+            execute={
+                "transactionStatus": "Completed",
+                "merchantInvoiceNumber": "other",
+                "trxID": "TRX3",
+                "amount": "720",
+            }
+        ),
+    )
     result = await BkashProvider().verify(REF, "PID1", {"status": "success"})
     assert result.success is False and result.amount is None
 
@@ -380,7 +400,9 @@ async def test_admin_record_and_list_payments(client, db):
     assert rest.status_code == 201
     await db.refresh(order)
     assert order.payment_status == "paid"
-    listed = await client.get("/api/v1/admin/payments", headers=h, params={"status": "succeeded", "method": "cash"})
+    listed = await client.get(
+        "/api/v1/admin/payments", headers=h, params={"status": "succeeded", "method": "cash"}
+    )
     assert listed.status_code == 200
     assert [p["provider_txn_id"] for p in listed.json()["data"]] == ["CASH1"]
 

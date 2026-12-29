@@ -4,7 +4,6 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
-from app.modules.catalog.models import ProductVariant
 from app.modules.inventory.models import InventoryLevel
 from app.modules.orders.models import Order
 from tests.factories import headers_for, make_catalog, make_customer, make_locations, make_staff

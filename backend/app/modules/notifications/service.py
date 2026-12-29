@@ -96,7 +96,9 @@ async def notify_user(user_id: int, template: str, context: dict[str, Any]) -> N
         await db.commit()
 
 
-async def list_notifications(db: AsyncSession, user_id: int, offset: int, limit: int) -> tuple[list, int, int]:
+async def list_notifications(
+    db: AsyncSession, user_id: int, offset: int, limit: int
+) -> tuple[list, int, int]:
     base = select(Notification).where(Notification.user_id == user_id)
     total = (await db.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
     unread = (
@@ -118,7 +120,9 @@ async def mark_read(db: AsyncSession, user_id: int, notification_id: int | None)
     await db.commit()
 
 
-async def register_device(db: AsyncSession, user_id: int | None, token: str, platform: str, locale: str) -> None:
+async def register_device(
+    db: AsyncSession, user_id: int | None, token: str, platform: str, locale: str
+) -> None:
     existing = (await db.execute(select(DeviceToken).where(DeviceToken.token == token))).scalar_one_or_none()
     if existing:
         existing.user_id, existing.platform, existing.locale = user_id, platform, locale

@@ -56,7 +56,9 @@ async def place_order(
 
 @router.get("/orders/track", response_model=ApiResponse[TrackOut],
             dependencies=[Depends(ip_limiter("track", 30, 600))])
-async def track(db: DbSession, code: str = Query(..., max_length=20), phone: str = Query(..., max_length=16)) -> dict:
+async def track(
+    db: DbSession, code: str = Query(..., max_length=20), phone: str = Query(..., max_length=16)
+) -> dict:
     return ok(await service.track(db, code, phone))
 
 

@@ -1,6 +1,7 @@
 import pytest
 from httpx import AsyncClient
 
+from app.core.errors import AppError
 from app.core.security import normalize_phone
 from app.core.tasks import drain
 from app.modules.notifications.providers import SENT_MESSAGES
@@ -11,7 +12,9 @@ PHONE = "01712345678"
 async def _otp_login(client: AsyncClient, phone: str = PHONE) -> dict:
     res = await client.post("/api/v1/auth/otp/request", json={"phone": phone})
     code = res.json()["data"]["debug_code"]
-    res = await client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": code, "full_name": "Nusrat"})
+    res = await client.post(
+        "/api/v1/auth/otp/verify", json={"phone": phone, "code": code, "full_name": "Nusrat"}
+    )
     assert res.status_code == 200, res.text
     return res.json()["data"]
 
@@ -19,7 +22,7 @@ async def _otp_login(client: AsyncClient, phone: str = PHONE) -> dict:
 def test_normalize_phone_accepts_local_and_international_formats() -> None:
     assert normalize_phone("01712345678") == "+8801712345678"
     assert normalize_phone("+880 1712-345678") == "+8801712345678"
-    with pytest.raises(Exception):
+    with pytest.raises(AppError):
         normalize_phone("0123")
 
 
@@ -52,7 +55,9 @@ async def test_register_login_and_duplicate_rejected(client: AsyncClient) -> Non
     assert (await client.post("/api/v1/auth/register", json=body)).status_code == 201
     dup = await client.post("/api/v1/auth/register", json=body)
     assert dup.status_code == 409
-    ok = await client.post("/api/v1/auth/login", json={"identifier": "rina@example.com", "password": "secret-pass"})
+    ok = await client.post(
+        "/api/v1/auth/login", json={"identifier": "rina@example.com", "password": "secret-pass"}
+    )
     assert ok.status_code == 200
     bad = await client.post("/api/v1/auth/login", json={"identifier": PHONE, "password": "wrong-pass"})
     assert bad.status_code == 401

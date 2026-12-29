@@ -39,7 +39,9 @@ def _set_refresh_cookie(response: Response, token: str) -> None:
 
 
 @router.post(
-    "/otp/request", response_model=ApiResponse[OtpRequestOut], dependencies=[Depends(ip_limiter("otp", 20, 3600))]
+    "/otp/request",
+    response_model=ApiResponse[OtpRequestOut],
+    dependencies=[Depends(ip_limiter("otp", 20, 3600))],
 )
 async def request_otp(body: OtpRequestIn) -> dict:
     ttl, debug = await service.request_otp(body.phone, body.purpose)
@@ -110,7 +112,10 @@ async def refresh(
 
 @router.post("/logout", response_model=ApiResponse[None])
 async def logout(
-    response: Response, db: DbSession, body: RefreshIn | None = None, sc_refresh: str | None = Cookie(default=None)
+    response: Response,
+    db: DbSession,
+    body: RefreshIn | None = None,
+    sc_refresh: str | None = Cookie(default=None),
 ) -> dict:
     token = (body.refresh_token if body else None) or sc_refresh
     if token:
@@ -127,7 +132,9 @@ async def reset_password(body: PasswordResetIn, db: DbSession) -> dict:
 
 @admin_router.post("/login", response_model=ApiResponse[TokenPair])
 async def staff_login(body: LoginIn, request: Request, response: Response, db: DbSession) -> dict:
-    tokens = await service.login(db, body.identifier, body.password, request.headers.get("user-agent"), staff=True)
+    tokens = await service.login(
+        db, body.identifier, body.password, request.headers.get("user-agent"), staff=True
+    )
     _set_refresh_cookie(response, tokens.refresh_token)
     return ok(tokens)
 

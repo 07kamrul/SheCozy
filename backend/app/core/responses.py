@@ -1,10 +1,8 @@
 """Consistent response envelope and pagination helpers."""
 
-from typing import Any, Generic, TypeVar
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
-
-T = TypeVar("T")
 
 
 class ErrorBody(BaseModel):
@@ -20,7 +18,7 @@ class PageMeta(BaseModel):
     facets: dict[str, Any] | None = None
 
 
-class ApiResponse(BaseModel, Generic[T]):
+class ApiResponse[T](BaseModel):
     success: bool = True
     data: T | None = None
     error: ErrorBody | None = None

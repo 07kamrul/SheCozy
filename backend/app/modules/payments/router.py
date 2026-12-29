@@ -75,10 +75,17 @@ async def fallback_to_cod(code: str, body: PhoneIn, db: DbSession) -> dict:
 async def bkash_callback(request: Request, db: DbSession) -> RedirectResponse:
     params = dict(request.query_params)
     payment_id = params.get("paymentID")
-    payment = (await db.execute(select(Payment).where(
-        Payment.raw_response["provider_id"].astext == payment_id))).scalar_one_or_none() if payment_id else None
+    payment = (
+        (
+            await db.execute(select(Payment).where(Payment.raw_response["provider_id"].astext == payment_id))
+        ).scalar_one_or_none()
+        if payment_id
+        else None
+    )
     if payment is None or payment.provider_ref is None:
-        return RedirectResponse(f"{get_settings().storefront_url}/payment/result?status=unknown", status_code=303)
+        return RedirectResponse(
+            f"{get_settings().storefront_url}/payment/result?status=unknown", status_code=303
+        )
     return _result_redirect(await service.complete(db, payment.provider_ref, params))
 
 
@@ -112,15 +119,22 @@ async def fake_complete(reference: str, db: DbSession, result: str = "success") 
 
 
 @admin_router.get("/payments", response_model=ApiResponse[list[AdminPaymentOut]])
-async def list_payments(db: DbSession, page: PageParams = Depends(), status: str | None = None,
-                        method: str | None = None, _: User = Depends(require_permissions("payments.read"))) -> dict:
+async def list_payments(
+    db: DbSession,
+    page: PageParams = Depends(),
+    status: str | None = None,
+    method: str | None = None,
+    _: User = Depends(require_permissions("payments.read")),
+) -> dict:
     stmt = select(Payment)
     if status:
         stmt = stmt.where(Payment.status == status)
     if method:
         stmt = stmt.where(Payment.method == method)
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
-    rows = (await db.execute(stmt.order_by(Payment.id.desc()).offset(page.offset).limit(page.limit))).scalars()
+    rows = (
+        await db.execute(stmt.order_by(Payment.id.desc()).offset(page.offset).limit(page.limit))
+    ).scalars()
     return paged([AdminPaymentOut.model_validate(p) for p in rows], page, total)
 
 

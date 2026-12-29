@@ -120,7 +120,9 @@ async def create_product(db: AsyncSession, body: ProductIn, actor_id: int) -> Ad
     return await admin_product(db, product.id)
 
 
-async def update_product(db: AsyncSession, product_id: int, body: ProductUpdate, actor_id: int) -> AdminProductOut:
+async def update_product(
+    db: AsyncSession, product_id: int, body: ProductUpdate, actor_id: int
+) -> AdminProductOut:
     product = await _get(db, product_id)
     changes = body.model_dump(exclude_unset=True)
     if "category_ids" in changes or "primary_category_id" in changes:
@@ -143,7 +145,9 @@ async def update_product(db: AsyncSession, product_id: int, body: ProductUpdate,
         product.published_at = datetime.now(UTC)
     for key, value in changes.items():
         setattr(product, key, value)
-    record_audit(db, actor_id, "update", "product", product.id, after=body.model_dump(mode="json", exclude_unset=True))
+    record_audit(
+        db, actor_id, "update", "product", product.id, after=body.model_dump(mode="json", exclude_unset=True)
+    )
     await db.commit()
     await invalidate_catalog_cache()
     return await admin_product(db, product.id)
@@ -178,7 +182,9 @@ async def add_variant(db: AsyncSession, product_id: int, body: VariantIn, actor_
     return await admin_product(db, product_id)
 
 
-async def generate_variants(db: AsyncSession, product_id: int, body: GenerateVariantsIn, actor_id: int) -> AdminProductOut:
+async def generate_variants(
+    db: AsyncSession, product_id: int, body: GenerateVariantsIn, actor_id: int
+) -> AdminProductOut:
     product = await _get(db, product_id)
     existing = {frozenset(x.id for x in v.values) for v in product.variants}
     groups = [ids for ids in body.value_ids_by_attribute.values() if ids]
@@ -195,7 +201,9 @@ async def generate_variants(db: AsyncSession, product_id: int, body: GenerateVar
     return await admin_product(db, product_id)
 
 
-async def update_variant(db: AsyncSession, variant_id: int, body: VariantUpdate, actor_id: int) -> AdminVariantOut:
+async def update_variant(
+    db: AsyncSession, variant_id: int, body: VariantUpdate, actor_id: int
+) -> AdminVariantOut:
     variant = await db.get(ProductVariant, variant_id)
     if variant is None:
         raise NotFound("Variant not found")
@@ -207,7 +215,9 @@ async def update_variant(db: AsyncSession, variant_id: int, body: VariantUpdate,
     except IntegrityError as exc:
         await db.rollback()
         raise Conflict("SKU already exists", code="DUPLICATE_SKU") from exc
-    record_audit(db, actor_id, "update", "variant", variant_id, after=body.model_dump(mode="json", exclude_unset=True))
+    record_audit(
+        db, actor_id, "update", "variant", variant_id, after=body.model_dump(mode="json", exclude_unset=True)
+    )
     await db.commit()
     await invalidate_catalog_cache()
     stock = await inventory.available_map(db, [variant.id])
@@ -233,13 +243,28 @@ async def admin_product(db: AsyncSession, product_id: int) -> AdminProductOut:
     p = await _get(db, product_id)
     stock = await inventory.available_map(db, [v.id for v in p.variants])
     return AdminProductOut(
-        id=p.id, slug=p.slug, name_en=p.name_en, name_bn=p.name_bn, short_description=p.short_description,
-        description_html=p.description_html, brand_id=p.brand_id, primary_category_id=p.primary_category_id,
-        category_ids=[c.id for c in p.categories], unit=p.unit, status=p.status, is_featured=p.is_featured,
-        tags=p.tags or [], size_chart_id=p.size_chart_id, seo_title=p.seo_title, seo_description=p.seo_description,
-        video_url=p.video_url, images=[ImageOut.model_validate(i) for i in p.images],
+        id=p.id,
+        slug=p.slug,
+        name_en=p.name_en,
+        name_bn=p.name_bn,
+        short_description=p.short_description,
+        description_html=p.description_html,
+        brand_id=p.brand_id,
+        primary_category_id=p.primary_category_id,
+        category_ids=[c.id for c in p.categories],
+        unit=p.unit,
+        status=p.status,
+        is_featured=p.is_featured,
+        tags=p.tags or [],
+        size_chart_id=p.size_chart_id,
+        seo_title=p.seo_title,
+        seo_description=p.seo_description,
+        video_url=p.video_url,
+        images=[ImageOut.model_validate(i) for i in p.images],
         variants=[_variant_out(v, stock.get(v.id, 0)) for v in p.variants],
-        total_stock=sum(stock.values()), created_at=p.created_at, published_at=p.published_at,
+        total_stock=sum(stock.values()),
+        created_at=p.created_at,
+        published_at=p.published_at,
     )
 
 
@@ -255,7 +280,11 @@ async def list_admin_products(
     if category_id:
         stmt = stmt.where(Product.categories.any(Category.id == category_id))
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
-    rows = (await db.execute(stmt.order_by(Product.id.desc()).offset(page.offset).limit(page.limit))).scalars().all()
+    rows = (
+        (await db.execute(stmt.order_by(Product.id.desc()).offset(page.offset).limit(page.limit)))
+        .scalars()
+        .all()
+    )
     stock = await inventory.available_map(db, [v.id for p in rows for v in p.variants])
     result = []
     for p in rows:

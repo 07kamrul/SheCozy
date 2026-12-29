@@ -36,10 +36,14 @@ async def assess(
     delivered = counts.get("delivered", 0)
     refused = counts.get("returned", 0) + counts.get("delivery_failed", 0)
     since = datetime.now(UTC) - timedelta(hours=24)
-    recent = (await db.execute(select(func.count()).where(Order.phone == phone, Order.created_at >= since))).scalar_one()
+    recent = (
+        await db.execute(select(func.count()).where(Order.phone == phone, Order.created_at >= since))
+    ).scalar_one()
     ip_recent = 0
     if ip:
-        ip_recent = (await db.execute(select(func.count()).where(Order.ip == ip, Order.created_at >= since))).scalar_one()
+        ip_recent = (
+            await db.execute(select(func.count()).where(Order.ip == ip, Order.created_at >= since))
+        ).scalar_one()
 
     signals: list[tuple[bool, int, str]] = [
         (payment_method == "cod" and delivered == 0, 15, "first_cod_order"),

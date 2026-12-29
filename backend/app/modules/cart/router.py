@@ -58,7 +58,9 @@ async def add_item(body: AddItemIn, db: DbSession, user: OptionalUser, token: Ca
 
 
 @router.patch("/cart/items/{item_id}", response_model=ApiResponse[CartOut])
-async def update_item(item_id: int, body: QtyIn, db: DbSession, user: OptionalUser, token: CartToken = None) -> dict:
+async def update_item(
+    item_id: int, body: QtyIn, db: DbSession, user: OptionalUser, token: CartToken = None
+) -> dict:
     cart = await service.get_cart(db, token, user)
     await service.set_qty(db, cart, item_id, body.qty)
     return await _cart_view(db, cart.token, user)
@@ -107,7 +109,9 @@ async def add_wishlist(product_id: int, db: DbSession, user: CurrentUser) -> dic
     if await db.get(Product, product_id) is None:
         raise NotFound("Product not found")
     if await db.get(WishlistItem, {"user_id": user.id, "product_id": product_id}) is None:
-        count = len((await db.execute(select(WishlistItem.product_id).where(WishlistItem.user_id == user.id))).all())
+        count = len(
+            (await db.execute(select(WishlistItem.product_id).where(WishlistItem.user_id == user.id))).all()
+        )
         if count >= 200:
             raise AppError("Your wishlist is full", code="WISHLIST_FULL")
         db.add(WishlistItem(user_id=user.id, product_id=product_id))

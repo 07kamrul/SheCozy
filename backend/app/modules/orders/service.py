@@ -65,15 +65,25 @@ async def _apply_timestamps(db: AsyncSession, order: Order, target: str) -> None
 
 
 async def transition(
-    db: AsyncSession, order: Order, target: str, actor_type: str, actor_id: int | None, note: str | None = None,
-    *, stock_effects: bool = True,
+    db: AsyncSession,
+    order: Order,
+    target: str,
+    actor_type: str,
+    actor_id: int | None,
+    note: str | None = None,
+    *,
+    stock_effects: bool = True,
 ) -> Order:
     """Move an order to `target`, enforcing the state machine. Caller commits."""
     if order.status == target:
         return order
     if not can_transition(order.status, target):
         raise Conflict(f"Cannot change order from '{order.status}' to '{target}'", code="INVALID_TRANSITION")
-    if target in ("confirmed", "processing") and order.payment_method != "cod" and order.payment_status != "paid":
+    if (
+        target in ("confirmed", "processing")
+        and order.payment_method != "cod"
+        and order.payment_status != "paid"
+    ):
         raise Conflict("Prepaid order is not paid yet", code="PAYMENT_PENDING")
     if stock_effects:
         await _apply_stock_effects(db, order, target, actor_id)
@@ -108,7 +118,9 @@ async def customer_cancel(db: AsyncSession, code: str, user_id: int, reason: str
         raise Conflict("This order can no longer be cancelled online. Please call our hotline.",
                        code="NOT_CANCELLABLE")
     if order.payment_status == "paid":
-        raise Conflict("Paid orders are cancelled by our support team so we can refund you.", code="PAID_ORDER")
+        raise Conflict(
+            "Paid orders are cancelled by our support team so we can refund you.", code="PAID_ORDER"
+        )
     return await change_status(db, code, "cancelled", "customer", user_id, reason)
 
 
@@ -117,21 +129,38 @@ async def track(db: AsyncSession, code: str, phone_raw: str) -> TrackOut:
     if order.phone != normalize_phone(phone_raw):
         raise NotFound("No order matches this code and phone number")
     return TrackOut(
-        code=order.code, status=order.status, payment_status=order.payment_status, created_at=order.created_at,
-        grand_total=order.grand_total, items=order.items, history=order.history, shipments=order.shipments,
+        code=order.code,
+        status=order.status,
+        payment_status=order.payment_status,
+        created_at=order.created_at,
+        grand_total=order.grand_total,
+        items=order.items,
+        history=order.history,
+        shipments=order.shipments,
         address_hint=f"{order.address_text.split(',')[-2].strip() if ',' in order.address_text else ''} · "
-                     f"{mask_phone(order.phone)}",
+        f"{mask_phone(order.phone)}",
     )
 
 
 async def list_for_user(db: AsyncSession, user_id: int, page: PageParams) -> tuple[list[OrderSummary], int]:
     base = select(Order).where(Order.user_id == user_id)
     total = (await db.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
-    rows = (await db.execute(base.order_by(Order.id.desc()).offset(page.offset).limit(page.limit))).scalars().all()
+    rows = (
+        (await db.execute(base.order_by(Order.id.desc()).offset(page.offset).limit(page.limit)))
+        .scalars()
+        .all()
+    )
     return [
-        OrderSummary(code=o.code, status=o.status, payment_status=o.payment_status, payment_method=o.payment_method,
-                     grand_total=o.grand_total, item_count=sum(i.qty for i in o.items),
-                     first_image=o.items[0].image_url if o.items else None, created_at=o.created_at)
+        OrderSummary(
+            code=o.code,
+            status=o.status,
+            payment_status=o.payment_status,
+            payment_method=o.payment_method,
+            grand_total=o.grand_total,
+            item_count=sum(i.qty for i in o.items),
+            first_image=o.items[0].image_url if o.items else None,
+            created_at=o.created_at,
+        )
         for o in rows
     ], total
 
@@ -161,16 +190,32 @@ def _admin_filters(status: str | None, q: str | None, date_from: date | None, da
     return clauses
 
 
-async def admin_list(db: AsyncSession, page: PageParams, can_view_phone: bool, **filters: Any) -> tuple[list[AdminOrderRow], int]:
+async def admin_list(
+    db: AsyncSession, page: PageParams, can_view_phone: bool, **filters: Any
+) -> tuple[list[AdminOrderRow], int]:
     stmt = select(Order).where(*_admin_filters(**filters))
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
-    rows = (await db.execute(stmt.order_by(Order.id.desc()).offset(page.offset).limit(page.limit))).scalars().all()
+    rows = (
+        (await db.execute(stmt.order_by(Order.id.desc()).offset(page.offset).limit(page.limit)))
+        .scalars()
+        .all()
+    )
     return [
-        AdminOrderRow(id=o.id, code=o.code, created_at=o.created_at, customer_name=o.customer_name,
-                      phone=o.phone if can_view_phone else mask_phone(o.phone), item_count=sum(i.qty for i in o.items),
-                      grand_total=o.grand_total, status=o.status, payment_method=o.payment_method,
-                      payment_status=o.payment_status, source=o.source, risk_score=o.risk_score,
-                      courier=o.shipments[-1].courier if o.shipments else None)
+        AdminOrderRow(
+            id=o.id,
+            code=o.code,
+            created_at=o.created_at,
+            customer_name=o.customer_name,
+            phone=o.phone if can_view_phone else mask_phone(o.phone),
+            item_count=sum(i.qty for i in o.items),
+            grand_total=o.grand_total,
+            status=o.status,
+            payment_method=o.payment_method,
+            payment_status=o.payment_status,
+            source=o.source,
+            risk_score=o.risk_score,
+            courier=o.shipments[-1].courier if o.shipments else None,
+        )
         for o in rows
     ], total
 
@@ -184,13 +229,17 @@ async def admin_update(db: AsyncSession, code: str, body: AdminOrderUpdate, acto
     if "area_id" in changes:
         area = await resolve_area(db, changes["area_id"])
         if area.zone.id != order.shipping_zone_id:
-            raise AppError("New area is in a different delivery zone; re-create the order", code="ZONE_CHANGED")
+            raise AppError(
+                "New area is in a different delivery zone; re-create the order", code="ZONE_CHANGED"
+            )
     for key, value in changes.items():
         setattr(order, key, value)
     if address_fields & changes.keys():
         area = await resolve_area(db, order.area_id)
         order.address_text = f"{order.address_line}, {area.address_suffix}"
-    record_audit(db, actor_id, "order_update", "order", code, after=body.model_dump(mode="json", exclude_unset=True))
+    record_audit(
+        db, actor_id, "order_update", "order", code, after=body.model_dump(mode="json", exclude_unset=True)
+    )
     await db.commit()
     return order
 

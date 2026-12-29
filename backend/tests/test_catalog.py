@@ -72,8 +72,11 @@ async def test_admin_creates_product_with_variants_and_stock(client: AsyncClient
     assert res.status_code == 201, res.text
     product = res.json()["data"]
     assert product["slug"] == "seamless-brief" and product["total_stock"] == 5
-    gen = await client.post(f"/api/v1/admin/products/{product['id']}/variants/generate", headers=headers_for(staff),
-                            json={"value_ids_by_attribute": {"size": [m.id, lg.id]}, "price": "350"})
+    gen = await client.post(
+        f"/api/v1/admin/products/{product['id']}/variants/generate",
+        headers=headers_for(staff),
+        json={"value_ids_by_attribute": {"size": [m.id, lg.id]}, "price": "350"},
+    )
     assert len(gen.json()["data"]["variants"]) == 2
     listed = (await client.get("/api/v1/products?category=panty")).json()
     assert listed["meta"]["total"] == 1
@@ -89,13 +92,18 @@ async def test_inventory_adjustment_and_ledger(client: AsyncClient, db: AsyncSes
     cat = await make_catalog(db, stock=2)
     staff = await make_staff(db, ["inventory.read", "inventory.write"])
     vid = cat["variant"].id
-    res = await client.post("/api/v1/admin/inventory/adjustments", headers=headers_for(staff),
-                            json={"variant_id": vid, "qty_delta": -1, "type": "damage", "reason": "Torn strap"})
+    res = await client.post(
+        "/api/v1/admin/inventory/adjustments",
+        headers=headers_for(staff),
+        json={"variant_id": vid, "qty_delta": -1, "type": "damage", "reason": "Torn strap"},
+    )
     assert res.json()["data"]["on_hand"] == 1
     too_much = await client.post("/api/v1/admin/inventory/adjustments", headers=headers_for(staff),
                                  json={"variant_id": vid, "qty_delta": -5, "reason": "count fix"})
     assert too_much.status_code == 409
-    moves = (await client.get(f"/api/v1/admin/inventory/movements?variant_id={vid}", headers=headers_for(staff))).json()
+    moves = (
+        await client.get(f"/api/v1/admin/inventory/movements?variant_id={vid}", headers=headers_for(staff))
+    ).json()
     assert moves["data"][0]["type"] == "damage"
     low = (await client.get("/api/v1/admin/inventory?low_stock=true", headers=headers_for(staff))).json()
     assert low["meta"]["total"] == 2

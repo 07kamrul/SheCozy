@@ -87,7 +87,9 @@ async def districts(db: DbSession, division: int = Query(...)) -> dict:
 @router.get("/areas", response_model=ApiResponse[list[AreaOut]])
 async def areas(db: DbSession, district: int = Query(...)) -> dict:
     async def load() -> list[dict]:
-        rows = (await db.execute(select(Area).where(Area.district_id == district).order_by(Area.name_en))).scalars()
+        rows = (
+            await db.execute(select(Area).where(Area.district_id == district).order_by(Area.name_en))
+        ).scalars()
         return [AreaOut.model_validate(r).model_dump() for r in rows]
 
     return ok(await _cached(f"loc:area:{district}", load))
@@ -99,6 +101,13 @@ async def zones(db: DbSession) -> dict:
     return ok([ZoneOut.model_validate(z) for z in rows])
 
 
-zone_admin_router = crud_router(model=ShippingZone, create_schema=ZoneIn, update_schema=ZoneUpdate,
-                                out_schema=ZoneOut, prefix="/admin/shipping-zones", tag="admin-shipping-zones",
-                                read_perm="settings.read", write_perm="settings.write")
+zone_admin_router = crud_router(
+    model=ShippingZone,
+    create_schema=ZoneIn,
+    update_schema=ZoneUpdate,
+    out_schema=ZoneOut,
+    prefix="/admin/shipping-zones",
+    tag="admin-shipping-zones",
+    read_perm="settings.read",
+    write_perm="settings.write",
+)

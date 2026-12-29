@@ -55,7 +55,9 @@ class PricedCart:
     variants: dict[int, ProductVariant]
 
 
-async def get_cart(db: AsyncSession, token: str | None, user: User | None, create: bool = True) -> Cart | None:
+async def get_cart(
+    db: AsyncSession, token: str | None, user: User | None, create: bool = True
+) -> Cart | None:
     cart = None
     if user is not None:
         cart = (await db.execute(select(Cart).where(Cart.user_id == user.id))).scalar_one_or_none()
@@ -111,9 +113,17 @@ async def view(db: AsyncSession, cart: Cart, phone: str | None = None) -> CartOu
         except AppError as exc:
             coupon_error = exc.message
     weight = sum(v.weight_grams * i.qty for i in cart.items for v in [i.variant])
-    return CartOut(token=cart.token, items=priced.lines, item_count=sum(i.qty for i in cart.items),
-                   subtotal=subtotal, discount=discount, coupon_code=cart.coupon_code, coupon_error=coupon_error,
-                   free_shipping=free_shipping, total_weight_grams=weight)
+    return CartOut(
+        token=cart.token,
+        items=priced.lines,
+        item_count=sum(i.qty for i in cart.items),
+        subtotal=subtotal,
+        discount=discount,
+        coupon_code=cart.coupon_code,
+        coupon_error=coupon_error,
+        free_shipping=free_shipping,
+        total_weight_grams=weight,
+    )
 
 
 async def _sellable_variant(db: AsyncSession, variant_id: int) -> ProductVariant:
@@ -172,7 +182,9 @@ async def apply_coupon(db: AsyncSession, cart: Cart, code: str, phone: str | Non
 
 async def merge_guest_cart(db: AsyncSession, guest_token: str, user: User) -> Cart:
     user_cart = await get_cart(db, None, user)
-    guest = (await db.execute(select(Cart).where(Cart.token == guest_token, Cart.user_id.is_(None)))).scalar_one_or_none()
+    guest = (
+        await db.execute(select(Cart).where(Cart.token == guest_token, Cart.user_id.is_(None)))
+    ).scalar_one_or_none()
     if guest is None or guest.id == user_cart.id:
         return user_cart
     for item in guest.items:

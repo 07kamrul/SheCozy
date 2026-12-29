@@ -42,7 +42,9 @@ def user_out(user: User) -> UserOut:
 async def request_otp(phone_raw: str, purpose: str) -> tuple[int, str | None]:
     settings = get_settings()
     phone = normalize_phone(phone_raw)
-    await enforce_limit(f"otp:{phone}", OTP_SEND_LIMIT, OTP_SEND_WINDOW, "Too many codes requested. Try later.")
+    await enforce_limit(
+        f"otp:{phone}", OTP_SEND_LIMIT, OTP_SEND_WINDOW, "Too many codes requested. Try later."
+    )
     code = new_otp_code()
     await cache.set(f"otp:{purpose}:{phone}", {"hash": sha256(code), "attempts": 0}, settings.otp_ttl_seconds)
     enqueue("notifications.send_sms", phone=phone, template="otp", context={"code": code})
@@ -111,10 +113,7 @@ async def login(
     db: AsyncSession, identifier: str, password: str, user_agent: str | None, staff: bool = False
 ) -> TokenPair:
     await enforce_limit(f"login:{identifier.lower()}", 10, 600, "Too many login attempts. Try later.")
-    if "@" in identifier:
-        condition = User.email == identifier
-    else:
-        condition = User.phone == normalize_phone(identifier)
+    condition = User.email == identifier if "@" in identifier else User.phone == normalize_phone(identifier)
     user = (await db.execute(select(User).where(condition))).scalar_one_or_none()
     if user is None or not verify_password(password, user.password_hash):
         raise Unauthorized("Incorrect credentials", code="INVALID_CREDENTIALS")
@@ -153,7 +152,9 @@ async def issue_tokens(
 
 async def rotate_refresh(db: AsyncSession, token: str, user_agent: str | None) -> TokenPair:
     row = (
-        await db.execute(select(RefreshToken).where(RefreshToken.token_hash == sha256(token)).with_for_update())
+        await db.execute(
+            select(RefreshToken).where(RefreshToken.token_hash == sha256(token)).with_for_update()
+        )
     ).scalar_one_or_none()
     if row is None:
         raise Unauthorized("Session expired. Please log in again.", code="REFRESH_INVALID")

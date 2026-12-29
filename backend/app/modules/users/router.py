@@ -66,7 +66,9 @@ async def delete_me(user: CurrentUser, db: DbSession) -> dict:
     """Anonymize personal data; order records are kept (without contact data) for accounting."""
     user.full_name, user.email, user.phone, user.password_hash = None, None, None, None
     user.status, user.marketing_opt_in = "deleted", False
-    await db.execute(update(RefreshToken).where(RefreshToken.user_id == user.id).values(revoked_at=datetime.now(UTC)))
+    await db.execute(
+        update(RefreshToken).where(RefreshToken.user_id == user.id).values(revoked_at=datetime.now(UTC))
+    )
     for addr in (await db.execute(select(Address).where(Address.user_id == user.id))).scalars():
         await db.delete(addr)
     await db.commit()

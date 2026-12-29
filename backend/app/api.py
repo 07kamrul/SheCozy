@@ -3,23 +3,22 @@
 from fastapi import APIRouter
 
 from app.api_extra import EXTRA_ROUTERS
-
 from app.modules.auth.router import admin_router as admin_auth_router
 from app.modules.auth.router import router as auth_router
+from app.modules.cart.router import router as cart_router
 from app.modules.catalog import admin_router as catalog_admin
 from app.modules.catalog.router import router as catalog_router
 from app.modules.inventory.router import router as inventory_router
+from app.modules.locations import router as locations
 from app.modules.notifications.router import admin_router as notifications_admin_router
 from app.modules.notifications.router import router as notifications_router
-from app.modules.cart.router import router as cart_router
-from app.modules.locations import router as locations
 from app.modules.orders.admin_router import router as orders_admin_router
 from app.modules.orders.returns_router import admin_router as returns_admin_router
 from app.modules.orders.returns_router import router as returns_router
 from app.modules.orders.router import router as orders_router
+from app.modules.payments import router as payments
 from app.modules.promotions.router import routers as promotions_routers
 from app.modules.purchasing.router import routers as purchasing_routers
-from app.modules.payments import router as payments
 from app.modules.shipping import router as shipping
 from app.modules.users.router import router as users_router
 

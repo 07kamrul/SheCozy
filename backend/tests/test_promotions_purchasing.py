@@ -1,10 +1,7 @@
 """Promotions admin/home/collections and purchasing PO receive flow."""
 
-from decimal import Decimal
-
 from sqlalchemy import select
 
-from app.modules.catalog.models import Product
 from app.modules.inventory.models import InventoryLevel
 from tests.factories import headers_for, make_catalog, make_staff
 
@@ -92,7 +89,7 @@ async def test_po_receive_updates_stock_and_cost(client, db):
         await db.execute(select(InventoryLevel.on_hand).where(InventoryLevel.variant_id == vid))
     ).scalar_one()
     assert lvl == 10 + 30
-    cost = (await client.get(f"/api/v1/admin/products", headers=staff)).json()
+    assert (await client.get("/api/v1/admin/products", headers=staff)).status_code == 200
     # full receive path
     r = await client.post(
         f"/api/v1/admin/purchase-orders/{po['id']}/receive",

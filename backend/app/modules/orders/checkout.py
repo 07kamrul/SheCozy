@@ -97,10 +97,18 @@ async def quote(
     items = await _items_for(db, cart, lines)
     code = coupon_code or (cart.coupon_code if cart and not lines else None)
     t = await compute_totals(db, items, area_id, code, phone, strict_coupon=False)
-    return QuoteOut(subtotal=t.subtotal, discount_total=t.discount, shipping_fee=t.shipping_fee,
-                    grand_total=t.grand_total, coupon_code=t.coupon_code, coupon_error=t.coupon_error,
-                    zone=t.area.zone.name, est_days_min=t.area.zone.est_days_min, est_days_max=t.area.zone.est_days_max,
-                    requires_otp=otp_required(payment_method, t.grand_total, phone, user))
+    return QuoteOut(
+        subtotal=t.subtotal,
+        discount_total=t.discount,
+        shipping_fee=t.shipping_fee,
+        grand_total=t.grand_total,
+        coupon_code=t.coupon_code,
+        coupon_error=t.coupon_error,
+        zone=t.area.zone.name,
+        est_days_min=t.area.zone.est_days_min,
+        est_days_max=t.area.zone.est_days_max,
+        requires_otp=otp_required(payment_method, t.grand_total, phone, user),
+    )
 
 
 @dataclass(frozen=True)
@@ -125,37 +133,74 @@ async def _guard_customer(db: AsyncSession, phone: str) -> None:
     from datetime import UTC, datetime, timedelta
 
     hour_ago = datetime.now(UTC) - timedelta(hours=1)
-    recent = (await db.execute(select(func.count()).where(Order.phone == phone, Order.created_at >= hour_ago))).scalar_one()
+    recent = (
+        await db.execute(select(func.count()).where(Order.phone == phone, Order.created_at >= hour_ago))
+    ).scalar_one()
     if recent >= get_settings().max_orders_per_phone_per_hour:
-        raise TooManyRequests("Too many orders from this number. Please call our hotline.", code="TOO_MANY_ORDERS")
+        raise TooManyRequests(
+            "Too many orders from this number. Please call our hotline.", code="TOO_MANY_ORDERS"
+        )
 
 
 async def _affiliate_id(db: AsyncSession, code: str | None) -> int | None:
     if not code:
         return None
-    return (await db.execute(select(User.id).where(User.affiliate_code == code.strip().upper()))).scalar_one_or_none()
+    return (
+        await db.execute(select(User.id).where(User.affiliate_code == code.strip().upper()))
+    ).scalar_one_or_none()
 
 
-def _build_order(cmd: PlaceCommand, phone: str, t: Totals, user: User | None, assessment: risk.RiskAssessment) -> Order:
+def _build_order(
+    cmd: PlaceCommand, phone: str, t: Totals, user: User | None, assessment: risk.RiskAssessment
+) -> Order:
     order = Order(
-        code=f"TMP-{uuid.uuid4().hex[:12]}", user_id=user.id if user else None, customer_name=cmd.customer.name.strip(),
-        phone=phone, email=cmd.customer.email, area_id=t.area.area.id, shipping_zone_id=t.area.zone.id,
-        address_line=cmd.address.address_line.strip(), landmark=cmd.address.landmark,
+        code=f"TMP-{uuid.uuid4().hex[:12]}",
+        user_id=user.id if user else None,
+        customer_name=cmd.customer.name.strip(),
+        phone=phone,
+        email=cmd.customer.email,
+        area_id=t.area.area.id,
+        shipping_zone_id=t.area.zone.id,
+        address_line=cmd.address.address_line.strip(),
+        landmark=cmd.address.landmark,
         address_text=f"{cmd.address.address_line.strip()}, {t.area.address_suffix}",
-        status="pending", payment_status="unpaid" if cmd.payment_method == "cod" else "pending",
-        payment_method=cmd.payment_method, source=cmd.source, subtotal=t.subtotal, discount_total=t.discount,
-        shipping_fee=t.shipping_fee, grand_total=t.grand_total, coupon_code=t.coupon_code,
-        customer_note=cmd.note, risk_score=assessment.score, risk_reasons=list(assessment.reasons),
-        idempotency_key=cmd.idempotency_key, ip=cmd.ip,
+        status="pending",
+        payment_status="unpaid" if cmd.payment_method == "cod" else "pending",
+        payment_method=cmd.payment_method,
+        source=cmd.source,
+        subtotal=t.subtotal,
+        discount_total=t.discount,
+        shipping_fee=t.shipping_fee,
+        grand_total=t.grand_total,
+        coupon_code=t.coupon_code,
+        customer_note=cmd.note,
+        risk_score=assessment.score,
+        risk_reasons=list(assessment.reasons),
+        idempotency_key=cmd.idempotency_key,
+        ip=cmd.ip,
     )
     order.items = [
-        OrderItem(variant_id=line.variant_id, product_id=line.product_id, product_name=line.product_name,
-                  product_slug=line.product_slug, variant_label=line.variant_label, sku=line.sku,
-                  image_url=line.image_url, unit_price=line.unit_price, qty=line.qty, line_total=line.line_total)
+        OrderItem(
+            variant_id=line.variant_id,
+            product_id=line.product_id,
+            product_name=line.product_name,
+            product_slug=line.product_slug,
+            variant_label=line.variant_label,
+            sku=line.sku,
+            image_url=line.image_url,
+            unit_price=line.unit_price,
+            qty=line.qty,
+            line_total=line.line_total,
+        )
         for line in t.lines
     ]
-    order.history = [OrderStatusHistory(to_status="pending", actor_type="customer" if cmd.source in ("web", "app")
-                                        else "staff", note=f"Order placed via {cmd.source}")]
+    order.history = [
+        OrderStatusHistory(
+            to_status="pending",
+            actor_type="customer" if cmd.source in ("web", "app") else "staff",
+            note=f"Order placed via {cmd.source}",
+        )
+    ]
     order.payments, order.shipments = [], []
     return order
 
@@ -174,20 +219,28 @@ async def place_order(db: AsyncSession, cmd: PlaceCommand, cart: Cart | None, us
     items = await _items_for(db, cart, cmd.lines)
     unavailable = [i for i in items if not i.variant.is_active or i.variant.product.status != "active"]
     if unavailable:
-        raise AppError("Some items are no longer available. Please review your cart.", code="ITEM_UNAVAILABLE")
+        raise AppError(
+            "Some items are no longer available. Please review your cart.", code="ITEM_UNAVAILABLE"
+        )
     code = cmd.coupon_code or (cart.coupon_code if cart and not cmd.lines else None)
     t = await compute_totals(db, items, cmd.address.area_id, code, phone, strict_coupon=True)
-    if not cmd.skip_otp and otp_required(cmd.payment_method, t.grand_total, phone, user):
-        if await checkout_otp_phone(cmd.otp_token) != phone:
-            raise Forbidden("Please verify your phone number to place this order", code="OTP_REQUIRED",
-                            details={"phone": phone})
+    needs_otp = not cmd.skip_otp and otp_required(cmd.payment_method, t.grand_total, phone, user)
+    if needs_otp and await checkout_otp_phone(cmd.otp_token) != phone:
+        raise Forbidden("Please verify your phone number to place this order", code="OTP_REQUIRED",
+                        details={"phone": phone})
     assessment = await risk.assess(db, phone, t.area.zone.code, t.grand_total, cmd.payment_method, cmd.ip)
     order = _build_order(cmd, phone, t, user, assessment)
     order.affiliate_user_id = await _affiliate_id(db, cmd.affiliate_code)
     if assessment.level == "high" and cmd.payment_method == "cod":
         order.status = "on_hold"
-        order.history.append(OrderStatusHistory(from_status="pending", to_status="on_hold",
-                                                note="High risk: verify before confirming", actor_type="system"))
+        order.history.append(
+            OrderStatusHistory(
+                from_status="pending",
+                to_status="on_hold",
+                note="High risk: verify before confirming",
+                actor_type="system",
+            )
+        )
     await inventory.reserve(db, [inventory.StockLine(i.variant_id, i.qty) for i in items])
     db.add(order)
     try:
@@ -203,7 +256,11 @@ async def place_order(db: AsyncSession, cmd: PlaceCommand, cart: Cart | None, us
             if oi.variant_id == vid:
                 oi.unit_cost = unit_cost
     if t.coupon_id:
-        db.add(CouponRedemption(coupon_id=t.coupon_id, order_id=order.id, phone=phone, discount_amount=t.discount))
+        db.add(
+            CouponRedemption(
+                coupon_id=t.coupon_id, order_id=order.id, phone=phone, discount_amount=t.discount
+            )
+        )
     if cart is not None and not cmd.lines:
         await cart_service.clear(db, cart)
     await db.commit()

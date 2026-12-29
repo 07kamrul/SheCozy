@@ -38,7 +38,9 @@ class PaymentProvider(Protocol):
     async def initiate(self, ctx: InitContext) -> tuple[str, str | None]:
         """Return (redirect_url, provider_side_id)."""
 
-    async def verify(self, reference: str, provider_id: str | None, params: dict[str, Any]) -> VerifyResult: ...
+    async def verify(
+        self, reference: str, provider_id: str | None, params: dict[str, Any]
+    ) -> VerifyResult: ...
 
 
 def _callback(path: str) -> str:
@@ -58,7 +60,9 @@ class FakeProvider:
     async def verify(self, reference: str, provider_id: str | None, params: dict[str, Any]) -> VerifyResult:
         # Return routes signal cancel/fail via "status" (e.g. sslcommerz_return), not "result".
         ok = params.get("result", "success") == "success" and params.get("status") not in FAILED_STATUSES
-        return VerifyResult(success=ok, txn_id=f"FAKETXN{reference[:10]}" if ok else None, amount=None, raw=params)
+        return VerifyResult(
+            success=ok, txn_id=f"FAKETXN{reference[:10]}" if ok else None, amount=None, raw=params
+        )
 
 
 class BkashProvider:
@@ -88,11 +92,19 @@ class BkashProvider:
     async def initiate(self, ctx: InitContext) -> tuple[str, str | None]:
         s = get_settings()
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            resp = await client.post(f"{s.bkash_base_url}/tokenized/checkout/create", headers=await self._headers(client), json={
-                "mode": "0011", "payerReference": ctx.phone.removeprefix("+88"), "callbackURL": _callback("bkash/callback"),
-                "amount": f"{ctx.amount:.2f}", "currency": "BDT", "intent": "sale",
-                "merchantInvoiceNumber": ctx.reference,
-            })
+            resp = await client.post(
+                f"{s.bkash_base_url}/tokenized/checkout/create",
+                headers=await self._headers(client),
+                json={
+                    "mode": "0011",
+                    "payerReference": ctx.phone.removeprefix("+88"),
+                    "callbackURL": _callback("bkash/callback"),
+                    "amount": f"{ctx.amount:.2f}",
+                    "currency": "BDT",
+                    "intent": "sale",
+                    "merchantInvoiceNumber": ctx.reference,
+                },
+            )
         data = resp.json()
         if data.get("statusCode") != "0000" or not data.get("bkashURL"):
             log.warning("bkash_create_failed", status=data.get("statusCode"))
@@ -109,11 +121,16 @@ class BkashProvider:
                                      json={"paymentID": provider_id})
             data = resp.json()
             if data.get("transactionStatus") != "Completed":
-                resp = await client.post(f"{s.bkash_base_url}/tokenized/checkout/payment/status", headers=headers,
-                                         json={"paymentID": provider_id})
+                resp = await client.post(
+                    f"{s.bkash_base_url}/tokenized/checkout/payment/status",
+                    headers=headers,
+                    json={"paymentID": provider_id},
+                )
                 data = resp.json()
         ok = data.get("transactionStatus") == "Completed" and data.get("merchantInvoiceNumber") == reference
-        return VerifyResult(success=ok, txn_id=data.get("trxID"), amount=Decimal(data["amount"]) if ok else None, raw=data)
+        return VerifyResult(
+            success=ok, txn_id=data.get("trxID"), amount=Decimal(data["amount"]) if ok else None, raw=data
+        )
 
 
 class SslCommerzProvider:
@@ -122,17 +139,27 @@ class SslCommerzProvider:
     async def initiate(self, ctx: InitContext) -> tuple[str, str | None]:
         s = get_settings()
         form = {
-            "store_id": s.sslcommerz_store_id, "store_passwd": s.sslcommerz_store_password,
-            "total_amount": f"{ctx.amount:.2f}", "currency": "BDT", "tran_id": ctx.reference,
+            "store_id": s.sslcommerz_store_id,
+            "store_passwd": s.sslcommerz_store_password,
+            "total_amount": f"{ctx.amount:.2f}",
+            "currency": "BDT",
+            "tran_id": ctx.reference,
             "success_url": _callback(f"sslcommerz/success?ref={ctx.reference}"),
             "fail_url": _callback(f"sslcommerz/fail?ref={ctx.reference}"),
             "cancel_url": _callback(f"sslcommerz/cancel?ref={ctx.reference}"),
             "ipn_url": _callback("sslcommerz/ipn"),
-            "cus_name": ctx.customer_name, "cus_phone": ctx.phone, "cus_email": ctx.email or "customer@shecozy.com.bd",
-            "cus_add1": ctx.address[:100], "cus_city": "Dhaka", "cus_country": "Bangladesh",
-            "shipping_method": "NO", "num_of_item": 1,
+            "cus_name": ctx.customer_name,
+            "cus_phone": ctx.phone,
+            "cus_email": ctx.email or "customer@shecozy.com.bd",
+            "cus_add1": ctx.address[:100],
+            "cus_city": "Dhaka",
+            "cus_country": "Bangladesh",
+            "shipping_method": "NO",
+            "num_of_item": 1,
             # Discreet descriptor — the gateway statement never names intimate products.
-            "product_name": "Apparel", "product_category": "General", "product_profile": "general",
+            "product_name": "Apparel",
+            "product_category": "General",
+            "product_profile": "general",
         }
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
             resp = await client.post(f"{s.sslcommerz_base_url}/gwprocess/v4/api.php", data=form)
@@ -147,10 +174,15 @@ class SslCommerzProvider:
             return VerifyResult(success=False, txn_id=None, amount=None, raw=params)
         s = get_settings()
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            resp = await client.get(f"{s.sslcommerz_base_url}/validator/api/validationserverAPI.php", params={
-                "val_id": val_id, "store_id": s.sslcommerz_store_id, "store_passwd": s.sslcommerz_store_password,
-                "format": "json",
-            })
+            resp = await client.get(
+                f"{s.sslcommerz_base_url}/validator/api/validationserverAPI.php",
+                params={
+                    "val_id": val_id,
+                    "store_id": s.sslcommerz_store_id,
+                    "store_passwd": s.sslcommerz_store_password,
+                    "format": "json",
+                },
+            )
         data = resp.json()
         ok = data.get("status") in ("VALID", "VALIDATED") and data.get("tran_id") == reference
         amount = Decimal(str(data.get("amount"))) if ok else None

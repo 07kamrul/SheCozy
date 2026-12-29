@@ -48,7 +48,9 @@ def require_permissions(*codes: str) -> Callable[..., Coroutine[Any, Any, User]]
             return user
         missing = set(codes) - set(user.permission_codes)
         if missing:
-            raise Forbidden("You do not have permission for this action", details={"missing": sorted(missing)})
+            raise Forbidden(
+                "You do not have permission for this action", details={"missing": sorted(missing)}
+            )
         return user
 
     return _check

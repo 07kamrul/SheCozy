@@ -122,7 +122,9 @@ async def movements(
     if type:
         stmt = stmt.where(StockMovement.type == type)
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
-    rows = (await db.execute(stmt.order_by(StockMovement.id.desc()).offset(page.offset).limit(page.limit))).scalars()
+    rows = (
+        await db.execute(stmt.order_by(StockMovement.id.desc()).offset(page.offset).limit(page.limit))
+    ).scalars()
     return paged([MovementOut.model_validate(r) for r in rows], page, total)
 
 
@@ -138,6 +140,8 @@ async def notify_back_in_stock(variant_id: int) -> None:
         url = f"{get_settings().storefront_url}/product/{variant.product.slug}"
         for sub in subs:
             if sub.phone:
-                enqueue("notifications.send_sms", phone=sub.phone, template="back_in_stock", context={"url": url})
+                enqueue(
+                    "notifications.send_sms", phone=sub.phone, template="back_in_stock", context={"url": url}
+                )
             sub.notified_at = datetime.now(UTC)
         await db.commit()

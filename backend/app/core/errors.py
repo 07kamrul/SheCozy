@@ -75,4 +75,6 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
         log.exception("unhandled_error", path=request.url.path)
-        return JSONResponse(_body("INTERNAL_ERROR", "Something went wrong. Please try again."), status_code=500)
+        return JSONResponse(
+            _body("INTERNAL_ERROR", "Something went wrong. Please try again."), status_code=500
+        )

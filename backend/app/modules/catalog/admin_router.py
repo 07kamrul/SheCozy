@@ -74,7 +74,9 @@ async def get_product(product_id: int, db: DbSession, _: User = Depends(READ)) -
 
 
 @router.patch("/products/{product_id}", response_model=ApiResponse[AdminProductOut])
-async def update_product(product_id: int, body: ProductUpdate, db: DbSession, user: User = Depends(WRITE)) -> dict:
+async def update_product(
+    product_id: int, body: ProductUpdate, db: DbSession, user: User = Depends(WRITE)
+) -> dict:
     return ok(await svc.update_product(db, product_id, body, user.id))
 
 
@@ -103,7 +105,9 @@ async def generate_variants(
 
 
 @router.patch("/variants/{variant_id}", response_model=ApiResponse[AdminVariantOut])
-async def update_variant(variant_id: int, body: VariantUpdate, db: DbSession, user: User = Depends(WRITE)) -> dict:
+async def update_variant(
+    variant_id: int, body: VariantUpdate, db: DbSession, user: User = Depends(WRITE)
+) -> dict:
     return ok(await svc.update_variant(db, variant_id, body, user.id))
 
 
@@ -131,7 +135,9 @@ async def list_categories(db: DbSession, _: User = Depends(READ)) -> dict:
 
 
 @router.patch("/categories/{category_id}", response_model=ApiResponse[CategoryOut])
-async def update_category(category_id: int, body: CategoryUpdate, db: DbSession, _: User = Depends(CATALOG)) -> dict:
+async def update_category(
+    category_id: int, body: CategoryUpdate, db: DbSession, _: User = Depends(CATALOG)
+) -> dict:
     cat = await db.get(Category, category_id)
     if cat is None:
         raise NotFound("Category not found")
@@ -159,7 +165,9 @@ async def list_attributes(db: DbSession, _: User = Depends(READ)) -> dict:
     return ok([AttributeOut.model_validate(a) for a in rows])
 
 
-@router.post("/attributes/{attribute_id}/values", response_model=ApiResponse[AttributeValueOut], status_code=201)
+@router.post(
+    "/attributes/{attribute_id}/values", response_model=ApiResponse[AttributeValueOut], status_code=201
+)
 async def add_attribute_value(
     attribute_id: int, body: AttributeValueIn, db: DbSession, _: User = Depends(CATALOG)
 ) -> dict:
@@ -264,11 +272,26 @@ brand_router = crud_router(model=Brand, create_schema=BrandIn, update_schema=Bra
                            prefix="/admin/brands", tag="admin-brands", read_perm="products.read",
                            write_perm="catalog.write", search_fields=("name",), order_by=Brand.name,
                            on_change=invalidate_catalog_cache)
-attribute_router = crud_router(model=Attribute, create_schema=AttributeIn, update_schema=AttributeUpdate,
-                               out_schema=AttributeOut, prefix="/admin/attribute-defs", tag="admin-attributes",
-                               read_perm="products.read", write_perm="catalog.write",
-                               on_change=invalidate_catalog_cache)
-size_chart_router = crud_router(model=SizeChart, create_schema=SizeChartIn, update_schema=SizeChartUpdate,
-                                out_schema=SizeChartOut, prefix="/admin/size-charts", tag="admin-size-charts",
-                                read_perm="products.read", write_perm="catalog.write", search_fields=("name",),
-                                on_change=invalidate_catalog_cache)
+attribute_router = crud_router(
+    model=Attribute,
+    create_schema=AttributeIn,
+    update_schema=AttributeUpdate,
+    out_schema=AttributeOut,
+    prefix="/admin/attribute-defs",
+    tag="admin-attributes",
+    read_perm="products.read",
+    write_perm="catalog.write",
+    on_change=invalidate_catalog_cache,
+)
+size_chart_router = crud_router(
+    model=SizeChart,
+    create_schema=SizeChartIn,
+    update_schema=SizeChartUpdate,
+    out_schema=SizeChartOut,
+    prefix="/admin/size-charts",
+    tag="admin-size-charts",
+    read_perm="products.read",
+    write_perm="catalog.write",
+    search_fields=("name",),
+    on_change=invalidate_catalog_cache,
+)

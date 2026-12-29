@@ -91,7 +91,9 @@ class Settings(BaseSettings):
     def _check_production(self) -> "Settings":
         if self.env == "production":
             if self.jwt_secret.startswith("change-me") or self.otp_debug or self.debug:
-                raise ValueError("Insecure production settings: set SC_JWT_SECRET and disable debug/otp_debug")
+                raise ValueError(
+                    "Insecure production settings: set SC_JWT_SECRET and disable debug/otp_debug"
+                )
             if self.courier_webhook_secret.startswith("change-me"):
                 raise ValueError("Set SC_COURIER_WEBHOOK_SECRET in production")
         return self
