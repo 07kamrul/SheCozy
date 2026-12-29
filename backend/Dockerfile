@@ -10,6 +10,7 @@ COPY entrypoint.sh ./
 COPY scripts ./scripts
 RUN chmod +x /app/entrypoint.sh /app/scripts/catalog_sync.sh
 RUN pip install --no-cache-dir ".[scraper]" && apt-get purge -y build-essential libpq-dev && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
+COPY datastored ./datastored
 RUN useradd -m shecozy && mkdir -p /app/data /app/media && chown -R shecozy /app
 USER shecozy
 EXPOSE ${PORT}

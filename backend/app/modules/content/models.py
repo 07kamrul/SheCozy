@@ -30,6 +30,15 @@ class Faq(IdMixin, Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class ImportedItem(Base):
+    """Source items already loaded from datastored/, so ones deleted or renamed in admin are not re-added."""
+
+    __tablename__ = "imported_items"
+    kind: Mapped[str] = mapped_column(String(20), primary_key=True)
+    key: Mapped[str] = mapped_column(String(500), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class BlogCategory(IdMixin, Base):
     __tablename__ = "blog_categories"
     slug: Mapped[str] = mapped_column(String(120), unique=True)

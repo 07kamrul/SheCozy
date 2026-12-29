@@ -14,6 +14,7 @@ from scripts.catalog_bundle import (
     BundleError,
     build_bundle,
     collect_media_refs,
+    copy_media,
     extract_bundle,
     verify_scrape,
 )
@@ -183,3 +184,68 @@ def test_import_command_refuses_when_media_missing(tmp_path, monkeypatch):
 
     assert code == 2
     assert calls == []
+
+
+DATASTORED_DIR = Path(__file__).resolve().parent.parent / "datastored"
+
+
+def _write_datastored(root: Path, image: bytes = b"img") -> Path:
+    source = root / "datastored"
+    (source / "data").mkdir(parents=True)
+    (source / "media" / "scraped" / "products").mkdir(parents=True)
+    products = [_product("a", ["/media/scraped/products/a.jpg"])]
+    (source / "data" / "products.json").write_text(json.dumps(products), encoding="utf-8")
+    (source / "media" / "scraped" / "products" / "a.jpg").write_bytes(image)
+    return source
+
+
+def test_copy_media_copies_new_and_changed_files_and_keeps_admin_uploads(tmp_path):
+    # Arrange: one unchanged file, one with same-length but different content, and an admin upload
+    source = _write_datastored(tmp_path, image=b"new")
+    products = source / "media" / "scraped" / "products"
+    (products / "same.jpg").write_bytes(b"same")
+    media_root = tmp_path / "server-media"
+    (media_root / "scraped" / "products").mkdir(parents=True)
+    (media_root / "scraped" / "products" / "a.jpg").write_bytes(b"old")
+    (media_root / "scraped" / "products" / "same.jpg").write_bytes(b"same")
+    (media_root / "products").mkdir()
+    (media_root / "products" / "upload.webp").write_bytes(b"admin")
+
+    # Act
+    first = copy_media(source / "media", media_root)
+    second = copy_media(source / "media", media_root)
+
+    # Assert
+    assert (first, second) == (1, 0)
+    assert (media_root / "scraped" / "products" / "a.jpg").read_bytes() == b"new"
+    assert (media_root / "products" / "upload.webp").read_bytes() == b"admin"
+    assert not list(media_root.rglob("*.part"))
+
+
+def test_install_dir_copies_media_then_imports_add_only(tmp_path, monkeypatch):
+    source = _write_datastored(tmp_path)
+    media_root = tmp_path / "server-media"
+
+    code, calls = _run_cli(monkeypatch, ["--media-root", str(media_root), "install-dir", str(source)])
+
+    assert code == 0
+    assert calls == [(source / "data", False, False, False)]
+    assert (media_root / "scraped" / "products" / "a.jpg").read_bytes() == b"img"
+
+
+def test_install_dir_refuses_missing_folder(tmp_path, monkeypatch):
+    code, calls = _run_cli(
+        monkeypatch, ["--media-root", str(tmp_path / "m"), "install-dir", str(tmp_path / "nope")]
+    )
+
+    assert code == 2
+    assert calls == []
+
+
+def test_committed_datastored_is_complete():
+    """Blocks a deploy whose data names an image that was not committed."""
+    report = verify_scrape(DATASTORED_DIR / "data", DATASTORED_DIR / "media")
+
+    assert report.is_ok, report
+    assert report.remote_image_count == 0
+    assert report.product_count > 0

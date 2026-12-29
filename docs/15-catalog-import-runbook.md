@@ -1,6 +1,8 @@
-# 15. Catalog import runbook (brashopbd.com → SheCozy production)
+# 15. Catalog import runbook (`backend/datastored` → SheCozy production)
 
-Loads the complete brashopbd.com catalog (categories with Bengali names, brands with logos, all products
+`backend/datastored/` is the source of the shop's catalog and is committed to git: `data/*.json` holds the
+records and `media/` the image files. It was collected from brashopbd.com. Every deploy loads the complete
+catalog (categories with Bengali names, brands with logos, all products
 across categories + `/search` + `/sitemap.xml`, featured & best-selling rankings, size/colour variants,
 images, responsive desktop/mobile hero banners, blogs, FAQs, policy pages + About Us) and its image files
 into a SheCozy server. Imports never duplicate rows: products match by slug, variants by SKU, images by path.
@@ -9,17 +11,21 @@ into a SheCozy server. Imports never duplicate rows: products match by slug, var
 
 Every time the `api` container starts, `backend/entrypoint.sh`:
 
-1. bootstraps the database schema and runs `alembic upgrade head`;
+1. creates missing tables, runs `alembic upgrade head`, then `python3 -m app.core.schema_sync` adds any
+   column the models define but the database lacks. It only adds; renames, type changes and drops still
+   need an Alembic migration. If a required column has no default and its table has rows, the start stops
+   with the column's name;
 2. runs `python3 -m app.seed --base-only` synchronously (fast, idempotent) to ensure Bangladesh
    divisions/districts/areas/shipping zones, roles/permissions, store & public settings, notification
    templates, and the initial super admin exist without creating fake demo products;
 3. launches `backend/scripts/catalog_sync.sh` in the background so the API is available immediately.
 
 `catalog_sync.sh`:
-- scrapes `https://brashopbd.com` into `/app/data/scraped/*.json` and downloads images into the media volume
-  (`$SC_MEDIA_ROOT/scraped/...`, served at `/media/...`). Already-downloaded files are skipped;
+- copies new or changed images from `datastored/media` into the media volume (`$SC_MEDIA_ROOT/scraped/...`,
+  served at `/media/...`). Nothing is deleted, so images uploaded in the admin are kept;
 - verifies every referenced local media file exists, imports everything atomically in one transaction,
   and invalidates storefront/home caches;
+- if `SC_CATALOG_SYNC_SCRAPE=true`, then also scrapes `https://brashopbd.com` and imports anything newer;
 - writes structured sync progress & errors to `$SC_SYNC_STATUS_FILE`
   (default `/tmp/shecozy-catalog-sync-status.json`).
 
@@ -30,16 +36,32 @@ docker compose up -d --build
 docker compose logs -f api | grep catalog-sync
 ```
 
-The first run on an empty server downloads about 2,700 images (~100 MB); in testing it took about 3–5 minutes.
-The last line is `[catalog-sync] ... finished` or `[catalog-sync] ... FAILED (exit N, stage=...) ...`.
+The API container needs persistent storage at `/app/media`; without it, images uploaded in the admin are lost
+on redeploy (catalog images are copied back each time). The last line is `[catalog-sync] ... finished` or `[catalog-sync] ... FAILED (exit N, stage=...) ...`.
 
 | Variable (api service) | Default | Effect |
 |---|---|---|
+| `SC_CATALOG_SYNC_SCRAPE` | `false` | `true`: also scrape brashopbd.com after loading `datastored` |
 | `SC_CATALOG_SYNC_ON_START` | `true` | `false` disables the sync on start |
-| `SC_CATALOG_SYNC_UPDATE_EXISTING` | `false` | `false`: only add products, blog posts, FAQs, and pages that don't exist yet; admin edits (names, prices, archived products) are kept. `true`: overwrite existing ones from brashopbd.com |
+| `SC_CATALOG_SYNC_UPDATE_EXISTING` | `false` | `false`: only add products, blog posts, FAQs, and pages that don't exist yet; admin edits (names, prices, archived products) are kept. `true`: make existing ones match `datastored` |
 | `SC_CATALOG_SYNC_CONCURRENCY` | `4` | parallel requests to brashopbd.com |
 | `SC_CATALOG_SYNC_DRY_RUN` | `false` | `true`: import inside a transaction, then roll back |
 | `SC_SYNC_STATUS_FILE` | `/tmp/shecozy-catalog-sync-status.json` | JSON status file read by the admin status endpoint |
+
+### Change the catalog
+
+Edit the files in `backend/datastored/`, commit and deploy. New items are added. A change to an item that is
+already in the database is ignored unless `SC_CATALOG_SYNC_UPDATE_EXISTING=true`; edit those in the admin.
+Loaded items are recorded in the `imported_items` table, so anything deleted or renamed in the admin is not
+added again. `SC_CATALOG_SYNC_UPDATE_EXISTING=true` ignores that record and restores deleted items.
+Every image named in the JSON must exist in `datastored/media`; check with:
+
+```bash
+cd backend
+python -m scripts.catalog_bundle --data-dir datastored/data --media-root datastored/media verify
+```
+
+CI runs the same check, and also deploys the real image to an empty server (`deploy-rehearsal`).
 
 Stock is set only for newly created variants (in stock → 20, out of stock → 0) and is never overwritten.
 Set real stock in the admin.
@@ -68,7 +90,7 @@ docker compose exec api sh scripts/catalog_sync.sh
 
 ## 2. Manual alternative: build a bundle locally and install it
 
-Use this if the server cannot reach brashopbd.com or you want to pre-scrape locally.
+Use this to load a freshly scraped catalog without deploying.
 
 ```bash
 cd backend
@@ -101,8 +123,8 @@ chart), `/blog`, `/faq`, and `/pages/about-us`.
 If `https://shecozy.anshintech.dpdns.org/` shows empty data after deploy:
 1. Check `GET /api/v1/admin/catalog-sync/status` (or `docker compose logs api | grep catalog-sync`).
 2. Verify `$SC_MEDIA_ROOT` (`/app/media`) is mounted and writable by container user `shecozy`.
-3. Verify outbound HTTPS from the API container to `https://brashopbd.com` succeeds; if blocked, use
-   Section 2 (`shecozy-catalog.tar.gz` bundle install).
+3. Verify the running image contains `/app/datastored`. If it doesn't, the deployed build is older than this
+   feature or was built without `backend/` as its folder.
 
 ## 5. Back up and roll back
 

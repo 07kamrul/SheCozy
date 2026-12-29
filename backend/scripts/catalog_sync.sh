@@ -1,12 +1,15 @@
 #!/bin/sh
-# Scrape brashopbd.com and import everything (categories, brands, products, variants, images,
-# banners, blogs, FAQs, policy pages) into THIS server's database and media volume.
+# Load backend/datastored (categories, brands, products, variants, images, banners, blogs, FAQs,
+# policy pages) into THIS server's database and media volume. Optionally scrape brashopbd.com afterwards
+# for anything newer.
 #
 # Runs automatically in the background on every API container start (see entrypoint.sh) unless
 # SC_CATALOG_SYNC_ON_START=false. To run it by hand:
 #   docker compose exec api sh scripts/catalog_sync.sh
 #
 # Environment:
+#   SC_DATASTORED_DIR                folder with data/ and media/ (default <app>/datastored)
+#   SC_CATALOG_SYNC_SCRAPE           true = also scrape brashopbd.com after datastored (default false)
 #   SC_CATALOG_SYNC_UPDATE_EXISTING  true  = overwrite existing products, prices, blogs and pages from
 #                                            the source (admin edits to those are lost)
 #                                    false = only add products/posts/pages that don't exist yet (default)
@@ -17,11 +20,13 @@ set -eu
 
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 MEDIA_ROOT="${SC_MEDIA_ROOT:-$APP_DIR/media}"
+DATASTORED_DIR="${SC_DATASTORED_DIR:-$APP_DIR/datastored}"
 TMP_BASE="${TMPDIR:-/tmp}"
 LOCK_DIR="$TMP_BASE/shecozy-catalog-sync.lock"
 STATUS_FILE="${SC_SYNC_STATUS_FILE:-$TMP_BASE/shecozy-catalog-sync-status.json}"
 LOG_FILE="$TMP_BASE/shecozy-catalog-sync.log"
 STALE_LOCK_MINUTES=180
+FAILURE_LOG_LINES=20
 CONCURRENCY="${SC_CATALOG_SYNC_CONCURRENCY:-4}"
 PYTHON="${PYTHON:-$(command -v python3 || command -v python)}"
 STARTED_AT="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
@@ -87,7 +92,8 @@ on_exit() {
     log "finished"
   else
     write_status "failed" "$status" "Catalog sync failed during stage: $STAGE"
-    log "FAILED (exit $status, stage=$STAGE); the catalog in the database was left unchanged"
+    tail -n "$FAILURE_LOG_LINES" "$LOG_FILE" 2>/dev/null || true
+    log "FAILED (exit $status, stage=$STAGE); this stage changed nothing in the database"
   fi
 }
 trap on_exit EXIT
@@ -104,17 +110,30 @@ export SC_MEDIA_ROOT="$MEDIA_ROOT"
 
 : > "$LOG_FILE" 2>/dev/null || true
 
-STAGE="scrape"
-write_status "running" 0 "Scraping https://brashopbd.com"
-log "step 1/2: scraping https://brashopbd.com (concurrency $CONCURRENCY, python=$PYTHON) into $MEDIA_ROOT/scraped"
-"$PYTHON" -u -m scripts.scrape_brashopbd --concurrency "$CONCURRENCY" --media-root "$MEDIA_ROOT" >>"$LOG_FILE" 2>&1
-
 set --
 if is_true "${SC_CATALOG_SYNC_UPDATE_EXISTING:-false}"; then set -- "$@" --update-existing; fi
 if is_true "${SC_CATALOG_SYNC_DRY_RUN:-false}"; then set -- "$@" --dry-run; fi
 
-STAGE="import"
-write_status "running" 0 "Verifying files and importing into database"
-log "step 2/2: verifying files and importing into the database $*"
-"$PYTHON" -u -m scripts.catalog_bundle --media-root "$MEDIA_ROOT" import "$@" >>"$LOG_FILE" 2>&1
+if [ -d "$DATASTORED_DIR" ]; then
+  STAGE="datastored"
+  write_status "running" 0 "Loading $DATASTORED_DIR into the media folder and database"
+  log "loading $DATASTORED_DIR into $MEDIA_ROOT and the database $*"
+  "$PYTHON" -u -m scripts.catalog_bundle --media-root "$MEDIA_ROOT" install-dir "$DATASTORED_DIR" "$@" >>"$LOG_FILE" 2>&1
+elif ! is_true "${SC_CATALOG_SYNC_SCRAPE:-false}"; then
+  STAGE="datastored"
+  log "ERROR: $DATASTORED_DIR not found and SC_CATALOG_SYNC_SCRAPE is off; nothing to load"
+  exit 1
+fi
+
+if is_true "${SC_CATALOG_SYNC_SCRAPE:-false}"; then
+  STAGE="scrape"
+  write_status "running" 0 "Scraping https://brashopbd.com"
+  log "scraping https://brashopbd.com (concurrency $CONCURRENCY) into $MEDIA_ROOT/scraped"
+  "$PYTHON" -u -m scripts.scrape_brashopbd --concurrency "$CONCURRENCY" --media-root "$MEDIA_ROOT" >>"$LOG_FILE" 2>&1
+
+  STAGE="import"
+  write_status "running" 0 "Verifying scraped files and importing into database"
+  log "importing scraped data into the database $*"
+  "$PYTHON" -u -m scripts.catalog_bundle --media-root "$MEDIA_ROOT" import "$@" >>"$LOG_FILE" 2>&1
+fi
 STAGE="done"

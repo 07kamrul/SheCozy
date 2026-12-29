@@ -50,14 +50,19 @@ asyncio.run(bootstrap())
 '
   echo "Running database migrations..."
   alembic upgrade head
+  echo "Adding any missing database columns..."
+  "$PYTHON_BIN" -m app.core.schema_sync
   echo "Seeding base application data (locations, roles, settings, super admin)..."
   "$PYTHON_BIN" -m app.seed --base-only
 fi
 
-# Scrape brashopbd.com and import the catalog + images on every deploy/start, in the background so
-# the API comes up immediately. Logs are prefixed [catalog-sync]. Disable with SC_CATALOG_SYNC_ON_START=false.
+# Load datastored/ (catalog data + images) on every deploy/start, in the background so the API comes
+# up immediately. Existing rows are never overwritten unless SC_CATALOG_SYNC_UPDATE_EXISTING=true.
+# Logs are prefixed [catalog-sync]. Disable with SC_CATALOG_SYNC_ON_START=false.
 if [ "${SC_CATALOG_SYNC_ON_START:-true}" = "true" ]; then
-  echo "Starting catalog sync from brashopbd.com in the background..."
+  echo "Loading datastored catalog in the background..."
+  # Nothing else runs yet, so a lock found here was left by a container killed mid-load.
+  rmdir "${TMPDIR:-/tmp}/shecozy-catalog-sync.lock" 2>/dev/null || true
   sh "$SCRIPT_DIR/scripts/catalog_sync.sh" &
 fi
 

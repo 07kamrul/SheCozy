@@ -14,3 +14,4 @@ mobile
 .env
 .env.*
 !.env.example
+backend/datastored

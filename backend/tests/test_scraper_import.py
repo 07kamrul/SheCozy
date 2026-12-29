@@ -444,3 +444,56 @@ async def test_download_image_tracks_stats(tmp_path: Path):
     assert p3 == "https://brashopbd.com/bad.webp"
     assert stats == {"downloaded": 1, "cached": 1, "failed": 1}
 
+
+
+async def test_import_add_only_does_not_restore_items_deleted_or_renamed_in_admin(db, tmp_path: Path):
+    from sqlalchemy import delete, func, select, update
+
+    from app.modules.catalog.models import Category, Product
+    from app.modules.content.models import Faq
+    from app.modules.promotions.models import Banner
+    from scripts.import_scraped import import_scraped_data
+
+    async def count(model) -> int:
+        return (await db.execute(select(func.count()).select_from(model))).scalar_one()
+
+    # Arrange: loaded once, then an admin deletes the banner, rewords the FAQ, renames the product URL
+    # and clears the category's Bengali name
+    faqs = [{"question_en": "How to order?", "answer_en": "Click Buy Now."}]
+    banners = [{"image_url": "/media/scraped/banners/d.jpg"}]
+    data_dir = _write_catalog(tmp_path / "s", [_spec("bra-a", "Bra A", 500)], faqs=faqs, banners=banners)
+    await import_scraped_data(db, data_dir=data_dir, update_existing=False)
+    await db.execute(delete(Banner))
+    await db.execute(update(Faq).values(question_en="How do I order?"))
+    await db.execute(update(Product).values(slug="bra-a-renamed"))
+    await db.execute(update(Category).values(name_bn=None))
+    db.expire_all()
+
+    # Act
+    await import_scraped_data(db, data_dir=data_dir, update_existing=False)
+
+    # Assert
+    assert (await count(Banner), await count(Faq), await count(Product)) == (0, 1, 1)
+    assert (await db.execute(select(Category.name_bn))).scalar_one() is None
+
+    # Act + Assert: asking for a full match with the source brings the banner back
+    await import_scraped_data(db, data_dir=data_dir, update_existing=True)
+    assert await count(Banner) == 1
+
+
+async def test_import_keeps_new_product_as_draft_when_its_category_was_deleted_in_admin(db, tmp_path: Path):
+    from sqlalchemy import update
+
+    from app.modules.catalog.models import Category
+    from scripts.import_scraped import import_scraped_data
+
+    data_dir = _write_catalog(tmp_path / "s", [_spec("bra-a", "Bra A", 500)])
+    await import_scraped_data(db, data_dir=data_dir, update_existing=False)
+    await db.execute(update(Category).values(slug="renamed-by-admin"))
+    db.expire_all()
+
+    _write_catalog(data_dir, [_spec("bra-a", "Bra A", 500), _spec("bra-b", "Bra B", 700)])
+    await import_scraped_data(db, data_dir=data_dir, update_existing=False)
+
+    assert (await _product_state(db, "bra-a"))[1] == "active"
+    assert (await _product_state(db, "bra-b"))[1] == "draft"

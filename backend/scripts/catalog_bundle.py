@@ -7,6 +7,7 @@ Usage (local, after scripts.scrape_brashopbd):
 Usage (server, inside the api container):
     python -m scripts.catalog_bundle install shecozy-catalog.tar.gz [--dry-run] [--update-existing]
     python -m scripts.catalog_bundle import [--dry-run] [--update-existing]   # data already scraped here
+    python -m scripts.catalog_bundle install-dir datastored   # folder shipped in the image (every deploy)
 
 Existing products, blog posts and pages are left untouched unless --update-existing is given.
 """
@@ -15,8 +16,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import filecmp
 import json
 import logging
+import os
 import shutil
 import sys
 import tarfile
@@ -169,6 +172,21 @@ def extract_bundle(bundle: Path, data_dest: Path, media_root: Path) -> int:
     return written
 
 
+def copy_media(source: Path, media_root: Path) -> int:
+    """Copy new or changed files from source into media_root. Never deletes, so admin uploads are kept."""
+    copied = 0
+    for src in sorted(p for p in source.rglob("*") if p.is_file()):
+        target = media_root / src.relative_to(source)
+        if target.is_file() and filecmp.cmp(src, target, shallow=False):
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        partial = target.with_name(f"{target.name}.part")
+        shutil.copyfile(src, partial)
+        os.replace(partial, target)  # atomic: the API never serves a half-written image
+        copied += 1
+    return copied
+
+
 async def _import(data_dir: Path, replace_demo: bool, dry_run: bool, update_existing: bool) -> dict[str, int]:
     # Imported lazily so verify/build/extract work without a database.
     from app.core.db import Base, SessionFactory, ensure_extensions
@@ -219,6 +237,14 @@ def _cmd_install(args: argparse.Namespace) -> int:
     return _verify_then_import(args)
 
 
+def _cmd_install_dir(args: argparse.Namespace) -> int:
+    data_dir, media_dir = args.source / "data", args.source / "media"
+    if not data_dir.is_dir() or not media_dir.is_dir():
+        raise BundleError(f"{args.source} must contain data/ and media/ folders")
+    logger.info("copied %d new or changed media files", copy_media(media_dir, args.media_root))
+    return _verify_then_import(argparse.Namespace(**{**vars(args), "data_dir": data_dir}))
+
+
 def _add_import_flags(cmd: argparse.ArgumentParser) -> None:
     cmd.add_argument("--dry-run", action="store_true", help="Import inside a transaction, then roll back.")
     cmd.add_argument("--replace-demo", action="store_true", help="Remove seed demo products first.")
@@ -246,6 +272,10 @@ def _parser() -> argparse.ArgumentParser:
     install.add_argument("bundle", type=Path)
     _add_import_flags(install)
     install.set_defaults(func=_cmd_install)
+    install_dir = sub.add_parser("install-dir", help="Copy a data/ + media/ folder in, then import it.")
+    install_dir.add_argument("source", type=Path)
+    _add_import_flags(install_dir)
+    install_dir.set_defaults(func=_cmd_install_dir)
     import_cmd = sub.add_parser(
         "import", help="Import --data-dir as-is (after scrape_brashopbd on this host)."
     )

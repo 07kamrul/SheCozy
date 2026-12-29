@@ -25,13 +25,15 @@ services:
     environment:
       SC_ENV: production
       SC_DATABASE_URL: postgresql+psycopg://shecozy@db/shecozy
+      PGPASSWORD: ${SC_DB_PASSWORD:?set SC_DB_PASSWORD in infra/.env}  # read by psycopg; safe with any characters
       SC_REDIS_URL: redis://redis:6379/0
       SC_MEDIA_ROOT: /app/media
       SC_JWT_SECRET: ${SC_JWT_SECRET:?set SC_JWT_SECRET in infra/.env}
       SC_COURIER_WEBHOOK_SECRET: ${SC_COURIER_WEBHOOK_SECRET:?set SC_COURIER_WEBHOOK_SECRET in infra/.env}
       SC_STOREFRONT_URL: ${SC_STOREFRONT_URL:-http://localhost}
-      # brashopbd.com catalog sync on every start (backend/scripts/catalog_sync.sh)
+      # Loads backend/datastored on every start (backend/scripts/catalog_sync.sh)
       SC_CATALOG_SYNC_ON_START: ${SC_CATALOG_SYNC_ON_START:-true}
+      SC_CATALOG_SYNC_SCRAPE: ${SC_CATALOG_SYNC_SCRAPE:-false}
       SC_CATALOG_SYNC_UPDATE_EXISTING: ${SC_CATALOG_SYNC_UPDATE_EXISTING:-false}
     volumes: [media:/app/media]
     ports: ["8000:8000"]
@@ -46,6 +48,7 @@ services:
     environment:
       SC_ENV: production
       SC_DATABASE_URL: postgresql+psycopg://shecozy@db/shecozy
+      PGPASSWORD: ${SC_DB_PASSWORD:?set SC_DB_PASSWORD in infra/.env}  # read by psycopg; safe with any characters
       SC_REDIS_URL: redis://redis:6379/0
       SC_JWT_SECRET: ${SC_JWT_SECRET:?set SC_JWT_SECRET in infra/.env}
       SC_COURIER_WEBHOOK_SECRET: ${SC_COURIER_WEBHOOK_SECRET:?set SC_COURIER_WEBHOOK_SECRET in infra/.env}

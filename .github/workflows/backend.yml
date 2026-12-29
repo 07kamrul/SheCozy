@@ -1,8 +1,8 @@
 name: backend
 
 on:
-  push: {paths: ["backend/**", ".github/workflows/backend.yml"]}
-  pull_request: {paths: ["backend/**", ".github/workflows/backend.yml"]}
+  push: {paths: ["backend/**", "infra/**", ".github/workflows/backend.yml"]}
+  pull_request: {paths: ["backend/**", "infra/**", ".github/workflows/backend.yml"]}
 
 jobs:
   test:
@@ -26,3 +26,31 @@ jobs:
       - run: pip install --upgrade "pip>=25.1" && pip install . --group dev
       - run: ruff check app tests
       - run: pytest -q --cov=app --cov-report=term --cov-fail-under=80
+
+  # Deploys the real image to an empty server and checks the catalog and images arrive.
+  deploy-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: infra/docker-compose.yml
+      SC_DB_PASSWORD: "ci-p@ss/w:rd#1"  # special characters on purpose
+      SC_JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      SC_COURIER_WEBHOOK_SECRET: ci-only-webhook-secret
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build api
+      - name: Wait for the first load
+        run: timeout 600 sh -c 'until docker compose logs api | grep -qE "catalog-sync.*(finished|FAILED)"; do sleep 3; done'
+      - run: bash infra/catalog_check.sh http://localhost:8000 400 20
+      - name: Redeploy and check nothing is duplicated
+        run: |
+          count() { docker compose exec -T db psql -U shecozy -d shecozy -Atc "SELECT (SELECT count(*) FROM products), (SELECT count(*) FROM product_variants), (SELECT count(*) FROM product_images), (SELECT count(*) FROM banners)"; }
+          before="$(count)"
+          docker compose up -d --force-recreate --no-deps api
+          timeout 600 sh -c 'until docker compose logs api | grep -qE "catalog-sync.*(finished|FAILED)"; do sleep 3; done'
+          bash infra/catalog_check.sh http://localhost:8000 400 20
+          after="$(count)"
+          echo "before=$before after=$after"
+          test "$before" = "$after"
+      - if: always()
+        run: docker compose logs api | tail -100

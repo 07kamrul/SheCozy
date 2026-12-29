@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -35,7 +36,7 @@ from app.modules.catalog.models import (
     SizeChart,
 )
 from app.modules.content.caching import invalidate_content_cache
-from app.modules.content.models import BlogCategory, BlogPost, Faq, Page
+from app.modules.content.models import BlogCategory, BlogPost, Faq, ImportedItem, Page
 from app.modules.inventory.models import InventoryLevel, Warehouse
 from app.modules.promotions.models import Banner
 from app.seed import DEMO_PRODUCTS, UNIFIED_SIZE_CHART_TABS, seed_base_data, seed_home_sections
@@ -161,6 +162,21 @@ async def _get_or_create_attr_value(
     return existing
 
 
+ItemKey = tuple[str, str]  # (kind, slug / image URL / question)
+
+
+async def _load_known_items(db: AsyncSession) -> frozenset[ItemKey]:
+    rows = await db.execute(select(ImportedItem.kind, ImportedItem.key))
+    return frozenset((kind, key) for kind, key in rows)
+
+
+async def _remember_items(db: AsyncSession, items: set[ItemKey]) -> None:
+    if not items:
+        return
+    values = [{"kind": kind, "key": key} for kind, key in sorted(items)]
+    await db.execute(pg_insert(ImportedItem).values(values).on_conflict_do_nothing())
+
+
 async def import_scraped_data(
     db: AsyncSession,
     data_dir: Path = DEFAULT_DATA_DIR,
@@ -168,7 +184,10 @@ async def import_scraped_data(
     update_existing: bool = True,
 ) -> dict[str, int]:
     """Import scraped JSON. With update_existing=False, rows that already exist (products and their
-    variants/images, blog posts, pages, FAQs) are left untouched so admin edits survive re-imports."""
+    variants/images, blog posts, pages, FAQs) are left untouched so admin edits survive re-imports, and
+    items loaded by an earlier run are never re-added, even if an admin has since deleted or renamed them."""
+    known: frozenset[ItemKey] = frozenset() if update_existing else await _load_known_items(db)
+    handled: set[ItemKey] = set()
     await seed_base_data(db)
     wh, chart, attrs = await _ensure_prerequisites(db)
 
@@ -192,6 +211,9 @@ async def import_scraped_data(
 
     for idx, spec in enumerate(parents + children):
         slug = spec["slug"][:120]
+        handled.add(("category", slug))
+        if ("category", slug) in known:
+            continue
         parent = cat_by_slug.get(spec.get("parent_slug") or "")
         name_bn = (spec.get("name_bn") or "")[:120] or None
         cat = cat_by_slug.get(slug)
@@ -232,6 +254,9 @@ async def import_scraped_data(
             b_name = str(b_item)
             b_slug = slugify(b_name)[:120]
             b_logo = None
+        handled.add(("brand", b_slug))
+        if ("brand", b_slug) in known:
+            continue
         existing_b = brand_by_slug.get(b_slug)
         if existing_b is None:
             b = Brand(slug=b_slug, name=b_name[:120], logo_url=b_logo, is_active=True)
@@ -256,9 +281,15 @@ async def import_scraped_data(
     for spec in raw_products:
         slug = spec["slug"][:200]
         cat_objs = [cat_by_slug[cs] for cs in spec.get("categories", []) if cs in cat_by_slug]
+        # Its categories were deleted or renamed in admin: let staff pick one before it goes on sale.
+        is_category_gone = bool(spec.get("categories")) and not cat_objs
         if not cat_objs and fallback_cat:
             cat_objs = [fallback_cat]
         if not cat_objs:
+            continue
+        handled.add(("product", slug))
+        if ("product", slug) in known:
+            products_skipped += 1
             continue
 
         brand_obj = brand_by_slug.get(slugify(spec["brand"])[:120]) if spec.get("brand") else None
@@ -288,7 +319,7 @@ async def import_scraped_data(
                 brand_id=brand_obj.id if brand_obj else None,
                 primary_category_id=cat_objs[0].id,
                 size_chart_id=chart.id,
-                status="active",
+                status="draft" if is_category_gone else "active",
                 is_featured=is_featured,
                 tags=tags,
                 sold_count=initial_sold,
@@ -387,7 +418,10 @@ async def import_scraped_data(
     banners_added = 0
     for b in raw_banners:
         img = b.get("image_url")
-        if not img or img in existing_banner_imgs:
+        if not img:
+            continue
+        handled.add(("banner", img[:500]))
+        if img in existing_banner_imgs or ("banner", img[:500]) in known:
             continue
         mobile_img = b.get("image_mobile") or img
         link_url = b.get("link_url") or "/shop"
@@ -412,6 +446,10 @@ async def import_scraped_data(
     blog_cats = {bc.slug: bc for bc in (await db.execute(select(BlogCategory))).scalars().all()}
     blogs_upserted = 0
     for bl in raw_blogs:
+        b_slug = bl["slug"][:200]
+        handled.add(("blog", b_slug))
+        if ("blog", b_slug) in known:
+            continue
         cat_name = bl.get("category") or "Care & Hygiene"
         cat_slug = slugify(cat_name)[:120]
         bc = blog_cats.get(cat_slug)
@@ -421,7 +459,6 @@ async def import_scraped_data(
             await db.flush()
             blog_cats[cat_slug] = bc
 
-        b_slug = bl["slug"][:200]
         post = (await db.execute(select(BlogPost).where(BlogPost.slug == b_slug))).scalar_one_or_none()
         if post is None:
             post = BlogPost(
@@ -451,6 +488,9 @@ async def import_scraped_data(
     pages_upserted = 0
     for pg in raw_pages:
         p_slug = pg["slug"][:120]
+        handled.add(("page", p_slug))
+        if ("page", p_slug) in known:
+            continue
         page = (await db.execute(select(Page).where(Page.slug == p_slug))).scalar_one_or_none()
         if page is None:
             page = Page(
@@ -476,6 +516,9 @@ async def import_scraped_data(
         a_en = (fq.get("answer_en") or "").strip()
         if not q_en or not a_en:
             continue
+        handled.add(("faq", q_en.lower()))
+        if ("faq", q_en.lower()) in known:
+            continue
         existing_f = existing_faqs.get(q_en.lower())
         if existing_f is None:
             faq = Faq(
@@ -493,6 +536,8 @@ async def import_scraped_data(
             existing_f.answer_en = a_en
             existing_f.sort_order = fq.get("sort_order", idx)
             faqs_upserted += 1
+
+    await _remember_items(db, handled)
 
     # Ensure home sections exist
     await seed_home_sections(db)
