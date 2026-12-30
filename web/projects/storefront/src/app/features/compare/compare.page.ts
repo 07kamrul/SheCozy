@@ -13,24 +13,31 @@ import { Seo } from '../../core/seo';
 import { CatalogService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
+import { PageHeadComponent } from '../../shared/page-head';
 import { StarsComponent } from '../../shared/stars';
-import { ErrorStateComponent } from '../../shared/state-views';
+import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-views';
 import { attributeLabels } from './compare-rows';
 
 @Component({
   selector: 'sc-compare-page',
-  imports: [RouterLink, NgOptimizedImage, TakaPipe, StarsComponent, ErrorStateComponent, TPipe],
+  imports: [
+    EmptyStateComponent,
+    ErrorStateComponent,
+    NgOptimizedImage,
+    PageHeadComponent,
+    RouterLink,
+    StarsComponent,
+    TakaPipe,
+    TPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-sc py-6">
-      <h1 class="section-title">{{ 'compare.title' | t }}</h1>
+    <sc-page-head [title]="'compare.title' | t" />
+    <div class="container-sc pt-8 sm:pt-12">
       @if (compare.count() === 0) {
-        <p class="rounded-lg bg-brand-50 p-6 text-center text-sm">
-          {{ 'compare.empty' | t }}
-          <a routerLink="/shop" class="ml-1 font-semibold text-brand-600 underline">{{ 'cart.continue' | t }}</a>
-        </p>
+        <sc-empty icon="arrow-left-right" [title]="'compare.empty' | t" ctaLink="/shop" />
       } @else if (details.error()) {
-        <sc-error message="Could not load the products." (retry)="details.reload()" />
+        <sc-error [message]="'compare.failed' | t" (retry)="details.reload()" />
       } @else if (!details.hasValue()) {
         <div class="skeleton h-72"></div>
       } @else {
@@ -42,12 +49,26 @@ import { attributeLabels } from './compare-rows';
                 @for (p of products(); track p.id) {
                   <td class="w-1/4 min-w-40 p-2 align-top">
                     <a [routerLink]="['/product', p.slug]" class="block">
-                      <span class="relative mb-2 block aspect-[3/4] overflow-hidden rounded bg-brand-50">
-                        <img [ngSrc]="p.images[0]?.url || placeholder" [alt]="p.name_en" fill sizes="25vw" class="object-cover" />
+                      <span
+                        class="relative mb-2 block aspect-[3/4] overflow-hidden rounded-xl bg-brand-50"
+                      >
+                        <img
+                          [ngSrc]="p.images[0]?.url || placeholder"
+                          [alt]="p.name_en"
+                          fill
+                          sizes="25vw"
+                          class="object-cover"
+                        />
                       </span>
-                      <span class="font-semibold hover:text-brand-600">{{ i18n.pick(p.name_en, p.name_bn) }}</span>
+                      <span class="font-semibold hover:text-brand-600">{{
+                        i18n.pick(p.name_en, p.name_bn)
+                      }}</span>
                     </a>
-                    <button type="button" class="mt-1 text-xs font-semibold text-muted underline hover:text-brand-600" (click)="compare.remove(p.id)">
+                    <button
+                      type="button"
+                      class="mt-1 text-xs font-semibold text-muted underline hover:text-brand-600"
+                      (click)="compare.remove(p.id)"
+                    >
                       {{ 'compare.remove' | t }}
                     </button>
                   </td>
@@ -62,18 +83,29 @@ import { attributeLabels } from './compare-rows';
                 </tr>
               }
               <tr class="border-t border-line">
-                <th scope="row" class="p-2 text-left align-top font-semibold">Price</th>
+                <th scope="row" class="p-2 text-left align-top font-semibold">
+                  {{ 'compare.price' | t }}
+                </th>
                 @for (p of products(); track p.id) {
                   <td class="p-2 align-top font-bold text-brand-600">
-                    {{ p.price_min | taka }}@if (p.price_min !== p.price_max) { – {{ p.price_max | taka }} }
+                    {{ p.price_min | taka }}
+                    @if (p.price_min !== p.price_max) {
+                      – {{ p.price_max | taka }}
+                    }
                   </td>
                 }
               </tr>
               <tr class="border-t border-line">
-                <th scope="row" class="p-2 text-left align-top font-semibold">Rating</th>
+                <th scope="row" class="p-2 text-left align-top font-semibold">
+                  {{ 'compare.rating' | t }}
+                </th>
                 @for (p of products(); track p.id) {
                   <td class="p-2 align-top">
-                    @if (p.review_count > 0) { <sc-stars [rating]="+p.avg_rating" [count]="p.review_count" /> } @else { – }
+                    @if (p.review_count > 0) {
+                      <sc-stars [rating]="+p.avg_rating" [count]="p.review_count" />
+                    } @else {
+                      –
+                    }
                   </td>
                 }
               </tr>
@@ -110,9 +142,18 @@ export class ComparePage {
     this.details.hasValue() ? orderByIds(this.details.value(), this.compare.ids()) : [],
   );
   protected readonly rows = computed(() => [
-    { label: 'Brand', cells: this.products().map((p) => p.brand?.name ?? '–') },
-    { label: 'Sizes', cells: this.products().map((p) => attributeLabels(p, 'size')) },
-    { label: 'Colours', cells: this.products().map((p) => attributeLabels(p, 'color')) },
+    {
+      label: this.i18n.t('compare.brand'),
+      cells: this.products().map((p) => p.brand?.name ?? '–'),
+    },
+    {
+      label: this.i18n.t('compare.sizes'),
+      cells: this.products().map((p) => attributeLabels(p, 'size')),
+    },
+    {
+      label: this.i18n.t('compare.colors'),
+      cells: this.products().map((p) => attributeLabels(p, 'color')),
+    },
   ]);
 
   constructor() {

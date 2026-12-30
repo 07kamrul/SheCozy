@@ -12,26 +12,29 @@ import { firstValueFrom } from 'rxjs';
 import { errorMessage } from '../../core/api';
 import { TrackResult } from '../../core/api.types';
 import { OrderStatusPipe, TakaPipe } from '../../core/format';
+import { I18nStore } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
 import { OrderService } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
 import { OrderDetailsComponent } from '../../shared/order-details';
+import { PageHeadComponent } from '../../shared/page-head';
 import { normalizePhone } from '../checkout/checkout.logic';
 
 const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as const;
 
 @Component({
   selector: 'sc-track-page',
-  imports: [DatePipe, TakaPipe, OrderStatusPipe, OrderDetailsComponent],
+  imports: [DatePipe, OrderDetailsComponent, OrderStatusPipe, PageHeadComponent, TakaPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-sc max-w-3xl py-8">
-      <h1 class="section-title">Track your order</h1>
+    <sc-page-head narrow [title]="'track.title' | t" [text]="'track.about' | t" />
+    <div class="container-sc max-w-3xl pt-9 sm:pt-14">
       <form
         class="card grid gap-3 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
         (submit)="$event.preventDefault(); track()"
       >
         <label class="block">
-          <span class="label">Order number</span>
+          <span class="label">{{ 'track.code' | t }}</span>
           <input
             class="input uppercase"
             placeholder="SC100123"
@@ -41,7 +44,7 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as 
           />
         </label>
         <label class="block">
-          <span class="label">Mobile number</span>
+          <span class="label">{{ 'track.phone' | t }}</span>
           <input
             class="input"
             type="tel"
@@ -52,7 +55,7 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as 
           />
         </label>
         <button class="btn-primary" [disabled]="loading()">
-          {{ loading() ? 'Checking…' : 'Track' }}
+          {{ (loading() ? 'track.checking' : 'track.submit') | t }}
         </button>
       </form>
       @if (error()) {
@@ -62,7 +65,7 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as 
       @if (result(); as r) {
         <section class="card mt-6 p-5" aria-live="polite">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 class="text-lg font-bold">Order {{ r.code }}</h2>
+            <h2 class="text-xl">Order {{ r.code }}</h2>
             <p class="text-sm text-muted">
               Placed {{ r.created_at | date: 'd MMM y' }} · {{ r.grand_total | taka }}
             </p>
@@ -75,7 +78,7 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as 
           @if (stepIndex(r.status) >= 0) {
             <ol class="mt-5 grid grid-cols-5 gap-1 text-center text-[11px] sm:text-xs">
               @for (s of steps; track s; let i = $index) {
-                <li>
+                <li [attr.aria-current]="i === stepIndex(r.status) ? 'step' : null">
                   <div
                     class="mb-1 h-2 rounded-full"
                     [class]="i <= stepIndex(r.status) ? 'bg-brand-500' : 'bg-gray-200'"
@@ -95,6 +98,7 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as 
 })
 export class TrackPage {
   private readonly orders = inject(OrderService);
+  private readonly i18n = inject(I18nStore);
 
   /** Prefilled from ?code= (e.g. SMS links). */
   readonly code = input<string | undefined>();
@@ -117,9 +121,7 @@ export class TrackPage {
     const code = this.orderCode().trim().toUpperCase();
     const phone = normalizePhone(this.phone());
     if (!/^SC\d{6,}$/.test(code) || !phone) {
-      this.error.set(
-        'Enter your order number (e.g. SC100123) and the mobile number used for the order.',
-      );
+      this.error.set(this.i18n.t('track.wrong'));
       return;
     }
     this.error.set(null);

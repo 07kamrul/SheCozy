@@ -3,53 +3,113 @@ import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
 import { telLink } from '../../core/brand';
+import { I18nStore } from '../../core/i18n.store';
+import { MessageKey } from '../../core/i18n/en';
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
 import { SettingsStore } from '../../core/settings.store';
+import { normalizeWhatsappNumber, whatsappLink } from '../../core/share-links';
+import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
+import { IconComponent, IconName } from '../../shared/icon';
+import { PageHeadComponent } from '../../shared/page-head';
 import { ContactForm, toContactInput, validateContact } from './contact-rules';
+
+/** A saved contact, as a link. */
+interface ContactWay {
+  icon: IconName;
+  label: MessageKey;
+  text: string;
+  href: string;
+  isWebsite?: boolean;
+}
 
 const EMPTY: ContactForm = { name: '', phone: '', email: '', message: '' };
 
 @Component({
   selector: 'sc-contact-page',
+  imports: [IconComponent, PageHeadComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-sc grid max-w-4xl gap-8 py-8 md:grid-cols-[1fr_18rem]">
+    <sc-page-head [title]="'contact.title' | t" [text]="'contact.about' | t" />
+    <div
+      class="container-sc grid max-w-5xl gap-8 pt-9 sm:pt-14 md:grid-cols-[minmax(0,1fr)_20rem] md:gap-12"
+    >
+      @if (ways().length || address()) {
+        <aside class="self-start rounded-2xl bg-brand-50 p-5 sm:p-6 md:order-last">
+          <h2 class="font-serif text-xl">{{ 'contact.direct' | t }}</h2>
+          <ul class="mt-3 space-y-1">
+            @for (way of ways(); track way.href) {
+              <li>
+                <a
+                  [href]="way.href"
+                  [attr.target]="way.isWebsite ? '_blank' : null"
+                  [attr.rel]="way.isWebsite ? 'noopener noreferrer' : null"
+                  class="group flex min-h-11 items-center gap-3 py-1.5"
+                >
+                  <span [class]="iconCircle"><sc-icon [name]="way.icon" class="size-5" /></span>
+                  <span class="min-w-0">
+                    <span class="block text-[13px] text-muted">{{ way.label | t }}</span>
+                    <span
+                      class="block text-[15px] font-semibold wrap-anywhere group-hover:text-brand-600"
+                      >{{ way.text }}</span
+                    >
+                  </span>
+                </a>
+              </li>
+            }
+            @if (address(); as place) {
+              <li class="flex min-h-11 items-center gap-3 py-1.5">
+                <span [class]="iconCircle"><sc-icon name="map-pin" class="size-5" /></span>
+                <span class="min-w-0">
+                  <span class="block text-[13px] text-muted">{{ 'contact.address' | t }}</span>
+                  <span class="block text-[15px] font-semibold">{{ place }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        </aside>
+      }
       <section>
-        <h1 class="section-title">Contact us</h1>
         @if (sent()) {
-          <p class="rounded-lg bg-green-50 p-4 text-sm text-green-800" role="status">Thanks! We received your message and will get back to you as soon as we can.</p>
+          <p class="rounded-2xl bg-green-50 p-5 text-[15px] text-green-900" role="status">
+            {{ 'contact.sent' | t }}
+          </p>
         } @else {
           <form class="space-y-4" novalidate (submit)="$event.preventDefault(); send()">
             @for (f of fields; track f.key) {
               <label class="block">
-                <span class="label">{{ f.label }}</span>
+                <span class="label">{{ f.label | t }}</span>
+                @let problem = submitted() ? errors()[f.key] : undefined;
                 @if (f.key === 'message') {
-                  <textarea class="input min-h-32" maxlength="2000" [value]="form()[f.key]" (input)="set(f.key, $any($event.target).value)"></textarea>
+                  <textarea
+                    class="input min-h-36"
+                    maxlength="2000"
+                    [attr.aria-invalid]="problem ? true : null"
+                    [value]="form()[f.key]"
+                    (input)="set(f.key, $any($event.target).value)"
+                  ></textarea>
                 } @else {
-                  <input class="input" [type]="f.type" [attr.autocomplete]="f.autocomplete" [value]="form()[f.key]" (input)="set(f.key, $any($event.target).value)" />
+                  <input
+                    class="input"
+                    [type]="f.type"
+                    [attr.autocomplete]="f.autocomplete"
+                    [attr.aria-invalid]="problem ? true : null"
+                    [value]="form()[f.key]"
+                    (input)="set(f.key, $any($event.target).value)"
+                  />
                 }
-                @if (submitted() && errors()[f.key]; as e) { <span class="field-error">{{ e }}</span> }
+                @if (problem) {
+                  <span class="field-error">{{ problem }}</span>
+                }
               </label>
             }
-            <button class="btn-primary px-6 py-3" [disabled]="busy()">{{ busy() ? 'Sending…' : 'Send message' }}</button>
+            <button class="btn-primary w-full px-8 py-3 sm:w-auto" [disabled]="busy()">
+              {{ (busy() ? 'contact.sending' : 'contact.send') | t }}
+            </button>
           </form>
         }
       </section>
-      <aside class="space-y-3 rounded-lg bg-brand-50 p-5 text-sm">
-        <h2 class="font-bold">Reach us directly</h2>
-        @if (phone(); as phone) {
-          <p>☎ <a [href]="telLink(phone)" class="font-semibold hover:text-brand-600">{{ phone }}</a></p>
-        }
-        @if (whatsappHref(); as wa) {
-          <p>💬 <a [href]="wa" target="_blank" rel="noopener noreferrer" class="font-semibold hover:text-brand-600">WhatsApp</a></p>
-        }
-        @if (email()) {
-          <p>✉ <a [href]="'mailto:' + email()" class="font-semibold hover:text-brand-600">{{ email() }}</a></p>
-        }
-        @if (address()) { <p>📍 {{ address() }}</p> }
-      </aside>
     </div>
   `,
 })
@@ -60,30 +120,61 @@ export class ContactPage {
   private readonly settings = this.store.settings;
   private readonly brand = this.store.brand;
 
-  protected readonly telLink = telLink;
-  protected readonly phone = computed(() => this.brand().phone);
+  private readonly i18n = inject(I18nStore);
+
+  protected readonly iconCircle =
+    'flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-brand-500';
   protected readonly fields = [
-    { key: 'name', label: 'Your name', type: 'text', autocomplete: 'name' },
-    { key: 'phone', label: 'Mobile number', type: 'tel', autocomplete: 'tel' },
-    { key: 'email', label: 'Email (optional)', type: 'email', autocomplete: 'email' },
-    { key: 'message', label: 'Message', type: 'text', autocomplete: 'off' },
+    { key: 'name', label: 'contact.name', type: 'text', autocomplete: 'name' },
+    { key: 'phone', label: 'contact.phone', type: 'tel', autocomplete: 'tel' },
+    { key: 'email', label: 'contact.emailOptional', type: 'email', autocomplete: 'email' },
+    { key: 'message', label: 'contact.message', type: 'text', autocomplete: 'off' },
   ] as const;
 
   protected readonly form = signal<ContactForm>(EMPTY);
   protected readonly submitted = signal(false);
   protected readonly busy = signal(false);
   protected readonly sent = signal(false);
-  protected readonly errors = computed(() => validateContact(this.form()));
+  protected readonly errors = computed(() =>
+    validateContact(this.form(), (key) => this.i18n.t(key)),
+  );
 
-  protected readonly whatsappHref = computed(() => {
-    const digits = this.settings().whatsapp_number.replace(/\D/g, '');
-    return digits ? `https://wa.me/${digits}` : null;
+  private readonly email = computed(
+    () => this.brand().email || this.rawText('support_email', 'contact_email'),
+  );
+  protected readonly ways = computed<ContactWay[]>(() => {
+    const phone = this.brand().phone;
+    const whatsapp = this.settings().whatsapp_number;
+    const email = this.email();
+    return [
+      ...(phone
+        ? [{ icon: 'phone', label: 'contact.call', text: phone, href: telLink(phone) } as const]
+        : []),
+      ...(normalizeWhatsappNumber(whatsapp)
+        ? [
+            {
+              icon: 'whatsapp',
+              label: 'contact.whatsapp',
+              text: whatsapp,
+              href: whatsappLink(whatsapp),
+              isWebsite: true,
+            } as const,
+          ]
+        : []),
+      ...(email
+        ? [{ icon: 'mail', label: 'contact.email', text: email, href: `mailto:${email}` } as const]
+        : []),
+    ];
   });
-  protected readonly email = computed(() => this.brand().email || this.rawText('support_email', 'contact_email'));
-  protected readonly address = computed(() => this.brand().address || this.rawText('address', 'store_address'));
+  protected readonly address = computed(
+    () => this.brand().address || this.rawText('address', 'store_address'),
+  );
 
   constructor() {
-    inject(Seo).set('Contact us', 'Questions about an order, sizing or delivery? Message the {store} team.');
+    inject(Seo).set(
+      'Contact us',
+      'Questions about an order, sizing or delivery? Message the {store} team.',
+    );
   }
 
   protected set(key: keyof ContactForm, value: string): void {
