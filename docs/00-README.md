@@ -24,6 +24,7 @@ SheCozy is a Bangladesh-focused online store for women's lingerie, nightwear and
 | 12–14 | Roadmap, testing, deployment, time & cost | [13-roadmap-testing-deployment-costs.md](13-roadmap-testing-deployment-costs.md) |
 | 15 | Reference parity gap analysis & plan (2026-12-15) | [14-reference-gap-analysis.md](14-reference-gap-analysis.md) |
 | 16 | Copied catalog runbook: take it off the live shop, load it only for development (2026-12-30) | [15-catalog-import-runbook.md](15-catalog-import-runbook.md) |
+| 17 | Licences of fonts, icons and libraries (2026-12-31) | [16-licences.md](16-licences.md) |
 
 ## Key decisions (summary)
 
@@ -42,7 +43,7 @@ SheCozy is a Bangladesh-focused online store for women's lingerie, nightwear and
 
 ## Brand & IP boundaries (important)
 
-What we copy from the reference: page structure, navigation patterns, shopping flow, feature set, and general visual rhythm (spacing, card grid, header layout). These are common e-commerce patterns.
+What we take from the reference: the feature set, the shopping flow and the page addresses. These are common e-commerce patterns. Layout, spacing, cards, header and footer are SheCozy's own.
 
 What we do **not** copy: BraShopBD's logo, name, product photos, written copy (descriptions, policies, blog posts), HTML/CSS/JS code, or exact trade dress. SheCozy needs:
 - its own logo and color palette (see the open question in 02 §8)
