@@ -46,7 +46,7 @@ export class Seo {
 
   private render(page: PageMeta, brand: Brand): void {
     const named = (text: string): string => withStoreName(text, brand.name_en);
-    const full = named(page.title ? `${page.title} | {store}` : brand.seo_title);
+    const full = page.title ? this.withSuffix(named(page.title), brand.name_en) : named(brand.seo_title);
     const description = named(page.description || brand.seo_description).slice(0, MAX_DESCRIPTION);
     const origin = this.doc.location?.origin ?? '';
     const canonical = origin + page.path;
@@ -61,6 +61,11 @@ export class Seo {
     this.meta.updateTag({ property: 'og:image', content: absolute(origin, image) });
     this.setLink('canonical', canonical);
     if (brand.favicon_url) this.setLink('icon', brand.favicon_url);
+  }
+
+  /** Search titles written in admin often end with the shop's name already. */
+  private withSuffix(title: string, name: string): string {
+    return title.includes(name) ? title : `${title} | ${name}`;
   }
 
   private setLink(rel: string, href: string): void {

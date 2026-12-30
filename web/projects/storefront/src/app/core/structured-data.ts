@@ -62,7 +62,7 @@ export function productJsonLd(origin: string, p: ProductDetail): JsonLd {
     '@type': 'Product',
     name: p.name_en,
     url,
-    image: p.images.map((i) => i.url),
+    image: p.images.map((i) => abs(origin, i.url)),
     description: p.short_description || p.seo_description || p.name_en,
     ...(p.variants[0]?.sku ? { sku: p.variants[0].sku } : {}),
     ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand.name } } : {}),

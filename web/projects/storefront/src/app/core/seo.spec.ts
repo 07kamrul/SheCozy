@@ -50,6 +50,13 @@ describe('Seo', () => {
     expect(document.head.querySelector('link[rel="icon"]')?.getAttribute('href')).toBe('/media/brand/icon.webp');
   });
 
+  it('does not repeat the shop name when the title already has it', () => {
+    TestBed.inject(Seo).set(`Lace Bra | ${DEFAULT_BRAND.name_en}`);
+    TestBed.tick();
+
+    expect(document.title).toBe(`Lace Bra | ${DEFAULT_BRAND.name_en}`);
+  });
+
   it('keeps an absolute image address as it is', () => {
     TestBed.inject(Seo).set('Post', null, 'https://cdn.example.com/a.webp');
     TestBed.tick();

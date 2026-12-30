@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { ProductDetail } from './api.types';
 import { BrandStore, DEFAULT_BRAND, brandFromSettings, withStoreName } from './brand';
 import { I18nStore } from './i18n.store';
 import { BN } from './i18n/bn';
 import { EN } from './i18n/en';
-import { organizationJsonLd, websiteJsonLd } from './structured-data';
+import { organizationJsonLd, productJsonLd, websiteJsonLd } from './structured-data';
 
 describe('brandFromSettings', () => {
   it.each([undefined, null, 'SheCozy', 5, []])('uses the defaults for %s', (saved) => {
@@ -83,6 +84,15 @@ describe('texts that carry the shop name', () => {
     expect(organization['logo']).toBe('https://shop.test/media/brand/l.webp');
     expect(organization['contactPoint']).toMatchObject({ '@type': 'ContactPoint', telephone: '+8801811111111' });
     expect(websiteJsonLd('https://shop.test', brand)['name']).toBe('Rosalie');
+  });
+
+  it('point at product photos by their full address', () => {
+    const product = {
+      slug: 'a', name_en: 'A', images: [{ url: '/media/products/a.webp' }], variants: [], categories: [],
+      price_min: '1', price_max: '1', review_count: 0,
+    } as unknown as ProductDetail;
+
+    expect(productJsonLd('https://shop.test', product)['image']).toEqual(['https://shop.test/media/products/a.webp']);
   });
 
   it('leave contacts out of the structured data until they are saved', () => {
