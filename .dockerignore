@@ -15,3 +15,4 @@ mobile
 .env.*
 !.env.example
 backend/datastored
+**/backups

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from app.core.text import sanitize_html
+from app.modules.catalog.copied_content import is_copied_media
 from app.modules.content.starter import FAQS, PAGES, POSTS
 from scripts.copied_text import copied_share, is_mostly_copied
 from scripts.import_scraped import scraped_texts
@@ -53,3 +54,19 @@ def test_starter_text_survives_the_editor_and_names_no_contacts(name: str) -> No
 
     assert re.sub(r' rel="[^"]*"', "", saved) == text, "saving it in admin would change it"
     assert not re.search(r"@|\+?88\s?01|\b01\d{3}", text), "contacts come from the store profile"
+
+
+@pytest.mark.parametrize(
+    ("url", "copied"),
+    [
+        ("/media/scraped/a.webp", True),
+        ("https://cdn.example.com/media/scraped/a.webp", True),
+        ("/media/%73craped/a.webp", True),
+        ("/media/own/../scraped/a.webp", True),
+        ("/media//scraped/a.webp", True),
+        ("/media/products/a.webp", False),
+        (None, False),
+    ],
+)
+def test_copied_photos_are_recognised_however_the_address_is_written(url: str | None, copied: bool) -> None:
+    assert is_copied_media(url) is copied

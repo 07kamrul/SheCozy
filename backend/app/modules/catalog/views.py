@@ -107,7 +107,8 @@ async def active_viewers(product_id: int, visitor: str) -> int:
     """How many different visitors opened this product in the last five minutes.
 
     The web server says for whom it renders a page. Visitors who share an address and a browser version count
-    as one, so the number can be low but is never inflated.
+    as one, and refreshing the page adds nothing. Someone who keeps changing the browser's name does count
+    again.
     """
     key = f"product:viewers:{product_id}"
     try:

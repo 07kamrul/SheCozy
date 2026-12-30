@@ -9,12 +9,15 @@ import subprocess
 import tarfile
 from pathlib import Path
 
+import pytest
 from sqlalchemy import func, select
 
+from app.core.audit import record_audit
 from app.modules.catalog.models import Brand, Category, Product, ProductVariant
 from app.modules.content.models import BlogPost, Faq, Page
 from app.modules.inventory.models import InventoryLevel
 from app.modules.promotions.models import Banner
+from tests.factories import make_staff
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 LOAD_RAN = "catalog load ran"
@@ -221,3 +224,28 @@ async def test_uploaded_catalog_bundle_stays_unpublished(client, db, tmp_path: P
 
     assert res.status_code == 200, res.text
     assert (await db.execute(select(Product.status))).scalars().all() == ["draft"]
+
+
+@pytest.mark.parametrize("edited", ["product", "variant"])
+async def test_reimport_never_overwrites_a_draft_that_staff_have_edited(
+    db, tmp_path: Path, edited: str
+) -> None:
+    from scripts.import_scraped import import_scraped_data
+
+    # Arrange: a draft the owner is still rewriting
+    data_dir = write_scrape(tmp_path)
+    await import_scraped_data(db, data_dir=data_dir, publish=False)
+    product = (await db.execute(select(Product))).scalar_one()
+    variant = (await db.execute(select(ProductVariant))).scalar_one()
+    staff = await make_staff(db)
+    product.name_en, variant.price = "My own name", 999
+    record_audit(db, staff.id, "update", edited, {"product": product, "variant": variant}[edited].id)
+    await db.flush()
+
+    # Act
+    await import_scraped_data(db, data_dir=data_dir, update_existing=True, publish=False)
+
+    # Assert
+    await db.refresh(product)
+    await db.refresh(variant)
+    assert (product.name_en, variant.price) == ("My own name", 999)

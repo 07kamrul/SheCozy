@@ -16,14 +16,14 @@ Add your own products first (step 4), so the shop is never empty. Steps 5 to 7 t
 ### Step 1: back up
 
 ```bash
-mkdir -p backups
+mkdir -p backups && chmod 700 backups   # only you can open it
 docker compose exec -T db pg_dump -U shecozy shecozy | gzip > backups/shecozy-$(date +%F).sql.gz
 docker compose run --rm -T --user root -v "$PWD/backups:/backups" api \
   tar -cf /backups/uploads-$(date +%F).tar -C /app/uploads .
 ls -lh backups
 ```
 
-Copy the `backups` folder to another computer too. It contains customer data, so keep it private.
+Copy the `backups` folder to another computer too. It contains customer data, so keep it private. Git ignores it.
 
 ### Step 2: deploy this version
 

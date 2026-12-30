@@ -473,3 +473,28 @@ async def test_a_second_run_changes_nothing_and_does_not_bring_back_deleted_text
 
     assert await _snapshot(db, _all_tables()) == before
     assert "Nothing left to change" in capsys.readouterr().out
+
+
+async def test_a_copied_page_that_staff_have_hidden_stays_hidden(db: AsyncSession, data_dir: Path) -> None:
+    await db.execute(update(Page).where(Page.slug == "return-policy").values(is_active=False))
+    await db.commit()
+
+    await main(apply=True, data_dir=data_dir)
+
+    text, is_active = (
+        await db.execute(select(Page.content_en, Page.is_active).where(Page.slug == "return-policy"))
+    ).one()
+    assert THEIR_POLICY not in text
+    assert is_active is False
+
+
+async def test_a_category_grid_that_staff_have_retitled_stays_on_the_website(
+    db: AsyncSession, data_dir: Path
+) -> None:
+    grid = HomeSection.title_en == "See More"
+    await db.execute(update(HomeSection).where(grid).values(title_en="Eid specials"))
+    await db.commit()
+
+    await main(apply=True, data_dir=data_dir)
+
+    assert await _one(db, HomeSection.platform, HomeSection.title_en == "Eid specials") == "both"

@@ -10,6 +10,8 @@ from typing import Any
 MAX_STOCK = 100_000
 MAX_PRICE = Decimal("9999999999.99")
 MAX_NAME, MAX_VALUE, MAX_SKU = 200, 60, 64
+MAX_GROUP_NAME = 120  # of a category or brand
+MAX_DESCRIPTION = 10_000
 CENT = Decimal("0.01")
 
 NUMBER = re.compile(r"-?(\d+|\d{1,3}(,\d{2,3})*,\d{3})(\.\d+)?")
@@ -94,9 +96,9 @@ def _stock(cell: str) -> int:
     return int(pieces)
 
 
-def _sku(cell: str) -> str:
-    if len(cell) > MAX_SKU:
-        raise Mistake(f"The SKU can have at most {MAX_SKU} characters.")
+def _text(cell: str, label: str, limit: int) -> str:
+    if len(cell) > limit:
+        raise Mistake(f"The {label} can have at most {limit} characters.")
     return cell
 
 
@@ -116,12 +118,15 @@ def _choices(cell: str, label: str) -> tuple[str, ...]:
 READERS: dict[str, Callable[[str], Any]] = {
     "name": _name,
     "name_bn": _bangla_name,
+    "category": partial(_text, label="category", limit=MAX_GROUP_NAME),
+    "brand": partial(_text, label="brand", limit=MAX_GROUP_NAME),
+    "description": partial(_text, label="description", limit=MAX_DESCRIPTION),
     "size": partial(_choices, label="size"),
     "colour": partial(_choices, label="colour"),
     "price": _price,
     "old_price": _old_price,
     "cost_price": _cost_price,
     "stock": _stock,
-    "sku": _sku,
+    "sku": partial(_text, label="SKU", limit=MAX_SKU),
     "photos": _list,
 }

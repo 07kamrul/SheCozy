@@ -7,8 +7,10 @@ into another one.
 
 import hashlib
 import html
+import posixpath
 import re
 from collections.abc import Iterable, Sequence
+from urllib.parse import unquote
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -26,7 +28,8 @@ MAX_NAMES_SHOWN = 5
 
 
 def is_copied_media(url: str | None) -> bool:
-    return COPIED_MEDIA_PREFIX in (url or "")
+    """Looks at the folder an address leads to, so "%73craped" and "own/../scraped" are found as well."""
+    return COPIED_MEDIA_PREFIX in posixpath.normpath(unquote(url or ""))
 
 
 def fingerprint(text: str | None) -> str | None:

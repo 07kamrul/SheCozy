@@ -17,7 +17,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import String, cast, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -41,6 +41,7 @@ from app.modules.content.caching import invalidate_content_cache
 from app.modules.content.models import BlogCategory, BlogPost, Faq, ImportedItem, Page
 from app.modules.inventory.models import InventoryLevel, Warehouse
 from app.modules.promotions.models import Banner
+from app.modules.users.models import AuditLog
 from app.seed import DEMO_PRODUCTS, UNIFIED_SIZE_CHART_TABS, seed_base_data, seed_home_sections
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -96,6 +97,16 @@ async def _ensure_prerequisites(db: AsyncSession) -> tuple[Warehouse, SizeChart,
     attrs = await ensure_attributes(db)
     await db.flush()
     return wh, chart, attrs
+
+
+async def _edited_by_staff(db: AsyncSession) -> frozenset[int]:
+    """Products that staff have saved in admin, themselves or one of their sizes and colours."""
+    by_staff = AuditLog.actor_id.is_not(None)
+    products = select(AuditLog.entity_id).where(by_staff, AuditLog.entity_type == "product")
+    variants = select(AuditLog.entity_id).where(by_staff, AuditLog.entity_type == "variant")
+    owners = select(ProductVariant.product_id).where(cast(ProductVariant.id, String).in_(variants))
+    saved = (await db.execute(products.where(AuditLog.entity_id.is_not(None)))).scalars()
+    return frozenset({int(id_) for id_ in saved} | set((await db.execute(owners)).scalars()))
 
 
 async def _get_or_create_attr_value(
@@ -275,6 +286,7 @@ async def import_scraped_data(
     now = datetime.now(UTC)
 
     fallback_cat = next(iter(cat_by_slug.values()), None)
+    edited = await _edited_by_staff(db) if update_existing and not publish else frozenset()
     for spec in raw_products:
         slug = spec["slug"][:200]
         cat_objs = [cat_by_slug[cs] for cs in spec.get("categories", []) if cs in cat_by_slug]
@@ -330,7 +342,7 @@ async def import_scraped_data(
             db.add(product)
             await db.flush()
             products_created += 1
-        elif not update_existing or (product.status == "active" and not publish):
+        elif not update_existing or (not publish and (product.status == "active" or product.id in edited)):
             products_skipped += 1
             continue
         else:

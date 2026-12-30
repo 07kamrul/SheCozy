@@ -1,5 +1,7 @@
 """What a new shop starts with: its own pages, FAQs, blog posts and home page."""
 
+from pathlib import Path
+
 from httpx import AsyncClient
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +11,7 @@ from app.modules.content.models import BlogPost, Faq, Page
 from app.modules.content.starter import FAQS, PAGES, POSTS, WEB_HOME
 from app.modules.promotions.models import HomeSection
 from app.seed import _seed_catalog, seed_base_data, seed_starter_content
+from scripts.refresh_content import clean_content
 
 API = "/api/v1"
 
@@ -65,3 +68,18 @@ async def test_bras_keep_the_address_that_links_already_use(db: AsyncSession) ->
 
     assert ("all-type-bra", "Bras", "ব্রা") in [tuple(row) for row in rows]
     assert "All Type Bra" not in {row.name_en for row in rows}
+
+
+async def test_the_clean_up_does_not_add_the_home_page_a_second_time(
+    db: AsyncSession, tmp_path: Path
+) -> None:
+    await seed_base_data(db)
+    await seed_starter_content(db)
+    await db.commit()
+    for name in ("products", "brands", "pages", "faqs", "blogs"):
+        (tmp_path / f"{name}.json").write_text("[]", encoding="utf-8")
+
+    await clean_content(db, tmp_path)
+
+    web = select(func.count()).select_from(HomeSection).where(HomeSection.platform == "web")
+    assert (await db.execute(web)).scalar_one() == len(WEB_HOME)

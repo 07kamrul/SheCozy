@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import pytest
 
+from app.modules.catalog.product_import.cells import MAX_DESCRIPTION, MAX_GROUP_NAME
 from app.modules.catalog.product_import.sheet import MAX_ROWS, ProductSheet, read_sheet
 
 HEADER = "name,category,size,colour,price,stock"
@@ -263,3 +264,17 @@ def test_too_many_sizes_and_colours_in_one_product_are_refused() -> None:
     sheet = _read(f'Soft Bra,Padded Bra,"{sizes}","{colors}",650,5')
 
     assert _problems(sheet) == [(2, "This makes 400 sizes and colours. A product can have at most 200.")]
+
+
+@pytest.mark.parametrize(
+    ("column", "limit"),
+    [("category", MAX_GROUP_NAME), ("brand", MAX_GROUP_NAME), ("description", MAX_DESCRIPTION)],
+)
+def test_very_long_texts_are_refused(column: str, limit: int) -> None:
+    header = f"name,{'' if column == 'category' else 'category,'}price,stock,{column}"
+    row = f"Soft Bra,{'' if column == 'category' else 'Padded Bra,'}650,5,"
+
+    assert _read(row + "x" * limit, header=header).errors == ()
+    assert _problems(_read(row + "x" * (limit + 1), header=header))[0] == (
+        2, f"The {column} can have at most {limit} characters.",
+    )

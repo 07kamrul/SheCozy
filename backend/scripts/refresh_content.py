@@ -16,7 +16,6 @@ from app.modules.catalog.models import Category
 from app.modules.content.models import BlogPost, Faq, Page, Setting
 from app.modules.content.starter import (
     PAGES,
-    WEB,
     add_faqs,
     add_pages,
     add_posts,
@@ -30,6 +29,7 @@ from app.modules.promotions.models import HomeSection
 from app.seed import CATEGORY_GRID_LIMIT, default_home_sections, seed_home_sections
 from scripts.copied_text import is_mostly_copied
 from scripts.import_scraped import load_json
+from scripts.refresh_catalog import LINK_TEXT
 from scripts.refresh_report import Change, note
 
 REPLACED = "replace_copied_text"
@@ -63,7 +63,8 @@ async def _clean_pages(db: AsyncSession, data_dir: Path) -> list[Change]:
         if not is_mostly_copied(page.content_en, originals):
             kept.append(page.slug)
         elif starter or page.is_active:
-            new = page_values(starter) if starter else {"is_active": False}
+            # A page that staff have hidden gets the original text too, but stays hidden.
+            new = {**page_values(starter), "is_active": page.is_active} if starter else {"is_active": False}
             record_audit(db, None, REPLACED, "pages", page.id, before=_values(page, PAGE_FIELDS), after=new)
             for field, value in new.items():
                 setattr(page, field, value)
@@ -130,15 +131,17 @@ async def _renew_home(db: AsyncSession) -> Change:
     names = {slug: name for slug, name in await db.execute(select(Category.slug, Category.name_en))}
     for section in (await db.execute(select(HomeSection).where(HomeSection.platform == "both"))).scalars():
         slug = section.config.get("category")
-        is_category_grid = section.config == {"category": slug, "limit": CATEGORY_GRID_LIMIT}
+        name = names.get(slug, section.title_en)
+        is_category_grid = (
+            section.config == {"category": slug, "limit": CATEGORY_GRID_LIMIT}
+            and section.title_en.strip().lower() in (LINK_TEXT, name.strip().lower())
+        )
         if is_category_grid:
-            section.title_en = names.get(slug, section.title_en)
+            section.title_en = name
         if is_category_grid or fixed.get((section.type, section.title_en)) == section.config:
             section.platform = "app"
     await db.flush()
-    is_new = bool(await not_added_before(db, "starter_home", [WEB]))
-    if is_new:
-        await add_web_home(db)
+    is_new = await add_web_home(db)
     return Change(int(is_new), "new home page for the website (Admin > Homepage sections)")
 
 

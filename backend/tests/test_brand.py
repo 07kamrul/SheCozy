@@ -15,7 +15,7 @@ from app.core.brand import (
     WHATSAPP_KEY,
 )
 from app.modules.content.models import Setting
-from app.modules.content.store_profile import store_name, store_profile
+from app.modules.content.store_profile import MAX_NAME_LENGTH, store_name, store_profile
 from app.modules.notifications.models import Notification
 from app.modules.notifications.providers import SENT_MESSAGES
 from app.modules.notifications.service import DEFAULT_INAPP, DEFAULT_SMS, notify_user, send_sms
@@ -140,3 +140,12 @@ async def test_the_packing_slip_names_the_shop_and_its_contacts(
     # Assert
     assert "Questions? Rosa &amp; Lie, +8801811111111</p>" in slip
     assert "API" not in slip
+
+
+async def test_a_very_long_store_name_is_shortened_in_messages(db: AsyncSession) -> None:
+    await _save_store(db, {"name_en": "Soft\nand  cosy " + "x" * 500})
+
+    name = await store_name(db)
+
+    assert name.startswith("Soft and cosy x")
+    assert len(name) == MAX_NAME_LENGTH

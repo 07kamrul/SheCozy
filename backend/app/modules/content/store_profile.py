@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.brand import DEFAULT_STORE, STORE_KEY
 from app.modules.content.models import Setting
 
+MAX_NAME_LENGTH = 60  # the name is part of every text message, and those are paid by length
+
 
 async def store_profile(db: AsyncSession) -> dict[str, str]:
     """The saved profile, with the default wherever a value is missing, blank or not text."""
@@ -15,4 +17,5 @@ async def store_profile(db: AsyncSession) -> dict[str, str]:
 
 
 async def store_name(db: AsyncSession) -> str:
-    return (await store_profile(db))["name_en"]
+    """The name for messages and titles: on one line and not too long."""
+    return " ".join((await store_profile(db))["name_en"].split())[:MAX_NAME_LENGTH]

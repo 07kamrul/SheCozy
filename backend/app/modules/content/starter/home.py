@@ -4,6 +4,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.content.starter.adding import not_added_before
 from app.modules.promotions.models import HomeSection
 
 CAROUSEL_LIMIT = 12
@@ -39,7 +40,10 @@ WEB_HOME: tuple[tuple[str, str, str, dict[str, Any]], ...] = (
 )
 
 
-async def add_web_home(db: AsyncSession) -> None:
+async def add_web_home(db: AsyncSession) -> bool:
+    """Add the website's home page, once ever. Returns whether it was added now."""
+    if not await not_added_before(db, "starter_home", [WEB]):
+        return False
     for order, (kind, title_en, title_bn, config) in enumerate(WEB_HOME):
         db.add(
             HomeSection(
@@ -52,3 +56,4 @@ async def add_web_home(db: AsyncSession) -> None:
             )
         )
     await db.flush()
+    return True
