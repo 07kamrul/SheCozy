@@ -5,11 +5,12 @@ import { RouterLink } from '@angular/router';
 import { OrderItem, Shipment, StatusEvent } from '../core/api.types';
 import { OrderStatusPipe, TakaPipe } from '../core/format';
 import { PLACEHOLDER_IMAGE } from '../core/brand';
+import { IconComponent } from './icon';
 
 /** Line items + status timeline + shipment info, shared by success, tracking and account pages. */
 @Component({
   selector: 'sc-order-details',
-  imports: [RouterLink, DatePipe, TakaPipe, OrderStatusPipe],
+  imports: [DatePipe, IconComponent, RouterLink, TakaPipe, OrderStatusPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="divide-y divide-line">
@@ -40,7 +41,8 @@ import { PLACEHOLDER_IMAGE } from '../core/brand';
       <div class="mt-4 rounded-lg bg-brand-50 p-3 text-sm">
         @for (s of shipments(); track s.id) {
           <p>
-            🚚 <b class="capitalize">{{ s.courier }}</b>
+            <sc-icon name="truck" class="mr-1 inline size-4 align-[-0.2em] text-brand-500" />
+            <b class="capitalize">{{ s.courier }}</b>
             @if (s.tracking_code) {
               · Tracking: <span class="font-mono">{{ s.tracking_code }}</span>
             }

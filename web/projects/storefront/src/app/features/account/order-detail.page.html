@@ -1,4 +1,5 @@
-<a routerLink="/account/orders" class="text-sm font-semibold text-muted hover:text-brand-600">← All orders</a>
+<a routerLink="/account/orders" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted hover:text-brand-600">
+  <sc-icon name="arrow-left" class="size-4" /> All orders</a>
 
 @if (order.error()) {
   <sc-error class="mt-4 block" [message]="errorText()" (retry)="order.reload()" />
@@ -8,7 +9,7 @@
   @let ord = o()!;
   <div class="card mt-4 p-5">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h1 class="text-xl font-bold">Order {{ ord.code }}</h1>
+      <h1 class="text-2xl sm:text-3xl">Order {{ ord.code }}</h1>
       <span class="rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-600">{{ ord.status | orderStatus }}</span>
     </div>
     <p class="mt-1 text-sm text-muted">Placed {{ ord.created_at | date: 'd MMM y, h:mm a' }} · Payment: {{ ord.payment_method }} ({{ ord.payment_status }})</p>
@@ -83,8 +84,8 @@
           <h2 class="font-bold">Review {{ item.product_name }}</h2>
           <div class="flex gap-1" role="radiogroup" aria-label="Rating">
             @for (star of [1, 2, 3, 4, 5]; track star) {
-              <button type="button" class="text-2xl" [class]="star <= rating() ? 'text-amber-400' : 'text-gray-300'"
-                      [attr.aria-label]="star + ' stars'" [attr.aria-checked]="star === rating()" role="radio" (click)="rating.set(star)">★</button>
+              <button type="button" class="p-1.5" [class]="star <= rating() ? 'text-brand-400' : 'text-gray-400'"
+                      [attr.aria-label]="star + ' stars'" [attr.aria-checked]="star === rating()" role="radio" (click)="rating.set(star)"><sc-icon name="star" [filled]="star <= rating()" class="size-7" /></button>
             }
           </div>
           <textarea class="input min-h-24" maxlength="3000" placeholder="How was the fit, fabric and comfort?" [value]="reviewBody()" (input)="reviewBody.set($any($event.target).value)"></textarea>

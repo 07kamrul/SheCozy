@@ -19,6 +19,7 @@ import { CartStore } from '../../core/cart.store';
 import { OrderStatusPipe, TakaPipe } from '../../core/format';
 import { Seo } from '../../core/seo';
 import { OrderService } from '../../core/services';
+import { IconComponent } from '../../shared/icon';
 import { OrderDetailsComponent } from '../../shared/order-details';
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -29,18 +30,18 @@ const PAYMENT_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'sc-order-success-page',
-  imports: [RouterLink, TakaPipe, OrderStatusPipe, OrderDetailsComponent],
+  imports: [IconComponent, RouterLink, TakaPipe, OrderStatusPipe, OrderDetailsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-sc max-w-3xl py-8">
       <div class="card p-6 text-center">
         <div
-          class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl"
+          class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-800"
           aria-hidden="true"
         >
-          ✓
+          <sc-icon name="check" class="size-8" />
         </div>
-        <h1 class="text-2xl font-bold">Thank you for your order!</h1>
+        <h1 class="text-3xl">Thank you for your order!</h1>
         <p class="mt-1 text-muted">
           Your order number is <b class="text-ink">{{ code() }}</b>
         </p>

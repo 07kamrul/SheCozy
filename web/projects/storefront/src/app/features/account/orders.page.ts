@@ -24,7 +24,7 @@ import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-vie
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="mb-4 text-xl font-bold">My orders</h1>
+    <h1 class="mb-4 text-2xl sm:text-3xl">My orders</h1>
     @if (orders.error()) {
       <sc-error [message]="errorText()" (retry)="orders.reload()" />
     } @else if (orders.isLoading() && !orders.hasValue()) {

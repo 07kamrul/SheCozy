@@ -108,13 +108,13 @@
                 <span class="line-clamp-1 font-medium">{{ line.product_name }}</span>
                 <span class="block text-xs text-muted">{{ line.variant_label }}</span>
                 <div class="mt-1.5 inline-flex items-center gap-1">
-                  <button type="button" class="h-6 w-6 rounded border border-line text-xs font-bold hover:border-brand-400"
+                  <button type="button" class="size-8 rounded-md border border-line text-xs font-bold hover:border-brand-400"
                           [disabled]="cart.busy()" aria-label="Decrease quantity" (click)="changeLineQty(line.id, line.qty - 1)">−</button>
                   <span class="min-w-6 text-center text-xs font-semibold">{{ line.qty }}</span>
-                  <button type="button" class="h-6 w-6 rounded border border-line text-xs font-bold hover:border-brand-400"
+                  <button type="button" class="size-8 rounded-md border border-line text-xs font-bold hover:border-brand-400"
                           [disabled]="cart.busy() || line.qty >= line.available" aria-label="Increase quantity" (click)="changeLineQty(line.id, line.qty + 1)">+</button>
-                  <button type="button" class="ml-1 h-6 w-6 rounded border border-line text-xs text-red-600 hover:bg-red-50"
-                          [disabled]="cart.busy()" aria-label="Remove item" (click)="cart.remove(line.id)">✕</button>
+                  <button type="button" class="ml-1 inline-flex items-center justify-center size-8 rounded-md border border-line text-red-700 hover:bg-red-50"
+                          [disabled]="cart.busy()" aria-label="Remove item" (click)="cart.remove(line.id)"><sc-icon name="x" class="size-4" /></button>
                 </div>
               </div>
               <span class="shrink-0 font-semibold">{{ line.line_total | taka }}</span>
@@ -170,7 +170,7 @@
             {{ placing() ? 'Placing order…' : method() === 'cod' ? 'Confirm order' : 'Continue to payment' }}
           </button>
         }
-        <p class="text-center text-xs text-muted">📦 Plain, discreet packaging. Your details are never shared.</p>
+        <p class="text-center text-xs text-muted"><sc-icon name="package" class="mr-1 inline size-4 align-[-0.2em]" /> Plain, private packaging. Your details are never shared.</p>
       </aside>
     </form>
   }

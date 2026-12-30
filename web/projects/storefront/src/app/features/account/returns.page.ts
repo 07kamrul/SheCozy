@@ -15,7 +15,7 @@ import { returnStatusChip } from './return-status';
   imports: [RouterLink, DatePipe, PaginationComponent, EmptyStateComponent, ErrorStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="mb-4 text-xl font-bold">Returns &amp; exchanges</h1>
+    <h1 class="mb-4 text-2xl sm:text-3xl">Returns &amp; exchanges</h1>
     @if (returns.error()) {
       <sc-error [message]="errorText()" (retry)="returns.reload()" />
     } @else if (returns.isLoading() && !returns.hasValue()) {

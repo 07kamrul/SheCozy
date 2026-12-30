@@ -10,8 +10,8 @@ import { SettingsStore } from '../../core/settings.store';
   template: `
     <div class="container-sc max-w-2xl py-10 text-center">
       <img src="/brand/icon-192.png" alt="" width="96" height="96" class="mx-auto rounded-2xl shadow" />
-      <h1 class="mt-4 text-2xl font-bold">Get the {{ brand().name_en }} app</h1>
-      <p class="mt-2 text-muted">Faster shopping, order updates and exclusive offers from your phone.</p>
+      <h1 class="mt-5 text-3xl sm:text-4xl">Get the {{ brand().name_en }} app</h1>
+      <p class="mt-2 text-muted">Faster shopping and order updates from your phone.</p>
       <div class="mt-6 flex flex-wrap justify-center gap-3">
         @if (apps().android) {
           <a [href]="apps().android" target="_blank" rel="noopener noreferrer" class="btn-dark px-6 py-3">Get it on Google Play</a>

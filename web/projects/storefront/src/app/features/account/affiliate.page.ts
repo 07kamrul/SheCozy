@@ -17,7 +17,7 @@ import { affiliateShareLink, validateApplication } from './affiliate-rules';
   imports: [TakaPipe, ErrorStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="mb-4 text-xl font-bold">Affiliate programme</h1>
+    <h1 class="mb-4 text-2xl sm:text-3xl">Affiliate programme</h1>
     @if (affiliate.error()) {
       <sc-error [message]="errorText()" (retry)="affiliate.reload()" />
     } @else if (!info()) {

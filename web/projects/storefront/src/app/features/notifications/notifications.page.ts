@@ -24,7 +24,7 @@ const PAGE_SIZE = 20;
     <div class="container-sc py-4 sm:py-6">
       <div class="mx-auto max-w-3xl">
       <div class="mb-4 flex items-center justify-between gap-3">
-        <h1 class="text-xl font-bold">Notifications</h1>
+        <h1 class="text-2xl sm:text-3xl">Notifications</h1>
         @if (store.unread() > 0) {
           <button
             class="text-sm font-semibold text-brand-600 hover:underline disabled:opacity-50"
@@ -43,7 +43,7 @@ const PAGE_SIZE = 20;
         }
       } @else {
         @let data = list.value();
-        <ul class="divide-y divide-line rounded-lg border border-line">
+        <ul class="divide-y divide-line overflow-hidden rounded-card border border-line bg-white">
           @for (n of data.items; track n.id) {
             <li>
               <button

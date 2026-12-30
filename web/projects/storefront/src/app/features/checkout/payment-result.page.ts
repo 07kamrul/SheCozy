@@ -23,7 +23,7 @@ const ORDER_CODE_PATTERN = /^SC\d{6,}$/;
         >
           !
         </div>
-        <h1 class="text-xl font-bold">
+        <h1 class="text-2xl sm:text-3xl">
           {{
             status() === 'unknown'
               ? "We couldn't confirm your payment"

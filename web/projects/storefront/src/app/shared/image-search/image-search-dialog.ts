@@ -10,6 +10,7 @@ import { RouterLink } from '@angular/router';
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { TakaPipe } from '../../core/format';
 import { Toasts } from '../../core/toasts';
+import { IconComponent } from '../icon';
 import { CropCanvasComponent } from './crop-canvas';
 import { Rect, fullCrop, validateImageFile } from './image-math';
 import { cropToJpeg, decodeToCanvas } from './image-pipeline';
@@ -24,7 +25,7 @@ const FILE_PROBLEMS = {
 
 @Component({
   selector: 'sc-image-search-dialog',
-  imports: [RouterLink, TakaPipe, CropCanvasComponent],
+  imports: [CropCanvasComponent, IconComponent, RouterLink, TakaPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (store.open()) {
@@ -45,7 +46,7 @@ const FILE_PROBLEMS = {
                 (dragleave)="dragging.set(false)"
                 (drop)="onDrop($event)"
               >
-                <p class="text-4xl" aria-hidden="true">📷</p>
+                <sc-icon name="camera" class="mx-auto size-10 text-brand-400" />
                 <p class="mt-2 text-sm text-muted">Drag a photo here, paste one (Ctrl+V), or choose below.</p>
                 <div class="mt-4 flex flex-wrap justify-center gap-3">
                   <button type="button" class="btn-primary" (click)="upload.click()">Upload a photo</button>

@@ -28,6 +28,7 @@ import {
 import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { AreaPickerComponent } from '../../shared/area-picker';
+import { IconComponent } from '../../shared/icon';
 import { ImageSearchStore, imageSearchError } from '../../shared/image-search/image-search.store';
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import {
@@ -71,12 +72,12 @@ interface SearchHit {
  */
 @Component({
   selector: 'sc-one-click-order-page',
-  imports: [RouterLink, TakaPipe, TPipe, AreaPickerComponent],
+  imports: [AreaPickerComponent, IconComponent, RouterLink, TakaPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-sc max-w-4xl py-5 sm:py-8">
       <div class="card p-4 sm:p-6">
-        <h1 class="mb-6 text-center text-xl font-bold text-ink sm:text-2xl">
+        <h1 class="mb-6 text-center text-2xl sm:text-4xl">
           {{ 'oneClick.title' | t }}
         </h1>
 
@@ -94,7 +95,7 @@ interface SearchHit {
               <label
                 class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-600"
               >
-                <span aria-hidden="true">🖼️</span> {{ 'oneClick.uploadPhoto' | t }}
+                <sc-icon name="image-plus" class="size-4" /> {{ 'oneClick.uploadPhoto' | t }}
                 <input
                   type="file"
                   accept="image/*"
@@ -105,7 +106,7 @@ interface SearchHit {
               <label
                 class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-gray-800"
               >
-                <span aria-hidden="true">📷</span> {{ 'oneClick.takePhoto' | t }}
+                <sc-icon name="camera" class="size-4" /> {{ 'oneClick.takePhoto' | t }}
                 <input
                   type="file"
                   accept="image/*"
@@ -257,7 +258,7 @@ interface SearchHit {
                       <div class="mt-1.5 inline-flex items-center gap-1">
                         <button
                           type="button"
-                          class="h-6 w-6 rounded border border-line text-sm font-bold hover:border-brand-400"
+                          class="size-8 rounded-md border border-line text-sm font-bold hover:border-brand-400"
                           aria-label="Decrease quantity"
                           (click)="updateItemQty(item.variantId, -1)"
                         >
@@ -266,7 +267,7 @@ interface SearchHit {
                         <span class="min-w-6 text-center text-xs font-semibold">{{ item.qty }}</span>
                         <button
                           type="button"
-                          class="h-6 w-6 rounded border border-line text-sm font-bold hover:border-brand-400"
+                          class="size-8 rounded-md border border-line text-sm font-bold hover:border-brand-400"
                           aria-label="Increase quantity"
                           (click)="updateItemQty(item.variantId, 1)"
                         >
@@ -274,11 +275,11 @@ interface SearchHit {
                         </button>
                         <button
                           type="button"
-                          class="ml-1 h-6 w-6 rounded border border-line text-xs text-red-600 hover:bg-red-50"
+                          class="ml-1 inline-flex items-center justify-center size-8 rounded-md border border-line text-red-700 hover:bg-red-50"
                           aria-label="Remove item"
                           (click)="removeItem(item.variantId)"
                         >
-                          ✕
+                          <sc-icon name="x" class="size-4" />
                         </button>
                       </div>
                     </div>
@@ -573,7 +574,7 @@ interface SearchHit {
                 </button>
               }
               <p class="text-center text-xs text-muted">
-                📦 100% discreet packaging · Cash on delivery nationwide
+                <sc-icon name="package" class="mr-1 inline size-4 align-[-0.2em]" /> Plain, private packaging · Cash on delivery nationwide
               </p>
             </aside>
           </div>

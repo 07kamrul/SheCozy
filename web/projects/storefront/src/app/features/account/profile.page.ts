@@ -13,7 +13,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   selector: 'sc-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="mb-4 text-xl font-bold">Profile</h1>
+    <h1 class="mb-4 text-2xl sm:text-3xl">Profile</h1>
     <form class="card max-w-lg space-y-4 p-5" (submit)="$event.preventDefault(); save()">
       <label class="block"
         ><span class="label">Mobile number</span>

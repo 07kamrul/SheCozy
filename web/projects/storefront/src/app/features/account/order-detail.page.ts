@@ -10,6 +10,7 @@ import { OrderStatusPipe, TakaPipe } from '../../core/format';
 import { Seo } from '../../core/seo';
 import { CatalogService, OrderService, ReturnRequestInput } from '../../core/services';
 import { Toasts } from '../../core/toasts';
+import { IconComponent } from '../../shared/icon';
 import { OrderDetailsComponent } from '../../shared/order-details';
 import { ErrorStateComponent } from '../../shared/state-views';
 import { canCancel, canRequestReturn } from './order-rules';
@@ -19,6 +20,7 @@ type Panel = 'none' | 'cancel' | 'return' | 'review';
 @Component({
   selector: 'sc-order-detail-page',
   imports: [
+    IconComponent,
     RouterLink,
     DatePipe,
     TakaPipe,

@@ -20,7 +20,7 @@ import { SocialButtonsComponent } from './social-buttons';
   template: `
     <div class="container-sc flex justify-center py-10">
       <div class="card w-full max-w-md p-6">
-        <h1 class="text-2xl font-bold">Log in or sign up</h1>
+        <h1 class="text-2xl sm:text-3xl">Log in or sign up</h1>
         <div class="mt-3 flex rounded-md bg-brand-50 p-1 text-sm font-semibold" role="tablist">
           <button type="button" role="tab" class="flex-1 rounded px-3 py-1.5" [attr.aria-selected]="!usePassword()"
                   [class]="!usePassword() ? 'bg-white text-brand-600 shadow' : 'text-muted'" (click)="usePassword.set(false)">One-time code</button>

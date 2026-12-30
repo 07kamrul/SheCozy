@@ -25,6 +25,7 @@ import { Seo } from '../../core/seo';
 import { AccountService, OrderService, PlaceOrderInput } from '../../core/services';
 import { Toasts } from '../../core/toasts';
 import { AreaPickerComponent } from '../../shared/area-picker';
+import { IconComponent } from '../../shared/icon';
 import { EmptyStateComponent } from '../../shared/state-views';
 import {
   CheckoutErrors,
@@ -39,7 +40,7 @@ import { parseOrderText } from './smart-autofill';
 
 @Component({
   selector: 'sc-checkout-page',
-  imports: [RouterLink, TakaPipe, AreaPickerComponent, EmptyStateComponent, TPipe],
+  imports: [RouterLink, TakaPipe, AreaPickerComponent, EmptyStateComponent, IconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './checkout.page.html',
 })

@@ -18,7 +18,7 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-4 flex items-center justify-between">
-      <h1 class="text-xl font-bold">Saved addresses</h1>
+      <h1 class="text-2xl sm:text-3xl">Saved addresses</h1>
       @if (!adding()) {
         <button class="btn-primary" (click)="adding.set(true)">+ Add address</button>
       }
@@ -125,7 +125,7 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
               }
             </p>
             <button
-              class="mt-2 text-xs font-semibold text-red-600"
+              class="mt-2 text-xs font-semibold text-red-700"
               [disabled]="busy()"
               (click)="remove(a.id)"
             >
