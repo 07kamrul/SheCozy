@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.catalog.copied_content import remember_copied_texts
@@ -231,6 +231,25 @@ async def test_new_sizes_and_colours_are_added_and_known_ones_reused(
     ]
     labels = [variant.label for variant in (await _product(db, "Lace Bra")).variants]
     assert labels == ["34 / Black", "34 / Sky Blue", "40DD / Black", "40DD / Sky Blue"]
+
+
+@pytest.mark.parametrize("rows", [
+    ("Lace Bra,,Push Up Bra,,,34,Black,650,,5,,,", "Lace Bra,,,,,34,কালো,700,,3,,,"),
+    ('Lace Bra,,Push Up Bra,,,34,"Black, কালো",650,,5,,,',),
+])
+async def test_two_names_for_one_colour_do_not_make_the_same_variant_twice(
+    client: AsyncClient, db: AsyncSession, staff: Staff, rows: tuple[str, ...]
+) -> None:
+    black = AttributeValue.label_en == "Black"
+    await db.execute(update(AttributeValue).where(black).values(label_bn="কালো"))
+    await db.commit()
+    before = await _count(db, Product)
+
+    saved = await _save(client, staff, *rows)
+
+    message = '"34 / কালো" is the same as "34 / Black" in row 2. Put its stock in one row.'
+    assert _messages(saved["errors"]) == [(len(rows) + 1, message)]
+    assert await _count(db, Product) == before
 
 
 async def test_new_sizes_are_added_in_the_order_of_the_list(

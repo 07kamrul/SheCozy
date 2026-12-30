@@ -498,3 +498,16 @@ async def test_a_category_grid_that_staff_have_retitled_stays_on_the_website(
     await main(apply=True, data_dir=data_dir)
 
     assert await _one(db, HomeSection.platform, HomeSection.title_en == "Eid specials") == "both"
+
+
+async def test_a_category_grid_without_a_title_does_not_stop_the_clean_up(
+    db: AsyncSession, data_dir: Path
+) -> None:
+    grid = HomeSection.title_en == "See More"
+    await db.execute(update(HomeSection).where(grid).values(title_en=None))
+    await db.commit()
+
+    await main(apply=True, data_dir=data_dir)
+
+    # Staff left the title out, so it is their own section and stays on the website.
+    assert await _one(db, HomeSection.platform, HomeSection.title_en.is_(None)) == "both"

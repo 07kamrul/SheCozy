@@ -131,10 +131,12 @@ async def _renew_home(db: AsyncSession) -> Change:
     names = {slug: name for slug, name in await db.execute(select(Category.slug, Category.name_en))}
     for section in (await db.execute(select(HomeSection).where(HomeSection.platform == "both"))).scalars():
         slug = section.config.get("category")
+        title = (section.title_en or "").strip().lower()
         name = names.get(slug, section.title_en)
         is_category_grid = (
-            section.config == {"category": slug, "limit": CATEGORY_GRID_LIMIT}
-            and section.title_en.strip().lower() in (LINK_TEXT, name.strip().lower())
+            title != ""  # staff made it: the default ones all have a title
+            and section.config == {"category": slug, "limit": CATEGORY_GRID_LIMIT}
+            and title in (LINK_TEXT, name.strip().lower())
         )
         if is_category_grid:
             section.title_en = name

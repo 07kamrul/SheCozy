@@ -21,7 +21,7 @@ from app.modules.catalog.models import (
     ProductVariant,
 )
 from app.modules.catalog.product_import.cells import match_key, unique
-from app.modules.catalog.product_import.sheet import Problem, SheetPhoto, SheetProduct
+from app.modules.catalog.product_import.sheet import Problem, SheetPhoto, SheetProduct, SheetVariant
 from app.modules.catalog.schemas import ProductImportIn
 from app.modules.users.models import User
 
@@ -92,6 +92,22 @@ def _no_category(typed: str, shop: Shop) -> str:
     return f'There is no category "{typed}". Add it under Categories first.'
 
 
+def _shop_choice(code: str, typed: str, shop: Shop) -> int | str:
+    known = shop.choices[code].get(match_key(typed))
+    return known.id if known else match_key(typed)
+
+
+def _same_variants(product: SheetProduct, shop: Shop) -> Iterator[Problem]:
+    """Rows that name one size or colour in two ways, such as "Black" and its Bangla label."""
+    found: dict[tuple[int | str, int | str], SheetVariant] = {}
+    for variant in product.variants:
+        key = (_shop_choice(SIZE, variant.size, shop), _shop_choice(COLOR, variant.color, shop))
+        first = found.setdefault(key, variant)
+        if first is not variant:
+            same = f'"{variant.label}" is the same as "{first.label}" in row {first.row}.'
+            yield Problem(variant.row, f"{same} Put its stock in one row.")
+
+
 def misfits(product: SheetProduct, shop: Shop) -> Iterator[Problem]:
     if product.category and match_key(product.category) not in shop.categories:
         yield Problem(product.row, _no_category(product.category, shop))
@@ -106,6 +122,7 @@ def misfits(product: SheetProduct, shop: Shop) -> Iterator[Problem]:
     for variant in product.variants:
         if variant.sku and match_key(variant.sku) in shop.skus:
             yield Problem(variant.row, f'The SKU "{variant.sku}" is used by another product.')
+    yield from _same_variants(product, shop)
 
 
 # --- New sizes and colours ---
