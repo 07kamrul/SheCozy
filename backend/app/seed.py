@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.clear_old_logins import record_codes_required
-from app.core.brand import DEFAULT_STORE, STORE_KEY
+from app.core.brand import DEFAULT_STORE, STORE_CONTACTS, STORE_KEY, STORE_WHATSAPP, WHATSAPP_KEY
 from app.core.config import get_settings
 from app.core.db import Base, SessionFactory, ensure_extensions
 from app.core.security import hash_password, verify_password
@@ -229,8 +229,8 @@ SETTINGS: dict[str, dict] = {
 
 # Storefront/app runtime config read via GET /settings/public (admins fill the values later).
 PUBLIC_SETTINGS: dict[str, Any] = {
-    STORE_KEY: DEFAULT_STORE,
-    "whatsapp_number": "",
+    STORE_KEY: {**DEFAULT_STORE, **STORE_CONTACTS},
+    WHATSAPP_KEY: STORE_WHATSAPP,
     "messenger_page_id": "",
     "ga4_measurement_id": "",
     "meta_pixel_id": "",

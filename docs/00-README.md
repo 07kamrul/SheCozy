@@ -53,7 +53,7 @@ The reference lists third-party brands (Calvin Klein, Victoria's Secret, Zara…
 
 ## Open questions for the owner
 
-1. **Brand color:** use SheCozy's own palette (recommended), or the reference's magenta `#ED0080`?
+1. **Brand color:** decided. SheCozy's own palette: blush `#F6D5DC`, rose `#C2556F` (buttons and links `#A8405A`), cream `#FFF8F3`, plum `#3F2A3A`.
 2. **Team:** who builds it (solo + AI, or a small team)? This changes the timeline in doc 13.
 3. **Launch scope:** launch the web MVP first and then the apps (recommended), or launch everything together?
 4. **Business registration:** do you already have a trade license, a TIN/BIN, and merchant accounts for bKash and SSLCommerz? Approval can take 2–6 weeks, so start early.

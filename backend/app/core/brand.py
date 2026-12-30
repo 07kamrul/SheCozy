@@ -5,12 +5,21 @@ app.modules.content.store_profile. The website keeps its own fallback copy in
 web/projects/storefront/src/app/core/brand.ts for when the settings cannot be loaded.
 """
 
-STORE_KEY = "store"  # row in the settings table
+STORE_KEY = "store"  # rows in the settings table
+WHATSAPP_KEY = "whatsapp_number"
 
 STORE_NAME = "SheCozy"
 STORE_DOMAIN = "shecozy.com.bd"
 
-# Contacts stay empty until an admin fills them in: a made-up number would send customers to a stranger.
+# What a new shop starts with (app.seed) and what fills the gaps of an older one (scripts.refresh_store).
+STORE_CONTACTS: dict[str, str] = {
+    "phone": "+8801758290421",
+    "email": "mdkamrulhasanewu@gmail.com",
+    "address": "Dhaka, Bangladesh",
+}
+STORE_WHATSAPP = "+8801758290421"
+
+# Contacts are empty here on purpose: one that an admin clears must disappear, not fall back to an old one.
 DEFAULT_STORE: dict[str, str] = {
     "name_en": STORE_NAME,
     "name_bn": "শিকোজি",

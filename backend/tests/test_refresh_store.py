@@ -10,6 +10,7 @@ from httpx import AsyncClient
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.brand import STORE_CONTACTS, STORE_WHATSAPP, WHATSAPP_KEY
 from app.core.db import Base
 from app.modules.catalog.models import Brand, Category, Product, ProductImage, ProductVariant
 from app.modules.content.models import BlogPost, Faq, ImportedItem, Page, Setting
@@ -386,7 +387,7 @@ async def test_website_gets_the_new_home_page_and_the_app_keeps_the_old_one(
     assert app == ["Panty" if title == "See More" else title for title in old]
 
 
-async def test_made_up_contacts_are_cleared_and_real_ones_kept(
+async def test_made_up_contacts_become_the_real_ones_and_saved_ones_are_kept(
     client: AsyncClient, db: AsyncSession, data_dir: Path
 ) -> None:
     old = {"name_en": "SheCozy", "name_bn": "শিকোজি", "phone": "+8801700000000", "email": "me@myshop.test"}
@@ -396,7 +397,47 @@ async def test_made_up_contacts_are_cleared_and_real_ones_kept(
     await main(apply=True, data_dir=data_dir)
 
     shown = (await client.get(f"{API}/settings/public")).json()["data"]["store"]
-    assert (shown["phone"], shown["email"]) == ("", "me@myshop.test")
+    assert (shown["phone"], shown["email"]) == (STORE_CONTACTS["phone"], "me@myshop.test")
+    assert shown["address"] == STORE_CONTACTS["address"]
+
+
+async def test_an_empty_whatsapp_number_is_filled_in_once(
+    client: AsyncClient, db: AsyncSession, data_dir: Path
+) -> None:
+    async def shown() -> str:
+        return (await client.get(f"{API}/settings/public")).json()["data"]["whatsapp_number"]
+
+    async def save(number: str) -> None:
+        await db.execute(update(Setting).where(Setting.key == WHATSAPP_KEY).values(value=number))
+        await db.commit()
+
+    await save("")
+    await main(apply=True, data_dir=data_dir)
+    assert await shown() == STORE_WHATSAPP
+
+    await save("")  # cleared in admin afterwards: the button stays hidden
+    await main(apply=True, data_dir=data_dir)
+    assert await _one(db, Setting.value, Setting.key == WHATSAPP_KEY) == ""
+
+
+async def test_a_saved_whatsapp_number_is_kept(db: AsyncSession, data_dir: Path) -> None:
+    await db.execute(update(Setting).where(Setting.key == WHATSAPP_KEY).values(value="+8801811111111"))
+    await db.commit()
+
+    await main(apply=True, data_dir=data_dir)
+
+    assert await _one(db, Setting.value, Setting.key == WHATSAPP_KEY) == "+8801811111111"
+
+
+async def test_copied_faqs_are_rewritten_in_place(db: AsyncSession, data_dir: Path) -> None:
+    copied = await _one(db, Faq.id, Faq.answer_en == THEIR_ANSWER)
+
+    await main(apply=True, data_dir=data_dir)
+
+    assert await _one(db, Faq.question_en, Faq.id == copied) == FAQS[0].question_en
+    assert await _one(db, func.count(Faq.id)) == len(FAQS)
+    kept = await _one(db, AuditLog.before, AuditLog.entity_type == "faqs", AuditLog.entity_id == str(copied))
+    assert kept["answer_en"] == THEIR_ANSWER
 
 
 async def test_untouched_messages_use_the_saved_shop_name(db: AsyncSession, data_dir: Path) -> None:

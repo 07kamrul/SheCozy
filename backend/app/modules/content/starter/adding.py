@@ -13,7 +13,7 @@ from app.modules.content.models import BlogCategory, BlogPost, Faq, ImportedItem
 from app.modules.content.starter.faqs import FAQS
 from app.modules.content.starter.pages import PAGES
 from app.modules.content.starter.posts import LOCALE, POSTS
-from app.modules.content.starter.shapes import StarterPage
+from app.modules.content.starter.shapes import StarterFaq, StarterPage
 
 
 async def not_added_before(db: AsyncSession, kind: str, keys: Iterable[str]) -> frozenset[str]:
@@ -47,27 +47,33 @@ async def add_pages(db: AsyncSession) -> Sequence[str]:
     return [p.slug for p in added]
 
 
-async def add_faqs(db: AsyncSession) -> Sequence[str]:
+def _faq_values(faq: StarterFaq, order: int) -> dict[str, Any]:
+    return {
+        "group": faq.group,
+        "question_en": faq.question_en,
+        "answer_en": sanitize_html(faq.answer_en) or "",
+        "question_bn": faq.question_bn,
+        "answer_bn": sanitize_html(faq.answer_bn),
+        "sort_order": order,
+    }
+
+
+async def add_faqs(db: AsyncSession, rewrite: Sequence[Faq] = ()) -> Sequence[str]:
+    """Add the starter questions. The rows in `rewrite` are used first, so their old text is overwritten."""
     new = await not_added_before(db, "starter_faq", (f.question_en for f in FAQS))
-    asked = set((await db.execute(select(func.lower(Faq.question_en)))).scalars())
+    others = select(func.lower(Faq.question_en)).where(Faq.id.not_in([row.id for row in rewrite]))
+    asked = set((await db.execute(others)).scalars())
     added = [
-        (order, f)
+        _faq_values(f, order)
         for order, f in enumerate(FAQS)
         if f.question_en in new and f.question_en.lower() not in asked
     ]
-    db.add_all(
-        Faq(
-            group=f.group,
-            question_en=f.question_en,
-            answer_en=sanitize_html(f.answer_en) or "",
-            question_bn=f.question_bn,
-            answer_bn=sanitize_html(f.answer_bn),
-            sort_order=order,
-        )
-        for order, f in added
-    )
+    for row, values in zip(rewrite, added, strict=False):
+        for field, value in values.items():
+            setattr(row, field, value)
+    db.add_all(Faq(**values) for values in added[len(rewrite) :])
     await db.flush()
-    return [f.question_en for _, f in added]
+    return [values["question_en"] for values in added]
 
 
 async def add_posts(db: AsyncSession) -> Sequence[str]:

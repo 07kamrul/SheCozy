@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
-from app.core.brand import STORE_KEY, STORE_NAME
+from app.core.brand import STORE_CONTACTS, STORE_KEY, STORE_NAME, STORE_WHATSAPP, WHATSAPP_KEY
 from app.modules.catalog.copied_content import is_copied_media
 from app.modules.catalog.models import Category
 from app.modules.content.models import BlogPost, Faq, Page, Setting
@@ -37,7 +37,6 @@ PAGE_FIELDS = ("title_en", "title_bn", "seo_description", "content_en", "content
 FAQ_FIELDS = ("group", "question_en", "answer_en", "question_bn", "answer_bn", "sort_order")
 # Typed in by older versions of app.seed. Nobody answers them.
 MADE_UP_CONTACTS = {"phone": "+8801700000000", "email": "care@shecozy.com.bd"}
-CONTACT_FIELDS = ("phone", "email", "address")
 
 
 async def clean_content(db: AsyncSession, data_dir: Path) -> list[Change]:
@@ -82,17 +81,22 @@ async def _clean_pages(db: AsyncSession, data_dir: Path) -> list[Change]:
 
 async def _clean_faqs(db: AsyncSession, data_dir: Path) -> list[Change]:
     originals = [spec.get("answer_en") for spec in load_json(data_dir / "faqs.json")]
-    removed = []
-    for faq in (await db.execute(select(Faq).order_by(Faq.id))).scalars():
-        if is_mostly_copied(faq.answer_en, originals):
-            record_audit(db, None, REPLACED, "faqs", faq.id, before=_values(faq, FAQ_FIELDS))
-            removed.append(faq.question_en)
-            await db.delete(faq)
+    faqs = (await db.execute(select(Faq).order_by(Faq.id))).scalars()
+    copied = [faq for faq in faqs if is_mostly_copied(faq.answer_en, originals)]
+    old_questions = [faq.question_en for faq in copied]
+    for faq in copied:
+        record_audit(db, None, REPLACED, "faqs", faq.id, before=_values(faq, FAQ_FIELDS))
+    added = await add_faqs(db, rewrite=copied)
+    # A question can't be hidden, so a copied one goes when no original text is left to put in its place.
+    left_over = copied[len(added) :]
+    for faq in left_over:
+        await db.delete(faq)
     await db.flush()
-    added = await add_faqs(db)
+    rewritten = len(copied) - len(left_over)
     return [
-        Change(len(removed), "copied questions removed from the FAQ (old text: audit log)", removed),
-        Change(len(added), "original questions added to the FAQ"),
+        Change(rewritten, "copied questions rewritten (old text: audit log)", old_questions[:rewritten]),
+        Change(len(left_over), "copied questions removed (old text: audit log)", old_questions[rewritten:]),
+        Change(len(added) - rewritten, "original questions added to the FAQ"),
     ]
 
 
@@ -141,16 +145,22 @@ async def _renew_home(db: AsyncSession) -> Change:
 async def _clean_store_profile(db: AsyncSession) -> list[Change]:
     setting = await db.get(Setting, STORE_KEY)
     saved = setting.value if setting and isinstance(setting.value, dict) else {}
-    made_up = [field for field, value in MADE_UP_CONTACTS.items() if saved.get(field) == value]
-    profile = {**saved, **dict.fromkeys(made_up, "")}
-    if setting and (made_up or not setting.is_public):
-        setting.value, setting.is_public = profile, True
-        await db.flush()
-    empty = [field for field in CONTACT_FIELDS if not profile.get(field)]
-    return [
-        Change(len(made_up), "made-up contact details removed", made_up),
-        note(len(empty), "contact details still empty (Admin > Settings > Store profile)", empty),
+    whatsapp = await db.get(Setting, WHATSAPP_KEY)
+    # Only the first run fills gaps: a contact that an admin clears later on stays cleared.
+    is_first_run = bool(await not_added_before(db, "starter_contacts", [STORE_KEY]))
+    filled = [
+        field
+        for field in STORE_CONTACTS
+        if saved.get(field, "") == MADE_UP_CONTACTS.get(field) or (is_first_run and not saved.get(field))
     ]
+    if setting and (filled or not setting.is_public):
+        setting.value = {**saved, **{field: STORE_CONTACTS[field] for field in filled}}
+        setting.is_public = True
+    if whatsapp and is_first_run and not whatsapp.value:
+        whatsapp.value, whatsapp.is_public = STORE_WHATSAPP, True
+        filled.append(WHATSAPP_KEY)
+    await db.flush()
+    return [Change(len(filled), "contact details filled in (Admin > Settings > Store profile)", filled)]
 
 
 async def _renew_messages(db: AsyncSession) -> Change:

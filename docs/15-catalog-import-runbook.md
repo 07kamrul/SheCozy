@@ -11,7 +11,7 @@ Run all commands on the server, in the `infra/` folder.
 
 ## 1. Take the copied content off the live shop (once)
 
-Add your own products first (step 4), so the shop is never empty. Steps 5 to 7 take a few minutes.
+Add your own products first (step 4), so the shop is never empty. Steps 5 to 7 take a few minutes. Step 6 is optional.
 
 ### Step 1: back up
 
@@ -35,8 +35,9 @@ docker compose up -d --build
 
 ### Step 3: save your own details
 
-Admin > Store settings > Store profile: name, logo, hotline, WhatsApp, email and address. The whole website, the
-SMS texts and the search results use them. The WhatsApp button stays hidden until a number is saved.
+Admin > Store settings: name, logo, hotline, WhatsApp, email and address. The whole website, the SMS texts and the
+search results use them. The clean-up in step 5 fills in contacts that are still empty with the ones in
+`backend/app/core/brand.py`, once. The WhatsApp button stays hidden while no number is saved.
 
 ### Step 4: add your own products
 
@@ -56,7 +57,9 @@ docker compose exec api python -m scripts.refresh_store --apply
 | Their stock and "sold" numbers | The import made them up. Stock becomes 0, except what open orders need. Sold becomes what customers really received |
 | Old prices copied from the other shop | Removed, so no false discount is shown |
 | Copied banners, category pictures, brand logos | Off or removed. Brands with nothing on sale are hidden |
-| Copied pages, FAQs, blog posts | Replaced by original texts. The old texts are in Admin > Audit log |
+| Copied pages and FAQs | Rewritten in place with original texts. The old texts are in Admin > Audit log |
+| Copied blog posts | Drafts. Original posts are added |
+| Hotline, WhatsApp, email, address | Filled in where empty or made up. Contacts you saved stay |
 | Home page of the website | The new sections (Admin > Homepage sections). The mobile app keeps its own |
 | Orders, customers, payments | **Unchanged.** The command compares every order before and after, and stops if one differs |
 | Your own products, texts and settings | Unchanged |
@@ -66,7 +69,10 @@ point, not legal advice: change whatever does not match how you really work.
 
 The drafts keep the copied **price**. Set your own when you turn a draft into a product of yours.
 
-### Step 6: preview the image removal, then apply it
+### Step 6 (optional): remove the copied image files
+
+After step 5 no page shows them any more, but someone who knows the link of a copied image can still open it. This
+step closes those links too. If you skip it, the check in step 7 reports the open links.
 
 ```bash
 docker compose exec api python -m scripts.remove_copied_images    # shows what would be removed

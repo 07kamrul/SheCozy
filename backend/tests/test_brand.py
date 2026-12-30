@@ -5,7 +5,15 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.brand import DEFAULT_STORE, STORE_DOMAIN, STORE_KEY, STORE_NAME
+from app.core.brand import (
+    DEFAULT_STORE,
+    STORE_CONTACTS,
+    STORE_DOMAIN,
+    STORE_KEY,
+    STORE_NAME,
+    STORE_WHATSAPP,
+    WHATSAPP_KEY,
+)
 from app.modules.content.models import Setting
 from app.modules.content.store_profile import store_name, store_profile
 from app.modules.notifications.models import Notification
@@ -80,15 +88,25 @@ async def test_product_search_title_carries_the_saved_store_name(
     assert data["seo_title"] == "Soft Push Up Bra | Rosalie"
 
 
-async def test_new_shops_start_with_a_public_name_and_no_invented_contacts(db: AsyncSession) -> None:
+async def test_new_shops_start_with_a_public_name_and_the_real_contacts(db: AsyncSession) -> None:
     await seed_public_settings(db)
     await db.commit()
 
     store = await db.get(Setting, STORE_KEY)
+    whatsapp = await db.get(Setting, WHATSAPP_KEY)
 
     assert store is not None and store.is_public
     assert store.value["name_en"] == STORE_NAME
-    assert (store.value["phone"], store.value["email"], store.value["address"]) == ("", "", "")
+    assert {field: store.value[field] for field in STORE_CONTACTS} == STORE_CONTACTS
+    assert all(STORE_CONTACTS.values())
+    assert whatsapp is not None and whatsapp.is_public and whatsapp.value == STORE_WHATSAPP
+
+
+async def test_a_contact_cleared_in_admin_stays_cleared(db: AsyncSession) -> None:
+    await _save_store(db, {"name_en": "Rosalie", "phone": ""})
+    await seed_public_settings(db)
+
+    assert (await store_profile(db))["phone"] == ""
 
 
 @pytest.mark.parametrize(
