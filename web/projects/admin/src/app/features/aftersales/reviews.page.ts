@@ -67,7 +67,7 @@ const MAX_STARS = 5;
             <p class="mt-2 whitespace-pre-line text-sm">{{ r.body }}</p>
           }
           @if (r.reply && replyFor() !== r.id) {
-            <p class="mt-2 rounded bg-brand-50 p-2 text-sm"><b>SheCozy:</b> {{ r.reply }}</p>
+            <p class="mt-2 rounded bg-brand-50 p-2 text-sm"><b>Our reply:</b> {{ r.reply }}</p>
           }
           @if (canWrite()) {
             @if (replyFor() === r.id) {

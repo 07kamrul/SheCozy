@@ -15,6 +15,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '@shecozy/core/api';
 import { TakaPipe } from '@shecozy/core/format';
+import { SettingsStore } from '@shecozy/core/settings.store';
 import { normalizeWhatsappNumber, whatsappLink } from '@shecozy/core/share-links';
 import { Toasts } from '@shecozy/core/toasts';
 import { AdminAuth } from '../../core/admin-auth';
@@ -34,6 +35,7 @@ export class OrderDetailPage {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AdminAuth);
   private readonly toasts = inject(Toasts);
+  private readonly brand = inject(SettingsStore).brand;
   private readonly runner = actionRunner();
 
   readonly code = input.required<string>();
@@ -71,7 +73,7 @@ export class OrderDetailPage {
     if (!ord) return null;
     const num = normalizeWhatsappNumber(ord.phone);
     if (!num) return null;
-    const msg = `Hello ${ord.customer_name}, regarding your SheCozy order #${ord.code} (Total ৳${ord.grand_total}).`;
+    const msg = `Hello ${ord.customer_name}, regarding your ${this.brand().name_en} order #${ord.code} (Total ৳${ord.grand_total}).`;
     return whatsappLink(num, msg);
   });
 

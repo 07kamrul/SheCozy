@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
+import { SettingsStore } from '@shecozy/core/settings.store';
 import { AdminAuth } from '../core/admin-auth';
 import { filterNav, resolveQuickSearch, visibleNav } from './nav';
 
@@ -18,7 +19,7 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
         aria-label="Admin navigation"
       >
         <a routerLink="/" class="flex items-center gap-2 px-5 py-4 text-lg font-bold text-white">
-          <span class="text-brand-400">She</span>Cozy
+          {{ brand().name_en }}
           <span class="badge bg-brand-500 text-white">Admin</span>
         </a>
         <!-- Sidebar menu filter (Active eCommerce CMS parity) -->
@@ -108,6 +109,7 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
 })
 export class ShellComponent {
   protected readonly auth = inject(AdminAuth);
+  protected readonly brand = inject(SettingsStore).brand;
   private readonly router = inject(Router);
   protected readonly menuOpen = signal(false);
   protected readonly menuQuery = signal('');

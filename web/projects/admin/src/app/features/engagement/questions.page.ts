@@ -74,7 +74,7 @@ type QuestionStatus = 'pending' | 'published' | 'rejected';
           </div>
           @if (q.answer && answerFor() !== q.id) {
             <p class="mt-2 whitespace-pre-line rounded bg-brand-50 p-2 text-sm">
-              <b>SheCozy:</b> {{ q.answer }}
+              <b>Our answer:</b> {{ q.answer }}
             </p>
           }
           @if (canWrite()) {

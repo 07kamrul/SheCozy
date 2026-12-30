@@ -1,3 +1,4 @@
+import { BRAND_IMAGE_FIELDS, Brand, DEFAULT_BRAND, isBrandImage, isMadeUpPhone } from '@shecozy/core/brand';
 import { Setting } from '../../core/admin.types';
 
 /**
@@ -6,13 +7,8 @@ import { Setting } from '../../core/admin.types';
  * and the storefront banner text is i18n — editing them here would have no effect.
  */
 export interface StoreSetupForm {
-  store: {
-    name_en: string;
-    name_bn: string;
-    phone: string;
-    email: string;
-    address: string;
-  };
+  /** Blank fields use the website's defaults (DEFAULT_BRAND). */
+  store: Brand;
   policies: {
     return_days: number;
     panties_non_returnable: boolean;
@@ -48,16 +44,21 @@ export function rawStoreSetup(settings: readonly Setting[]): RawStoreSetup {
   return { store: rec(byKey.get('store')), policies: rec(byKey.get('policies')) };
 }
 
+function savedBrand(saved: Record<string, unknown>): Brand {
+  const keys = Object.keys(DEFAULT_BRAND) as (keyof Brand)[];
+  const brand = Object.fromEntries(keys.map((key) => [key, str(saved[key])])) as unknown as Brand;
+  return {
+    ...brand,
+    name_en: brand.name_en || DEFAULT_BRAND.name_en,
+    name_bn: brand.name_bn || DEFAULT_BRAND.name_bn,
+    phone: isMadeUpPhone(brand.phone) ? '' : brand.phone,
+  };
+}
+
 export function storeSetupFromSettings(settings: readonly Setting[]): StoreSetupForm {
   const { store: st, policies: po } = rawStoreSetup(settings);
   return {
-    store: {
-      name_en: str(st['name_en'], 'SheCozy'),
-      name_bn: str(st['name_bn'], 'শিকোজি'),
-      phone: str(st['phone'], '+8801700000000'),
-      email: str(st['email'], 'care@shecozy.com.bd'),
-      address: str(st['address'], ''),
-    },
+    store: savedBrand(st),
     policies: {
       return_days: num(po['return_days'], 3),
       panties_non_returnable: bool(po['panties_non_returnable'], true),
@@ -78,4 +79,22 @@ export function changedStoreSetupSettings(
   return KEYS.filter((key) => JSON.stringify(original[key]) !== JSON.stringify(current[key])).map(
     (key) => ({ key, value: { ...(raw[key] ?? {}), ...current[key] }, isPublic: VISIBILITY[key] }),
   );
+}
+
+const PHONE = /^\+?[\d\s-]{5,20}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Errors by field; every field except the English name may stay blank. */
+export function validateStore(store: Brand): Record<string, string> {
+  const checks: readonly [keyof Brand, boolean, string][] = [
+    ['name_en', store.name_en.trim() !== '', 'The shop needs a name'],
+    ['phone', !store.phone.trim() || PHONE.test(store.phone.trim()), 'Digits only, e.g. +8801711000000'],
+    ['email', !store.email.trim() || EMAIL.test(store.email.trim()), 'Looks like name@example.com'],
+    ...BRAND_IMAGE_FIELDS.map((key): [keyof Brand, boolean, string] => [
+      key,
+      !store[key] || isBrandImage(store[key]),
+      'Upload an image or use an https:// link',
+    ]),
+  ];
+  return Object.fromEntries(checks.filter(([, isValid]) => !isValid).map(([key, , message]) => [key, message]));
 }
