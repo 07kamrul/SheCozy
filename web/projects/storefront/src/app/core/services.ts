@@ -57,6 +57,8 @@ export interface ProductQuery {
   price_min?: number | null;
   price_max?: number | null;
   in_stock?: boolean | null;
+  /** Only products that customers have already received. */
+  sold?: boolean | null;
   sort?: SortKey;
   /** Fetch specific products (e.g. wishlist/compare/recently viewed). */
   ids?: readonly number[];

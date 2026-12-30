@@ -339,12 +339,30 @@ export type HomeSectionType =
   | 'product_carousel'
   | 'more_to_love';
 
+export interface HomeTile {
+  title_en: string;
+  title_bn?: string | null;
+  category: string;
+  icon?: string;
+  image_url?: string | null;
+}
+
 export interface HomeSection {
   id: number;
   type: HomeSectionType;
   title_en: string | null;
   title_bn: string | null;
-  config: { category?: string; tag?: string; sort?: string; limit?: number; collection?: string };
+  config: {
+    category?: string;
+    tag?: string;
+    sort?: string;
+    /** Only products that customers have already received (Trending). */
+    sold?: boolean;
+    limit?: number;
+    collection?: string;
+    /** Links with a picture or icon, for a `category_tiles` section such as Shop by Moment. */
+    tiles?: HomeTile[];
+  };
 }
 
 export interface HomePayload {
@@ -380,13 +398,21 @@ export interface Suggestions {
 export interface CmsPage {
   slug: string;
   title_en: string;
+  title_bn: string | null;
   content_en: string;
+  content_bn: string | null;
   seo_description: string | null;
 }
 
 export interface FaqGroup {
   group: string;
-  items: { id: number; question_en: string; answer_en: string }[];
+  items: {
+    id: number;
+    question_en: string;
+    answer_en: string;
+    question_bn?: string | null;
+    answer_bn?: string | null;
+  }[];
 }
 
 export interface BlogCategory {

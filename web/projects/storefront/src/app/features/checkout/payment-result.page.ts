@@ -70,7 +70,7 @@ const ORDER_CODE_PATTERN = /^SC\d{6,}$/;
             class="text-brand-600 underline"
             >Track order</a
           >
-          <a routerLink="/page/contact-us" class="text-brand-600 underline">Contact support</a>
+          <a routerLink="/contact" class="text-brand-600 underline">Contact support</a>
         </div>
       </div>
     </div>

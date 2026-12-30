@@ -68,7 +68,12 @@ export class TopSellingComponent {
   /** One extra so we still have six after dropping the current product. */
   protected readonly products = rxResource({
     stream: () =>
-      this.catalog.products({ sort: 'best_selling', limit: TOP_SELLING_COUNT + 1, in_stock: true }),
+      this.catalog.products({
+        sort: 'best_selling',
+        limit: TOP_SELLING_COUNT + 1,
+        in_stock: true,
+        sold: true,
+      }),
   });
   protected readonly items = computed(() =>
     this.products.hasValue() ? topSellingExcluding(this.products.value().items, this.excludeId()) : [],

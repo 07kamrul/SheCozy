@@ -63,6 +63,7 @@ export class ProductSectionComponent {
         sort: (c.sort as SortKey) ?? 'newest',
         limit: c.limit ?? DEFAULT_LIMIT,
         in_stock: true,
+        sold: c.sold ?? null,
       }),
   });
 

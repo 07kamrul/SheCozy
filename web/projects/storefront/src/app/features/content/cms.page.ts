@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { ApiFailure, errorMessage } from '../../core/api';
+import { I18nStore } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
 import { ErrorStateComponent } from '../../shared/state-views';
@@ -21,8 +22,9 @@ import { NotFoundPage } from './not-found.page';
       </div>
     } @else if (page.hasValue()) {
       <article class="container-sc max-w-3xl py-8">
-        <h1 class="section-title">{{ page.value().title_en }}</h1>
-        <div class="prose-sc" [innerHTML]="page.value().content_en"></div>
+        @let p = page.value();
+        <h1 class="section-title">{{ i18n.pick(p.title_en, p.title_bn) }}</h1>
+        <div class="prose-sc" [innerHTML]="i18n.pick(p.content_en, p.content_bn)"></div>
       </article>
     } @else {
       <div class="container-sc max-w-3xl py-8">
@@ -34,6 +36,7 @@ import { NotFoundPage } from './not-found.page';
 })
 export class CmsPageComponent {
   private readonly content = inject(ContentService);
+  protected readonly i18n = inject(I18nStore);
   readonly slug = input.required<string>();
   protected readonly page = rxResource({
     params: () => this.slug(),
@@ -48,8 +51,9 @@ export class CmsPageComponent {
   constructor() {
     const seo = inject(Seo);
     effect(() => {
-      if (this.page.hasValue())
-        seo.set(this.page.value().title_en, this.page.value().seo_description);
+      if (!this.page.hasValue()) return;
+      const { title_en, title_bn, seo_description } = this.page.value();
+      seo.set(this.i18n.pick(title_en, title_bn), seo_description);
     });
   }
 }
