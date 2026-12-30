@@ -3,10 +3,12 @@
 from datetime import date
 from decimal import Decimal
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.tasks import drain
 from app.modules.content.affiliates import CODE_ALPHABET, new_affiliate_code
 from app.modules.content.models import BlogCategory, BlogPost, Faq, NewsletterSubscriber, Page, Setting
@@ -228,6 +230,18 @@ async def test_contact_enqueues_support_email(client: AsyncClient, db: AsyncSess
     await drain()
     sent = [m for m in SENT_MESSAGES if m.get("to") == "help@shecozy.test"]
     assert sent and "Where is my order?" in sent[0]["body"]
+
+
+async def test_contact_recipient_setting_wins_over_support_email(
+    client: AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "contact_recipient", "owner@shecozy.test")
+    db.add(Setting(key="support_email", value="help@shecozy.test"))
+    await db.commit()
+    body = {"name": "Rina", "phone": "01712345678", "message": "Where is my order?"}
+    assert (await client.post(f"{API}/contact", json=body)).status_code == 202
+    await drain()
+    assert [m["to"] for m in SENT_MESSAGES] == ["owner@shecozy.test"]
 
 
 async def test_contact_validates_phone_and_rate_limits_per_phone(client: AsyncClient) -> None:

@@ -282,10 +282,14 @@ async def newsletter_csv(db: AsyncSession) -> Iterator[str]:
 
 # --- Contact ---
 async def _support_email(db: AsyncSession) -> str:
+    """CONTACT_RECIPIENT wins, then the admin's support-email setting, then the sender address."""
+    recipient = get_settings().contact_recipient
+    if recipient:
+        return recipient
     setting = await db.get(Setting, SUPPORT_EMAIL_KEY)
     if setting and isinstance(setting.value, str) and "@" in setting.value:
         return setting.value
-    return parseaddr(get_settings().email_from)[1]
+    return parseaddr(get_settings().email_sender)[1]
 
 
 async def submit_contact(db: AsyncSession, body: ContactIn) -> None:

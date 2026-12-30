@@ -39,8 +39,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build api
-      - name: Wait for the first load
-        run: timeout 600 sh -c 'until docker compose logs api | grep -qE "catalog-sync.*(finished|FAILED)"; do sleep 3; done'
+      - name: Wait for the first load, then for the API (it starts after the load)
+        run: |
+          timeout 600 sh -c 'until docker compose logs api | grep -qE "catalog-sync.*(finished|FAILED)"; do sleep 3; done'
+          timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:8000/healthz; do sleep 2; done'
       - run: bash infra/catalog_check.sh http://localhost:8000 400 20
       - name: Redeploy and check nothing is duplicated
         run: |
@@ -48,6 +50,9 @@ jobs:
           before="$(count)"
           docker compose up -d --force-recreate --no-deps api
           timeout 600 sh -c 'until docker compose logs api | grep -qE "catalog-sync.*(finished|FAILED)"; do sleep 3; done'
+          timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:8000/healthz; do sleep 2; done'
+          # The API starts even when the load fails, so look for that explicitly.
+          if docker compose logs api | grep "catalog-sync.*FAILED"; then exit 1; fi
           bash infra/catalog_check.sh http://localhost:8000 400 20
           after="$(count)"
           echo "before=$before after=$after"

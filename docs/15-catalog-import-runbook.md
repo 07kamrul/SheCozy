@@ -18,16 +18,19 @@ Every time the `api` container starts, `backend/entrypoint.sh`:
 2. runs `python3 -m app.seed --base-only` synchronously (fast, idempotent) to ensure Bangladesh
    divisions/districts/areas/shipping zones, roles/permissions, store & public settings, notification
    templates, and the initial super admin exist without creating fake demo products;
-3. launches `backend/scripts/catalog_sync.sh` in the background so the API is available immediately.
+3. runs `backend/scripts/catalog_sync.sh` synchronously before Uvicorn starts, so the API only begins
+   serving traffic once all catalog data, media metadata, and image files are migrated. If the load fails,
+   the reason and a `WARNING: catalog load failed` line are logged and the API starts anyway with the data
+   it already has. Fix the cause, then redeploy or run the sync by hand (below).
 
 `catalog_sync.sh`:
-- copies new or changed images from `datastored/media` into the media volume (`$SC_MEDIA_ROOT/scraped/...`,
+- copies new or changed images from `datastored/media` into the media volume (`$UPLOAD_DIR/scraped/...`,
   served at `/media/...`). Nothing is deleted, so images uploaded in the admin are kept;
-- verifies every referenced local media file exists, imports everything atomically in one transaction,
-  and invalidates storefront/home caches;
+- verifies every referenced local media file exists, imports all catalog/content rows and `media_assets`
+  metadata atomically in one transaction, and invalidates storefront/home caches;
 - if `SC_CATALOG_SYNC_SCRAPE=true`, then also scrapes `https://brashopbd.com` and imports anything newer;
-- writes structured sync progress & errors to `$SC_SYNC_STATUS_FILE`
-  (default `/tmp/shecozy-catalog-sync-status.json`).
+- records structured sync progress, errors, and log tails directly in the PostgreSQL `catalog_sync_runs`
+  table (read by `GET /api/v1/admin/catalog-sync/status`).
 
 Deploy as usual and watch it:
 
@@ -36,8 +39,11 @@ docker compose up -d --build
 docker compose logs -f api | grep catalog-sync
 ```
 
-The API container needs persistent storage at `/app/media`; without it, images uploaded in the admin are lost
+The API container needs persistent storage at `/app/uploads` (`UPLOAD_DIR`); without it, images uploaded in the admin are lost
 on redeploy (catalog images are copied back each time). The last line is `[catalog-sync] ... finished` or `[catalog-sync] ... FAILED (exit N, stage=...) ...`.
+
+Moving from `/app/media`: change the mount path of the **existing** volume to `/app/uploads` and set
+`UPLOAD_DIR=/app/uploads` in the same deploy. A new empty volume would lose earlier admin uploads.
 
 | Variable (api service) | Default | Effect |
 |---|---|---|
@@ -46,7 +52,7 @@ on redeploy (catalog images are copied back each time). The last line is `[catal
 | `SC_CATALOG_SYNC_UPDATE_EXISTING` | `false` | `false`: only add products, blog posts, FAQs, and pages that don't exist yet; admin edits (names, prices, archived products) are kept. `true`: make existing ones match `datastored` |
 | `SC_CATALOG_SYNC_CONCURRENCY` | `4` | parallel requests to brashopbd.com |
 | `SC_CATALOG_SYNC_DRY_RUN` | `false` | `true`: import inside a transaction, then roll back |
-| `SC_SYNC_STATUS_FILE` | `/tmp/shecozy-catalog-sync-status.json` | JSON status file read by the admin status endpoint |
+| `SC_MEDIA_URL` | `/media` | Public URL prefix for stored media (relative `/media` works behind storefront/admin proxies) |
 
 ### Change the catalog
 
@@ -95,8 +101,8 @@ Use this to load a freshly scraped catalog without deploying.
 ```bash
 cd backend
 python -m scripts.scrape_brashopbd --concurrency 6
-SC_MEDIA_ROOT=./media python -m scripts.catalog_bundle verify
-SC_MEDIA_ROOT=./media python -m scripts.catalog_bundle build --out ../shecozy-catalog.tar.gz
+python -m scripts.catalog_bundle verify
+python -m scripts.catalog_bundle build --out ../shecozy-catalog.tar.gz
 
 scp ../shecozy-catalog.tar.gz <user>@<server>:/tmp/
 # on the server, in the compose project directory (infra/):
@@ -122,7 +128,7 @@ chart), `/blog`, `/faq`, and `/pages/about-us`.
 
 If `https://shecozy.anshintech.dpdns.org/` shows empty data after deploy:
 1. Check `GET /api/v1/admin/catalog-sync/status` (or `docker compose logs api | grep catalog-sync`).
-2. Verify `$SC_MEDIA_ROOT` (`/app/media`) is mounted and writable by container user `shecozy`.
+2. Verify `$UPLOAD_DIR` (`/app/uploads`) is mounted and writable by container user `shecozy`.
 3. Verify the running image contains `/app/datastored`. If it doesn't, the deployed build is older than this
    feature or was built without `backend/` as its folder.
 
@@ -140,4 +146,4 @@ Restore with:
 gunzip -c ~/shecozy-<date>.sql.gz | docker compose exec -T db psql -U shecozy shecozy
 ```
 
-Imported images live only under `$SC_MEDIA_ROOT/scraped/`.
+Imported images live only under `$UPLOAD_DIR/scraped/`.

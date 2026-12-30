@@ -1,9 +1,9 @@
 """Admin catalog endpoints."""
 
 import asyncio
-import json
 import os
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
@@ -13,7 +13,7 @@ from app.core.crud import crud_router
 from app.core.deps import DbSession, require_permissions
 from app.core.errors import AppError, NotFound
 from app.core.responses import ApiResponse, PageParams, ok, paged
-from app.core.storage import save_image
+from app.core.storage import save_image_with_meta
 from app.core.text import slugify
 from app.modules.catalog import admin_service as svc
 from app.modules.catalog.caching import invalidate_catalog_cache
@@ -44,7 +44,7 @@ from app.modules.catalog.schemas import (
     VariantIn,
     VariantUpdate,
 )
-from app.modules.content.models import BlogPost, Faq, Page
+from app.modules.content.models import BlogPost, CatalogSyncRun, Faq, MediaAsset, Page
 from app.modules.promotions.models import Banner
 from app.modules.users.models import User
 
@@ -112,9 +112,30 @@ async def update_variant(
 
 
 @router.post("/media", response_model=ApiResponse[MediaOut], status_code=201)
-async def upload_media(file: UploadFile = File(...), folder: str = Query("products", max_length=30),
-                       _: User = Depends(WRITE)) -> dict:
-    return ok(MediaOut(url=await save_image(await file.read(), folder)))
+async def upload_media(
+    db: DbSession,
+    file: UploadFile = File(...),
+    folder: str = Query("products", max_length=30),
+    user: User = Depends(WRITE),
+) -> dict:
+    saved = await save_image_with_meta(await file.read(), folder)
+    db.add(
+        MediaAsset(
+            url=saved.url,
+            relative_path=saved.relative_path,
+            folder=saved.folder,
+            original_filename=(file.filename or "")[:255] or None,
+            content_type=saved.content_type,
+            size_bytes=saved.size_bytes,
+            width=saved.width,
+            height=saved.height,
+            sha256=saved.sha256,
+            source="upload",
+            uploaded_by=user.id,
+        )
+    )
+    await db.commit()
+    return ok(MediaOut(url=saved.url))
 
 
 @router.post("/categories", response_model=ApiResponse[CategoryOut], status_code=201)
@@ -180,24 +201,33 @@ async def add_attribute_value(
     return ok(AttributeValueOut.model_validate(value))
 
 
-def _sync_status_path() -> Path:
-    default = Path(tempfile.gettempdir()) / "shecozy-catalog-sync-status.json"
-    return Path(os.environ.get("SC_SYNC_STATUS_FILE") or default)
-
-
 def _sync_script_path() -> Path:
     return Path(__file__).resolve().parents[3] / "scripts" / "catalog_sync.sh"
 
 
+def _serialize_sync_run(run: CatalogSyncRun) -> dict:
+    return {
+        "id": run.id,
+        "state": run.state,
+        "stage": run.stage,
+        "source": run.source,
+        "exit_code": run.exit_code,
+        "message": run.message,
+        "media_root": run.media_root,
+        "summary": run.summary,
+        "log_tail": run.log_tail,
+        "started_at": run.started_at.isoformat() if run.started_at else None,
+        "finished_at": run.finished_at.isoformat() if run.finished_at else None,
+        "updated_at": run.updated_at.isoformat() if run.updated_at else None,
+    }
+
+
 @router.get("/catalog-sync/status", response_model=ApiResponse[dict])
 async def catalog_sync_status(db: DbSession, _: User = Depends(CATALOG)) -> dict:
-    status_data: dict | None = None
-    path = _sync_status_path()
-    if path.is_file():
-        try:
-            status_data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            status_data = {"state": "unknown", "message": "Status file unreadable"}
+    latest = (
+        await db.execute(select(CatalogSyncRun).order_by(CatalogSyncRun.id.desc()).limit(1))
+    ).scalar_one_or_none()
+    status_data = _serialize_sync_run(latest) if latest is not None else None
 
     counts = {
         "categories": (await db.execute(select(func.count()).select_from(Category))).scalar_one(),
@@ -211,6 +241,7 @@ async def catalog_sync_status(db: DbSession, _: User = Depends(CATALOG)) -> dict
         "blogs": (await db.execute(select(func.count()).select_from(BlogPost))).scalar_one(),
         "faqs": (await db.execute(select(func.count()).select_from(Faq))).scalar_one(),
         "pages": (await db.execute(select(func.count()).select_from(Page))).scalar_one(),
+        "media_assets": (await db.execute(select(func.count()).select_from(MediaAsset))).scalar_one(),
     }
     return ok({"sync": status_data, "counts": counts})
 
@@ -225,6 +256,7 @@ async def catalog_sync_trigger(
         raise AppError("Catalog sync script not found on this server", code="SYNC_SCRIPT_MISSING", status=500)
     env = os.environ.copy()
     env["SC_CATALOG_SYNC_UPDATE_EXISTING"] = "true" if update_existing else "false"
+    env["SC_CATALOG_SYNC_SOURCE"] = "manual"
     proc = await asyncio.create_subprocess_exec("sh", str(script), env=env)
     return ok({"started": True, "pid": proc.pid, "update_existing": update_existing})
 
@@ -238,10 +270,11 @@ async def catalog_sync_upload_bundle(
     _: User = Depends(CATALOG),
 ) -> dict:
     from app.core.config import get_settings
-    from scripts.catalog_bundle import BundleError, extract_bundle, verify_scrape
+    from scripts.catalog_bundle import BundleError, extract_bundle, index_media_assets, verify_scrape
     from scripts.import_scraped import import_scraped_data, invalidate_storefront_caches
 
     media_root = Path(get_settings().media_root)
+    started_at = datetime.now(UTC)
     with tempfile.TemporaryDirectory(prefix="shecozy-bundle-") as tmp:
         tmp_dir = Path(tmp)
         bundle_path = tmp_dir / "catalog.tar.gz"
@@ -260,9 +293,25 @@ async def catalog_sync_upload_bundle(
         summary = await import_scraped_data(
             db, data_dir=data_dir, replace_demo=False, update_existing=update_existing
         )
+        indexed = await index_media_assets(db, data_dir, media_root, source="bundle")
+        summary["media_assets_indexed"] = indexed
         if dry_run:
             await db.rollback()
         else:
+            now = datetime.now(UTC)
+            db.add(
+                CatalogSyncRun(
+                    state="succeeded",
+                    stage="done",
+                    source="bundle",
+                    exit_code=0,
+                    message="Uploaded catalog bundle imported successfully",
+                    media_root=str(media_root),
+                    summary=summary,
+                    started_at=started_at,
+                    finished_at=now,
+                )
+            )
             await db.commit()
             await invalidate_storefront_caches()
         return ok({"extracted_files": extracted, "dry_run": dry_run, "summary": summary})

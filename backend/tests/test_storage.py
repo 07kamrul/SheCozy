@@ -6,10 +6,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from app.core import storage
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.core.storage import MAX_DIMENSION, local_path_for, save_image
+from app.core.storage import MAX_DIMENSION, local_path_for, save_image, save_image_with_meta
 
 
 @pytest.fixture
@@ -83,14 +82,33 @@ async def test_save_image_rejects_non_image_bytes(media: Path) -> None:
 async def test_save_image_rejects_oversized_upload_before_decoding(
     media: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(storage, "MAX_UPLOAD_BYTES", 10)
+    monkeypatch.setattr(get_settings(), "max_upload_mb", 1)
     with pytest.raises(AppError) as exc:
-        await save_image(_image_bytes("PNG"), "products")
+        await save_image(b"x" * (1024 * 1024 + 1), "products")
     assert exc.value.code == "IMAGE_TOO_LARGE"
+    assert "1 MB" in exc.value.message
 
 
-def test_local_path_for_maps_media_url_to_file(media: Path) -> None:
+async def test_save_image_with_meta_records_dimensions_size_and_hash(media: Path) -> None:
+    saved = await save_image_with_meta(_image_bytes("PNG", size=(40, 20)), "products")
+    assert saved.url.startswith("/media/products/") and saved.url.endswith(".webp")
+    assert saved.relative_path.startswith("products/")
+    assert saved.folder == "products"
+    assert saved.content_type == "image/webp"
+    assert (saved.width, saved.height) == (40, 20)
+    assert saved.size_bytes > 0
+    assert len(saved.sha256) == 64
+
+
+def test_local_path_for_maps_media_url_to_file(media: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert local_path_for("/media/products/a.webp") == (media / "products" / "a.webp").resolve()
+    monkeypatch.setattr(get_settings(), "media_url", "http://localhost:8000/media")
+    assert local_path_for("/media/scraped/products/b.webp") == (
+        media / "scraped" / "products" / "b.webp"
+    ).resolve()
+    assert local_path_for("http://localhost:8000/media/products/a.webp") == (
+        media / "products" / "a.webp"
+    ).resolve()
 
 
 @pytest.mark.parametrize("url", ["https://cdn.example.com/products/a.webp", "/static/a.webp"])

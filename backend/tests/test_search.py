@@ -162,6 +162,9 @@ def test_best_per_product_keeps_first_hit_per_product() -> None:
 
 def test_resolve_media_path_blocks_remote_and_traversal(media: Path) -> None:
     assert resolve_media_path(_media_url("products/a.png")) == (media / "products" / "a.png").resolve()
+    assert resolve_media_path("/media/scraped/products/a.webp") == (
+        media / "scraped" / "products" / "a.webp"
+    ).resolve()
     assert resolve_media_path("https://cdn.example.com/a.png") is None
     assert resolve_media_path(_media_url("../../etc/passwd")) is None
 

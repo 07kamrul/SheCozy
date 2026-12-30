@@ -17,14 +17,17 @@ from __future__ import annotations
 import argparse
 import asyncio
 import filecmp
+import hashlib
 import json
 import logging
+import mimetypes
 import os
 import shutil
 import sys
 import tarfile
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -187,17 +190,129 @@ def copy_media(source: Path, media_root: Path) -> int:
     return copied
 
 
-async def _import(data_dir: Path, replace_demo: bool, dry_run: bool, update_existing: bool) -> dict[str, int]:
+async def index_media_assets(
+    db: Any, data_dir: Path, media_root: Path, *, source: str = "datastored"
+) -> int:
+    """Upsert database metadata rows in media_assets for every local media file referenced in data_dir."""
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    from app.modules.content.models import MediaAsset
+
+    rows: list[dict[str, Any]] = []
+    for ref in sorted(collect_media_refs(data_dir)):
+        path = _media_file(media_root, ref)
+        if not path.is_file():
+            continue
+        rel = ref.removeprefix(MEDIA_URL_PREFIX)
+        parent = str(PurePosixPath(rel).parent)
+        folder = "misc" if parent in ("", ".") else parent
+        raw = path.read_bytes()
+        content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        rows.append(
+            {
+                "url": ref[:500],
+                "relative_path": rel[:500],
+                "folder": folder[:120],
+                "content_type": content_type[:100],
+                "size_bytes": len(raw),
+                "sha256": hashlib.sha256(raw).hexdigest(),
+                "source": source[:20],
+            }
+        )
+
+    batch_size = 500
+    for start in range(0, len(rows), batch_size):
+        batch = rows[start : start + batch_size]
+        stmt = pg_insert(MediaAsset).values(batch)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[MediaAsset.url],
+            set_={
+                "relative_path": stmt.excluded.relative_path,
+                "folder": stmt.excluded.folder,
+                "content_type": stmt.excluded.content_type,
+                "size_bytes": stmt.excluded.size_bytes,
+                "sha256": stmt.excluded.sha256,
+                "source": stmt.excluded.source,
+            },
+        )
+        await db.execute(stmt)
+    return len(rows)
+
+
+async def record_sync_status(
+    *,
+    state: str,
+    stage: str,
+    source: str,
+    exit_code: int,
+    message: str,
+    media_root: str | None = None,
+    log_tail: str | None = None,
+    run_id: int | None = None,
+) -> int:
+    """Create or update a CatalogSyncRun row in PostgreSQL and return its ID."""
+    from app.core.db import Base, SessionFactory, ensure_extensions
+    from app.modules.content.models import CatalogSyncRun
+
+    now = datetime.now(UTC)
+    finished = now if state in ("succeeded", "failed") else None
+    async with SessionFactory() as db:
+        conn = await db.connection()
+        await ensure_extensions(conn)
+        await conn.run_sync(Base.metadata.create_all)
+        run = await db.get(CatalogSyncRun, run_id) if run_id is not None else None
+        if run is None:
+            run = CatalogSyncRun(
+                state=state[:20],
+                stage=stage[:40],
+                source=source[:20],
+                exit_code=exit_code,
+                message=message[:500],
+                media_root=media_root[:500] if media_root else None,
+                log_tail=log_tail,
+                started_at=now,
+                finished_at=finished,
+            )
+            db.add(run)
+            await db.flush()
+        else:
+            run.state = state[:20]
+            run.stage = stage[:40]
+            run.exit_code = exit_code
+            run.message = message[:500]
+            if media_root:
+                run.media_root = media_root[:500]
+            if log_tail is not None:
+                run.log_tail = log_tail
+            if finished is not None:
+                run.finished_at = finished
+        await db.commit()
+        return int(run.id)
+
+
+async def _import(
+    data_dir: Path,
+    replace_demo: bool,
+    dry_run: bool,
+    update_existing: bool,
+    media_root: Path | None = None,
+    media_source: str = "datastored",
+) -> dict[str, int]:
     # Imported lazily so verify/build/extract work without a database.
+    from app.core.config import get_settings
     from app.core.db import Base, SessionFactory, ensure_extensions
     from scripts.import_scraped import import_scraped_data, invalidate_storefront_caches
 
+    resolved_media_root = media_root or Path(get_settings().media_root)
     async with SessionFactory() as db:
         conn = await db.connection()
         await ensure_extensions(conn)
         await conn.run_sync(Base.metadata.create_all)  # mirrors entrypoint.sh bootstrap; no-op if present
         summary = await import_scraped_data(
             db, data_dir=data_dir, replace_demo=replace_demo, update_existing=update_existing
+        )
+        summary["media_assets_indexed"] = await index_media_assets(
+            db, data_dir, resolved_media_root, source=media_source
         )
         if dry_run:
             await db.rollback()
@@ -226,8 +341,37 @@ def _verify_then_import(args: argparse.Namespace) -> int:
     logger.info(format_report(report))
     if report.missing_files:
         raise BundleError(f"{len(report.missing_files)} media files missing; aborting import")
-    summary = asyncio.run(_import(args.data_dir, args.replace_demo, args.dry_run, args.update_existing))
+    summary = asyncio.run(
+        _import(
+            args.data_dir,
+            args.replace_demo,
+            args.dry_run,
+            args.update_existing,
+            media_root=args.media_root,
+        )
+    )
     logger.info("%s import: %s", "DRY-RUN (rolled back)" if args.dry_run else "COMMITTED", summary)
+    return 0
+
+
+def _cmd_record_status(args: argparse.Namespace) -> int:
+    log_tail: str | None = None
+    if args.log_file and args.log_file.is_file():
+        lines = args.log_file.read_text(encoding="utf-8", errors="replace").splitlines()
+        log_tail = "\n".join(lines[-40:])
+    run_id = asyncio.run(
+        record_sync_status(
+            state=args.state,
+            stage=args.stage,
+            source=args.source,
+            exit_code=args.exit_code,
+            message=args.message,
+            media_root=str(args.media_root),
+            log_tail=log_tail,
+            run_id=args.run_id,
+        )
+    )
+    print(run_id)
     return 0
 
 
@@ -256,7 +400,7 @@ def _add_import_flags(cmd: argparse.ArgumentParser) -> None:
 
 
 def _parser() -> argparse.ArgumentParser:
-    from app.core.config import get_settings  # media_root honours SC_MEDIA_ROOT on the server
+    from app.core.config import get_settings  # media_root honours UPLOAD_DIR on the server
 
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -281,6 +425,15 @@ def _parser() -> argparse.ArgumentParser:
     )
     _add_import_flags(import_cmd)
     import_cmd.set_defaults(func=_verify_then_import)
+    rec = sub.add_parser("record-status", help="Record a catalog sync run status row in PostgreSQL.")
+    rec.add_argument("--run-id", type=int, default=None)
+    rec.add_argument("--state", required=True)
+    rec.add_argument("--stage", required=True)
+    rec.add_argument("--source", default="startup")
+    rec.add_argument("--exit-code", type=int, default=0)
+    rec.add_argument("--message", default="")
+    rec.add_argument("--log-file", type=Path, default=None)
+    rec.set_defaults(func=_cmd_record_status)
     return parser
 
 

@@ -12,7 +12,6 @@ import asyncio
 import contextlib
 import hashlib
 import json
-import os
 import re
 from pathlib import Path
 from typing import Any
@@ -21,6 +20,8 @@ from urllib.parse import parse_qs, unquote, urljoin, urlparse
 import httpx
 import nh3
 from bs4 import BeautifulSoup, Tag
+
+from app.core.config import get_settings
 
 BASE_URL = "https://brashopbd.com"
 HEADERS = {
@@ -33,8 +34,8 @@ HEADERS = {
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BACKEND_DIR / "data" / "scraped"
-# Images must land where the API serves /media from (SC_MEDIA_ROOT on the server).
-MEDIA_DIR = Path(os.environ.get("SC_MEDIA_ROOT") or BACKEND_DIR / "media") / "scraped"
+# Images must land where the API serves /media from (UPLOAD_DIR, from the environment or .env).
+MEDIA_DIR = Path(get_settings().media_root) / "scraped"
 
 ALLOWED_HTML_TAGS = {
     "p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li",

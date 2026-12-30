@@ -329,14 +329,24 @@ async def test_update_variant_duplicate_sku_and_404(client: AsyncClient, db: Asy
 # ---------- media ----------
 
 async def test_upload_media_stores_webp(client: AsyncClient, db: AsyncSession) -> None:
+    from sqlalchemy import select
+
+    from app.core.config import get_settings
+    from app.modules.content.models import MediaAsset
+
     headers = await _admin(db)
     res = await client.post(f"{API}/media", params={"folder": "products"}, headers=headers,
                             files={"file": ("a.png", _png(), "image/png")})
     assert res.status_code == 201, res.text
     url = res.json()["data"]["url"]
     assert "/products/" in url and url.endswith(".webp")
-    stored = Path("/tmp/shecozy-test-media/products") / url.rsplit("/", 1)[1]
+    stored = Path(get_settings().media_root) / "products" / url.rsplit("/", 1)[1]
     assert stored.exists()
+    asset = (await db.execute(select(MediaAsset).where(MediaAsset.url == url))).scalar_one_or_none()
+    assert asset is not None
+    assert asset.folder == "products"
+    assert asset.source == "upload"
+    assert asset.size_bytes == stored.stat().st_size
 
 
 async def test_upload_media_requires_file_and_permission(client: AsyncClient, db: AsyncSession) -> None:
@@ -398,25 +408,36 @@ async def test_attributes_list_and_add_value(client: AsyncClient, db: AsyncSessi
 # ---------- catalog sync ----------
 
 async def test_catalog_sync_status_and_trigger(
-    client: AsyncClient, db: AsyncSession, tmp_path: Path, monkeypatch
+    client: AsyncClient, db: AsyncSession, monkeypatch
 ) -> None:
     import app.modules.catalog.admin_router as admin_router_mod
+    from app.modules.content.models import CatalogSyncRun
 
     await make_catalog(db)
     headers = await _admin(db)
     reader = await _reader(db)
 
-    status_file = tmp_path / "sync-status.json"
-    status_file.write_text('{"state": "succeeded", "stage": "done"}', encoding="utf-8")
-    monkeypatch.setenv("SC_SYNC_STATUS_FILE", str(status_file))
+    db.add(
+        CatalogSyncRun(
+            state="succeeded",
+            stage="done",
+            source="startup",
+            exit_code=0,
+            message="Catalog sync completed successfully",
+        )
+    )
+    await db.commit()
 
     assert (await client.get(f"{API}/catalog-sync/status", headers=reader)).status_code == 403
     res = await client.get(f"{API}/catalog-sync/status", headers=headers)
     assert res.status_code == 200
     body = res.json()["data"]
     assert body["sync"]["state"] == "succeeded"
+    assert body["sync"]["stage"] == "done"
+    assert body["sync"]["source"] == "startup"
     assert body["counts"]["products"] == 1
     assert body["counts"]["categories"] == 1
+    assert "media_assets" in body["counts"]
 
     spawned: list[tuple[list[str], dict]] = []
 
@@ -435,3 +456,4 @@ async def test_catalog_sync_status_and_trigger(
     assert trig.json()["data"] == {"started": True, "pid": 43210, "update_existing": True}
     assert len(spawned) == 1
     assert spawned[0][1]["SC_CATALOG_SYNC_UPDATE_EXISTING"] == "true"
+    assert spawned[0][1]["SC_CATALOG_SYNC_SOURCE"] == "manual"

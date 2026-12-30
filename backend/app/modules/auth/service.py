@@ -145,7 +145,7 @@ async def issue_tokens(
     return TokenPair(
         access_token=create_access_token(user.id, user.kind, perms),
         refresh_token=refresh,
-        expires_in=settings.access_token_minutes * 60,
+        expires_in=settings.access_token_seconds,
         user=user_out(user),
     )
 

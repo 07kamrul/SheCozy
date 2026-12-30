@@ -5,7 +5,6 @@ import io
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote
 
 import structlog
 from PIL import Image, UnidentifiedImageError
@@ -13,9 +12,9 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import cache
-from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.core.errors import AppError
+from app.core.storage import local_path_for
 from app.core.tasks import enqueue, task
 from app.modules.catalog.models import Category, Product, ProductImage, ProductVariant
 from app.modules.search.embedders import InvalidImage, get_embedder
@@ -198,13 +197,7 @@ async def image_search(db: AsyncSession, data: bytes, content_type: str | None) 
 # --- Embedding pipeline ---
 def resolve_media_path(url: str) -> Path | None:
     """Map a public media URL to a file under media_root; None for remote or unsafe URLs."""
-    settings = get_settings()
-    prefix = settings.media_url.rstrip("/") + "/"
-    if not url.startswith(prefix):
-        return None
-    root = Path(settings.media_root).resolve()
-    candidate = (root / unquote(url[len(prefix) :])).resolve()
-    return candidate if candidate.is_relative_to(root) else None
+    return local_path_for(url)
 
 
 async def _embed_image(image: ProductImage) -> bool:

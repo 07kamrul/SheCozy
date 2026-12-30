@@ -3,34 +3,35 @@
 # policy pages) into THIS server's database and media volume. Optionally scrape brashopbd.com afterwards
 # for anything newer.
 #
-# Runs automatically in the background on every API container start (see entrypoint.sh) unless
+# Runs automatically and synchronously on every API container start (see entrypoint.sh) unless
 # SC_CATALOG_SYNC_ON_START=false. To run it by hand:
 #   docker compose exec api sh scripts/catalog_sync.sh
 #
 # Environment:
+#   UPLOAD_DIR                       media folder (older name: SC_MEDIA_ROOT; default <app>/media)
 #   SC_DATASTORED_DIR                folder with data/ and media/ (default <app>/datastored)
+#   SC_CATALOG_SYNC_SOURCE           startup | manual | scrape (default startup)
 #   SC_CATALOG_SYNC_SCRAPE           true = also scrape brashopbd.com after datastored (default false)
 #   SC_CATALOG_SYNC_UPDATE_EXISTING  true  = overwrite existing products, prices, blogs and pages from
 #                                            the source (admin edits to those are lost)
 #                                    false = only add products/posts/pages that don't exist yet (default)
 #   SC_CATALOG_SYNC_CONCURRENCY      parallel requests to brashopbd.com (default 4)
 #   SC_CATALOG_SYNC_DRY_RUN          true = import inside a transaction, then roll back (default false)
-#   SC_SYNC_STATUS_FILE              path to JSON status file (default /tmp/shecozy-catalog-sync-status.json)
 set -eu
 
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-MEDIA_ROOT="${SC_MEDIA_ROOT:-$APP_DIR/media}"
+MEDIA_ROOT="${UPLOAD_DIR:-${SC_MEDIA_ROOT:-$APP_DIR/media}}"
 DATASTORED_DIR="${SC_DATASTORED_DIR:-$APP_DIR/datastored}"
+SYNC_SOURCE="${SC_CATALOG_SYNC_SOURCE:-startup}"
 TMP_BASE="${TMPDIR:-/tmp}"
 LOCK_DIR="$TMP_BASE/shecozy-catalog-sync.lock"
-STATUS_FILE="${SC_SYNC_STATUS_FILE:-$TMP_BASE/shecozy-catalog-sync-status.json}"
 LOG_FILE="$TMP_BASE/shecozy-catalog-sync.log"
 STALE_LOCK_MINUTES=180
 FAILURE_LOG_LINES=20
 CONCURRENCY="${SC_CATALOG_SYNC_CONCURRENCY:-4}"
 PYTHON="${PYTHON:-$(command -v python3 || command -v python)}"
-STARTED_AT="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 STAGE="init"
+RUN_ID=""
 
 log() { echo "[catalog-sync] $(date -u '+%Y-%m-%dT%H:%M:%SZ') $*"; }
 is_true() { case "$1" in true | TRUE | 1 | yes) return 0 ;; *) return 1 ;; esac; }
@@ -39,38 +40,19 @@ write_status() {
   state="$1"
   exit_code="$2"
   message="$3"
-  "$PYTHON" -c '
-import json, pathlib, sys
-status_path = pathlib.Path(sys.argv[1])
-report_path = pathlib.Path(sys.argv[6]) / "data" / "scraped" / "scrape_report.json"
-log_path = pathlib.Path(sys.argv[10])
-report = None
-if report_path.is_file():
-    try:
-        report = json.loads(report_path.read_text(encoding="utf-8"))
-    except Exception:
-        report = None
-log_tail = None
-if log_path.is_file():
-    try:
-        lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
-        log_tail = "\n".join(lines[-40:])
-    except Exception:
-        log_tail = None
-payload = {
-    "state": sys.argv[2],
-    "stage": sys.argv[3],
-    "exit_code": int(sys.argv[4]),
-    "message": sys.argv[5],
-    "started_at": sys.argv[7],
-    "updated_at": sys.argv[8],
-    "media_root": sys.argv[9],
-    "scrape_report": report,
-    "log_tail": log_tail,
-}
-status_path.parent.mkdir(parents=True, exist_ok=True)
-status_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-' "$STATUS_FILE" "$state" "$STAGE" "$exit_code" "$message" "$APP_DIR" "$STARTED_AT" "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$MEDIA_ROOT" "$LOG_FILE" 2>/dev/null || true
+  if [ -n "$RUN_ID" ]; then
+    "$PYTHON" -m scripts.catalog_bundle --media-root "$MEDIA_ROOT" record-status \
+      --run-id "$RUN_ID" --state "$state" --stage "$STAGE" --source "$SYNC_SOURCE" \
+      --exit-code "$exit_code" --message "$message" --log-file "$LOG_FILE" >/dev/null 2>&1 || true
+  else
+    out="$("$PYTHON" -m scripts.catalog_bundle --media-root "$MEDIA_ROOT" record-status \
+      --state "$state" --stage "$STAGE" --source "$SYNC_SOURCE" \
+      --exit-code "$exit_code" --message "$message" --log-file "$LOG_FILE" 2>/dev/null || true)"
+    case "$out" in
+      ''|*[!0-9]*) ;;
+      *) RUN_ID="$out" ;;
+    esac
+  fi
 }
 
 # One sync at a time per container. Put lock in /tmp so media volume permissions never mask errors.
@@ -106,7 +88,7 @@ if ! mkdir -p "$MEDIA_ROOT/scraped" 2>/dev/null || [ ! -w "$MEDIA_ROOT/scraped" 
 fi
 
 cd "$APP_DIR"
-export SC_MEDIA_ROOT="$MEDIA_ROOT"
+export UPLOAD_DIR="$MEDIA_ROOT"
 
 : > "$LOG_FILE" 2>/dev/null || true
 

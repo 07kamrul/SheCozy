@@ -133,7 +133,13 @@ def _run_cli(monkeypatch, argv: list[str]) -> tuple[int, list[tuple]]:
 
     calls: list[tuple] = []
 
-    async def fake_import(data_dir: Path, replace_demo: bool, dry_run: bool, update_existing: bool) -> dict:
+    async def fake_import(
+        data_dir: Path,
+        replace_demo: bool,
+        dry_run: bool,
+        update_existing: bool,
+        media_root: Path | None = None,
+    ) -> dict:
         calls.append((data_dir, replace_demo, dry_run, update_existing))
         return {}
 

@@ -9,7 +9,7 @@ FastAPI + SQLAlchemy (async) + PostgreSQL API powering the SheCozy storefront, a
 # 2. Install (uses uv; any pip workflow works too)
 uv sync --link-mode=copy          # venv at .venv or $UV_PROJECT_ENVIRONMENT
 # 3. Configure
-cp .env.example .env              # fill SC_DATABASE_URL and SC_JWT_SECRET
+cp .env.example .env              # fill SC_DATABASE_URL and JWT_SECRET
 # 4. Schema + seed data
 alembic upgrade head
 python -m app.seed                # idempotent: roles, BD locations, demo catalog, super admin
@@ -18,7 +18,8 @@ uvicorn app.main:create_app --factory --reload
 # Swagger UI: http://localhost:8000/api/docs
 ```
 
-Default super admin after seeding: phone `+8801700000000`, password `ChangeMe!2026` — **reset immediately**.
+Set `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` before seeding to choose the super admin login. Without them the
+default is phone `+8801700000000`, password `ChangeMe!2026` — **reset immediately**.
 
 ## Tests
 

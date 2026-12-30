@@ -11,8 +11,8 @@ COPY scripts ./scripts
 RUN chmod +x /app/entrypoint.sh /app/scripts/catalog_sync.sh
 RUN pip install --no-cache-dir ".[scraper]" && apt-get purge -y build-essential libpq-dev && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
 COPY datastored ./datastored
-RUN useradd -m shecozy && mkdir -p /app/data /app/media && chown -R shecozy /app
+RUN useradd -m shecozy && mkdir -p /app/data /app/uploads /app/media && chown -R shecozy /app
 USER shecozy
 EXPOSE ${PORT}
-HEALTHCHECK --interval=30s --timeout=5s CMD curl -sf http://localhost:${PORT}/healthz || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s CMD curl -sf http://localhost:${PORT}/healthz || exit 1
 CMD ["/app/entrypoint.sh"]

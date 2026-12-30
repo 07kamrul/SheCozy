@@ -54,7 +54,7 @@ def create_access_token(user_id: int, kind: str, permissions: list[str] | None =
         "aud": "staff" if kind == "staff" else "customer",
         "iss": JWT_ISSUER,
         "iat": now,
-        "exp": now + timedelta(minutes=settings.access_token_minutes),
+        "exp": now + timedelta(seconds=settings.access_token_seconds),
     }
     if permissions is not None:
         payload["perms"] = permissions

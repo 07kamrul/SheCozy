@@ -1,6 +1,7 @@
 #!/bin/bash
 # SheCozy end-to-end smoke test against a running API (default http://localhost:8000).
-# Requires a seeded database (backend/app/seed.py) — admin login uses the dev seed account.
+# Requires a seeded database (backend/app/seed.py). Admin login uses ADMIN_BOOTSTRAP_EMAIL and
+# ADMIN_BOOTSTRAP_PASSWORD when set, otherwise the dev seed account.
 set -uo pipefail
 BASE="${1:-http://localhost:8000}"
 WORK="$(mktemp -d)"
@@ -61,8 +62,12 @@ else
 fi
 
 echo "6. Admin login"
+# Sent from a file so the password never shows up in the process list or in a failure message.
+ADMIN_BOOTSTRAP_EMAIL="${ADMIN_BOOTSTRAP_EMAIL:-admin@shecozy.com.bd}" \
+ADMIN_BOOTSTRAP_PASSWORD="${ADMIN_BOOTSTRAP_PASSWORD:-ChangeMe!2026}" \
+  py 'import json,os;e=os.environ;print(json.dumps({"identifier":e["ADMIN_BOOTSTRAP_EMAIL"],"password":e["ADMIN_BOOTSTRAP_PASSWORD"]}))' > "$WORK/creds.json"
 curl_json -c "$WORK/cookies.txt" -X POST "$BASE/api/v1/admin/auth/login" -H 'Content-Type: application/json' \
-  -d '{"identifier":"admin@shecozy.com.bd","password":"ChangeMe!2026"}' > "$WORK/login.json"
+  -d @"$WORK/creds.json" > "$WORK/login.json"
 TOKEN=$(py 'import json;d=json.load(open("'"$WORK"'/login.json"));print(d["data"]["access_token"])')
 [ -n "$TOKEN" ] || fail "admin login returned no token"
 echo "   ok — token received"

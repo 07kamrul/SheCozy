@@ -1,4 +1,6 @@
 infra/.env
+backend/.env
+backend/uploads/
 backend/data/scraped/
 backend/media/scraped/
 shecozy-catalog.tar.gz

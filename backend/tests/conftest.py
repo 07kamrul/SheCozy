@@ -7,7 +7,7 @@ os.environ.setdefault("SC_OTP_DEBUG", "true")
 os.environ.setdefault(
     "SC_DATABASE_URL", "postgresql+psycopg://postgres@/shecozy_test?host=/tmp&port=5433"
 )
-os.environ.setdefault("SC_MEDIA_ROOT", "/tmp/shecozy-test-media")
+os.environ.setdefault("UPLOAD_DIR", "/tmp/shecozy-test-media")
 
 from collections.abc import AsyncIterator  # noqa: E402
 

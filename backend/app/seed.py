@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.config import get_settings
 from app.core.db import Base, SessionFactory, ensure_extensions
 from app.core.security import hash_password
 from app.models_registry import *  # noqa: F401,F403 - register models
@@ -381,19 +382,39 @@ async def _seed_misc(db: AsyncSession) -> None:
     for slug, name in BLOG_CATEGORIES:
         if slug not in existing_blog_cats:
             db.add(BlogCategory(slug=slug, name=name))
-    admin = (await db.execute(select(User).where(User.phone == SUPER_ADMIN_PHONE))).scalar_one_or_none()
-    if admin is None:
-        admin = User(
+    await seed_super_admin(db)
+
+
+async def seed_super_admin(db: AsyncSession) -> None:
+    """Create the ADMIN_BOOTSTRAP_* super admin, or the default one when those are unset.
+
+    An account that already exists is left alone, so restarts never undo a password change and a customer
+    who registered with the bootstrap email is never promoted to staff.
+    """
+    settings = get_settings()
+    if settings.admin_bootstrap_email and settings.admin_bootstrap_password:
+        phone, email, password = None, settings.admin_bootstrap_email, settings.admin_bootstrap_password
+        match = User.email == email
+    else:
+        phone, email, password = SUPER_ADMIN_PHONE, "admin@shecozy.com.bd", SUPER_ADMIN_PASSWORD
+        match = User.phone == phone
+    existing = (await db.execute(select(User).where(match))).scalar_one_or_none()
+    if existing is not None:
+        if existing.kind != "staff":
+            print(f"WARNING: super admin not created: customer {existing.id} already uses that login")
+        return
+    roles = (await db.execute(select(Role).options(selectinload(Role.permissions)))).scalars().all()
+    db.add(
+        User(
             full_name="Super Admin",
-            phone=SUPER_ADMIN_PHONE,
-            email="admin@shecozy.com.bd",
-            password_hash=hash_password(SUPER_ADMIN_PASSWORD),
+            phone=phone,
+            email=email,
+            password_hash=hash_password(password),
             kind="staff",
             status="active",
+            roles=[r for r in roles if r.name == "super_admin"],
         )
-        db.add(admin)
-        roles = (await db.execute(select(Role).options(selectinload(Role.permissions)))).scalars().all()
-        admin.roles = [r for r in roles if r.name == "super_admin"]
+    )
     await db.flush()
 
 

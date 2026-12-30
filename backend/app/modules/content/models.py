@@ -39,6 +39,42 @@ class ImportedItem(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class MediaAsset(IdMixin, TimestampMixin, Base):
+    """Database index of every image file stored under UPLOAD_DIR."""
+
+    __tablename__ = "media_assets"
+    url: Mapped[str] = mapped_column(String(500), unique=True, index=True)
+    relative_path: Mapped[str] = mapped_column(String(500))
+    folder: Mapped[str] = mapped_column(String(120), index=True)
+    original_filename: Mapped[str | None] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100), default="image/webp")
+    size_bytes: Mapped[int] = mapped_column(BigInteger, default=0)
+    width: Mapped[int | None] = mapped_column(Integer)
+    height: Mapped[int | None] = mapped_column(Integer)
+    sha256: Mapped[str | None] = mapped_column(String(64), index=True)
+    source: Mapped[str] = mapped_column(String(20), default="upload")  # upload | datastored | bundle
+    uploaded_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class CatalogSyncRun(IdMixin, Base):
+    """Persistent history of deploy, manual, and bundle catalog migrations."""
+
+    __tablename__ = "catalog_sync_runs"
+    state: Mapped[str] = mapped_column(String(20), index=True)  # running | succeeded | failed
+    stage: Mapped[str] = mapped_column(String(40), default="init")
+    source: Mapped[str] = mapped_column(String(20), default="startup")  # startup | manual | bundle | scrape
+    exit_code: Mapped[int] = mapped_column(Integer, default=0)
+    message: Mapped[str] = mapped_column(String(500), default="")
+    media_root: Mapped[str | None] = mapped_column(String(500))
+    summary: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    log_tail: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class BlogCategory(IdMixin, Base):
     __tablename__ = "blog_categories"
     slug: Mapped[str] = mapped_column(String(120), unique=True)
