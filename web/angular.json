@@ -97,6 +97,11 @@
               {
                 "glob": "**/*",
                 "input": "projects/admin/public"
+              },
+              {
+                "glob": "no-photo.svg",
+                "input": "projects/storefront/public/brand",
+                "output": "brand"
               }
             ],
             "styles": [

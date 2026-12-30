@@ -24,6 +24,7 @@ import { routes } from './app.routes';
 import { AuthStore } from './core/auth.store';
 import { CartStore } from './core/cart.store';
 import { apiOriginInterceptor, authInterceptor } from './core/interceptors';
+import { provideMissingPhotoPlaceholder } from './core/missing-photos';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -36,6 +37,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(withFetch(), withInterceptors([apiOriginInterceptor, authInterceptor])),
     provideClientHydration(withEventReplay(), withIncrementalHydration()),
+    provideMissingPhotoPlaceholder(),
     // Only in production builds, and only registers in the browser (after the app is stable).
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
