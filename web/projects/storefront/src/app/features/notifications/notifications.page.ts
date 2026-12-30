@@ -74,7 +74,7 @@ const PAGE_SIZE = 20;
             </li>
           } @empty {
             <li>
-              <sc-empty icon="🔔" title="No notifications yet" text="Order updates will show up here." />
+              <sc-empty icon="bell" title="No notifications yet" text="Order updates will show up here." />
             </li>
           }
         </ul>

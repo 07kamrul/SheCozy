@@ -112,7 +112,7 @@ const num = (v: string | undefined): number | null =>
             <sc-error [message]="errorText()" (retry)="results.reload()" />
           } @else if (results.hasValue() && total() === 0) {
             <sc-empty
-              icon="🔍"
+              icon="search"
               title="No products found"
               [text]="
                 mode() === 'search'

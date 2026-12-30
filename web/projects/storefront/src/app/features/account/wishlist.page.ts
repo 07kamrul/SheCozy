@@ -25,7 +25,7 @@ import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-vie
       </div>
     } @else if (items.value().length === 0) {
       <sc-empty
-        icon="♡"
+        icon="heart"
         title="Your wishlist is empty"
         text="Tap the heart on any product to save it for later."
         ctaLink="/shop"

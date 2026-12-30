@@ -95,7 +95,7 @@ const PAGE_SIZE = 12;
         </div>
       } @else if (posts.value().items.length === 0) {
         <sc-empty
-          icon="📝"
+          icon="book-open"
           title="No articles found"
           [text]="
             activeCategory() || activeQuery()

@@ -17,6 +17,7 @@ import { Analytics } from '../core/analytics.service';
 import { CatalogService } from '../core/services';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
+import { IconComponent } from '../shared/icon';
 import { ImageSearchStore } from '../shared/image-search/image-search.store';
 
 const MIN_QUERY = 2;
@@ -26,7 +27,7 @@ const EMPTY: Suggestions = { products: [], categories: [] };
 
 @Component({
   selector: 'sc-search-box',
-  imports: [RouterLink, TakaPipe, TPipe],
+  imports: [IconComponent, RouterLink, TakaPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="relative w-full" role="search" (submit)="submit($event)">
@@ -34,11 +35,11 @@ const EMPTY: Suggestions = { products: [], categories: [] };
         #box
         type="search"
         name="q"
-        class="input rounded-r-none border-brand-500"
-        [class.pr-20]="imageSearchEnabled()"
-        [class.pr-12]="!imageSearchEnabled()"
+        class="input h-11 rounded-full pl-12 [&::-webkit-search-cancel-button]:hidden"
+        [class.pr-12]="imageSearchEnabled()"
         [placeholder]="'search.placeholder' | t"
         autocomplete="off"
+        enterkeyhint="search"
         [attr.aria-label]="'search.label' | t"
         [value]="query()"
         (input)="onInput(box.value)"
@@ -46,45 +47,40 @@ const EMPTY: Suggestions = { products: [], categories: [] };
         (blur)="closeSoon()"
         (keydown.escape)="open.set(false)"
       />
+      <button
+        type="submit"
+        class="absolute left-0 top-0 flex size-11 items-center justify-center rounded-full text-brand-500 transition hover:text-brand-700"
+        [attr.aria-label]="'search.submit' | t"
+      >
+        <sc-icon name="search" />
+      </button>
       @if (imageSearchEnabled()) {
         <button
           type="button"
-          class="absolute right-12 top-0 flex h-full w-9 items-center justify-center text-gray-500 hover:text-brand-600"
+          class="absolute right-0 top-0 flex size-11 items-center justify-center rounded-full text-muted transition hover:text-brand-600"
           [attr.aria-label]="'search.byPhoto' | t"
           [title]="'search.byPhoto' | t"
           (click)="imageSearch.show()"
         >
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" />
-            <circle cx="12" cy="13" r="3.5" />
-          </svg>
+          <sc-icon name="camera" />
         </button>
       }
-      <button
-        type="submit"
-        class="absolute right-0 top-0 flex h-full w-12 items-center justify-center rounded-r-md bg-brand-500 text-white hover:bg-brand-600"
-        aria-label="Search"
-      >
-        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-      </button>
 
       @if (open() && hasResults()) {
         <div
-          class="absolute left-0 right-0 top-full z-50 mt-1 max-h-[70vh] overflow-auto rounded-md border border-line bg-white shadow-lg"
+          class="absolute left-0 right-0 top-full z-50 mt-2 max-h-[70vh] min-w-72 overflow-auto rounded-xl border border-line bg-white p-2 shadow-xl"
         >
           @if (results().categories.length) {
-            <div class="border-b border-line p-2">
+            <div class="mb-1 border-b border-line pb-1">
               @for (c of results().categories; track c.slug) {
                 <a
                   [routerLink]="['/category', c.slug]"
-                  class="block rounded px-2 py-1.5 text-sm hover:bg-brand-50"
+                  class="block rounded-md px-3 py-2 text-sm hover:bg-brand-50"
                   (mousedown)="$event.preventDefault()"
                   (click)="open.set(false)"
                 >
-                  in <span class="font-semibold text-brand-600">{{ c.name }}</span>
+                  {{ 'search.in' | t }}
+                  <span class="font-semibold text-brand-600">{{ c.name }}</span>
                 </a>
               }
             </div>
@@ -92,19 +88,19 @@ const EMPTY: Suggestions = { products: [], categories: [] };
           @for (p of results().products; track p.slug) {
             <a
               [routerLink]="['/product', p.slug]"
-              class="flex items-center gap-3 px-3 py-2 hover:bg-brand-50"
+              class="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-brand-50"
               (mousedown)="$event.preventDefault()"
               (click)="open.set(false)"
             >
               <img
                 [src]="p.image_url || placeholder"
                 alt=""
-                class="h-12 w-10 rounded object-cover"
+                class="h-14 w-11 rounded object-cover"
                 loading="lazy"
               />
-              <span class="flex-1 text-sm">{{ p.name }}</span>
+              <span class="line-clamp-2 flex-1 text-sm">{{ p.name }}</span>
               @if (p.price) {
-                <span class="text-sm font-semibold text-brand-600">{{ p.price | taka }}</span>
+                <span class="text-sm font-semibold">{{ p.price | taka }}</span>
               }
             </a>
           }

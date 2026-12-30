@@ -200,6 +200,17 @@ export interface Cart {
   free_shipping: boolean;
 }
 
+/** Delivery area with the price and times an admin sets under Shipping zones. */
+export interface ShippingZone {
+  id: number;
+  code: string;
+  name: string;
+  base_fee: string;
+  free_shipping_threshold: string | null;
+  est_days_min: number;
+  est_days_max: number;
+}
+
 export type PaymentMethod = 'cod' | 'bkash' | 'sslcommerz';
 
 export interface Quote {

@@ -8,13 +8,25 @@ import { SettingsStore } from '../core/settings.store';
 @Component({
   selector: 'sc-store-logo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'inline-flex items-center' },
+  host: { class: 'flex min-w-0 items-center gap-2' },
   template: `
     @if (brand().logo_url; as logo) {
-      <img [src]="logo" [alt]="i18n.storeName()" class="h-9 w-auto max-w-44 object-contain sm:h-10" />
+      <img
+        [src]="logo"
+        [alt]="i18n.storeName()"
+        class="h-9 w-auto max-w-40 object-contain lg:h-12 lg:max-w-56"
+      />
     } @else {
-      <img [src]="mark" alt="" width="36" height="36" class="h-9 w-9" />
-      <span class="ml-2 text-xl font-bold">{{ i18n.storeName() }}</span>
+      <img
+        [src]="mark"
+        alt=""
+        width="36"
+        height="36"
+        class="size-8 shrink-0 max-[359px]:hidden lg:size-10"
+      />
+      <span class="truncate font-serif text-xl font-medium lg:text-[1.75rem]">{{
+        i18n.storeName()
+      }}</span>
     }
   `,
 })

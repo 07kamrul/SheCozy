@@ -1,14 +1,21 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { TPipe } from '../core/t.pipe';
+import { IconComponent, IconName } from './icon';
+
 @Component({
   selector: 'sc-empty',
-  imports: [RouterLink],
+  imports: [IconComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col items-center justify-center gap-3 py-16 text-center">
-      <div class="text-5xl" aria-hidden="true">{{ icon() }}</div>
-      <p class="text-lg font-semibold">{{ title() }}</p>
+      <span
+        class="mb-1 flex size-20 items-center justify-center rounded-full bg-brand-100 text-brand-500"
+      >
+        <sc-icon [name]="icon()" class="size-9" />
+      </span>
+      <p class="font-serif text-2xl">{{ title() }}</p>
       @if (text()) {
         <p class="max-w-md text-sm text-muted">{{ text() }}</p>
       }
@@ -19,7 +26,7 @@ import { RouterLink } from '@angular/router';
   `,
 })
 export class EmptyStateComponent {
-  readonly icon = input('🛍️');
+  readonly icon = input<IconName>('shopping-bag');
   readonly title = input.required<string>();
   readonly text = input<string | null>(null);
   readonly ctaLink = input<string | null>(null);
@@ -28,14 +35,17 @@ export class EmptyStateComponent {
 
 @Component({
   selector: 'sc-error',
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex flex-col items-center gap-3 rounded-lg border border-red-100 bg-red-50 p-6 text-center"
+      class="flex flex-col items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-6 text-center"
       role="alert"
     >
-      <p class="font-semibold text-red-700">{{ message() }}</p>
-      <button class="btn-outline" (click)="retry.emit()">Try again</button>
+      <p class="font-semibold text-red-800">{{ message() }}</p>
+      <button type="button" class="btn-outline" (click)="retry.emit()">
+        {{ 'common.tryAgain' | t }}
+      </button>
     </div>
   `,
 })

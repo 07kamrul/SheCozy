@@ -11,9 +11,9 @@ import { TPipe } from '../core/t.pipe';
   template: `
     @if (consent.needsChoice()) {
       <div
-        class="fixed inset-x-3 bottom-20 z-[55] mx-auto max-w-xl rounded-lg border border-line bg-white p-4 shadow-xl lg:bottom-4"
+        class="fixed inset-x-3 bottom-20 z-[55] mx-auto max-w-xl rounded-2xl border border-line bg-white p-5 shadow-xl lg:bottom-4"
         role="dialog"
-        aria-label="Cookie preferences"
+        [attr.aria-label]="'consent.label' | t"
       >
         <p class="text-sm">
           {{ 'consent.text' | t }}
@@ -22,10 +22,10 @@ import { TPipe } from '../core/t.pipe';
           }}</a>
         </p>
         <div class="mt-3 flex justify-end gap-2">
-          <button type="button" class="btn-outline px-3 py-1.5" (click)="consent.decline()">
+          <button type="button" class="btn-outline" (click)="consent.decline()">
             {{ 'consent.decline' | t }}
           </button>
-          <button type="button" class="btn-primary px-3 py-1.5" (click)="consent.accept()">
+          <button type="button" class="btn-primary" (click)="consent.accept()">
             {{ 'consent.accept' | t }}
           </button>
         </div>

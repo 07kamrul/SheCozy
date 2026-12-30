@@ -3,81 +3,86 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 
 import { AuthStore } from '../core/auth.store';
 import { CartStore } from '../core/cart.store';
+import { I18nStore } from '../core/i18n.store';
 import { NotificationsStore } from '../core/notifications.store';
 import { TPipe } from '../core/t.pipe';
+import { IconComponent } from '../shared/icon';
 
+const ITEM = 'group flex flex-col items-center gap-0.5 py-1.5 aria-[current=page]:text-brand-600';
+/** Soft pill behind the icon of the page you are on. */
+const PILL =
+  'relative flex h-7 w-14 items-center justify-center rounded-full transition group-aria-[current=page]:bg-brand-100';
 const BADGE =
-  'absolute right-[24%] top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white';
+  'absolute -top-0.5 right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white';
 
-/** Mobile-only bottom navigation: Home · Categories · Cart · Notifications · Account. */
+/** Bottom bar of phones and tablets: Home, Categories, Cart, Notifications, Account. */
 @Component({
   selector: 'sc-bottom-nav',
-  imports: [RouterLink, RouterLinkActive, TPipe],
+  imports: [IconComponent, RouterLink, RouterLinkActive, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav
-      class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] text-[11px] lg:hidden"
-      aria-label="Quick navigation"
+      class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] text-[11px] font-medium lg:hidden"
+      [attr.aria-label]="'nav.label' | t"
     >
       <a
         routerLink="/"
-        routerLinkActive="text-brand-600"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{ exact: true }"
-        class="flex flex-col items-center gap-0.5 py-2"
+        [class]="item"
       >
-        <span class="text-lg" aria-hidden="true">🏠</span>{{ 'nav.home' | t }}
+        <span [class]="pill"><sc-icon name="house" class="size-5.5" /></span>{{ 'nav.home' | t }}
       </a>
-      <a
-        routerLink="/categories"
-        routerLinkActive="text-brand-600"
-        class="flex flex-col items-center gap-0.5 py-2"
-      >
-        <span class="text-lg" aria-hidden="true">🗂️</span>{{ 'nav.categories' | t }}
+      <a routerLink="/categories" routerLinkActive ariaCurrentWhenActive="page" [class]="item">
+        <span [class]="pill"><sc-icon name="layout-grid" class="size-5.5" /></span
+        >{{ 'nav.categories' | t }}
       </a>
       <button
         type="button"
-        class="relative flex flex-col items-center justify-end gap-0.5 pb-2 pt-1"
-        [attr.aria-label]="'Cart, ' + cart.count() + ' items'"
+        [class]="item"
+        [attr.aria-label]="i18n.t('header.openCart', { count: cart.count() })"
         (click)="cart.drawerOpen.set(true)"
       >
-        <span
-          class="-mt-5 flex h-11 w-11 items-center justify-center rounded-full border-4 border-white bg-brand-500 text-lg text-white shadow-md"
-          aria-hidden="true"
-        >
-          🛍️
+        <span [class]="pill">
+          <sc-icon name="shopping-bag" class="size-5.5" />
+          @if (cart.count() > 0) {
+            <span [class]="badge">{{ cart.count() }}</span>
+          }
         </span>
-        <span class="font-semibold text-brand-600">{{ 'nav.cart' | t }} ({{ cart.count() }})</span>
+        {{ 'nav.cart' | t }}
       </button>
       @if (auth.isLoggedIn()) {
         <a
           routerLink="/notifications"
-          routerLinkActive="text-brand-600"
-          class="relative flex flex-col items-center gap-0.5 py-2"
-          [attr.aria-label]="'Notifications, ' + notifications.unread() + ' unread'"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+          [class]="item"
+          [attr.aria-label]="i18n.t('header.unread', { count: notifications.unread() })"
         >
-          <span class="text-lg" aria-hidden="true">🔔</span>{{ 'nav.alerts' | t }}
-          @if (notifications.unread() > 0) {
-            <span [class]="badge" aria-hidden="true">{{
-              notifications.unread() > 99 ? '99+' : notifications.unread()
-            }}</span>
-          }
+          <span [class]="pill">
+            <sc-icon name="bell" class="size-5.5" />
+            @if (notifications.unread() > 0) {
+              <span [class]="badge">{{
+                notifications.unread() > 99 ? '99+' : notifications.unread()
+              }}</span>
+            }
+          </span>
+          {{ 'nav.alerts' | t }}
         </a>
       } @else {
-        <a
-          routerLink="/login"
-          [queryParams]="{ returnUrl: '/notifications' }"
-          class="flex flex-col items-center gap-0.5 py-2"
-          aria-label="Notifications (sign in)"
-        >
-          <span class="text-lg" aria-hidden="true">🔔</span>{{ 'nav.alerts' | t }}
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/notifications' }" [class]="item">
+          <span [class]="pill"><sc-icon name="bell" class="size-5.5" /></span>{{ 'nav.alerts' | t }}
         </a>
       }
       <a
         [routerLink]="auth.isLoggedIn() ? '/account' : '/login'"
-        routerLinkActive="text-brand-600"
-        class="flex flex-col items-center gap-0.5 py-2"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [class]="item"
       >
-        <span class="text-lg" aria-hidden="true">👤</span>{{ 'nav.account' | t }}
+        <span [class]="pill"><sc-icon name="user-round" class="size-5.5" /></span
+        >{{ 'nav.account' | t }}
       </a>
     </nav>
   `,
@@ -85,6 +90,9 @@ const BADGE =
 export class BottomNavComponent {
   protected readonly auth = inject(AuthStore);
   protected readonly cart = inject(CartStore);
+  protected readonly i18n = inject(I18nStore);
   protected readonly notifications = inject(NotificationsStore);
+  protected readonly item = ITEM;
+  protected readonly pill = PILL;
   protected readonly badge = BADGE;
 }

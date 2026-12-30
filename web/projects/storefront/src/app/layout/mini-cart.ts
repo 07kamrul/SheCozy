@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { PLACEHOLDER_IMAGE } from '../core/brand';
 import { CartStore } from '../core/cart.store';
 import { TakaPipe } from '../core/format';
+import { TPipe } from '../core/t.pipe';
 
 const PREVIEW_LINES = 4;
 
@@ -13,14 +14,14 @@ const PREVIEW_LINES = 4;
  */
 @Component({
   selector: 'sc-mini-cart',
-  imports: [RouterLink, TakaPipe],
+  imports: [RouterLink, TakaPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="invisible absolute right-0 top-full z-50 hidden w-80 rounded-lg border border-line bg-white text-ink opacity-0 shadow-xl transition lg:block lg:group-hover/cart:visible lg:group-hover/cart:opacity-100 lg:group-focus-within/cart:visible lg:group-focus-within/cart:opacity-100"
+      class="invisible absolute right-0 top-full z-50 hidden w-80 rounded-xl border border-line bg-white text-ink opacity-0 shadow-xl transition lg:block lg:group-hover/cart:visible lg:group-hover/cart:opacity-100 lg:group-focus-within/cart:visible lg:group-focus-within/cart:opacity-100"
     >
       @if (store.isEmpty()) {
-        <p class="p-5 text-center text-sm text-muted">Your cart is empty</p>
+        <p class="p-5 text-center text-sm text-muted">{{ 'cart.empty' | t }}</p>
       } @else {
         @let c = store.cart()!;
         <ul class="max-h-80 divide-y divide-line overflow-y-auto">
@@ -46,16 +47,18 @@ const PREVIEW_LINES = 4;
         </ul>
         @if (c.items.length > lines().length) {
           <p class="px-3 pb-2 text-xs text-muted">
-            + {{ c.items.length - lines().length }} more item(s)
+            {{ 'cart.moreItems' | t: { count: c.items.length - lines().length } }}
           </p>
         }
         <div class="space-y-3 border-t border-line p-3">
           <div class="flex justify-between text-sm">
-            <span>Subtotal</span><span class="font-bold">{{ c.subtotal | taka }}</span>
+            <span>{{ 'cart.subtotal' | t }}</span><span class="font-bold">{{
+              c.subtotal | taka
+            }}</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <a routerLink="/cart" class="btn-outline">View cart</a>
-            <a routerLink="/checkout" class="btn-primary">Checkout</a>
+            <a routerLink="/cart" class="btn-outline">{{ 'cart.view' | t }}</a>
+            <a routerLink="/checkout" class="btn-primary">{{ 'cart.checkout' | t }}</a>
           </div>
         </div>
       }

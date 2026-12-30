@@ -1,30 +1,39 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
-import { Toasts } from '../core/toasts';
+import { TPipe } from '../core/t.pipe';
+import { Toast, Toasts } from '../core/toasts';
+import { IconComponent, IconName } from '../shared/icon';
+
+const LOOK: Readonly<Record<Toast['kind'], { icon: IconName; background: string }>> = {
+  success: { icon: 'check', background: 'bg-green-700' },
+  error: { icon: 'triangle-exclamation-point', background: 'bg-red-700' },
+  info: { icon: 'heart', background: 'bg-ink' },
+};
 
 @Component({
   selector: 'sc-toast-host',
+  imports: [IconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       class="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6"
       aria-live="polite"
     >
-      @for (t of toasts.items(); track t.id) {
+      @for (toast of toasts.items(); track toast.id) {
         <div
-          class="pointer-events-auto flex max-w-md items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-white shadow-lg"
-          [class.bg-green-600]="t.kind === 'success'"
-          [class.bg-red-600]="t.kind === 'error'"
-          [class.bg-ink]="t.kind === 'info'"
+          class="pointer-events-auto flex max-w-md items-center gap-3 rounded-full py-1 pl-5 pr-1 text-sm font-medium text-white shadow-lg"
+          [class]="look[toast.kind].background"
           role="status"
         >
-          <span class="flex-1">{{ t.text }}</span>
+          <sc-icon [name]="look[toast.kind].icon" />
+          <span class="flex-1 py-2">{{ toast.text }}</span>
           <button
-            class="opacity-80 hover:opacity-100"
-            aria-label="Dismiss"
-            (click)="toasts.dismiss(t.id)"
+            type="button"
+            class="flex size-10 items-center justify-center rounded-full transition hover:bg-white/15"
+            [attr.aria-label]="'common.dismiss' | t"
+            (click)="toasts.dismiss(toast.id)"
           >
-            ✕
+            <sc-icon name="x" class="size-4" />
           </button>
         </div>
       }
@@ -33,4 +42,5 @@ import { Toasts } from '../core/toasts';
 })
 export class ToastHostComponent {
   protected readonly toasts = inject(Toasts);
+  protected readonly look = LOOK;
 }

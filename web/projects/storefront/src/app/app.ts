@@ -13,6 +13,7 @@ import { ImageSearchDialogComponent } from './shared/image-search/image-search-d
 import { ConsentBannerComponent } from './layout/consent-banner';
 import { InstallPromptComponent } from './layout/install-prompt';
 import { AffiliateRef } from './core/affiliate-ref';
+import { TPipe } from './core/t.pipe';
 
 @Component({
   selector: 'sc-root',
@@ -29,17 +30,18 @@ import { AffiliateRef } from './core/affiliate-ref';
     ImageSearchDialogComponent,
     ConsentBannerComponent,
     InstallPromptComponent,
+    TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a
       href="#main"
-      class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-white focus:px-3 focus:py-2"
-      >Skip to content</a
+      class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded-full focus:bg-white focus:px-4 focus:py-2"
+      >{{ 'common.skip' | t }}</a
     >
     <sc-top-banner />
     <sc-header />
-    <main id="main" class="min-h-[60vh] pb-16 lg:pb-0">
+    <main id="main" class="min-h-[60vh]">
       <router-outlet />
     </main>
     <sc-footer />

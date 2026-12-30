@@ -1,50 +1,69 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  booleanAttribute,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 
-import { I18nStore } from '../core/i18n.store';
+import { I18nStore, Locale } from '../core/i18n.store';
 import { TPipe } from '../core/t.pipe';
 
-/** Dual pill EN / বাংলা language switcher matching the reference header toggle. */
+interface Language {
+  code: Locale;
+  name: string;
+}
+
+/** Each language is written in itself, so people find theirs whatever the page is in. */
+const LANGUAGES: readonly Language[] = [
+  { code: 'en', name: 'English' },
+  { code: 'bn', name: 'বাংলা' },
+];
+
+/** Switches between English and Bangla: both names side by side, or only the other one where space is tight. */
 @Component({
   selector: 'sc-language-toggle',
   imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      class="inline-flex items-center rounded-full bg-gray-100 p-0.5 text-xs font-semibold"
-      role="group"
-      [attr.aria-label]="'header.language' | t"
-    >
+    @if (compact()) {
       <button
         type="button"
-        lang="en"
-        class="rounded-full px-2.5 py-0.5 transition"
-        [class]="
-          i18n.locale() === 'en'
-            ? 'bg-brand-500 text-white shadow-sm'
-            : 'text-ink hover:text-brand-600'
-        "
-        [attr.aria-pressed]="i18n.locale() === 'en'"
-        (click)="i18n.set('en')"
+        class="inline-flex h-11 items-center rounded-full px-2.5 font-bangla-label text-sm font-semibold transition hover:bg-brand-50 hover:text-brand-600"
+        [lang]="other().code"
+        (click)="i18n.set(other().code)"
       >
-        English
+        {{ other().name }}
       </button>
-      <button
-        type="button"
-        lang="bn"
-        class="rounded-full px-2.5 py-0.5 transition"
-        [class]="
-          i18n.locale() === 'bn'
-            ? 'bg-brand-500 text-white shadow-sm'
-            : 'text-ink hover:text-brand-600'
-        "
-        [attr.aria-pressed]="i18n.locale() === 'bn'"
-        (click)="i18n.set('bn')"
+    } @else {
+      <div
+        class="inline-flex items-center rounded-full bg-brand-50 p-0.5 font-bangla-label text-xs font-semibold"
+        role="group"
+        [attr.aria-label]="'header.language' | t"
       >
-        বাংলা
-      </button>
-    </div>
+        @for (language of languages; track language.code) {
+          @let on = i18n.locale() === language.code;
+          <button
+            type="button"
+            class="rounded-full px-3 py-1 transition"
+            [class]="on ? 'bg-white text-brand-600 shadow-sm' : 'text-ink hover:text-brand-600'"
+            [lang]="language.code"
+            [attr.aria-pressed]="on"
+            (click)="i18n.set(language.code)"
+          >
+            {{ language.name }}
+          </button>
+        }
+      </div>
+    }
   `,
 })
 export class LanguageToggleComponent {
   protected readonly i18n = inject(I18nStore);
+  readonly compact = input(false, { transform: booleanAttribute });
+  protected readonly languages = LANGUAGES;
+  protected readonly other = computed(() =>
+    LANGUAGES.find((language) => language.code !== this.i18n.locale())!,
+  );
 }

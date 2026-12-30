@@ -26,6 +26,7 @@ import {
   Quote,
   Review,
   ReturnRequestSummary,
+  ShippingZone,
   Suggestions,
   TrackResult,
   User,
@@ -237,6 +238,10 @@ export class LocationService {
 
   areas(districtId: number): Observable<Place[]> {
     return this.api.get('/locations/areas', { district: districtId });
+  }
+
+  shippingZones(): Observable<ShippingZone[]> {
+    return this.api.get('/locations/shipping-zones');
   }
 }
 

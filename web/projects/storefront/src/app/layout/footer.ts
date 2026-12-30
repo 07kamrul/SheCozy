@@ -1,167 +1,172 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 
-import { errorMessage } from '../core/api';
 import { telLink } from '../core/brand';
 import { I18nStore } from '../core/i18n.store';
-import { ContentService } from '../core/services';
+import { MessageKey } from '../core/i18n/en';
+import { PAYMENT_METHODS } from '../core/payment-methods';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
+import { IconComponent } from '../shared/icon';
+import { NewsletterFormComponent } from './newsletter-form';
+import { PromisesComponent } from './promises';
 import { socialLinkList } from './social-links';
-import { Toasts } from '../core/toasts';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+interface FooterLink {
+  path: string;
+  label: MessageKey;
+}
 
+const COLUMNS: readonly { title: MessageKey; links: readonly FooterLink[] }[] = [
+  {
+    title: 'footer.help',
+    links: [
+      { path: '/track-order', label: 'footer.track' },
+      { path: '/faq', label: 'footer.faq' },
+      { path: '/page/size-guide', label: 'footer.sizeGuide' },
+      { path: '/page/return-policy', label: 'footer.returns' },
+      { path: '/contact', label: 'footer.contact' },
+    ],
+  },
+  {
+    title: 'footer.company',
+    links: [
+      { path: '/page/about-us', label: 'footer.aboutUs' },
+      { path: '/blog', label: 'footer.blog' },
+      { path: '/page/privacy-policy', label: 'footer.privacy' },
+      { path: '/page/terms', label: 'footer.terms' },
+      { path: '/account/affiliate', label: 'footer.affiliate' },
+      { path: '/app', label: 'footer.getApp' },
+    ],
+  },
+];
+
+/** What every order comes with, then contacts, links, newsletter and ways to pay on plum. */
 @Component({
   selector: 'sc-footer',
-  imports: [RouterLink, TPipe],
+  imports: [IconComponent, NewsletterFormComponent, PromisesComponent, RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="border-t border-line bg-brand-50">
-      <div class="container-sc grid grid-cols-2 gap-4 py-6 text-center text-sm sm:grid-cols-4">
-        <div>
-          <div class="text-2xl" aria-hidden="true">🚚</div>
-          <b class="block">Fast delivery</b
-          ><span class="text-muted">Dhaka 1–2 days, outside 2–4</span>
-        </div>
-        <div>
-          <div class="text-2xl" aria-hidden="true">💵</div>
-          <b class="block">Cash on delivery</b><span class="text-muted">Pay when you receive</span>
-        </div>
-        <div>
-          <div class="text-2xl" aria-hidden="true">📦</div>
-          <b class="block">Discreet packaging</b
-          ><span class="text-muted">Plain box, no product names</span>
-        </div>
-        <div>
-          <div class="text-2xl" aria-hidden="true">✅</div>
-          <b class="block">Quality checked</b
-          ><span class="text-muted">Easy exchange for defects</span>
-        </div>
-      </div>
+    <section class="container-sc pb-16 pt-12" [attr.aria-label]="'promise.label' | t">
+      <sc-promises />
     </section>
-    <footer class="bg-ink text-sm text-gray-300">
-      <div class="container-sc grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <p class="mb-3 text-2xl font-bold text-white">{{ i18n.storeName() }}</p>
-          <p class="mb-3 leading-relaxed">{{ 'footer.about' | t }}</p>
-          @if (brand().phone; as phone) {
-            <p>☎ <a [href]="telLink(phone)" class="hover:text-white">{{ phone }}</a></p>
-          }
-          @if (brand().email; as email) {
-            <p>✉ <a [href]="'mailto:' + email" class="hover:text-white">{{ email }}</a></p>
-          }
+
+    <footer
+      class="lace-above bg-ink text-sm text-brand-50 [--lace:var(--color-ink)] [&_:focus-visible]:outline-brand-100"
+    >
+      <div
+        class="container-sc grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-[1.4fr_1fr_1fr_1.4fr] lg:gap-10"
+      >
+        <div class="col-span-2 space-y-4 lg:col-span-1">
+          <p class="font-serif text-3xl text-white">{{ i18n.storeName() }}</p>
+          <p class="max-w-sm leading-relaxed">{{ 'footer.about' | t }}</p>
+          <ul class="space-y-1">
+            @if (brand().phone; as phone) {
+              <li>
+                <a [href]="telLink(phone)" [class]="contact"
+                  ><sc-icon name="phone" class="size-4" />{{ phone }}</a
+                >
+              </li>
+            }
+            @if (brand().email; as email) {
+              <li>
+                <a [href]="'mailto:' + email" [class]="contact"
+                  ><sc-icon name="mail" class="size-4" />{{ email }}</a
+                >
+              </li>
+            }
+            @if (brand().address; as address) {
+              <li class="flex items-start gap-2 py-1.5">
+                <sc-icon name="map-pin" class="mt-0.5 size-4" />{{ address }}
+              </li>
+            }
+          </ul>
           @if (socials().length) {
-            <ul class="mt-3 flex gap-2" [attr.aria-label]="'footer.follow' | t">
-              @for (s of socials(); track s.name) {
+            <ul class="flex gap-2" [attr.aria-label]="'footer.follow' | t">
+              @for (social of socials(); track social.name) {
                 <li>
-                  <a [href]="s.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="s.name"
-                     class="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-xs font-bold hover:bg-brand-500 hover:text-white">{{ s.glyph }}</a>
+                  <a
+                    [href]="social.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [attr.aria-label]="social.name"
+                    class="flex size-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-brand-100 hover:text-ink"
+                  >
+                    <sc-icon [name]="social.icon" />
+                  </a>
                 </li>
               }
             </ul>
           }
         </div>
-        <div>
-          <h3 class="mb-3 font-semibold uppercase text-white">{{ 'footer.help' | t }}</h3>
-          <ul class="space-y-2">
-            <li><a routerLink="/track-order" class="hover:text-white">{{ 'footer.track' | t }}</a></li>
-            <li><a routerLink="/faq" class="hover:text-white">{{ 'footer.faq' | t }}</a></li>
-            <li><a routerLink="/page/size-guide" class="hover:text-white">{{ 'footer.sizeGuide' | t }}</a></li>
-            <li>
-              <a routerLink="/page/return-policy" class="hover:text-white"
-                >{{ 'footer.returns' | t }}</a
-              >
-            </li>
-            <li><a routerLink="/contact" class="hover:text-white">{{ 'footer.contact' | t }}</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="mb-3 font-semibold uppercase text-white">{{ 'footer.company' | t }}</h3>
-          <ul class="space-y-2">
-            <li><a routerLink="/page/about-us" class="hover:text-white">{{ 'footer.aboutUs' | t }}</a></li>
-            <li><a routerLink="/blog" class="hover:text-white">{{ 'footer.blog' | t }}</a></li>
-            <li>
-              <a routerLink="/page/privacy-policy" class="hover:text-white">{{ 'footer.privacy' | t }}</a>
-            </li>
-            <li><a routerLink="/page/terms" class="hover:text-white">{{ 'footer.terms' | t }}</a></li>
-            <li><a routerLink="/account/affiliate" class="hover:text-white">{{ 'footer.affiliate' | t }}</a></li>
-            <li><a routerLink="/app" class="hover:text-white">{{ 'footer.getApp' | t }}</a></li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="mb-3 font-semibold uppercase text-white">{{ 'footer.offers' | t }}</h3>
-          <form class="flex" (submit)="subscribe($event, email.value); email.value = ''">
-            <input
-              #email
-              type="email"
-              required
-              [placeholder]="'footer.emailPlaceholder' | t"
-              aria-label="Email address"
-              class="min-w-0 flex-1 rounded-l-md border-0 bg-white/10 px-3 py-2 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-brand-400 focus:outline-none"
-            />
-            <button
-              class="rounded-r-md bg-brand-500 px-4 font-semibold text-white hover:bg-brand-600"
-              [disabled]="sending()"
-            >
-              {{ 'footer.join' | t }}
-            </button>
-          </form>
-          @if (apps().android || apps().ios) {
-            <div class="mt-4 flex flex-wrap gap-2 text-xs">
-              @if (apps().android) {
-                <a [href]="apps().android" target="_blank" rel="noopener noreferrer" class="rounded border border-white/30 px-3 py-1.5 hover:bg-white/10">Google Play</a>
+
+        @for (column of columns; track column.title) {
+          <nav [attr.aria-label]="column.title | t">
+            <h3 class="mb-3 font-serif text-lg text-white">{{ column.title | t }}</h3>
+            <ul>
+              @for (link of column.links; track link.path) {
+                <li>
+                  <a
+                    [routerLink]="link.path"
+                    class="inline-block py-1.5 underline-offset-4 hover:text-white hover:underline"
+                    >{{ link.label | t }}</a
+                  >
+                </li>
               }
-              @if (apps().ios) {
-                <a [href]="apps().ios" target="_blank" rel="noopener noreferrer" class="rounded border border-white/30 px-3 py-1.5 hover:bg-white/10">App Store</a>
+            </ul>
+          </nav>
+        }
+
+        <div class="col-span-2 space-y-4 lg:col-span-1">
+          <div>
+            <h3 class="mb-1 font-serif text-lg text-white">{{ 'footer.offers' | t }}</h3>
+            <p>{{ 'footer.offersText' | t }}</p>
+          </div>
+          <sc-newsletter-form [dark]="true" />
+          @if (apps().android || apps().ios) {
+            <div class="flex flex-wrap gap-2 text-xs font-semibold">
+              @if (apps().android; as href) {
+                <a [href]="href" target="_blank" rel="noopener noreferrer" [class]="app"
+                  >Google Play</a
+                >
+              }
+              @if (apps().ios; as href) {
+                <a [href]="href" target="_blank" rel="noopener noreferrer" [class]="app"
+                  >App Store</a
+                >
               }
             </div>
           }
-          <div class="mt-4">
-            <p class="mb-2 text-xs text-gray-400">{{ 'footer.accept' | t }}</p>
-            <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
-              <span class="rounded bg-white/10 px-2 py-1 text-white">Cash on Delivery</span>
-              <span class="rounded bg-[#e2136e]/90 px-2 py-1 text-white">bKash</span>
-              <span class="rounded bg-[#8c3494]/90 px-2 py-1 text-white">Rocket</span>
-              <span class="rounded bg-[#f6921e]/90 px-2 py-1 text-white">Nagad</span>
-              <span class="rounded bg-white/10 px-2 py-1 text-white">Cards</span>
-            </div>
+          <div class="pt-3">
+            <p class="mb-2">{{ 'footer.accept' | t }}</p>
+            <ul class="flex flex-wrap gap-2 text-xs font-medium text-white">
+              @for (method of payments; track method.value) {
+                <li class="rounded-full border border-white/30 px-3 py-1.5">
+                  {{ method.label | t }}
+                </li>
+              }
+            </ul>
           </div>
         </div>
       </div>
-      <div class="border-t border-white/10 py-4 text-center text-xs text-gray-400">
+      <p class="container-sc border-t border-white/15 py-5 pb-24 text-xs lg:pb-5">
         © {{ year }} {{ i18n.storeName() }}. {{ 'footer.rights' | t }}
-      </div>
+      </p>
     </footer>
   `,
 })
 export class FooterComponent {
-  private readonly content = inject(ContentService);
-  private readonly toasts = inject(Toasts);
   private readonly store = inject(SettingsStore);
   protected readonly i18n = inject(I18nStore);
   protected readonly brand = this.store.brand;
-  protected readonly telLink = telLink;
   protected readonly socials = computed(() => socialLinkList(this.store.settings().social_links));
   protected readonly apps = computed(() => this.store.settings().app_links);
   protected readonly year = new Date().getFullYear();
-  protected readonly sending = signal(false);
-
-  protected async subscribe(event: Event, email: string): Promise<void> {
-    event.preventDefault();
-    if (!EMAIL_RE.test(email.trim())) {
-      this.toasts.error('Please enter a valid email address.');
-      return;
-    }
-    this.sending.set(true);
-    try {
-      await firstValueFrom(this.content.subscribe(email.trim()));
-      this.toasts.success('Thanks! You will hear about offers first.');
-    } catch (err) {
-      this.toasts.error(errorMessage(err));
-    } finally {
-      this.sending.set(false);
-    }
-  }
+  protected readonly telLink = telLink;
+  protected readonly columns = COLUMNS;
+  protected readonly payments = PAYMENT_METHODS;
+  protected readonly contact =
+    'inline-flex items-center gap-2 py-1.5 hover:text-white hover:underline';
+  protected readonly app =
+    'inline-flex min-h-11 items-center rounded-full border border-white/40 px-4 hover:bg-white/10';
 }
