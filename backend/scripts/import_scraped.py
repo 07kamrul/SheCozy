@@ -77,7 +77,7 @@ def slugify(text: str) -> str:
     return s or hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
 
 
-def _load_json(path: Path) -> list[Any]:
+def load_json(path: Path) -> list[Any]:
     if not path.exists():
         return []
     return json.loads(path.read_text(encoding="utf-8"))
@@ -186,16 +186,16 @@ def _category_name(spec: dict[str, Any]) -> str:
 
 def scraped_texts(data_dir: Path) -> list[str | None]:
     """Every description, article and page in a scrape, cut to the length the database stores."""
-    products = _load_json(data_dir / "products.json")
-    blogs = _load_json(data_dir / "blogs.json")
+    products = load_json(data_dir / "products.json")
+    blogs = load_json(data_dir / "blogs.json")
     return [
         *(p.get("description_html") for p in products),
         *((p.get("short_description") or "")[:500] for p in products),
         *((p.get("seo_description") or "")[:320] for p in products),
         *(b.get("content_html") for b in blogs),
         *((b.get("excerpt") or "")[:500] for b in blogs),
-        *(page.get("content_en") for page in _load_json(data_dir / "pages.json")),
-        *(faq.get("answer_en") for faq in _load_json(data_dir / "faqs.json")),
+        *(page.get("content_en") for page in load_json(data_dir / "pages.json")),
+        *(faq.get("answer_en") for faq in load_json(data_dir / "faqs.json")),
     ]
 
 
@@ -229,7 +229,7 @@ async def import_scraped_data(
             await db.flush()
 
     # 1. Categories (parents first, then children)
-    raw_cats = _load_json(data_dir / "categories.json")
+    raw_cats = load_json(data_dir / "categories.json")
     cat_by_slug: dict[str, Category] = {
         c.slug: c for c in (await db.execute(select(Category))).scalars().all()
     }
@@ -268,7 +268,7 @@ async def import_scraped_data(
                 cat.parent_id = parent.id
 
     # 2. Brands
-    raw_brands = _load_json(data_dir / "brands.json")
+    raw_brands = load_json(data_dir / "brands.json")
     brand_by_slug: dict[str, Brand] = {
         b.slug: b for b in (await db.execute(select(Brand))).scalars().all()
     }
@@ -296,7 +296,7 @@ async def import_scraped_data(
             existing_b.logo_url = b_logo
 
     # 3. Products, Images, Variants, Inventory
-    raw_products = _load_json(data_dir / "products.json")
+    raw_products = load_json(data_dir / "products.json")
     any_explicit_featured = any(bool(p.get("is_featured")) for p in raw_products)
     attr_cache: dict[tuple[int, str], AttributeValue] = {}
     products_upserted = 0
@@ -444,7 +444,7 @@ async def import_scraped_data(
         products_upserted += 1
 
     # 4. Banners
-    raw_banners = _load_json(data_dir / "banners.json")
+    raw_banners = load_json(data_dir / "banners.json")
     existing_banner_imgs = set((await db.execute(select(Banner.image_desktop))).scalars().all())
     banners_added = 0
     for b in raw_banners:
@@ -473,7 +473,7 @@ async def import_scraped_data(
         banners_added += 1
 
     # 5. Blogs
-    raw_blogs = _load_json(data_dir / "blogs.json")
+    raw_blogs = load_json(data_dir / "blogs.json")
     blog_cats = {bc.slug: bc for bc in (await db.execute(select(BlogCategory))).scalars().all()}
     blogs_upserted = 0
     for bl in raw_blogs:
@@ -515,7 +515,7 @@ async def import_scraped_data(
         blogs_upserted += 1
 
     # 6. Policy Pages
-    raw_pages = _load_json(data_dir / "pages.json")
+    raw_pages = load_json(data_dir / "pages.json")
     pages_upserted = 0
     for pg in raw_pages:
         p_slug = pg["slug"][:120]
@@ -537,7 +537,7 @@ async def import_scraped_data(
         pages_upserted += 1
 
     # 7. FAQs
-    raw_faqs = _load_json(data_dir / "faqs.json") if publish else []
+    raw_faqs = load_json(data_dir / "faqs.json") if publish else []
     existing_faqs = {
         f.question_en.strip().lower(): f for f in (await db.execute(select(Faq))).scalars().all()
     }
