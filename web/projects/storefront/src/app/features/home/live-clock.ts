@@ -8,25 +8,20 @@ import {
   signal,
 } from '@angular/core';
 
+import { IconComponent } from '../../shared/icon';
 import { ClockParts, formatClock } from './home-helpers';
 
-/** Live digital clock shown opposite "Top Categories" on the homepage (reference parity). */
+/** The time at the visitor's place, small and quiet beside a heading. */
 @Component({
   selector: 'sc-live-clock',
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (clock(); as c) {
-      <div
-        class="inline-flex items-baseline gap-1 font-mono font-bold tabular-nums text-brand-500"
-        aria-label="Current local time"
-      >
-        <span class="text-xl tracking-wider sm:text-2xl">{{ c.hm }}</span>
-        <span class="flex flex-col text-[10px] leading-tight">
-          <span class="text-ink">{{ c.ampm }}</span>
-          <span>{{ c.sec }}</span>
-        </span>
-      </div>
-    }
+    <span class="flex min-h-5 items-center gap-1.5 text-sm tabular-nums text-muted">
+      @if (clock(); as c) {
+        <sc-icon name="clock" class="size-4" />{{ c.hm }}{{ c.sec }} {{ c.ampm }}
+      }
+    </span>
   `,
 })
 export class LiveClockComponent {

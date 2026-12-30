@@ -141,32 +141,59 @@
 @utility chip {
   @apply inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-4 text-sm font-medium text-ink transition hover:border-brand-300 hover:text-brand-600;
 }
-/* Edge of small half circles, like lace, outside the box and in the colour given as --lace. */
+/*
+ * Edge of half circles, like lace, outside the box and in the colour given as --lace. Each is --lace-size wide.
+ * With --lace-hole set to the colour behind it, every half circle gets a small hole, as in cotton lace.
+ */
 @utility lace-below {
   position: relative;
   &::after {
+    --size: var(--lace-size, 0.75rem);
     content: '';
     position: absolute;
     inset-inline: 0;
     top: 100%;
     z-index: 1;
-    height: 0.375rem;
+    height: calc(var(--size) / 2);
     pointer-events: none;
-    background: radial-gradient(circle at 50% 0, var(--lace) 0.34rem, transparent 0.375rem) center
-      top / 0.75rem 0.375rem repeat-x;
+    background:
+      radial-gradient(
+          circle at 50% 38%,
+          var(--lace-hole, transparent) calc(var(--size) * 0.08),
+          transparent calc(var(--size) * 0.1)
+        )
+        center top / var(--size) calc(var(--size) / 2) repeat-x,
+      radial-gradient(
+          circle at 50% 0,
+          var(--lace) calc(var(--size) * 0.46),
+          transparent calc(var(--size) * 0.5)
+        )
+        center top / var(--size) calc(var(--size) / 2) repeat-x;
   }
 }
 @utility lace-above {
   position: relative;
   &::before {
+    --size: var(--lace-size, 1.5rem);
     content: '';
     position: absolute;
     inset-inline: 0;
     bottom: 100%;
-    height: 0.75rem;
+    height: calc(var(--size) / 2);
     pointer-events: none;
-    background: radial-gradient(circle at 50% 100%, var(--lace) 0.7rem, transparent 0.75rem) center
-      bottom / 1.5rem 0.75rem repeat-x;
+    background:
+      radial-gradient(
+          circle at 50% 62%,
+          var(--lace-hole, transparent) calc(var(--size) * 0.08),
+          transparent calc(var(--size) * 0.1)
+        )
+        center bottom / var(--size) calc(var(--size) / 2) repeat-x,
+      radial-gradient(
+          circle at 50% 100%,
+          var(--lace) calc(var(--size) * 0.46),
+          transparent calc(var(--size) * 0.5)
+        )
+        center bottom / var(--size) calc(var(--size) / 2) repeat-x;
   }
 }
 @utility no-scrollbar {

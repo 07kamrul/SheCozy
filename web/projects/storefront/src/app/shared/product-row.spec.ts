@@ -1,6 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { ProductCard } from '../core/api.types';
 import { ProductRowComponent } from './product-row';
+
+const PRODUCTS: readonly ProductCard[] = [];
 
 describe('ProductRowComponent', () => {
   const sizes = { clientWidth: 400, scrollWidth: 400 };
@@ -23,7 +26,7 @@ describe('ProductRowComponent', () => {
   async function create(scrollWidth: number): Promise<ComponentFixture<ProductRowComponent>> {
     sizes.scrollWidth = scrollWidth;
     const fixture = TestBed.createComponent(ProductRowComponent);
-    fixture.componentRef.setInput('products', []);
+    fixture.componentRef.setInput('products', null);
     fixture.componentRef.setInput('label', 'New Arrivals');
     await fixture.whenStable();
     return fixture;
@@ -52,5 +55,13 @@ describe('ProductRowComponent', () => {
     track.dispatchEvent(new Event('scroll'));
     await fixture.whenStable();
     expect(buttons(fixture)).toEqual(['Show previous products']);
+  });
+
+  it('measures again when the products arrive', async () => {
+    const fixture = await create(1000);
+    sizes.scrollWidth = 400;
+    fixture.componentRef.setInput('products', [...PRODUCTS]);
+    await fixture.whenStable();
+    expect(buttons(fixture)).toEqual([]);
   });
 });

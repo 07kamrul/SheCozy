@@ -3,7 +3,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 
 import { AuthStore } from '../core/auth.store';
 import { CartStore } from '../core/cart.store';
-import { I18nStore } from '../core/i18n.store';
 import { NotificationsStore } from '../core/notifications.store';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent } from '../shared/icon';
@@ -38,37 +37,36 @@ const BADGE =
         <span [class]="pill"><sc-icon name="layout-grid" class="size-5.5" /></span
         >{{ 'nav.categories' | t }}
       </a>
-      <button
-        type="button"
-        [class]="item"
-        [attr.aria-label]="i18n.t('header.openCart', { count: cart.count() })"
-        (click)="cart.drawerOpen.set(true)"
-      >
+      <button type="button" [class]="item" (click)="cart.drawerOpen.set(true)">
         <span [class]="pill">
           <sc-icon name="shopping-bag" class="size-5.5" />
           @if (cart.count() > 0) {
-            <span [class]="badge">{{ cart.count() }}</span>
+            <span [class]="badge" aria-hidden="true">{{ cart.count() }}</span>
           }
         </span>
-        {{ 'nav.cart' | t }}
+        <span
+          >{{ 'nav.cart' | t }}
+          @if (cart.count() > 0) {
+            <span class="sr-only">{{ 'nav.items' | t: { count: cart.count() } }}</span>
+          }
+        </span>
       </button>
       @if (auth.isLoggedIn()) {
-        <a
-          routerLink="/notifications"
-          routerLinkActive
-          ariaCurrentWhenActive="page"
-          [class]="item"
-          [attr.aria-label]="i18n.t('header.unread', { count: notifications.unread() })"
-        >
+        <a routerLink="/notifications" routerLinkActive ariaCurrentWhenActive="page" [class]="item">
           <span [class]="pill">
             <sc-icon name="bell" class="size-5.5" />
             @if (notifications.unread() > 0) {
-              <span [class]="badge">{{
+              <span [class]="badge" aria-hidden="true">{{
                 notifications.unread() > 99 ? '99+' : notifications.unread()
               }}</span>
             }
           </span>
-          {{ 'nav.alerts' | t }}
+          <span
+            >{{ 'nav.alerts' | t }}
+            @if (notifications.unread() > 0) {
+              <span class="sr-only">{{ 'nav.unread' | t: { count: notifications.unread() } }}</span>
+            }
+          </span>
         </a>
       } @else {
         <a routerLink="/login" [queryParams]="{ returnUrl: '/notifications' }" [class]="item">
@@ -90,7 +88,6 @@ const BADGE =
 export class BottomNavComponent {
   protected readonly auth = inject(AuthStore);
   protected readonly cart = inject(CartStore);
-  protected readonly i18n = inject(I18nStore);
   protected readonly notifications = inject(NotificationsStore);
   protected readonly item = ITEM;
   protected readonly pill = PILL;

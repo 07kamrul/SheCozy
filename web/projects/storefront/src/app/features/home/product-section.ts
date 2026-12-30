@@ -1,81 +1,55 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Params } from '@angular/router';
 
-import { HomeSection } from '../../core/api.types';
+import { HomeSection, Paged, ProductCard } from '../../core/api.types';
 import { I18nStore } from '../../core/i18n.store';
-import { CatalogService, SortKey } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
-import { ProductCardComponent } from '../../shared/product-card';
 import { ProductGridComponent } from '../../shared/product-grid';
+import { ProductRowComponent } from '../../shared/product-row';
+import { SectionHeadComponent } from '../../shared/section-head';
 
-const DEFAULT_LIMIT = 10;
+const ROW_TYPES: readonly HomeSection['type'][] = ['product_carousel', 'flash_deal'];
 
-/** A home section that renders a product grid/carousel from its admin config. */
+/** Products chosen by the settings of a home section, as a row to swipe or as a grid. */
 @Component({
   selector: 'sc-product-section',
-  imports: [RouterLink, ProductGridComponent, ProductCardComponent, TPipe],
+  imports: [ProductGridComponent, ProductRowComponent, SectionHeadComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @let s = section();
-    @if (products.isLoading() || items().length) {
-      <section class="mt-8 sm:mt-10">
-        <div class="mb-4 flex items-end justify-between border-b-2 border-brand-100">
-          <h2 class="section-title -mb-0.5 border-b-2 border-brand-500 pb-2">
-            @if (s.type === 'flash_deal') {
-              <span aria-hidden="true">⚡</span>
-            }
-            {{ i18n.pick(s.title_en || '', s.title_bn) }}
-          </h2>
-          <a
-            [routerLink]="viewAllLink()"
-            [queryParams]="viewAllParams()"
-            class="pb-2 text-sm font-semibold text-brand-600 hover:underline"
-            >{{ (s.config.category ? 'home.seeMore' : 'home.viewAll') | t }} →</a
-          >
-        </div>
-        @if (s.type === 'product_carousel' || s.type === 'flash_deal') {
-          <div
-            class="-mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-2 sm:-mx-4 sm:px-4"
-          >
-            @for (p of items(); track p.id) {
-              <div class="w-40 shrink-0 snap-start sm:w-48"><sc-product-card [product]="p" /></div>
-            }
-          </div>
+    @if (!page() || page()?.items?.length) {
+      <section class="container-sc mt-14 sm:mt-20" [attr.aria-label]="title() || null">
+        <sc-section-head
+          [title]="title()"
+          [link]="allLink()"
+          [params]="allParams()"
+          [linkText]="'home.viewAll' | t"
+        />
+        @if (isRow()) {
+          <sc-product-row [products]="page()?.items ?? null" [label]="title()" />
         } @else {
-          <sc-product-grid [products]="items()" [loading]="products.isLoading()" />
+          <sc-product-grid [products]="page()?.items ?? []" [loading]="!page()" />
         }
       </section>
     }
   `,
 })
 export class ProductSectionComponent {
+  private readonly i18n = inject(I18nStore);
+
   readonly section = input.required<HomeSection>();
-  private readonly catalog = inject(CatalogService);
-  protected readonly i18n = inject(I18nStore);
+  /** The products, or null while they load. Without products the whole section is left out. */
+  readonly page = input.required<Paged<ProductCard[]> | null>();
 
-  protected readonly products = rxResource({
-    params: () => this.section().config,
-    stream: ({ params: c }) =>
-      this.catalog.products({
-        category: c.category ?? null,
-        tag: c.tag ?? null,
-        sort: (c.sort as SortKey) ?? 'newest',
-        limit: c.limit ?? DEFAULT_LIMIT,
-        in_stock: true,
-        sold: c.sold ?? null,
-      }),
-  });
-
-  protected readonly items = computed(() =>
-    this.products.hasValue() ? this.products.value().items : [],
+  protected readonly title = computed(() =>
+    this.i18n.pick(this.section().title_en ?? '', this.section().title_bn),
   );
-  protected readonly viewAllLink = computed(() => {
-    const c = this.section().config;
-    return c.category ? ['/category', c.category] : ['/shop'];
+  protected readonly isRow = computed(() => ROW_TYPES.includes(this.section().type));
+  protected readonly allLink = computed(() => {
+    const { category } = this.section().config;
+    return category ? ['/category', category] : '/shop';
   });
-  protected readonly viewAllParams = computed(() => {
-    const c = this.section().config;
-    return { ...(c.tag ? { tag: c.tag } : {}), ...(c.sort ? { sort: c.sort } : {}) };
+  protected readonly allParams = computed<Params>(() => {
+    const { tag, sort } = this.section().config;
+    return { ...(tag ? { tag } : {}), ...(sort ? { sort } : {}) };
   });
 }

@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  afterNextRender,
+  afterRenderEffect,
   input,
   signal,
   viewChild,
@@ -12,16 +12,18 @@ import { ProductCard } from '../core/api.types';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent } from './icon';
 import { ProductCardComponent } from './product-card';
+import { ProductSkeletonComponent } from './product-skeleton';
 
 /** Share of the visible width that one press on an arrow moves the row. */
 const STEP = 0.8;
+const ITEM = 'w-[44vw] max-w-52 shrink-0 snap-start sm:w-52 lg:w-56 lg:max-w-56';
 
 /** One row of product cards: swiped with a finger, moved with arrows where there is a mouse. */
 @Component({
   selector: 'sc-product-row',
-  imports: [IconComponent, ProductCardComponent, TPipe],
+  imports: [IconComponent, ProductCardComponent, ProductSkeletonComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'group/row relative block' },
+  host: { class: 'relative block', '(window:resize)': 'update()' },
   template: `
     <div
       #track
@@ -33,11 +35,13 @@ const STEP = 0.8;
       (mouseenter)="update()"
     >
       @for (p of products(); track p.id; let i = $index) {
-        <sc-product-card
-          [product]="p"
-          [priority]="i < priorityCount()"
-          class="w-[44vw] max-w-52 shrink-0 snap-start sm:w-52 lg:w-56 lg:max-w-56"
-        />
+        <sc-product-card [product]="p" [priority]="i < priorityCount()" [class]="item" />
+      } @empty {
+        @if (!products()) {
+          @for (i of skeletons; track i) {
+            <sc-product-skeleton [class]="item" />
+          }
+        }
       }
     </div>
     @if (canGoBack()) {
@@ -65,18 +69,25 @@ const STEP = 0.8;
 export class ProductRowComponent {
   private readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
 
-  readonly products = input.required<readonly ProductCard[]>();
+  /** Null while the products load. */
+  readonly products = input.required<readonly ProductCard[] | null>();
   /** Names the row for screen readers, who can move it with the arrow keys. */
   readonly label = input.required<string>();
   readonly priorityCount = input(0);
 
   protected readonly canGoBack = signal(false);
   protected readonly canGoOn = signal(false);
+  protected readonly skeletons = [1, 2, 3, 4, 5];
+  protected readonly item = ITEM;
   protected readonly arrow =
     'absolute top-[calc(50%-3.5rem)] z-20 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white shadow-md transition hover:text-brand-600 [@media(hover:hover)]:lg:flex';
 
   constructor() {
-    afterNextRender(() => this.update());
+    // Measured again whenever other products are shown, e.g. after the grey stand-ins.
+    afterRenderEffect(() => {
+      this.products();
+      this.update();
+    });
   }
 
   protected update(): void {

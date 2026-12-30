@@ -2,13 +2,19 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 import { GARMENTS, Garment } from './garment-paths';
 
-/** First match wins, so sets and sports bras come before the plain bra. */
+/** First match wins, so sets and the special types of bra come before the plain one. */
 const BY_WORD: readonly [RegExp, Garment][] = [
   [/\bsets?\b|combo/, 'set'],
   [/sport|active|gym/, 'sports'],
   [/body-?suit/, 'bodysuit'],
   [/shape|corset|girdle/, 'shapewear'],
-  [/\bbras?\b|bralette/, 'bra'],
+  [/strapless|bandeau/, 'strapless'],
+  [/silicon|stick-?on|adhesive/, 'cups'],
+  [/push-?up/, 'pushup'],
+  [/minimi[sz]er|full-?(cup|coverage)/, 'full'],
+  [/nursing|maternity|feeding/, 'nursing'],
+  [/bralette|(cotton|soft|wire-?free)-bra/, 'bralette'],
+  [/\bbras?\b/, 'bra'],
   [/pant(y|ies)|brief|thong/, 'panty'],
   [/night|sleep|gown|pajama|pyjama/, 'nighty'],
   [/stocking|sock|tights/, 'stocking'],
@@ -21,7 +27,7 @@ export function garmentFor(slug: string): Garment {
   return BY_WORD.find(([words]) => words.test(slug))?.[1] ?? 'bow';
 }
 
-/** Decorative line drawing in the colour of the text around it. Give it a size class. */
+/** Decorative line drawing in the colour of the text around it. Lines stay thin at any size. Give it a size class. */
 @Component({
   selector: 'sc-garment-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,11 +38,11 @@ export function garmentFor(slug: string): Garment {
       class="block size-full"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.6"
+      stroke-width="1.75"
       stroke-linecap="round"
       stroke-linejoin="round"
     >
-      <path [attr.d]="path()" />
+      <path [attr.d]="path()" vector-effect="non-scaling-stroke" />
     </svg>
   `,
 })

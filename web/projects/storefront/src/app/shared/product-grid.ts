@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 
 import { ProductCard } from '../core/api.types';
 import { ProductCardComponent } from './product-card';
+import { ProductSkeletonComponent } from './product-skeleton';
 
 const DEFAULT_PLACEHOLDERS = 10;
 
 /** Product cards in two to five columns, or grey stand-ins of the same shape while they load. */
 @Component({
   selector: 'sc-product-grid',
-  imports: [ProductCardComponent],
+  imports: [ProductCardComponent, ProductSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -17,11 +18,7 @@ const DEFAULT_PLACEHOLDERS = 10;
     >
       @if (loading()) {
         @for (i of skeletons(); track i) {
-          <div>
-            <div class="skeleton aspect-[3/4] rounded-xl"></div>
-            <div class="skeleton mt-3 h-4 w-10/12"></div>
-            <div class="skeleton mt-3 h-4 w-5/12"></div>
-          </div>
+          <sc-product-skeleton />
         }
       } @else {
         @for (p of products(); track p.id; let i = $index) {

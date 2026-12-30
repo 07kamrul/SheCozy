@@ -20,10 +20,7 @@ export function formatClock(date: Date): ClockParts {
   };
 }
 
-/**
- * Flatten top-level categories + bra sub-categories into up to 18 tiles matching the
- * reference 9x2 "Top Categories" showcase (Padded Bra, Strapless Bra, ..., Accessories).
- */
+/** The categories to show on the home page: all top ones, with the types of bra instead of one "Bra" tile. */
 export function buildTopCategoryTiles(roots: readonly CategoryNode[]): CategoryNode[] {
   const flat: CategoryNode[] = [];
   for (const root of roots) {

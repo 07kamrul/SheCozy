@@ -169,7 +169,10 @@ export const RESOURCES: readonly ResourceConfig[] = [
         label: 'Config',
         type: 'json',
         initial: '{\n  "sort": "newest",\n  "limit": 8\n}',
-        help: 'Keys: category, tag, sort, limit, collection',
+        help:
+          'Products: category, tag, sort, limit, and "sold": true for best sellers customers have already received. ' +
+          'Category tiles: leave empty to show all categories, or list your own as ' +
+          '"tiles": [{"title_en": "…", "title_bn": "…", "category": "nightwear", "icon": "moon", "image_url": "/media/…"}].',
       },
       {
         key: 'platform',
