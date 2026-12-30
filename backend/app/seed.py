@@ -2,7 +2,8 @@
 
 Run:
     python -m app.seed             # full seed (including demo catalog)
-    python -m app.seed --base-only # base data only (locations, roles, settings, super admin)
+    python -m app.seed --base-only # base data only (locations, roles, settings, super admin), and starter
+                                   # pages, FAQs and home page if the shop has none
 """
 
 import argparse
@@ -10,7 +11,7 @@ import asyncio
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -29,7 +30,8 @@ from app.modules.catalog.models import (
     ProductVariant,
     SizeChart,
 )
-from app.modules.content.models import BlogCategory, Setting
+from app.modules.content.models import BlogCategory, BlogPost, Faq, Page, Setting
+from app.modules.content.starter import add_faqs, add_pages, add_posts, add_web_home
 from app.modules.inventory.models import InventoryLevel, Warehouse
 from app.modules.locations.models import Area, District, Division, ShippingZone
 from app.modules.notifications.models import NotificationTemplate
@@ -472,7 +474,7 @@ async def seed_public_settings(db: AsyncSession) -> None:
     await db.flush()
 
 
-def _home_section_specs(top_categories: list[Category]) -> list[tuple[str, str, dict[str, Any]]]:
+def default_home_sections(top_categories: list[Category]) -> list[tuple[str, str, dict[str, Any]]]:
     """Reference home order: tiles, featured, best sellers, one grid per top category, more to love, new."""
     category_grids = [
         ("product_grid", c.name_en, {"category": c.slug, "limit": CATEGORY_GRID_LIMIT})
@@ -501,9 +503,22 @@ async def seed_home_sections(db: AsyncSession) -> None:
             )
         ).scalars()
     )
-    for order, (kind, title, config) in enumerate(_home_section_specs(top_categories)):
+    for order, (kind, title, config) in enumerate(default_home_sections(top_categories)):
         db.add(HomeSection(type=kind, title_en=title, config=config, sort_order=order))
     await db.flush()
+
+
+async def seed_starter_content(db: AsyncSession) -> None:
+    """Give a new shop its own pages, FAQs, blog posts and home page. A shop that has any is left alone."""
+    for model in (Page, Faq, BlogPost, HomeSection):
+        if (await db.execute(select(func.count()).select_from(model))).scalar_one():
+            return
+    await seed_home_sections(db)
+    await db.execute(update(HomeSection).values(platform="app"))  # the website has its own layout
+    await add_web_home(db)
+    await add_pages(db)
+    await add_faqs(db)
+    await add_posts(db)
 
 
 async def seed_base_data(db: AsyncSession) -> None:
@@ -523,6 +538,8 @@ async def main(base_only: bool = False) -> None:
         await seed_base_data(db)
         if not base_only:
             await _seed_catalog(db)
+        await seed_starter_content(db)
+        if not base_only:
             await seed_home_sections(db)
         await db.commit()
         counts = {}
