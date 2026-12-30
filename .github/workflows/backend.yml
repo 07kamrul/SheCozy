@@ -27,7 +27,8 @@ jobs:
       - run: ruff check app tests
       - run: pytest -q --cov=app --cov-report=term --cov-fail-under=80
 
-  # Deploys the real image to an empty server and checks the catalog and images arrive.
+  # Deploys the real image to an empty server, with the catalog that was copied from another shop switched on.
+  # It must arrive as drafts, and after the commands in docs/15-catalog-import-runbook.md none of it is public.
   deploy-rehearsal:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -36,6 +37,7 @@ jobs:
       SC_DB_PASSWORD: "ci-p@ss/w:rd#1"  # special characters on purpose
       SC_JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
       SC_COURIER_WEBHOOK_SECRET: ci-only-webhook-secret
+      SC_CATALOG_SYNC_ON_START: "true"
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build api
@@ -43,8 +45,23 @@ jobs:
         run: |
           timeout 600 sh -c 'until docker compose logs api | grep -qE "catalog-sync.*(finished|FAILED)"; do sleep 3; done'
           timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:8000/healthz; do sleep 2; done'
-      - run: bash infra/catalog_check.sh http://localhost:8000 400 20
-      - name: Redeploy and check nothing is duplicated
+      - name: Check the catalog and its images arrived, as drafts only
+        run: |
+          sql() { docker compose exec -T db psql -U shecozy -d shecozy -Atc "$1"; }
+          sql "SELECT status, count(*) FROM products GROUP BY status"
+          test "$(sql "SELECT count(*) FROM products WHERE status = 'draft'")" -ge 400
+          test "$(sql "SELECT count(*) FROM products WHERE status <> 'draft'")" = 0
+          curl -sf -o /dev/null "http://localhost:8000$(sql "SELECT url FROM product_images ORDER BY id LIMIT 1")"
+      - name: Take the copied content off with the runbook's commands
+        run: |
+          docker compose exec -T api python -m scripts.refresh_store
+          docker compose exec -T api python -m scripts.refresh_store --apply
+          docker compose exec -T api python -m scripts.remove_copied_images
+          docker compose run --rm -T --user root -v "$PWD/backups:/backups" api \
+            python -m scripts.remove_copied_images --backup-dir /backups --apply
+          ls -l backups
+      - run: bash infra/catalog_check.sh http://localhost:8000
+      - name: Redeploy and check nothing is duplicated or public again
         run: |
           count() { docker compose exec -T db psql -U shecozy -d shecozy -Atc "SELECT (SELECT count(*) FROM products), (SELECT count(*) FROM product_variants), (SELECT count(*) FROM product_images), (SELECT count(*) FROM banners)"; }
           before="$(count)"
@@ -53,7 +70,7 @@ jobs:
           timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:8000/healthz; do sleep 2; done'
           # The API starts even when the load fails, so look for that explicitly.
           if docker compose logs api | grep "catalog-sync.*FAILED"; then exit 1; fi
-          bash infra/catalog_check.sh http://localhost:8000 400 20
+          bash infra/catalog_check.sh http://localhost:8000
           after="$(count)"
           echo "before=$before after=$after"
           test "$before" = "$after"
