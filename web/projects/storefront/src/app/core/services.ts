@@ -24,6 +24,7 @@ import {
   ProductCard,
   ProductDetail,
   Quote,
+  RelatedProducts,
   Review,
   ReturnRequestSummary,
   ShippingZone,
@@ -99,7 +100,7 @@ export class CatalogService {
     return this.api.get(`/products/${encodeURIComponent(slug)}`);
   }
 
-  related(slug: string): Observable<ProductCard[]> {
+  related(slug: string): Observable<RelatedProducts> {
     return this.api.get(`/products/${encodeURIComponent(slug)}/related`);
   }
 

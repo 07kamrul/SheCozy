@@ -14,6 +14,14 @@ export function matchVariant(
   return variants.find((v) => wanted.every((id) => v.value_ids.includes(id))) ?? null;
 }
 
+/** What the shopper still has to choose. */
+export function missingOptions(
+  attributes: readonly ProductAttribute[],
+  selection: Selection,
+): ProductAttribute[] {
+  return attributes.filter((attribute) => selection[attribute.id] === undefined);
+}
+
 /** Whether choosing `valueId` can still lead to an in-stock variant given the other selections. */
 export function isValueAvailable(
   attributeId: number,

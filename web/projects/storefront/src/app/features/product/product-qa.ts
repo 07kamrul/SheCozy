@@ -14,7 +14,10 @@ import { firstValueFrom } from 'rxjs';
 import { errorMessage } from '../../core/api';
 import { ProductQuestion } from '../../core/api.types';
 import { AuthStore } from '../../core/auth.store';
+import { I18nStore } from '../../core/i18n.store';
+import { onceFromServer } from '../../core/page-data';
 import { CatalogService } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { NAME_MAX, QUESTION_MAX, validateQuestion } from './question-rules';
 
@@ -23,30 +26,30 @@ const PAGE_SIZE = 5;
 /** S1: published questions & answers plus an "Ask a question" form (moderated). */
 @Component({
   selector: 'sc-product-qa',
-  imports: [DatePipe],
+  imports: [DatePipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mt-8 max-w-3xl" aria-labelledby="qa-heading">
-      <div class="mb-3 flex items-center justify-between gap-3">
-        <h2 id="qa-heading" class="section-title mb-0">Questions &amp; answers</h2>
+    <section class="mt-8 max-w-2xl" aria-labelledby="qa-heading">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="qa-heading" class="text-2xl sm:text-3xl">{{ 'qa.title' | t }}</h2>
         @if (!formOpen()) {
-          <button class="btn-outline px-3 py-1.5" (click)="formOpen.set(true)">
-            Ask a question
+          <button type="button" class="btn-outline" (click)="formOpen.set(true)">
+            {{ 'qa.ask' | t }}
           </button>
         }
       </div>
 
       @if (submitted()) {
-        <p class="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-700" role="status">
-          Thanks! Your question was submitted for review. We'll publish it with an answer soon.
+        <p class="mb-4 rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-800" role="status">
+          {{ 'qa.sent' | t }}
         </p>
       }
 
       @if (formOpen()) {
-        <form class="mb-6 space-y-3 rounded-lg border border-line p-4" (submit)="submit($event)">
+        <form class="card mb-6 space-y-4 p-4 sm:p-5" novalidate (submit)="submit($event)">
           @if (!auth.isLoggedIn()) {
             <div>
-              <label class="label" for="qa-name">Your name</label>
+              <label class="label" for="qa-name">{{ 'qa.name' | t }}</label>
               <input
                 id="qa-name"
                 class="input"
@@ -58,7 +61,7 @@ const PAGE_SIZE = 5;
             </div>
           }
           <div>
-            <label class="label" for="qa-question">Your question</label>
+            <label class="label" for="qa-question">{{ 'qa.question' | t }}</label>
             <textarea
               id="qa-question"
               class="input min-h-24"
@@ -72,12 +75,12 @@ const PAGE_SIZE = 5;
               <p id="qa-error" class="field-error" role="alert">{{ formError() }}</p>
             }
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <button class="btn-primary" type="submit" [disabled]="sending()">
-              {{ sending() ? 'Sending…' : 'Submit question' }}
+              {{ (sending() ? 'qa.sending' : 'qa.send') | t }}
             </button>
-            <button class="btn border border-line" type="button" (click)="formOpen.set(false)">
-              Cancel
+            <button class="btn hover:text-brand-600" type="button" (click)="formOpen.set(false)">
+              {{ 'qa.cancel' | t }}
             </button>
           </div>
         </form>
@@ -87,35 +90,44 @@ const PAGE_SIZE = 5;
         <div class="skeleton h-16"></div>
       } @else if (first.error()) {
         <p class="text-sm text-muted">
-          Could not load questions.
-          <button class="font-semibold text-brand-600 underline" (click)="first.reload()">Retry</button>
+          {{ 'qa.failed' | t }}
+          <button
+            type="button"
+            class="font-semibold text-brand-600 underline underline-offset-4"
+            (click)="first.reload()"
+          >
+            {{ 'common.tryAgain' | t }}
+          </button>
         </p>
       } @else {
         <ul class="divide-y divide-line">
           @for (q of items(); track q.id) {
-            <li class="py-3 text-sm">
-              <p><b class="text-brand-600">Q:</b> {{ q.question }}</p>
-              <p class="mt-0.5 text-xs text-muted">
+            <li class="py-4 first:pt-0">
+              <p class="font-semibold">{{ q.question }}</p>
+              <p class="mt-0.5 text-[13px] text-muted">
                 {{ q.author_name }}
                 @if (q.created_at) {
                   · {{ q.created_at | date: 'mediumDate' }}
                 }
               </p>
               @if (q.answer) {
-                <p class="mt-2 rounded bg-brand-50 p-2"><b>A:</b> {{ q.answer }}</p>
+                <p class="mt-2.5 rounded-xl bg-brand-50 px-4 py-3 text-[15px] leading-relaxed">
+                  {{ q.answer }}
+                </p>
               }
             </li>
           } @empty {
-            <li class="py-3 text-sm text-muted">No questions yet. Be the first to ask!</li>
+            <li class="text-sm text-muted">{{ 'qa.none' | t }}</li>
           }
         </ul>
         @if (canShowMore()) {
           <button
-            class="mt-2 text-sm font-semibold text-brand-600 hover:underline disabled:opacity-50"
+            type="button"
+            class="mt-2 min-h-11 text-sm font-semibold text-brand-600 underline-offset-4 hover:underline disabled:opacity-50"
             [disabled]="loadingMore()"
             (click)="showMore()"
           >
-            {{ loadingMore() ? 'Loading…' : 'Show more questions' }}
+            {{ (loadingMore() ? 'common.loading' : 'qa.more') | t }}
           </button>
         }
       }
@@ -126,12 +138,14 @@ export class ProductQaComponent {
   readonly slug = input.required<string>();
 
   private readonly catalog = inject(CatalogService);
+  private readonly i18n = inject(I18nStore);
   private readonly toasts = inject(Toasts);
   protected readonly auth = inject(AuthStore);
   protected readonly questionMax = QUESTION_MAX;
   protected readonly nameMax = NAME_MAX;
 
   protected readonly first = rxResource({
+    id: onceFromServer('questions'),
     params: () => this.slug(),
     stream: ({ params }) => this.catalog.questions(params, 1, PAGE_SIZE),
   });
@@ -174,7 +188,8 @@ export class ProductQaComponent {
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
     const isGuest = !this.auth.isLoggedIn();
-    const error = validateQuestion({ question: this.question(), name: this.name() }, isGuest);
+    const draft = { question: this.question(), name: this.name() };
+    const error = validateQuestion(draft, isGuest, (key, params) => this.i18n.t(key, params));
     this.formError.set(error);
     if (error) return;
     this.sending.set(true);

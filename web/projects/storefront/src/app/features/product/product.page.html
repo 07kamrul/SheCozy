@@ -1,307 +1,84 @@
-<div class="container-sc py-4 sm:py-6">
-  @if (product.error()) {
+@if (isMissing()) {
+  <sc-not-found-page />
+} @else if (product.error()) {
+  <div class="container-sc py-10">
     <sc-error [message]="errorText()" (retry)="product.reload()" />
-  } @else if (!p()) {
-    <div class="grid gap-6 md:grid-cols-2">
-      <div class="skeleton aspect-[3/4]"></div>
-      <div class="space-y-4"><div class="skeleton h-8 w-3/4"></div><div class="skeleton h-6 w-1/3"></div><div class="skeleton h-24"></div></div>
-    </div>
-  } @else {
-    @let prod = p()!;
-    <nav class="mb-3 text-xs text-muted" aria-label="Breadcrumb">
-      <a routerLink="/" class="hover:text-brand-600">Home</a>
-      @if (prod.categories[0]; as cat) {
-        <span class="mx-1">/</span><a [routerLink]="['/category', cat.slug]" class="hover:text-brand-600">{{ cat.name_en }}</a>
-      }
-      <span class="mx-1">/</span><span class="text-ink">{{ prod.name_en }}</span>
-    </nav>
-
-    <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-8">
-    <div class="min-w-0">
-    <div class="grid gap-6 md:grid-cols-2 lg:gap-10">
-      <!-- Gallery -->
-      <section aria-label="Product images" class="md:sticky md:top-28 md:self-start">
-        <div class="relative aspect-[3/4] cursor-zoom-in overflow-hidden rounded-lg bg-brand-50"
-             (mousemove)="onZoom($event)" (mouseleave)="zoom.set(null)">
-          @if (showVideo() && video(); as vid) {
-            @if (vid.kind === 'embed') {
-              <iframe [src]="embedSrc()" [title]="'product.video' | t" class="absolute inset-0 h-full w-full" loading="lazy"
-                      allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-            } @else {
-              <video [src]="vid.src" controls preload="none" playsinline class="absolute inset-0 h-full w-full bg-black object-contain"></video>
-            }
-          } @else {
-            @let img = images()[activeImage()] ?? images()[0];
-            <img [ngSrc]="img.url" [alt]="img.alt || prod.name_en" fill priority sizes="(max-width: 768px) 100vw, 50vw"
-                 class="object-cover transition-transform duration-150"
-                 [style.transform-origin]="zoom() ? zoom()!.x + '% ' + zoom()!.y + '%' : 'center'"
-                 [style.transform]="zoom() ? 'scale(1.8)' : 'none'" />
-          }
-          @if (prod.discount_percent > 0) {
-            <span class="absolute left-3 top-3 rounded bg-brand-500 px-2 py-1 text-sm font-bold text-white">-{{ prod.discount_percent }}%</span>
-          }
-        </div>
-        @if (images().length > 1 || video()) {
-          <div class="mt-3 flex gap-2 overflow-x-auto">
-            @for (im of images(); track im.id; let i = $index) {
-              <button class="h-20 w-16 shrink-0 overflow-hidden rounded border-2"
-                      [class]="i === activeImage() ? 'border-brand-500' : 'border-transparent'"
-                      [attr.aria-label]="'Show image ' + (i + 1)" (click)="activeImage.set(i)">
-                <img [src]="im.url" [alt]="''" class="h-full w-full object-cover" loading="lazy" />
-              </button>
-            }
-            @if (video()) {
-              <button class="flex h-20 w-16 shrink-0 items-center justify-center rounded border-2 bg-ink text-2xl text-white"
-                      [class]="showVideo() ? 'border-brand-500' : 'border-transparent'"
-                      [attr.aria-label]="'product.video' | t" (click)="activeImage.set(images().length)">▶</button>
-            }
-          </div>
-        }
-      </section>
-
-      <!-- Buy box -->
-      <section>
-        @if (prod.brand) { <p class="text-sm font-semibold uppercase tracking-wide text-muted">{{ prod.brand.name }}</p> }
-        <h1 class="text-xl font-bold leading-snug sm:text-2xl">{{ i18n.pick(prod.name_en, prod.name_bn) }}</h1>
-        @if (prod.name_bn && i18n.locale() === 'en') { <p class="text-sm text-muted">{{ prod.name_bn }}</p> }
-        @if (prod.review_count > 0) {
-          <button class="mt-1" (click)="tab.set('reviews')"><sc-stars [rating]="+prod.avg_rating" [count]="prod.review_count" /></button>
-        }
-
-        <div class="mt-3 flex flex-wrap items-center gap-3">
-          <div class="flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-brand-600">
-              @if (showPriceRange()) { {{ prod.price_min | taka }} – {{ prod.price_max | taka }} } @else { {{ price() | taka }} }
-            </span>
-            <span class="text-xs text-muted">/{{ prod.unit || 'pcs' }}</span>
-            @if (comparePrice() && +comparePrice()! > +price()) {
-              <span class="text-muted line-through">{{ comparePrice() | taka }}</span>
-            }
-          </div>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-600 transition hover:bg-brand-100"
-            (click)="sizeChartOpen.set(true)"
-          >
-            📏 {{ 'product.sizeChartCta' | t }}
-          </button>
-        </div>
-        @if (prod.short_description) { <p class="mt-3 text-sm leading-relaxed text-gray-700">{{ prod.short_description }}</p> }
-
-        <!-- Attribute pickers -->
-        @for (attr of prod.attributes; track attr.id) {
-          <fieldset class="mt-5">
-            <div class="mb-2 flex items-center justify-between">
-              <legend class="text-sm font-bold">
-                {{ attr.name_en }}:
-                @for (v of attr.values; track v.id) { @if (selection()[attr.id] === v.id) { <span class="font-normal">{{ v.label_en }}</span> } }
-              </legend>
-              @if (attr.code === 'size') {
-                <button type="button" class="text-sm font-semibold text-brand-600 underline" (click)="sizeChartOpen.set(true)">📏 {{ 'product.sizeChart' | t }}</button>
-              }
-            </div>
-            <div class="flex flex-wrap gap-2">
-              @for (v of attr.values; track v.id) {
-                @let on = selection()[attr.id] === v.id;
-                @let available = isAvailable(attr.id, v.id);
-                @if (v.color_hex && attr.display === 'swatch') {
-                  <button class="relative h-9 w-9 rounded-full border-2 transition" [class]="on ? 'border-brand-500 ring-2 ring-brand-200' : 'border-line'"
-                          [style.background]="v.color_hex" [attr.aria-label]="v.label_en + (available ? '' : ' (out of stock)')" [attr.aria-pressed]="on" [title]="v.label_en"
-                          (click)="choose(attr.id, v.id)">
-                    @if (!available) { <span class="absolute inset-0 flex items-center justify-center text-lg text-red-600">╱</span> }
-                  </button>
-                } @else {
-                  <button class="min-w-12 rounded-md border px-3 py-2 text-sm font-semibold transition"
-                          [class]="on ? 'border-brand-500 bg-brand-500 text-white' : available ? 'border-line hover:border-brand-400' : 'border-dashed border-line text-gray-400 line-through'"
-                          [attr.aria-pressed]="on" [attr.aria-label]="v.label_en + (available ? '' : ' (out of stock)')"
-                          (click)="choose(attr.id, v.id)">{{ v.label_en }}</button>
-                }
-              }
-            </div>
-          </fieldset>
-        }
-        @if (attempted() && missingAttributes().length) {
-          <p class="field-error mt-2" role="alert">Please select {{ missingAttributes().join(' and ') }}.</p>
-        }
-
-        <!-- Stock state -->
-        @if (variant(); as v) {
-          @if (!v.in_stock) {
-            <div class="mt-5 rounded-lg border border-amber-200 bg-amber-50 p-4">
-              <p class="font-semibold text-amber-800">This option is out of stock</p>
-              <p class="mb-3 text-sm text-amber-700">Get an SMS as soon as it's back.</p>
-              <form class="flex gap-2" (submit)="$event.preventDefault(); requestStockAlert()">
-                <input class="input" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" aria-label="Mobile number"
-                       [value]="alertPhone()" (input)="alertPhone.set($any($event.target).value)" />
-                <button class="btn-dark shrink-0">Notify me</button>
-              </form>
-            </div>
-          } @else if (lowStock()) {
-            <p class="mt-4 text-sm font-semibold text-amber-600">⚡ Only {{ v.available }} left in stock</p>
-          }
-        } @else if (!prod.in_stock) {
-          <p class="mt-5 rounded-lg bg-gray-100 p-3 text-sm font-semibold text-muted">Currently out of stock</p>
-        }
-
-        <!-- Quantity + actions -->
-        @if (prod.in_stock && variant()?.in_stock !== false) {
-          <div class="mt-5 flex items-center gap-3">
-            <span class="text-sm font-bold">Qty</span>
-            <div class="flex items-center rounded-md border border-line">
-              <button class="px-3 py-2 text-lg disabled:opacity-40" [disabled]="qty() <= 1" (click)="changeQty(-1)" aria-label="Decrease quantity">−</button>
-              <span class="min-w-10 text-center font-semibold" aria-live="polite">{{ qty() }}</span>
-              <button class="px-3 py-2 text-lg disabled:opacity-40" [disabled]="qty() >= maxQty()" (click)="changeQty(1)" aria-label="Increase quantity">+</button>
-            </div>
-          </div>
-          <div class="mt-5 grid grid-cols-2 gap-3" (scInView)="buyButtonsInView.set($event)">
-            <button class="btn-outline py-3" [disabled]="cart.busy()" (click)="addToCart()">🛒 {{ 'product.addToCart' | t }}</button>
-            <button class="btn-primary py-3" [disabled]="cart.busy()" (click)="addToCart(true)">{{ 'product.buyNow' | t }}</button>
-          </div>
-        }
-        <button class="mt-3 text-sm font-semibold hover:text-brand-600" [class]="saved() ? 'text-brand-600' : 'text-muted'"
-                [attr.aria-pressed]="saved()" (click)="toggleWishlist()">{{ saved() ? ('♥ ' + ('product.savedToWishlist' | t)) : ('♡ ' + ('product.addToWishlist' | t)) }}</button>
-        @if (compareEnabled()) {
-          <button class="ml-4 mt-3 text-sm font-semibold hover:text-brand-600" [class]="compared() ? 'text-brand-600' : 'text-muted'"
-                  [attr.aria-pressed]="compared()" (click)="compare.toggle(prod.id)">⇄ {{ (compared() ? 'product.removeFromCompare' : 'product.addToCompare') | t }}</button>
-        }
-        <sc-share-buttons [title]="prod.name_en" [path]="'/product/' + prod.slug" />
-
-        <!-- Real numbers only: distinct visitors in the last five minutes, and all page views so far -->
-        <div
-          class="mt-4 inline-flex flex-wrap items-center gap-2 rounded-full border border-brand-100 bg-brand-50/70 px-3.5 py-1.5 text-xs font-medium text-ink"
-          aria-live="polite"
+  </div>
+} @else if (p(); as prod) {
+  <div class="container-sc pt-1 sm:pt-4">
+    <sc-breadcrumb [trail]="trail()" [current]="name()" />
+    <div
+      class="mt-1 grid gap-5 sm:mt-3 md:grid-cols-2 md:gap-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-12"
+    >
+      <sc-product-gallery
+        class="min-w-0 md:sticky md:top-28 md:self-start"
+        [photos]="photos()"
+        [name]="name()"
+        [videoUrl]="prod.video_url"
+        [discount]="prod.discount_percent"
+      >
+        <button
+          type="button"
+          class="flex size-12 items-center justify-center rounded-full bg-white/90 shadow-md transition hover:text-brand-500 active:scale-90 md:hidden"
+          [class.text-brand-400]="isSaved()"
+          [attr.aria-label]="(isSaved() ? 'card.unsave' : 'card.save') | t: { name: name() }"
+          [attr.aria-pressed]="isSaved()"
+          (click)="toggleWishlist(prod)"
         >
-          @if (activeViewers() > 1) {
-            <span>👁️ {{ i18n.t('product.viewingNow', { count: activeViewers() }) }}</span>
-            <span class="text-muted" aria-hidden="true">|</span>
-          }
-          <span>🔥 {{ i18n.t('product.totalViews', { count: totalViews() }) }}</span>
+          <sc-icon name="heart" [filled]="isSaved()" class="size-6" />
+        </button>
+      </sc-product-gallery>
+      <sc-buy-box
+        class="min-w-0"
+        [product]="prod"
+        [(selection)]="selection"
+        (showReviews)="openReviews()"
+      />
+    </div>
+
+    <div
+      class="mt-10 sm:mt-14 lg:grid lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:items-start lg:gap-14"
+    >
+      <div class="min-w-0">
+        <div #details class="scroll-mt-24 lg:scroll-mt-36">
+          <sc-product-tabs [product]="prod" [(tab)]="tab" />
         </div>
-
-        <ul class="mt-6 space-y-2 rounded-lg bg-brand-50 p-4 text-sm">
-          <li>🚚 Delivery: Dhaka 1–2 days, outside Dhaka 2–4 days</li>
-          <li>💵 Cash on delivery available</li>
-          <li>📦 Discreet packaging — no product name on the parcel</li>
-          <li>🔁 Report defects within 3 days for exchange (panties are non-returnable for hygiene)</li>
-        </ul>
-        @if (variant()) { <p class="mt-3 text-xs text-muted">SKU: {{ variant()!.sku }}</p> }
-      </section>
-    </div>
-
-    <!-- Tabs -->
-    <section class="mt-10">
-      <div class="flex gap-1 border-b border-line" role="tablist">
-        @for (t of [['description', 'Description'], ['reviews', 'Reviews (' + prod.review_count + ')'], ['delivery', 'Delivery & returns']]; track t[0]) {
-          <button role="tab" class="-mb-px border-b-2 px-4 py-3 text-sm font-semibold"
-                  [class]="tab() === t[0] ? 'border-brand-500 text-brand-600' : 'border-transparent text-muted hover:text-ink'"
-                  [attr.aria-selected]="tab() === t[0]" (click)="tab.set($any(t[0]))">{{ t[1] }}</button>
-        }
+        <sc-product-qa [slug]="prod.slug" />
       </div>
-      <div class="py-5">
-        @switch (tab()) {
-          @case ('description') {
-            @if (prod.description_html) {
-              <div class="prose-sc max-w-3xl" [innerHTML]="prod.description_html"></div>
-            } @else {
-              <p class="text-sm text-muted">No description yet.</p>
-            }
-          }
-          @case ('reviews') {
-            @if (reviews.hasValue() && reviews.value().items.length) {
-              <ul class="max-w-3xl divide-y divide-line">
-                @for (r of reviews.value().items; track r.id) {
-                  <li class="py-4">
-                    <div class="flex items-center gap-2">
-                      <sc-stars [rating]="r.rating" />
-                      <span class="text-sm font-semibold">{{ r.author_name }}</span>
-                      @if (r.is_verified_purchase) { <span class="rounded bg-green-50 px-1.5 text-xs text-green-700">✓ Verified purchase</span> }
-                    </div>
-                    @if (r.title) { <p class="mt-1 font-semibold">{{ r.title }}</p> }
-                    @if (r.body) { <p class="mt-1 text-sm text-gray-700">{{ r.body }}</p> }
-                    @if (r.reply) { <p class="mt-2 rounded bg-brand-50 p-2 text-sm"><b>Our reply:</b> {{ r.reply }}</p> }
-                  </li>
-                }
-              </ul>
-            } @else if (reviews.isLoading()) {
-              <div class="skeleton h-20 max-w-3xl"></div>
-            } @else {
-              <p class="text-sm text-muted">No reviews yet. Bought this? Review it from your order history.</p>
-            }
-          }
-          @case ('delivery') {
-            <div class="prose-sc max-w-3xl">
-              <p><b>Inside Dhaka:</b> 1–2 days. <b>Outside Dhaka:</b> 2–4 days. Free delivery on orders above ৳3,000.</p>
-              <p>Every parcel is packed in plain packaging with no product name on the outside.</p>
-              <p>If an item arrives damaged or wrong, tell us within 3 days of delivery and we'll exchange it. Panties are not returnable for hygiene reasons.</p>
-            </div>
-          }
-        }
-      </div>
-    </section>
-
-    <sc-product-qa [slug]="prod.slug" />
-    </div>
-
-    <aside class="hidden lg:block" aria-label="Top selling products">
-      <div class="sticky top-36">
+      <aside class="hidden lg:sticky lg:top-36 lg:block">
         @defer (on viewport) {
           <sc-top-selling [excludeId]="prod.id" />
         } @placeholder {
           <div class="h-96"></div>
         }
-      </div>
-    </aside>
+      </aside>
     </div>
 
-    @defer (on viewport) {
-      @if (related.hasValue() && related.value().length) {
-        <section class="mt-6">
-          <h2 class="section-title">{{ 'product.youMayLike' | t }}</h2>
-          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            @for (r of related.value(); track r.id) { <sc-product-card [product]="r" /> }
-          </div>
+    @defer (on viewport; hydrate on viewport) {
+      @if (alsoLike().length) {
+        <section class="mt-14 sm:mt-20" aria-labelledby="also-like-heading">
+          <h2 id="also-like-heading" class="section-title">{{ 'product.youMayLike' | t }}</h2>
+          <sc-product-row [products]="alsoLike()" [label]="'product.youMayLike' | t" />
         </section>
       }
     } @placeholder {
-      <div class="mt-6 h-40"></div>
+      <div class="mt-14 h-80 sm:mt-20"></div>
     }
-
     <sc-recently-viewed [excludeId]="prod.id" />
-
-    @if (sizeChartOpen()) {
-      <sc-size-chart-dialog [chart]="prod.size_chart" (closed)="sizeChartOpen.set(false)" />
-    }
-
-    @if (optionsModalOpen()) {
-      <div
-        class="fixed inset-0 z-50 flex items-center justify-center p-4"
-        role="alertdialog"
-        aria-modal="true"
-        [attr.aria-label]="'product.selectOptionsTitle' | t"
-        (keydown.escape)="optionsModalOpen.set(false)"
-      >
-        <div class="absolute inset-0 bg-black/50" (click)="optionsModalOpen.set(false)"></div>
-        <div class="relative w-full max-w-sm rounded-xl bg-white p-6 text-center shadow-2xl">
-          <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-2xl">
-            ⚠️
-          </div>
-          <h2 class="text-lg font-bold">{{ 'product.selectOptionsTitle' | t }}</h2>
-          <p class="mt-2 text-sm text-muted">
-            {{ i18n.t('product.selectOptionsHint', { attrs: missingAttributes().join(' & ') }) }}
-          </p>
-          <button
-            type="button"
-            class="btn-primary mt-5 w-full py-2.5"
-            (click)="optionsModalOpen.set(false)"
-          >
-            {{ 'product.ok' | t }}
-          </button>
-        </div>
+  </div>
+} @else {
+  <div class="container-sc pt-1 sm:pt-4" aria-hidden="true">
+    <div class="skeleton my-1.5 h-5 w-48"></div>
+    <div
+      class="mt-1 grid gap-5 sm:mt-3 md:grid-cols-2 md:gap-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-12"
+    >
+      <div class="skeleton -mx-4 aspect-[3/4] rounded-none sm:mx-0 sm:rounded-2xl"></div>
+      <div class="space-y-4">
+        <div class="skeleton h-9 w-3/4"></div>
+        <div class="skeleton h-8 w-1/3"></div>
+        <div class="skeleton h-24"></div>
+        <div class="skeleton h-12 rounded-full"></div>
       </div>
-    }
-
-    <!-- Sticky mobile buy bar (appears when the main buttons scroll away) -->
-    <sc-sticky-buy-bar [price]="price()" [visible]="stickyBarVisible()" [busy]="cart.busy()"
-                       (addToCart)="addToCart()" (buyNow)="addToCart(true)" />
-  }
-</div>
+    </div>
+  </div>
+}

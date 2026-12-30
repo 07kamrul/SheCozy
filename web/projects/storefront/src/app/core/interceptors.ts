@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { REQUEST, inject } from '@angular/core';
+import { REQUEST, REQUEST_CONTEXT, inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 
 import { API_BASE } from './api';
@@ -9,9 +9,24 @@ import { BrowserStorage } from './storage';
 export const CART_TOKEN_KEY = 'sc_cart';
 const NO_REFRESH_PATHS = ['/auth/refresh', '/auth/otp/', '/auth/logout'];
 
+/** The shopper a page is drawn for, as seen by the web server (server.ts). */
+export interface PageVisitor {
+  ip: string;
+}
+
+/** What the API gets to know about a shopper when the browser asks it directly. */
+function visitorHeaders(request: Request, visitor: PageVisitor | null): Record<string, string> {
+  const agent = request.headers.get('user-agent');
+  return {
+    ...(visitor?.ip ? { 'X-Forwarded-For': visitor.ip } : {}),
+    ...(agent ? { 'User-Agent': agent } : {}),
+  };
+}
+
 /**
  * During SSR the request URL must be absolute. The browser uses same-origin `/api/v1`
  * (proxied to FastAPI by the dev server / reverse proxy); the server uses SC_API_ORIGIN.
+ * It also says who the page is for, so that "viewing now" counts shoppers instead of web servers.
  */
 export const apiOriginInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith(API_BASE)) return next(req);
@@ -19,7 +34,13 @@ export const apiOriginInterceptor: HttpInterceptorFn = (req, next) => {
   if (!serverRequest) return next(req);
   const origin = (globalThis as { process?: { env: Record<string, string | undefined> } }).process
     ?.env['SC_API_ORIGIN'];
-  return next(req.clone({ url: (origin ?? 'http://localhost:8000') + req.url }));
+  const visitor = inject(REQUEST_CONTEXT, { optional: true }) as PageVisitor | null;
+  return next(
+    req.clone({
+      url: (origin ?? 'http://localhost:8000') + req.url,
+      setHeaders: visitorHeaders(serverRequest, visitor),
+    }),
+  );
 };
 
 /** Adds bearer token + guest cart token; on 401 refreshes once and replays. */

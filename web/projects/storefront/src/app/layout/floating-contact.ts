@@ -16,8 +16,8 @@ const ROUND =
   'flex size-13 items-center justify-center rounded-full text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl';
 
 /**
- * Floating WhatsApp (S8) + optional Messenger (S16) buttons, bottom-right above the mobile nav. While the bar
- * with "Order on WhatsApp" shows on a product page, the WhatsApp one steps aside.
+ * Floating WhatsApp (S8) + optional Messenger (S16) buttons, bottom-right above the mobile nav. On small
+ * screens the WhatsApp one steps aside while a product page has its own "Order on WhatsApp".
  */
 @Component({
   selector: 'sc-floating-contact',
@@ -45,7 +45,7 @@ const ROUND =
             [href]="href"
             target="_blank"
             rel="noopener"
-            [class]="round + ' bg-whatsapp' + (page.stickyBarVisible() ? ' max-lg:hidden' : '')"
+            [class]="round + ' bg-whatsapp' + (page.hasOrderButton() ? ' max-lg:hidden' : '')"
             [attr.aria-label]="'contact.whatsapp' | t"
           >
             <sc-icon name="whatsapp" class="size-7" />

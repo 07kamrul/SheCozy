@@ -9,6 +9,7 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { join } from 'node:path';
 
+import { PageVisitor } from './app/core/interceptors';
 import { fetchSeoDocument } from './seo-proxy';
 import { trustedProxies } from './trusted-proxies';
 
@@ -123,8 +124,9 @@ app.use(
  * Handle all other requests by rendering the Angular application.
  */
 app.use((req, res, next) => {
+  const visitor: PageVisitor = { ip: req.ip ?? '' };
   angularApp
-    .handle(req)
+    .handle(req, visitor)
     .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });

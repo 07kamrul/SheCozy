@@ -60,6 +60,11 @@ export class I18nStore {
     return this._locale() === 'bn' && bn ? bn : en;
   }
 
+  /** Joins words as in a sentence: "Size and Color". */
+  list(words: readonly string[]): string {
+    return new Intl.ListFormat(this._locale()).format(words);
+  }
+
   set(locale: Locale): void {
     this._locale.set(locale);
     this.storage.set(LOCALE_KEY, locale);

@@ -161,6 +161,12 @@ export interface ProductDetail {
   video_url?: string | null;
 }
 
+/** Products of the same categories, and the best sellers of the whole shop. */
+export interface RelatedProducts {
+  related: ProductCard[];
+  top_selling: ProductCard[];
+}
+
 export interface Review {
   id: number;
   rating: number;

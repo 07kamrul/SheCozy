@@ -13,4 +13,6 @@ export class PageContext {
   readonly product = signal<ProductContext | null>(null);
   /** True while the PDP sticky buy bar is showing, so floating buttons move up. */
   readonly stickyBarVisible = signal(false);
+  /** True while a product page has its own "Order on WhatsApp", so small screens need no floating one. */
+  readonly hasOrderButton = signal(false);
 }

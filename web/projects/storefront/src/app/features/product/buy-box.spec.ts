@@ -1,0 +1,208 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+
+import { ProductDetail } from '../../core/api.types';
+import { CartStore } from '../../core/cart.store';
+import { CompareStore } from '../../core/compare.store';
+import { DeliveryStore } from '../../core/delivery.store';
+import { PageContext } from '../../core/page-context';
+import { DEFAULT_SETTINGS, SettingsStore } from '../../core/settings.store';
+import { WishlistStore } from '../../core/wishlist.store';
+import { BuyBoxComponent } from './buy-box';
+
+const value = (id: number, label: string) => ({
+  id,
+  value: label,
+  label_en: label,
+  label_bn: null,
+  color_hex: null,
+});
+const variant = (id: number, price: string, available: number, value_ids: number[]) => ({
+  id,
+  sku: `SKU-${id}`,
+  label: '',
+  price,
+  compare_at_price: null,
+  available,
+  in_stock: available > 0,
+  value_ids,
+});
+const PRODUCT = {
+  id: 7,
+  slug: 'lace-bra',
+  name_en: 'Lace Bra',
+  name_bn: 'লেস ব্রা',
+  short_description: null,
+  brand: null,
+  unit: 'pcs',
+  categories: [],
+  attributes: [
+    {
+      id: 1,
+      code: 'size',
+      name_en: 'Size',
+      name_bn: null,
+      display: 'button',
+      values: [value(10, '34B'), value(11, '36B'), value(12, '38B')],
+    },
+    {
+      id: 2,
+      code: 'color',
+      name_en: 'Color',
+      name_bn: null,
+      display: 'button',
+      values: [value(20, 'Rose')],
+    },
+  ],
+  variants: [
+    variant(5, '850.00', 2, [10, 20]),
+    variant(6, '900.00', 40, [11, 20]),
+    variant(8, '900.00', 0, [12, 20]),
+  ],
+  price_min: '850.00',
+  price_max: '900.00',
+  compare_at_price: null,
+  in_stock: true,
+  avg_rating: '4.5',
+  review_count: 2,
+  view_count: 120,
+  active_viewers: 1,
+  size_chart: null,
+} as unknown as ProductDetail;
+
+describe('BuyBoxComponent', () => {
+  const cart = {
+    add: vi.fn(() => Promise.resolve(true)),
+    busy: signal(false),
+    drawerOpen: signal(true),
+  };
+  const wishlist = { ids: signal(new Set<number>()), toggle: vi.fn(() => Promise.resolve()) };
+  const settings = signal(DEFAULT_SETTINGS);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    settings.set(DEFAULT_SETTINGS);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: CartStore, useValue: cart },
+        { provide: WishlistStore, useValue: wishlist },
+        { provide: CompareStore, useValue: { ids: signal([]), toggle: vi.fn() } },
+        { provide: SettingsStore, useValue: { settings } },
+        { provide: DeliveryStore, useValue: { days: signal(null), zones: signal([]) } },
+      ],
+    });
+  });
+
+  async function create(change: Partial<ProductDetail> = {}): Promise<HTMLElement> {
+    fixture = TestBed.createComponent(BuyBoxComponent);
+    fixture.componentRef.setInput('product', { ...PRODUCT, ...change });
+    fixture.componentRef.setInput('selection', { 2: 20 });
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+  let fixture: ComponentFixture<BuyBoxComponent>;
+  const find = (within: Element, name: string): HTMLButtonElement | undefined =>
+    [...within.querySelectorAll('button')].find(
+      (button) => (button.getAttribute('aria-label') ?? button.textContent ?? '').trim() === name,
+    );
+  async function press(within: Element, name: string): Promise<void> {
+    const button = find(within, name);
+    if (!button) throw new Error(`no button "${name}"`);
+    button.click();
+    await fixture.whenStable();
+  }
+  const orderLink = (box: HTMLElement): HTMLAnchorElement | null =>
+    box.querySelector('a.btn-whatsapp');
+  const orderText = (box: HTMLElement): string => {
+    const { origin, pathname, searchParams } = new URL(orderLink(box)!.href);
+    expect(origin + pathname).toBe('https://wa.me/8801712345678');
+    return searchParams.get('text') ?? '';
+  };
+
+  it('shows the price range until a size is chosen, then the price of that one', async () => {
+    const box = await create();
+    expect(box.textContent).toContain('৳850 – ৳900');
+    await press(box, '36B');
+    expect(box.textContent).not.toContain('৳850');
+    expect(box.textContent).toContain('SKU-6');
+  });
+
+  it('puts the chosen option and quantity in the cart', async () => {
+    const box = await create();
+    await press(box, '36B');
+    await press(box, 'One more');
+    await press(box, 'Add to cart');
+    expect(cart.add).toHaveBeenCalledWith(6, 2);
+  });
+
+  it('asks for a missing size first and then goes on with what was pressed', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const box = await create();
+    await press(box, 'Buy now');
+    expect(cart.add).not.toHaveBeenCalled();
+    const dialog = box.querySelector('[role=dialog]')!;
+    expect(dialog.textContent).toContain('Please select Size before continuing.');
+
+    await press(dialog, '34B');
+    await press(dialog, 'Buy now');
+    expect(cart.add).toHaveBeenCalledWith(5, 1);
+    expect(box.querySelector('[role=dialog]')).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['/checkout']);
+  });
+
+  it('warns about low stock only from the real number', async () => {
+    const box = await create();
+    await press(box, '36B');
+    expect(box.textContent).not.toContain('left in stock');
+    await press(box, '34B');
+    expect(box.textContent).toContain('Only 2 left in stock');
+  });
+
+  it('offers a message instead of the buttons when the chosen size is sold out', async () => {
+    settings.set({ ...DEFAULT_SETTINGS, whatsapp_number: '01712345678' });
+    const box = await create();
+    await press(box, '38B (out of stock)');
+    expect(box.querySelector('sc-stock-alert')).not.toBeNull();
+    expect(find(box, 'Buy now')).toBeUndefined();
+    expect(orderLink(box)).toBeNull();
+  });
+
+  it('has no WhatsApp button until the shop saves a number', async () => {
+    expect(orderLink(await create())).toBeNull();
+    expect(TestBed.inject(PageContext).hasOrderButton()).toBe(false);
+  });
+
+  it('lets the floating chat button know when it has one of its own', async () => {
+    settings.set({ ...DEFAULT_SETTINGS, whatsapp_number: '01712345678' });
+    const page = TestBed.inject(PageContext);
+    const box = await create();
+    expect(page.hasOrderButton()).toBe(true);
+    await press(box, '38B (out of stock)');
+    expect(page.hasOrderButton()).toBe(false);
+    await press(box, '34B');
+    expect(page.hasOrderButton()).toBe(true);
+    fixture.destroy();
+    expect(page.hasOrderButton()).toBe(false);
+  });
+
+  it('fills the WhatsApp message with the product, the choice and the link', async () => {
+    settings.set({ ...DEFAULT_SETTINGS, whatsapp_number: '01712345678' });
+    const box = await create();
+    expect(orderText(box)).toContain('Lace Bra');
+    expect(orderText(box)).toContain('/product/lace-bra');
+    await press(box, '34B');
+    expect(orderText(box)).toContain('Size: 34B, Color: Rose');
+  });
+
+  it('says how many are looking only when someone else is', async () => {
+    expect((await create()).textContent).not.toContain('viewing now');
+    expect((await create({ active_viewers: 3 })).textContent).toContain('3 viewing now');
+  });
+
+  it('brings the shopper back to the product after signing in to save it', async () => {
+    await press(await create(), 'Add to wishlist');
+    expect(wishlist.toggle).toHaveBeenCalledWith(7, '/product/lace-bra');
+  });
+});

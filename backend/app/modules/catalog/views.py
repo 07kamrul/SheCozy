@@ -94,8 +94,8 @@ def _still_here(stored: object, visitor: str, now: float) -> dict[str, float]:
 async def active_viewers(product_id: int, visitor: str) -> int:
     """How many different visitors opened this product in the last five minutes.
 
-    Pages rendered on the web server all reach the API from its own address and count as one visitor, so the
-    number can be low but is never inflated.
+    The web server says for whom it renders a page. Visitors who share an address and a browser version count
+    as one, so the number can be low but is never inflated.
     """
     key = f"product:viewers:{product_id}"
     try:
