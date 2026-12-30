@@ -47,8 +47,8 @@ services:
       SC_COURIER_WEBHOOK_SECRET: ${SC_COURIER_WEBHOOK_SECRET:?set SC_COURIER_WEBHOOK_SECRET in infra/.env}
       SC_STOREFRONT_URL: ${SC_STOREFRONT_URL:-http://localhost}
       SC_TRUSTED_PROXIES: ${SC_TRUSTED_PROXIES:-}
-      # Loads backend/datastored on every start (backend/scripts/catalog_sync.sh)
-      SC_CATALOG_SYNC_ON_START: ${SC_CATALOG_SYNC_ON_START:-true}
+      # true loads the copied catalog in backend/datastored as unpublished drafts (backend/scripts/catalog_sync.sh)
+      SC_CATALOG_SYNC_ON_START: ${SC_CATALOG_SYNC_ON_START:-false}
       SC_CATALOG_SYNC_SCRAPE: ${SC_CATALOG_SYNC_SCRAPE:-false}
       SC_CATALOG_SYNC_UPDATE_EXISTING: ${SC_CATALOG_SYNC_UPDATE_EXISTING:-false}
     volumes: [media:/app/uploads]

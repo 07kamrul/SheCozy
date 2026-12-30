@@ -3,8 +3,8 @@
 # policy pages) into THIS server's database and media volume. Optionally scrape brashopbd.com afterwards
 # for anything newer.
 #
-# Runs automatically and synchronously on every API container start (see entrypoint.sh) unless
-# SC_CATALOG_SYNC_ON_START=false. To run it by hand:
+# This data was copied from another shop. It is loaded as unpublished drafts, and in production only when
+# SC_CATALOG_SYNC_ON_START=true (see entrypoint.sh). To run it by hand:
 #   docker compose exec api sh scripts/catalog_sync.sh
 #
 # Environment:

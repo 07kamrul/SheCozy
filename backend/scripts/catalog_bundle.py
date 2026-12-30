@@ -9,7 +9,8 @@ Usage (server, inside the api container):
     python -m scripts.catalog_bundle import [--dry-run] [--update-existing]   # data already scraped here
     python -m scripts.catalog_bundle install-dir datastored   # folder shipped in the image (every deploy)
 
-Existing products, blog posts and pages are left untouched unless --update-existing is given.
+Existing products, blog posts and pages are left untouched unless --update-existing is given. The data was
+copied from another shop, so everything arrives unpublished and nothing on sale is overwritten.
 """
 
 from __future__ import annotations
@@ -309,7 +310,7 @@ async def _import(
         await ensure_extensions(conn)
         await conn.run_sync(Base.metadata.create_all)  # mirrors entrypoint.sh bootstrap; no-op if present
         summary = await import_scraped_data(
-            db, data_dir=data_dir, replace_demo=replace_demo, update_existing=update_existing
+            db, data_dir=data_dir, replace_demo=replace_demo, update_existing=update_existing, publish=False
         )
         summary["media_assets_indexed"] = await index_media_assets(
             db, data_dir, resolved_media_root, source=media_source

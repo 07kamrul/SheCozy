@@ -253,7 +253,7 @@ async def catalog_sync_trigger(
 ) -> dict:
     script = _sync_script_path()
     if not script.is_file():
-        raise AppError("Catalog sync script not found on this server", code="SYNC_SCRIPT_MISSING", status=500)
+        raise AppError("Catalog sync script not found on this server", code="SYNC_SCRIPT_MISSING")
     env = os.environ.copy()
     env["SC_CATALOG_SYNC_UPDATE_EXISTING"] = "true" if update_existing else "false"
     env["SC_CATALOG_SYNC_SOURCE"] = "manual"
@@ -288,10 +288,10 @@ async def catalog_sync_upload_bundle(
             if report.missing_files:
                 raise BundleError(f"{len(report.missing_files)} media files missing")
         except BundleError as exc:
-            raise AppError(str(exc), code="INVALID_BUNDLE", status=400) from exc
+            raise AppError(str(exc), code="INVALID_BUNDLE") from exc
 
         summary = await import_scraped_data(
-            db, data_dir=data_dir, replace_demo=False, update_existing=update_existing
+            db, data_dir=data_dir, replace_demo=False, update_existing=update_existing, publish=False
         )
         indexed = await index_media_assets(db, data_dir, media_root, source="bundle")
         summary["media_assets_indexed"] = indexed

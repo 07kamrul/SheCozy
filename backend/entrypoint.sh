@@ -58,11 +58,12 @@ asyncio.run(bootstrap())
   "$PYTHON_BIN" -m app.seed --base-only
 fi
 
-# Load datastored/ (catalog data + images) synchronously on every deploy/start so all data and
-# image files are migrated before the API starts serving traffic. Existing rows are never
-# overwritten unless SC_CATALOG_SYNC_UPDATE_EXISTING=true. Disable with SC_CATALOG_SYNC_ON_START=false.
+# Load datastored/ (catalog data + images) before the API starts serving traffic. That data was copied from
+# another shop, so production loads it only with SC_CATALOG_SYNC_ON_START=true, and always as unpublished
+# drafts. Existing rows are never overwritten unless SC_CATALOG_SYNC_UPDATE_EXISTING=true.
 # A failed load must never keep the store down: log a warning and start the API with the data it has.
-if [ "${SC_CATALOG_SYNC_ON_START:-true}" = "true" ]; then
+if [ "${SC_ENV:-}" = "production" ]; then SYNC_BY_DEFAULT=false; else SYNC_BY_DEFAULT=true; fi
+if [ "${SC_CATALOG_SYNC_ON_START:-$SYNC_BY_DEFAULT}" = "true" ]; then
   echo "Auto-migrating datastored catalog and media files..."
   # Nothing else runs yet, so a lock found here was left by a container killed mid-load.
   rmdir "${TMPDIR:-/tmp}/shecozy-catalog-sync.lock" 2>/dev/null || true

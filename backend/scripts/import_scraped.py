@@ -25,6 +25,7 @@ from sqlalchemy.orm import selectinload
 from app.core.db import Base, SessionFactory, ensure_extensions
 from app.models_registry import *  # noqa: F401,F403
 from app.modules.catalog.caching import invalidate_catalog_cache
+from app.modules.catalog.copied_content import remember_copied_texts
 from app.modules.catalog.models import (
     Attribute,
     AttributeValue,
@@ -177,15 +178,41 @@ async def _remember_items(db: AsyncSession, items: set[ItemKey]) -> None:
     await db.execute(pg_insert(ImportedItem).values(values).on_conflict_do_nothing())
 
 
+def _category_name(spec: dict[str, Any]) -> str:
+    """The scraper sometimes picked up the link text "See More" instead of the category's name."""
+    name = spec["name_en"].strip()
+    return (spec["slug"].replace("-", " ").title() if name.lower() == "see more" else name)[:120]
+
+
+def scraped_texts(data_dir: Path) -> list[str | None]:
+    """Every description, article and page in a scrape, cut to the length the database stores."""
+    products = _load_json(data_dir / "products.json")
+    blogs = _load_json(data_dir / "blogs.json")
+    return [
+        *(p.get("description_html") for p in products),
+        *((p.get("short_description") or "")[:500] for p in products),
+        *((p.get("seo_description") or "")[:320] for p in products),
+        *(b.get("content_html") for b in blogs),
+        *((b.get("excerpt") or "")[:500] for b in blogs),
+        *(page.get("content_en") for page in _load_json(data_dir / "pages.json")),
+        *(faq.get("answer_en") for faq in _load_json(data_dir / "faqs.json")),
+    ]
+
+
 async def import_scraped_data(
     db: AsyncSession,
     data_dir: Path = DEFAULT_DATA_DIR,
     replace_demo: bool = False,
     update_existing: bool = True,
+    publish: bool = True,
 ) -> dict[str, int]:
     """Import scraped JSON. With update_existing=False, rows that already exist (products and their
     variants/images, blog posts, pages, FAQs) are left untouched so admin edits survive re-imports, and
-    items loaded by an earlier run are never re-added, even if an admin has since deleted or renamed them."""
+    items loaded by an earlier run are never re-added, even if an admin has since deleted or renamed them.
+
+    With publish=False, which every command and admin button uses, nothing from the scrape becomes visible:
+    products, posts, pages and banners arrive unpublished, and FAQs are skipped because they cannot be
+    unpublished. Sales and stock are zero instead of invented, and anything on sale is left as it is."""
     known: frozenset[ItemKey] = frozenset() if update_existing else await _load_known_items(db)
     handled: set[ItemKey] = set()
     await seed_base_data(db)
@@ -220,10 +247,10 @@ async def import_scraped_data(
         if cat is None:
             cat = Category(
                 slug=slug,
-                name_en=spec["name_en"][:120],
+                name_en=_category_name(spec),
                 name_bn=name_bn,
                 parent_id=parent.id if parent else None,
-                image_url=spec.get("image_url"),
+                image_url=spec.get("image_url") if publish else None,
                 sort_order=idx,
                 is_active=True,
                 is_featured=True,
@@ -233,7 +260,7 @@ async def import_scraped_data(
             await db.flush()
             cat_by_slug[slug] = cat
         else:
-            if spec.get("image_url") and not cat.image_url:
+            if publish and spec.get("image_url") and not cat.image_url:
                 cat.image_url = spec["image_url"]
             if name_bn and not cat.name_bn:
                 cat.name_bn = name_bn
@@ -259,11 +286,13 @@ async def import_scraped_data(
             continue
         existing_b = brand_by_slug.get(b_slug)
         if existing_b is None:
-            b = Brand(slug=b_slug, name=b_name[:120], logo_url=b_logo, is_active=True)
+            b = Brand(
+                slug=b_slug, name=b_name[:120], logo_url=b_logo if publish else None, is_active=publish
+            )
             db.add(b)
             await db.flush()
             brand_by_slug[b_slug] = b
-        elif b_logo and not existing_b.logo_url:
+        elif publish and b_logo and not existing_b.logo_url:
             existing_b.logo_url = b_logo
 
     # 3. Products, Images, Variants, Inventory
@@ -302,7 +331,8 @@ async def import_scraped_data(
         if products_upserted < 24:
             tags.append("new")
         rank = spec.get("best_seller_rank")
-        initial_sold = max(1, 200 - (int(rank) - 1) * 5) if isinstance(rank, int) and rank > 0 else 0
+        is_ranked = publish and isinstance(rank, int) and rank > 0
+        initial_sold = max(1, 200 - (int(rank) - 1) * 5) if is_ranked else 0
         video_url = (spec.get("video_url") or "")[:500] or None
 
         product = (
@@ -319,20 +349,20 @@ async def import_scraped_data(
                 brand_id=brand_obj.id if brand_obj else None,
                 primary_category_id=cat_objs[0].id,
                 size_chart_id=chart.id,
-                status="draft" if is_category_gone else "active",
+                status="active" if publish and not is_category_gone else "draft",
                 is_featured=is_featured,
                 tags=tags,
                 sold_count=initial_sold,
                 video_url=video_url,
                 seo_title=(spec.get("seo_title") or spec["name_en"])[:160],
                 seo_description=(spec.get("seo_description") or "")[:320] or None,
-                published_at=now,
+                published_at=now if publish else None,
             )
             product.categories = cat_objs
             db.add(product)
             await db.flush()
             products_created += 1
-        elif not update_existing:
+        elif not update_existing or (product.status == "active" and not publish):
             products_skipped += 1
             continue
         else:
@@ -351,7 +381,8 @@ async def import_scraped_data(
                 product.sold_count = initial_sold
             if video_url and not product.video_url:
                 product.video_url = video_url
-            product.status = "active"
+            if publish:
+                product.status = "active"
 
         # Sync images (explicit query to avoid async lazy-load on newly flushed Product)
         img_stmt = select(ProductImage.url).where(ProductImage.product_id == product.id)
@@ -373,7 +404,7 @@ async def import_scraped_data(
         compare_at = Decimal(str(spec["compare_at_price"])) if spec.get("compare_at_price") else None
         sizes = _dedupe_ci(spec.get("sizes") or []) or ["Free Size"]
         colors = _dedupe_ci(spec.get("colors") or []) or ["Assorted"]
-        on_hand = 20 if spec.get("in_stock", True) else 0
+        on_hand = 20 if publish and spec.get("in_stock", True) else 0
 
         existing_skus = {
             v.sku: v
@@ -435,7 +466,7 @@ async def import_scraped_data(
                 image_mobile=mobile_img[:500],
                 link_url=link_url[:500],
                 sort_order=b.get("sort_order", banners_added),
-                is_active=True,
+                is_active=publish,
             )
         )
         existing_banner_imgs.add(img)
@@ -468,11 +499,11 @@ async def import_scraped_data(
                 content_html=bl.get("content_html") or "",
                 cover_url=bl.get("cover_url"),
                 category_id=bc.id,
-                status="published",
-                published_at=now,
+                status="published" if publish else "draft",
+                published_at=now if publish else None,
             )
             db.add(post)
-        elif update_existing:
+        elif update_existing and (publish or post.status != "published"):
             post.title = bl["title"][:200]
             post.category_id = bc.id
             if bl.get("excerpt"):
@@ -498,15 +529,15 @@ async def import_scraped_data(
                 title_en=pg["title_en"][:200],
                 title_bn=pg.get("title_bn"),
                 content_en=pg.get("content_en") or "",
-                is_active=True,
+                is_active=publish,
             )
             db.add(page)
-        elif update_existing and pg.get("content_en"):
+        elif update_existing and pg.get("content_en") and (publish or not page.is_active):
             page.content_en = pg["content_en"]
         pages_upserted += 1
 
     # 7. FAQs
-    raw_faqs = _load_json(data_dir / "faqs.json")
+    raw_faqs = _load_json(data_dir / "faqs.json") if publish else []
     existing_faqs = {
         f.question_en.strip().lower(): f for f in (await db.execute(select(Faq))).scalars().all()
     }
@@ -538,9 +569,10 @@ async def import_scraped_data(
             faqs_upserted += 1
 
     await _remember_items(db, handled)
+    await remember_copied_texts(db, scraped_texts(data_dir))
 
-    # Ensure home sections exist
-    await seed_home_sections(db)
+    if publish:
+        await seed_home_sections(db)
     await db.flush()
 
     return {
@@ -563,7 +595,9 @@ async def _run(data_dir: Path, replace_demo: bool) -> None:
         conn = await db.connection()
         await ensure_extensions(conn)
         await conn.run_sync(Base.metadata.create_all)
-        summary = await import_scraped_data(db, data_dir=data_dir, replace_demo=replace_demo)
+        summary = await import_scraped_data(
+            db, data_dir=data_dir, replace_demo=replace_demo, publish=False
+        )
         await db.commit()
     await invalidate_storefront_caches()
     print("Import complete:", summary)
