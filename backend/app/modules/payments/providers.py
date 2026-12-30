@@ -7,6 +7,7 @@ from typing import Any, Protocol
 import httpx
 import structlog
 
+from app.core.brand import STORE_DOMAIN
 from app.core.cache import cache
 from app.core.config import get_settings
 from app.core.errors import AppError, ProviderError
@@ -150,7 +151,7 @@ class SslCommerzProvider:
             "ipn_url": _callback("sslcommerz/ipn"),
             "cus_name": ctx.customer_name,
             "cus_phone": ctx.phone,
-            "cus_email": ctx.email or "customer@shecozy.com.bd",
+            "cus_email": ctx.email or f"customer@{STORE_DOMAIN}",
             "cus_add1": ctx.address[:100],
             "cus_city": "Dhaka",
             "cus_country": "Bangladesh",

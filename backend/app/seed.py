@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.clear_old_logins import record_codes_required
+from app.core.brand import DEFAULT_STORE, STORE_KEY
 from app.core.config import get_settings
 from app.core.db import Base, SessionFactory, ensure_extensions
 from app.core.security import hash_password, verify_password
@@ -217,18 +218,13 @@ DEMO_PRODUCTS = [
 ]
 
 SETTINGS: dict[str, dict] = {
-    "store": {
-        "name_en": "SheCozy",
-        "name_bn": "শিকোজি",
-        "phone": "+8801700000000",
-        "email": "care@shecozy.com.bd",
-    },
     "shipping": {"free_threshold": 3000, "cod_otp_threshold": 3000},
     "policies": {"return_days": 3, "panties_non_returnable": True, "discreet_packaging": True},
 }
 
 # Storefront/app runtime config read via GET /settings/public (admins fill the values later).
 PUBLIC_SETTINGS: dict[str, Any] = {
+    STORE_KEY: DEFAULT_STORE,
     "whatsapp_number": "",
     "messenger_page_id": "",
     "ga4_measurement_id": "",

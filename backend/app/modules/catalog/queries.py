@@ -40,6 +40,7 @@ from app.modules.catalog.schemas import (
     SizeChartOut,
     VariantOut,
 )
+from app.modules.content.store_profile import store_name
 from app.modules.inventory.models import InventoryLevel
 from app.modules.inventory.service import available_map
 from app.modules.promotions.pricing import campaign_discounts, effective_price
@@ -371,7 +372,7 @@ async def product_detail(db: AsyncSession, slug: str) -> ProductDetail:
         view_count=p.view_count or 0,
         tags=p.tags or [],
         size_chart=SizeChartOut.model_validate(chart) if chart else None,
-        seo_title=p.seo_title or f"{p.name_en} | SheCozy",
+        seo_title=p.seo_title or f"{p.name_en} | {await store_name(db)}",
         seo_description=p.seo_description or p.short_description,
         video_url=p.video_url,
     )

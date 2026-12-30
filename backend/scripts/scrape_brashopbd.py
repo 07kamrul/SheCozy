@@ -21,6 +21,7 @@ import httpx
 import nh3
 from bs4 import BeautifulSoup, Tag
 
+from app.core.brand import PLACEHOLDER_PHONE, STORE_DOMAIN, STORE_NAME
 from app.core.config import get_settings
 
 BASE_URL = "https://brashopbd.com"
@@ -46,6 +47,19 @@ ALLOWED_HTML_TAGS = {
 ALLOWED_IMAGE_EXTS = {".webp", ".jpg", ".jpeg", ".png", ".gif", ".svg"}
 
 PRICE_RE = re.compile(r"৳\s*([\d,]+(?:\.\d{1,2})?)")
+
+# How the source shop names itself and can be reached, and what --rebrand puts there. Order matters: its
+# Gmail address has to go before the shop name inside it is replaced.
+SOURCE_IDENTITY: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(pattern, re.I), replacement)
+    for pattern, replacement in (
+        (r"\b[\w.+-]*brashop[\w.+-]*@(?!brashopbd\.com)[\w-]+(?:\.[\w-]+)+", f"care@{STORE_DOMAIN}"),
+        (r"https?://(?:www\.)?brashopbd\.com", f"https://{STORE_DOMAIN}"),
+        (r"\bbrashopbd\.com\b", STORE_DOMAIN),
+        (r"\bBra\s*Shop(?:\s*BD)?\b", STORE_NAME),
+        (r"(?:\+?88)?0?(?:9638[-\s]?078908|1920[-\s]?964827)", PLACEHOLDER_PHONE),
+    )
+]
 
 POLICY_PAGES = [
     ("return-policy", "Return Policy", "রিটার্ন পলিসি"),
@@ -119,12 +133,8 @@ def clean_price(text: str) -> float | None:
 def rebrand_text(text: str) -> str:
     if not text:
         return text
-    text = re.sub(r"https?://(?:www\.)?brashopbd\.com", "https://shecozy.com.bd", text, flags=re.I)
-    text = re.sub(r"\bbrashopbd\.com\b", "shecozy.com.bd", text, flags=re.I)
-    text = re.sub(r"\bBra\s*Shop\s*BD\b", "SheCozy", text, flags=re.I)
-    text = re.sub(r"\bBra\s*Shop\b", "SheCozy", text, flags=re.I)
-    text = re.sub(r"\bBraShop\b", "SheCozy", text, flags=re.I)
-    text = re.sub(r"(?:\+?88)?0?9638[-\s]?078908", "+880 1700-000000", text)
+    for pattern, replacement in SOURCE_IDENTITY:
+        text = pattern.sub(replacement, text)
     return text
 
 
@@ -1083,7 +1093,7 @@ def main() -> None:
     parser.add_argument(
         "--no-rebrand",
         action="store_true",
-        help="Preserve original brashopbd.com text instead of rebranding to SheCozy.",
+        help=f"Preserve original brashopbd.com text instead of rebranding to {STORE_NAME}.",
     )
     args = parser.parse_args()
     asyncio.run(

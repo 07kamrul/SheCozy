@@ -8,6 +8,8 @@ from typing import Literal
 from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.brand import STORE_DOMAIN, STORE_NAME
+
 # Loopback and private networks: where a reverse proxy on the same host or Docker network connects from.
 PRIVATE_NETWORKS = tuple(
     ip_network(network)
@@ -41,7 +43,7 @@ class Settings(BaseSettings):
     )
 
     env: Literal["local", "test", "staging", "production"] = "local"
-    app_name: str = "SheCozy API"
+    app_name: str = f"{STORE_NAME} API"
     api_prefix: str = "/api/v1"
     debug: bool = False
 
@@ -134,9 +136,10 @@ class Settings(BaseSettings):
         default=None, validation_alias=_env("SMTP_SENDER_EMAIL", "SC_SMTP_SENDER_EMAIL")
     )
     smtp_sender_name: str = Field(
-        default="SheCozy", validation_alias=_env("SMTP_SENDER_NAME", "SC_SMTP_SENDER_NAME")
+        default=STORE_NAME, validation_alias=_env("SMTP_SENDER_NAME", "SC_SMTP_SENDER_NAME")
     )
-    email_from: str = "SheCozy <no-reply@shecozy.com.bd>"  # used when smtp_sender_email is unset
+    # used when smtp_sender_email is unset
+    email_from: str = f"{STORE_NAME} <no-reply@{STORE_DOMAIN}>"
     # Receives contact-form messages; unset -> the support email from the admin settings.
     contact_recipient: str | None = Field(
         default=None, validation_alias=_env("CONTACT_RECIPIENT", "SC_CONTACT_RECIPIENT")

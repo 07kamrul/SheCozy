@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import SessionFactory
 from app.core.security import mask_phone
 from app.core.tasks import task
+from app.modules.content.store_profile import store_name
 from app.modules.notifications.models import (
     DeviceToken,
     Notification,
@@ -20,15 +21,16 @@ from app.modules.notifications.providers import send_email, sms_provider
 
 log = structlog.get_logger()
 
+# {store} is the name from Settings > Store profile.
 DEFAULT_SMS: dict[str, str] = {
-    "otp": "Your SheCozy verification code is {code}. Valid for 5 minutes. Do not share it.",
-    "order_placed": "SheCozy: Order {code} received. Total Tk {total}. We will call you to confirm.",
-    "order_confirmed": "SheCozy: Order {code} is confirmed and being prepared.",
-    "order_shipped": "SheCozy: Order {code} has been shipped. Track: {track_url}",
-    "order_delivered": "SheCozy: Order {code} delivered. Thank you! Rate your order: {review_url}",
-    "order_cancelled": "SheCozy: Order {code} has been cancelled. Questions? Call our hotline.",
-    "back_in_stock": "SheCozy: An item you wanted is back in stock: {url}",
-    "return_update": "SheCozy: Your request {code} is now {status}.",
+    "otp": "Your {store} verification code is {code}. Valid for 5 minutes. Do not share it.",
+    "order_placed": "{store}: Order {code} received. Total Tk {total}. We will call you to confirm.",
+    "order_confirmed": "{store}: Order {code} is confirmed and being prepared.",
+    "order_shipped": "{store}: Order {code} has been shipped. Track: {track_url}",
+    "order_delivered": "{store}: Order {code} delivered. Thank you! Rate your order: {review_url}",
+    "order_cancelled": "{store}: Order {code} has been cancelled. Questions? Call our hotline.",
+    "back_in_stock": "{store}: An item you wanted is back in stock: {url}",
+    "return_update": "{store}: Your request {code} is now {status}.",
 }
 
 DEFAULT_INAPP: dict[str, tuple[str, str]] = {
@@ -72,7 +74,8 @@ async def send_sms(phone: str, template: str, context: dict[str, Any], locale: s
             return
         status, error = "sent", None
         try:
-            await sms_provider().send(phone, render(body, context))
+            message = render(body, {"store": await store_name(db), **context})
+            await sms_provider().send(phone, message)
         except Exception as exc:  # recorded, not raised: notifications never break business flows
             status, error = "failed", str(exc)[:500]
             log.exception("sms_failed", template=template)
@@ -89,10 +92,11 @@ async def send_email_task(to: str, subject: str, body: str) -> None:
 
 @task("notifications.notify_user")
 async def notify_user(user_id: int, template: str, context: dict[str, Any]) -> None:
-    title_tpl, body_tpl = DEFAULT_INAPP.get(template, ("SheCozy", ""))
+    title_tpl, body_tpl = DEFAULT_INAPP.get(template, ("{store}", ""))
     async with SessionFactory() as db:
-        db.add(Notification(user_id=user_id, type=template, title=render(title_tpl, context),
-                            body=render(body_tpl, context), data={k: str(v) for k, v in context.items()}))
+        words = {"store": await store_name(db), **context}
+        db.add(Notification(user_id=user_id, type=template, title=render(title_tpl, words),
+                            body=render(body_tpl, words), data={k: str(v) for k, v in context.items()}))
         await db.commit()
 
 
