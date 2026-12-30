@@ -4,10 +4,11 @@ from httpx import AsyncClient
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.catalog.models import Category
 from app.modules.content.models import BlogPost, Faq, Page
 from app.modules.content.starter import FAQS, PAGES, POSTS, WEB_HOME
 from app.modules.promotions.models import HomeSection
-from app.seed import seed_base_data, seed_starter_content
+from app.seed import _seed_catalog, seed_base_data, seed_starter_content
 
 API = "/api/v1"
 
@@ -55,3 +56,12 @@ async def test_a_restart_does_not_bring_back_what_staff_deleted(db: AsyncSession
 
     for model in (Page, Faq, BlogPost):
         assert (await db.execute(select(func.count()).select_from(model))).scalar_one() == 0
+
+
+async def test_bras_keep_the_address_that_links_already_use(db: AsyncSession) -> None:
+    await _seed_catalog(db)
+
+    rows = (await db.execute(select(Category.slug, Category.name_en, Category.name_bn))).all()
+
+    assert ("all-type-bra", "Bras", "ব্রা") in [tuple(row) for row in rows]
+    assert "All Type Bra" not in {row.name_en for row in rows}

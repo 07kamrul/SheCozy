@@ -102,8 +102,8 @@ ATTRS = {
 
 CATEGORIES: list[tuple[str, str, list[tuple[str, str]]]] = [
     (
-        "All Type Bra",
-        "সব ধরনের ব্রা",
+        "Bras",
+        "ব্রা",
         [
             ("Padded Bra", "প্যাডেড ব্রা"),
             ("Strapless Bra", "স্ট্র্যাপলেস ব্রা"),
@@ -126,6 +126,9 @@ CATEGORIES: list[tuple[str, str, list[tuple[str, str]]]] = [
     ("Body Suit", "বডি স্যুট", []),
     ("Accessories", "অ্যাক্সেসরিজ", []),
 ]
+
+# Where the address isn't simply the name, so that links from before keep working.
+CATEGORY_SLUGS = {"Bras": "all-type-bra"}
 
 UNIFIED_SIZE_CHART_TABS = [
     {
@@ -300,7 +303,7 @@ async def _seed_catalog(db: AsyncSession) -> None:
     cats: dict[str, Category] = {}
     for idx, (name, name_bn, _children) in enumerate(CATEGORIES):
         parent = Category(
-            slug=name.lower().replace("& ", "").replace(" ", "-"),
+            slug=CATEGORY_SLUGS.get(name, name.lower().replace("& ", "").replace(" ", "-")),
             name_en=name,
             name_bn=name_bn,
             sort_order=idx,
