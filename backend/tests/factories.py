@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from httpx import AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import create_access_token, hash_password
@@ -26,7 +27,8 @@ async def make_staff(
 
 def headers_for(user: User) -> dict[str, str]:
     perms = user.permission_codes if user.kind == "staff" else None
-    return {"Authorization": f"Bearer {create_access_token(user.id, user.kind, perms)}"}
+    token = create_access_token(user.id, user.kind, perms, is_phone_verified=user.is_phone_verified)
+    return {"Authorization": f"Bearer {token}"}
 
 
 async def make_customer(db: AsyncSession, phone: str = "+8801711111111") -> User:
@@ -35,6 +37,12 @@ async def make_customer(db: AsyncSession, phone: str = "+8801711111111") -> User
     await db.commit()
     await db.refresh(user)
     return user
+
+
+async def register(client: AsyncClient, body: dict[str, str]) -> Response:
+    """Request the SMS code for body["phone"] and register with it."""
+    otp = await client.post("/api/v1/auth/otp/request", json={"phone": body["phone"], "purpose": "register"})
+    return await client.post("/api/v1/auth/register", json={**body, "code": otp.json()["data"]["debug_code"]})
 
 
 async def make_locations(db: AsyncSession) -> dict[str, int]:

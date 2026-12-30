@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isEmail, loginProblem, passwordProblem, registerProblem, resetProblem } from './auth-rules';
+import { codeProblem, isEmail, loginProblem, passwordProblem, registerProblem, resetProblem } from './auth-rules';
 
 const form = { fullName: 'Rima Akter', phone: '01711111111', email: '', password: 'longenough' };
 
@@ -20,6 +20,12 @@ describe('auth rules', () => {
     expect(registerProblem(form, false)).toMatch(/mobile number/);
     expect(registerProblem({ ...form, email: 'bad' }, true)).toMatch(/email/);
     expect(registerProblem({ ...form, password: 'x' }, true)).toMatch(/at least 8/);
+  });
+
+  it('requires the 6-digit SMS code to finish registering', () => {
+    expect(codeProblem('')).toMatch(/6-digit/);
+    expect(codeProblem('12345a')).toMatch(/6-digit/);
+    expect(codeProblem(' 123456 ')).toBeNull();
   });
 
   it('requires both identifier and password to log in', () => {

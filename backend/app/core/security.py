@@ -14,7 +14,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError, Unauthorized
 
 _hasher = PasswordHasher()
-_BD_PHONE = re.compile(r"^(?:\+?88)?(01[3-9]\d{8})$")
+_BD_PHONE = re.compile(r"^(?:\+?88)?(01[3-9][0-9]{8})$")  # not \d, which accepts Bengali digits too
 JWT_ISSUER = "shecozy-api"
 
 
@@ -45,7 +45,9 @@ def mask_phone(phone: str) -> str:
     return f"{digits[:3]}******{digits[-2:]}" if len(digits) >= 5 else "***"
 
 
-def create_access_token(user_id: int, kind: str, permissions: list[str] | None = None) -> str:
+def create_access_token(
+    user_id: int, kind: str, permissions: list[str] | None = None, *, is_phone_verified: bool
+) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     payload: dict[str, Any] = {
@@ -55,6 +57,7 @@ def create_access_token(user_id: int, kind: str, permissions: list[str] | None =
         "iss": JWT_ISSUER,
         "iat": now,
         "exp": now + timedelta(seconds=settings.access_token_seconds),
+        "phv": is_phone_verified,
     }
     if permissions is not None:
         payload["perms"] = permissions

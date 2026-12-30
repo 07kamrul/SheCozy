@@ -100,7 +100,8 @@ backend/
 - CORS allows only our origins. The storefront uses cookie + double-submit CSRF token for refresh calls.
 - Rate limits:
   - OTP send: 3 per 10 min per phone, 20 per hour per IP
-  - login: 10 per 10 min
+  - login: 10 per 10 min per phone or email, 100 per 10 min per IP
+  - SMS code checks: 5 per code, 100 per 10 min per IP
   - order placement: 5 per hour per phone
   - image search: 10 per minute per IP.
 - Webhooks: verify the signature or IP allowlist, then **re-query the provider** before changing any state.

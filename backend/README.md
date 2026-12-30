@@ -18,8 +18,9 @@ uvicorn app.main:create_app --factory --reload
 # Swagger UI: http://localhost:8000/api/docs
 ```
 
-Set `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` before seeding to choose the super admin login. Without them the
-default is phone `+8801700000000`, password `ChangeMe!2026` — **reset immediately**.
+Set `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` before seeding to create the super admin. Without them no admin is
+created. Older versions created one (`admin@shecozy.com.bd`) with a published password. If that password was never changed,
+seeding blocks that account as soon as these settings provide a replacement, which may use the same email address.
 
 ## Tests
 

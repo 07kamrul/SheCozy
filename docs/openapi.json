@@ -24423,7 +24423,8 @@
       "enum": [
        "login",
        "checkout",
-       "reset"
+       "reset",
+       "register"
       ],
       "title": "Purpose",
       "default": "login"
@@ -26601,6 +26602,12 @@
       "minLength": 10,
       "title": "Phone"
      },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{6}$",
+      "title": "Code",
+      "description": "SMS code requested with purpose=register"
+     },
      "email": {
       "anyOf": [
        {
@@ -26624,6 +26631,7 @@
     "required": [
      "full_name",
      "phone",
+     "code",
      "password"
     ],
     "title": "RegisterIn"

@@ -1,13 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, output, signal, viewChild } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
 import { AuthStore } from '../../core/auth.store';
 import { Toasts } from '../../core/toasts';
 import { normalizePhone } from '../checkout/checkout.logic';
-import { isEmail, loginProblem, registerProblem, resetProblem } from './auth-rules';
+import { codeProblem, isEmail, loginProblem, registerProblem, resetProblem } from './auth-rules';
 
-type Mode = 'login' | 'register' | 'forgot' | 'reset';
+type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
 
 /** Password sign-in, registration and the SMS-code password reset (there is no "forgot" endpoint). */
 @Component({
@@ -40,8 +40,18 @@ type Mode = 'login' | 'register' | 'forgot' | 'reset';
             <input class="input" type="email" autocomplete="email" [value]="email()" (input)="email.set($any($event.target).value)" /></label>
           <label class="block"><span class="label">Password (8+ characters)</span>
             <input class="input" type="password" autocomplete="new-password" maxlength="128" [value]="password()" (input)="password.set($any($event.target).value)" /></label>
-          <button class="btn-primary w-full py-3" [disabled]="busy()">{{ busy() ? 'Creating…' : 'Create account' }}</button>
+          <button class="btn-primary w-full py-3" [disabled]="busy()">{{ busy() ? 'Sending code…' : 'Create account' }}</button>
           <button type="button" class="w-full text-sm text-brand-600 underline" (click)="mode.set('login')">I already have an account</button>
+        }
+        @case ('register-code') {
+          <p class="text-sm">Code sent to <b>{{ phone() }}</b></p>
+          <label class="block"><span class="label">6-digit code</span>
+            <input #registerCode class="input text-center text-lg tracking-[0.5em]" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [value]="code()" (input)="code.set($any($event.target).value)" /></label>
+          <button class="btn-primary w-full py-3" [disabled]="busy()">{{ busy() ? 'Creating…' : 'Create account' }}</button>
+          <div class="flex justify-between text-sm">
+            <button type="button" class="text-brand-600 underline" (click)="mode.set('register')">Change details</button>
+            <button type="button" class="text-brand-600 underline" [disabled]="busy()" (click)="sendRegisterCode()">Resend code</button>
+          </div>
         }
         @case ('forgot') {
           <p class="text-sm text-muted">Enter your mobile number and we will text you a 6-digit code to set a new password.</p>
@@ -77,12 +87,22 @@ export class PasswordPanelComponent {
   protected readonly phone = signal('');
   protected readonly email = signal('');
   protected readonly code = signal('');
+  /** Number that was last texted a registration code. */
+  private codeSentTo: string | null = null;
+  private readonly registerCode = viewChild<ElementRef<HTMLInputElement>>('registerCode');
+
+  constructor() {
+    // This step is shorter than the form before it, so a scrolled-down page would leave its field out of view.
+    effect(() => this.registerCode()?.nativeElement.focus());
+  }
 
   protected async submit(): Promise<void> {
     switch (this.mode()) {
       case 'login':
         return this.login();
       case 'register':
+        return this.continueRegistration();
+      case 'register-code':
         return this.register();
       case 'forgot':
         return this.requestReset();
@@ -102,18 +122,40 @@ export class PasswordPanelComponent {
     });
   }
 
-  private async register(): Promise<void> {
+  /** The API creates an account only for a phone number that received a code, so that comes first. */
+  private async continueRegistration(): Promise<void> {
     const phone = normalizePhone(this.phone());
     const problem = registerProblem(
       { fullName: this.fullName(), phone: this.phone(), email: this.email(), password: this.password() },
       phone !== null,
     );
+    if (problem) return this.toasts.error(problem);
+    // Texts are limited per number, so correcting another field keeps the code that was already sent.
+    if (phone === this.codeSentTo) return this.mode.set('register-code');
+    await this.sendRegisterCode();
+  }
+
+  protected async sendRegisterCode(): Promise<void> {
+    const phone = normalizePhone(this.phone());
+    if (!phone) return this.toasts.error('Enter a valid Bangladeshi mobile number (01XXXXXXXXX).');
+    await this.run(async () => {
+      await firstValueFrom(this.auth.requestOtp(phone, 'register'));
+      this.codeSentTo = phone;
+      this.code.set('');
+      this.mode.set('register-code');
+    });
+  }
+
+  private async register(): Promise<void> {
+    const phone = normalizePhone(this.phone());
+    const problem = codeProblem(this.code());
     if (problem || !phone) return this.toasts.error(problem ?? 'Enter a valid mobile number.');
     await this.run(async () => {
       await firstValueFrom(
         this.auth.register({
           full_name: this.fullName().trim(),
           phone,
+          code: this.code().trim(),
           email: this.email().trim() || null,
           password: this.password(),
         }),
@@ -127,6 +169,7 @@ export class PasswordPanelComponent {
     if (!phone) return this.toasts.error('Enter a valid Bangladeshi mobile number (01XXXXXXXXX).');
     await this.run(async () => {
       await firstValueFrom(this.auth.requestOtp(phone, 'reset'));
+      this.code.set('');
       this.password.set('');
       this.mode.set('reset');
     });

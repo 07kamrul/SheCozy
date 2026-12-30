@@ -11,7 +11,7 @@ from app.modules.promotions.models import HomeSection
 from app.modules.staff.service import seed_roles
 from app.modules.users.models import Permission, Role
 from app.seed import PUBLIC_SETTINGS, seed_home_sections, seed_public_settings
-from tests.factories import headers_for, make_customer, make_staff
+from tests.factories import headers_for, make_customer, make_staff, register
 
 API = "/api/v1"
 
@@ -117,9 +117,7 @@ async def test_my_notifications_exposes_unread_count_and_read_endpoints(
 
 async def test_password_reset_with_otp_allows_login_with_new_password(client: AsyncClient) -> None:
     phone = "01712345678"
-    await client.post(
-        f"{API}/auth/register", json={"full_name": "Rina", "phone": phone, "password": "old-pass-1"}
-    )
+    await register(client, {"full_name": "Rina", "phone": phone, "password": "old-pass-1"})
     otp = (await client.post(f"{API}/auth/otp/request", json={"phone": phone, "purpose": "reset"})).json()
 
     res = await client.post(

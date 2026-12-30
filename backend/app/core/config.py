@@ -2,12 +2,25 @@
 
 from email.utils import formataddr
 from functools import lru_cache
+from ipaddress import IPv4Network, IPv6Network, ip_network
 from typing import Literal
 
 from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Loopback and private networks: where a reverse proxy on the same host or Docker network connects from.
+PRIVATE_NETWORKS = tuple(
+    ip_network(network)
+    for network in (
+        "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7", "fe80::/10",
+    )
+)
 _PG_SCHEMES_TO_NORMALIZE = frozenset({"postgres", "postgresql", "postgresql+asyncpg"})
+
+
+def _parse_networks(value: str) -> list[IPv4Network | IPv6Network]:
+    # Not strict, so 203.0.113.5/24 means its whole range here as it does in the storefront.
+    return [ip_network(part.strip(), strict=False) for part in value.split(",") if part.strip()]
 
 
 def _env(*names: str) -> AliasChoices:
@@ -58,7 +71,8 @@ class Settings(BaseSettings):
     )
     refresh_token_days: int = 30
 
-    # First super admin, created by app.seed; an existing account is never changed.
+    # First super admin, created by app.seed. An existing account is left alone, unless it still has the
+    # default password that older versions published: that one is blocked and replaced.
     admin_bootstrap_email: str | None = Field(
         default=None, validation_alias=_env("ADMIN_BOOTSTRAP_EMAIL", "SC_ADMIN_BOOTSTRAP_EMAIL")
     )
@@ -79,6 +93,20 @@ class Settings(BaseSettings):
     storefront_url: str = "http://localhost:4200"
     api_public_url: str = "http://localhost:8000"
     site_url: str = "http://localhost:4200"  # public storefront origin used for sitemap/robots URLs
+
+    # Public proxies or CDNs whose X-Forwarded-For entries are believed: comma-separated CIDRs, the same
+    # format as the storefront's setting. Loopback and private networks are always believed.
+    trusted_proxies: str = ""
+
+    @field_validator("trusted_proxies")
+    @classmethod
+    def _check_trusted_proxies(cls, value: str) -> str:
+        _parse_networks(value)
+        return value
+
+    @property
+    def trusted_networks(self) -> list[IPv4Network | IPv6Network]:
+        return [*PRIVATE_NETWORKS, *_parse_networks(self.trusted_proxies)]
 
     # Social login (unset → POST /auth/social answers 503 SOCIAL_LOGIN_DISABLED)
     google_client_id: str | None = None

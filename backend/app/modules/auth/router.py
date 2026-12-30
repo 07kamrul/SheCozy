@@ -23,6 +23,13 @@ from app.modules.auth.schemas import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 admin_router = APIRouter(prefix="/admin/auth", tags=["admin-auth"])
 REFRESH_COOKIE = "sc_refresh"
+# Mobile carriers put many shoppers behind one address, so this only stops guessing across many accounts.
+GUESS_LIMIT = 100
+GUESS_WINDOW_SECONDS = 600
+
+
+def _guess_limit(scope: str) -> list:
+    return [Depends(ip_limiter(scope, GUESS_LIMIT, GUESS_WINDOW_SECONDS))]
 
 
 def _set_refresh_cookie(response: Response, token: str) -> None:
@@ -48,7 +55,9 @@ async def request_otp(body: OtpRequestIn) -> dict:
     return ok(OtpRequestOut(expires_in=ttl, debug_code=debug))
 
 
-@router.post("/otp/verify", response_model=ApiResponse[TokenPair])
+@router.post(
+    "/otp/verify", response_model=ApiResponse[TokenPair], dependencies=_guess_limit("otp-verify")
+)
 async def verify_otp(body: OtpVerifyIn, request: Request, response: Response, db: DbSession) -> dict:
     tokens = await service.verify_login_otp(
         db, body.phone, body.code, body.full_name, request.headers.get("user-agent")
@@ -73,21 +82,36 @@ async def social_login(
     return ok(tokens)
 
 
-@router.post("/otp/checkout-verify", response_model=ApiResponse[CheckoutOtpOut])
+@router.post(
+    "/otp/checkout-verify",
+    response_model=ApiResponse[CheckoutOtpOut],
+    dependencies=_guess_limit("otp-verify"),
+)
 async def verify_checkout_otp(body: OtpVerifyIn) -> dict:
     return ok(CheckoutOtpOut(otp_token=await service.verify_checkout_otp(body.phone, body.code)))
 
 
-@router.post("/register", response_model=ApiResponse[TokenPair], status_code=201)
+@router.post(
+    "/register",
+    response_model=ApiResponse[TokenPair],
+    status_code=201,
+    dependencies=_guess_limit("otp-verify"),
+)
 async def register(body: RegisterIn, request: Request, response: Response, db: DbSession) -> dict:
     tokens = await service.register(
-        db, body.full_name, body.phone, body.email, body.password, request.headers.get("user-agent")
+        db,
+        body.full_name,
+        body.phone,
+        body.code,
+        body.email,
+        body.password,
+        request.headers.get("user-agent"),
     )
     _set_refresh_cookie(response, tokens.refresh_token)
     return ok(tokens)
 
 
-@router.post("/login", response_model=ApiResponse[TokenPair])
+@router.post("/login", response_model=ApiResponse[TokenPair], dependencies=_guess_limit("login"))
 async def login(body: LoginIn, request: Request, response: Response, db: DbSession) -> dict:
     tokens = await service.login(db, body.identifier, body.password, request.headers.get("user-agent"))
     _set_refresh_cookie(response, tokens.refresh_token)
@@ -124,13 +148,15 @@ async def logout(
     return ok()
 
 
-@router.post("/password/reset", response_model=ApiResponse[None])
+@router.post(
+    "/password/reset", response_model=ApiResponse[None], dependencies=_guess_limit("otp-verify")
+)
 async def reset_password(body: PasswordResetIn, db: DbSession) -> dict:
     await service.reset_password(db, body.phone, body.code, body.new_password)
     return ok()
 
 
-@admin_router.post("/login", response_model=ApiResponse[TokenPair])
+@admin_router.post("/login", response_model=ApiResponse[TokenPair], dependencies=_guess_limit("login"))
 async def staff_login(body: LoginIn, request: Request, response: Response, db: DbSession) -> dict:
     tokens = await service.login(
         db, body.identifier, body.password, request.headers.get("user-agent"), staff=True

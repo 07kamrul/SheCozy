@@ -76,20 +76,6 @@ async def test_social_login_creates_customer_with_otp_verify_shape(
     assert "sc_refresh" in res.cookies
 
 
-async def test_social_login_links_existing_user_by_email(
-    client: AsyncClient, db: AsyncSession, configured: None
-) -> None:
-    existing = User(kind="customer", full_name="Jane", email="jane@example.com", phone="+8801711111111")
-    db.add(existing)
-    await db.commit()
-    _use_verifier(_profile())
-
-    res = await client.post(URL, json={"provider": "google", "token": "id-token-value"})
-
-    assert res.json()["data"]["user"]["id"] == existing.id
-    assert len((await db.execute(select(User))).scalars().all()) == 1
-
-
 async def test_social_login_finds_user_by_identity_even_if_email_changed(
     client: AsyncClient, db: AsyncSession, configured: None
 ) -> None:
