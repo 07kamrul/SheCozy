@@ -1,10 +1,13 @@
 """ "N viewing now" counts people, not page loads, and forgets them after five minutes."""
 
 import pytest
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import cache
 from app.modules.catalog import views
-from app.modules.catalog.views import MAX_SHOWN_VIEWERS, VIEWERS_TTL_SECONDS, active_viewers
+from app.modules.catalog.views import MAX_SHOWN_VIEWERS, VIEWERS_TTL_SECONDS, active_viewers, is_crawler
+from tests.factories import make_catalog
 
 PRODUCT_ID = 7
 
@@ -57,3 +60,42 @@ async def test_cache_outage_shows_only_the_current_visitor(monkeypatch: pytest.M
     monkeypatch.setattr(cache, "get", _down)
 
     assert await active_viewers(PRODUCT_ID, "visitor-a") == 1
+
+
+@pytest.mark.parametrize(
+    "agent",
+    [
+        "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+        "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+        "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+        "WhatsApp/2.23.20.0 A",
+        "Mozilla/5.0 (compatible; Baiduspider/2.0)",
+    ],
+)
+def test_crawlers_and_link_previews_are_recognised(agent: str) -> None:
+    assert is_crawler(agent)
+
+
+@pytest.mark.parametrize(
+    "agent",
+    [
+        "",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1",
+        "Mozilla/5.0 (Linux; Android 11; CUBOT P40) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5) [FBAN/FBIOS;FBAV/470.0]",
+    ],
+)
+def test_shoppers_are_not_mistaken_for_crawlers(agent: str) -> None:
+    assert not is_crawler(agent)
+
+
+async def test_a_crawler_adds_neither_a_view_nor_a_viewer(client: AsyncClient, db: AsyncSession) -> None:
+    slug = (await make_catalog(db))["product"].slug
+
+    async def visit(agent: str) -> tuple[int, int]:
+        data = (await client.get(f"/api/v1/products/{slug}", headers={"User-Agent": agent})).json()["data"]
+        return data["view_count"], data["active_viewers"]
+
+    assert await visit("Shopper A") == (1, 1)
+    assert await visit("Googlebot/2.1") == (1, 1)
+    assert await visit("Shopper B") == (2, 2)

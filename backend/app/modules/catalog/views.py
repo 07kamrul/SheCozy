@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import re
 import time
 from collections import Counter
 
@@ -20,6 +21,8 @@ log = structlog.get_logger()
 
 VIEWERS_TTL_SECONDS = 300
 MAX_SHOWN_VIEWERS = 99
+# Cubot is a phone brand, not a bot.
+CRAWLER = re.compile(r"(?<!cu)bot|crawl|spider|slurp|externalhit|^whatsapp/|lighthouse", re.IGNORECASE)
 
 
 class ViewCounter:
@@ -36,13 +39,17 @@ class ViewCounter:
 
     def record(self, product_id: int, saved_count: int) -> int:
         """Count one view and return the total to show. `saved_count` may lag: it comes from the cache."""
-        total = max(self._totals.get(product_id, 0), saved_count) + 1
+        total = self.total(product_id, saved_count) + 1
         self._totals[product_id] = total
         self._unsaved[product_id] += 1
         if not self._is_saving:
             self._is_saving = True
             spawn(self._save())
         return total
+
+    def total(self, product_id: int, saved_count: int) -> int:
+        """The total to show without counting a view."""
+        return max(self._totals.get(product_id, 0), saved_count)
 
     async def _save(self) -> None:
         try:
@@ -73,6 +80,11 @@ async def _add_views(batch: Counter[int]) -> None:
 
 def _now() -> float:
     return time.time()
+
+
+def is_crawler(user_agent: str) -> bool:
+    """Search engines and link previews: they read product pages, but nobody is looking at them."""
+    return CRAWLER.search(user_agent) is not None
 
 
 def visitor_key(request: Request) -> str:
@@ -109,3 +121,13 @@ async def active_viewers(product_id: int, visitor: str) -> int:
 
 
 view_counter = ViewCounter()
+
+
+async def count_visit(request: Request, product_id: int, saved_count: int) -> dict[str, int]:
+    """Count this visit and return the live numbers of the product page. Crawlers are not counted."""
+    if is_crawler(request.headers.get("user-agent", "")):
+        return {"view_count": view_counter.total(product_id, saved_count), "active_viewers": 1}
+    return {
+        "view_count": view_counter.record(product_id, saved_count),
+        "active_viewers": await active_viewers(product_id, visitor_key(request)),
+    }
