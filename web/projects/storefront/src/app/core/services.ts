@@ -31,6 +31,7 @@ import {
   TrackResult,
   User,
 } from './api.types';
+import { PageData } from './page-data';
 
 export interface ReviewInput {
   rating: number;
@@ -76,9 +77,10 @@ export interface QuestionInput {
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
   private readonly api = inject(Api);
+  private readonly pageData = inject(PageData);
   /** Category tree rarely changes; share it for the whole session. */
-  private readonly tree$ = this.api
-    .get<CategoryNode[]>('/categories')
+  private readonly tree$ = this.pageData
+    .handOver('categories', this.api.get<CategoryNode[]>('/categories'))
     .pipe(shareReplay({ bufferSize: 1, refCount: false }));
 
   categoryTree(): Observable<CategoryNode[]> {
@@ -129,7 +131,7 @@ export class CatalogService {
   }
 
   home(): Observable<HomePayload> {
-    return this.api.get('/home', { platform: 'web' });
+    return this.pageData.handOver('home', this.api.get('/home', { platform: 'web' }));
   }
 
   collection(

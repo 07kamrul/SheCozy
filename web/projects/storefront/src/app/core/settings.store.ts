@@ -4,6 +4,7 @@ import { catchError, map, of, shareReplay, tap } from 'rxjs';
 
 import { Api } from './api';
 import { BrandStore } from './brand';
+import { PageData } from './page-data';
 
 export interface FeatureFlags {
   image_search: boolean;
@@ -73,8 +74,8 @@ export function normalizeSettings(raw: unknown): PublicSettings {
 @Injectable({ providedIn: 'root' })
 export class SettingsStore {
   private readonly brandStore = inject(BrandStore);
-  private readonly settings$ = inject(Api)
-    .get<unknown>('/settings/public')
+  private readonly settings$ = inject(PageData)
+    .handOver('settings', inject(Api).get<unknown>('/settings/public'))
     .pipe(
       map(normalizeSettings),
       catchError(() => of(DEFAULT_SETTINGS)),

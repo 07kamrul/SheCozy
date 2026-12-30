@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
 
 import { ShippingZone } from './api.types';
+import { PageData } from './page-data';
 import { LocationService } from './services';
 
 export interface DayRange {
@@ -29,8 +30,8 @@ export function freeDeliveryFrom(zones: readonly ShippingZone[]): number | null 
 @Injectable({ providedIn: 'root' })
 export class DeliveryStore {
   readonly zones = toSignal(
-    inject(LocationService)
-      .shippingZones()
+    inject(PageData)
+      .handOver('shipping-zones', inject(LocationService).shippingZones())
       .pipe(catchError(() => of([] as ShippingZone[]))),
     { initialValue: [] as ShippingZone[] },
   );
