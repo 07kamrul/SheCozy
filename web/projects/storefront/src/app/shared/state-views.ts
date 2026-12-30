@@ -6,7 +6,7 @@ import { IconComponent, IconName } from './icon';
 
 @Component({
   selector: 'sc-empty',
-  imports: [IconComponent, RouterLink],
+  imports: [IconComponent, RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex flex-col items-center justify-center gap-3 py-16 text-center">
@@ -20,7 +20,9 @@ import { IconComponent, IconName } from './icon';
         <p class="max-w-md text-sm text-muted">{{ text() }}</p>
       }
       @if (ctaLink()) {
-        <a [routerLink]="ctaLink()" class="btn-primary mt-2">{{ ctaLabel() }}</a>
+        <a [routerLink]="ctaLink()" class="btn-primary mt-2">{{
+          ctaLabel() ?? ('cart.continue' | t)
+        }}</a>
       }
     </div>
   `,
@@ -30,7 +32,8 @@ export class EmptyStateComponent {
   readonly title = input.required<string>();
   readonly text = input<string | null>(null);
   readonly ctaLink = input<string | null>(null);
-  readonly ctaLabel = input('Continue shopping');
+  /** "Continue shopping" when left out. */
+  readonly ctaLabel = input<string | null>(null);
 }
 
 @Component({

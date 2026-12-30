@@ -97,6 +97,13 @@ export const EN = {
   'product.qty': 'Qty',
   'product.addToWishlist': 'Add to wishlist',
   'product.savedToWishlist': 'Saved to wishlist',
+  // Buttons on product cards, named for screen readers
+  'card.save': 'Save {name} to wishlist',
+  'card.unsave': 'Remove {name} from wishlist',
+  'card.compare': 'Compare {name}',
+  'card.uncompare': 'Remove {name} from compare',
+  'card.add': 'Add {name} to cart',
+  'card.rated': 'Rated {rating} out of 5',
   'product.sizeChart': 'Size chart',
   'product.sizeChartCta': 'Size Chart (সাইজ চার্ট দেখুন)',
   'product.description': 'Description',
@@ -113,6 +120,18 @@ export const EN = {
   'product.selectOptionsHint': 'Please select {attrs} before continuing.',
   'product.ok': 'Got it',
   'product.totalPrice': 'Total price',
+  // Choosing size, colour and quantity
+  'option.soldOut': '{name} (out of stock)',
+  'option.dialog': 'Choose options for {name}',
+  'option.choose': 'Select options',
+  'option.photo': 'Show photo {n}',
+  'option.details': 'View full details',
+  'unit.pcs': 'piece',
+  'unit.set': 'set',
+  'unit.pair': 'pair',
+  // Rows of products
+  'row.back': 'Show previous products',
+  'row.on': 'Show more products',
   // Ways to pay
   'pay.cod': 'Cash on delivery',
   'pay.bkash': 'bKash',
@@ -189,6 +208,11 @@ export const EN = {
   'account.affiliate': 'Affiliate',
   'account.profile': 'Profile',
   'account.logout': 'Log out',
+  // Wishlist
+  'wishlist.title': 'My wishlist',
+  'wishlist.failed': 'Could not load your wishlist.',
+  'wishlist.empty': 'Your wishlist is empty',
+  'wishlist.emptyText': 'Tap the heart on any product to save it for later.',
   // Compare
   'compare.title': 'Compare products',
   'compare.empty': 'Add up to 4 products to compare them side by side.',

@@ -90,4 +90,17 @@ describe('WishlistStore', () => {
     TestBed.tick();
     expect(store.has(7)).toBe(false);
   });
+
+  it('tells whether the saved ids are known, so an empty list is not mistaken for "nothing saved"', async () => {
+    const { store, user, account } = setup();
+    expect(store.isLoaded()).toBe(false);
+    await flush();
+    expect(store.isLoaded()).toBe(true);
+
+    account.wishlist.mockReturnValue(throwError(() => new ApiFailure('X', 'offline', 0)));
+    user.set({ id: 2 } as User);
+    TestBed.tick();
+    await flush();
+    expect(store.isLoaded()).toBe(false);
+  });
 });

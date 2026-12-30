@@ -109,6 +109,7 @@ export interface ProductAttribute {
   id: number;
   code: string;
   name_en: string;
+  name_bn: string | null;
   display: string;
   values: AttributeValue[];
 }

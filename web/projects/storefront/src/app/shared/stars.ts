@@ -1,16 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+import { TPipe } from '../core/t.pipe';
+
 const MAX_STARS = 5;
 
 @Component({
   selector: 'sc-stars',
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'inline-flex' },
   template: `
-    <span class="inline-flex items-center gap-1 text-xs text-muted" [attr.aria-label]="label()">
-      <span class="relative inline-block leading-none tracking-tight" aria-hidden="true">
+    <span class="inline-flex items-center gap-1 text-xs text-muted">
+      <span class="sr-only">{{ 'card.rated' | t: { rating: rating().toFixed(1) } }}</span>
+      <span class="relative inline-block text-sm leading-none tracking-tight" aria-hidden="true">
         <span class="text-gray-300">★★★★★</span>
         <span
-          class="absolute inset-0 overflow-hidden whitespace-nowrap text-amber-400"
+          class="absolute inset-0 overflow-hidden whitespace-nowrap text-brand-400"
           [style.width.%]="percent()"
           >★★★★★</span
         >
@@ -27,5 +32,4 @@ export class StarsComponent {
   protected readonly percent = computed(
     () => Math.max(0, Math.min(MAX_STARS, this.rating())) * (100 / MAX_STARS),
   );
-  protected readonly label = computed(() => `Rated ${this.rating().toFixed(1)} out of 5`);
 }

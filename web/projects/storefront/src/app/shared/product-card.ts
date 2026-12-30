@@ -10,165 +10,139 @@ import { I18nStore } from '../core/i18n.store';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
 import { WishlistStore } from '../core/wishlist.store';
+import { IconComponent } from './icon';
 import { QuickAddStore } from './quick-add.store';
 import { StarsComponent } from './stars';
 
+const ROUND =
+  'relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full transition';
 
 /**
- * Quick-action buttons sit beside (not inside) the card link: nested interactive content is
- * invalid HTML. They fade in on hover for mouse users and are always visible on touch.
+ * Photo with name and price below it. The name is the only link and stretches over the whole card, so the
+ * buttons lie beside it instead of inside. The heart, compare and cart buttons are visible at all times.
  */
-const QUICK_ACTION =
-  'pointer-events-auto absolute right-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow transition hover:text-brand-600 focus-visible:opacity-100 group-focus-within:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100';
-
 @Component({
   selector: 'sc-product-card',
-  imports: [RouterLink, TakaPipe, StarsComponent, NgOptimizedImage, TPipe],
+  imports: [IconComponent, NgOptimizedImage, RouterLink, StarsComponent, TakaPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block h-full' },
   template: `
     @let p = product();
-    <div class="group relative h-full transition hover:-translate-y-0.5">
-      <a
-        [routerLink]="['/product', p.slug]"
-        class="flex h-full flex-col overflow-hidden rounded-lg border border-line bg-white transition hover:shadow-md"
-      >
-        <div class="relative aspect-[3/4] overflow-hidden bg-brand-50">
-          <img
-            [ngSrc]="image()"
-            [alt]="name()"
-            fill
-            [priority]="priority()"
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-            class="object-cover transition duration-300 group-hover:scale-105"
-          />
-          @if (p.discount_percent > 0) {
-            <span
-              class="absolute left-2 top-2 rounded bg-brand-500 px-1.5 py-0.5 text-xs font-bold text-white"
-            >
-              -{{ p.discount_percent }}%
-            </span>
-          }
-          @if (!p.in_stock) {
-            <span
-              class="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-center text-xs font-semibold text-white"
-            >
-              {{ 'product.outOfStock' | t }}
-            </span>
-          }
-        </div>
-        <div class="flex flex-1 flex-col gap-1 p-2.5">
-          <h3
-            class="line-clamp-2 min-h-[2.5rem] text-sm font-medium text-ink group-hover:text-brand-600"
+    <article class="group relative flex h-full flex-col">
+      <div class="relative aspect-[3/4] overflow-hidden rounded-xl bg-brand-50">
+        <img
+          [ngSrc]="image()"
+          [alt]="name()"
+          fill
+          [priority]="priority()"
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 18rem"
+          class="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
+          [class.opacity-60]="!p.in_stock"
+        />
+        @if (p.discount_percent > 0) {
+          <span
+            class="absolute left-2.5 top-2.5 rounded-full bg-brand-500 px-2.5 py-1 text-xs font-semibold text-white"
+            >-{{ p.discount_percent }}%</span
           >
-            {{ name() }}
-          </h3>
-          @if (p.review_count > 0) {
-            <sc-stars [rating]="+p.avg_rating" [count]="p.review_count" />
-          }
-          <div class="mt-auto flex items-baseline gap-2">
-            <span class="text-base font-bold text-brand-600">{{ p.price | taka }}</span>
-            @if (p.compare_at_price && +p.compare_at_price > +p.price) {
-              <span class="text-xs text-muted line-through">{{ p.compare_at_price | taka }}</span>
-            }
-          </div>
-        </div>
-      </a>
+        }
+        @if (!p.in_stock) {
+          <span
+            class="absolute bottom-2.5 left-2.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink"
+            >{{ 'product.outOfStock' | t }}</span
+          >
+        }
+      </div>
 
-      @if (quickActions()) {
-        <!-- Overlay matching the 3:4 image area; only the buttons receive clicks. -->
-        <div class="pointer-events-none absolute inset-x-px top-px aspect-[3/4]">
-          <button
-            type="button"
-            [class]="
-              quickAction +
-              ' top-2' +
-              (saved() ? ' text-brand-600 [@media(hover:hover)]:opacity-100' : ' text-ink')
-            "
-            [attr.aria-label]="
-              (saved() ? 'Remove ' : 'Save ') +
-              p.name_en +
-              (saved() ? ' from wishlist' : ' to wishlist')
-            "
-            [attr.aria-pressed]="saved()"
-            (click)="toggleWishlist()"
+      <div class="flex flex-1 flex-col px-0.5 pt-3">
+        <h3 class="line-clamp-2 text-[15px] font-medium leading-snug">
+          <a
+            [routerLink]="['/product', p.slug]"
+            class="transition-colors after:absolute after:inset-0 after:rounded-xl group-hover:text-brand-600"
+            >{{ name() }}</a
           >
-            <svg
-              class="h-5 w-5"
-              viewBox="0 0 24 24"
-              [attr.fill]="saved() ? 'currentColor' : 'none'"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path
-                d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"
-              />
-            </svg>
-          </button>
-          @if (compareEnabled()) {
-            <button
-              type="button"
-              [class]="quickAction + ' top-[3.25rem]' + (compared() ? ' text-brand-600 [@media(hover:hover)]:opacity-100' : ' text-ink')"
-              [attr.aria-label]="(compared() ? 'product.removeFromCompare' : 'product.addToCompare') | t"
-              [attr.aria-pressed]="compared()"
-              (click)="compare.toggle(p.id)"
-            >
-              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
-              </svg>
-            </button>
-          }
-          @if (p.in_stock) {
-            <button
-              type="button"
-              [class]="quickAction + ' bottom-2'"
-              [attr.aria-label]="'Add ' + p.name_en + ' to cart'"
-              [disabled]="adding()"
-              (click)="quickAdd.start(p)"
-            >
-              @if (adding()) {
-                <span
-                  class="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent"
-                  aria-hidden="true"
-                ></span>
-              } @else {
-                <svg
-                  class="h-5 w-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  aria-hidden="true"
+        </h3>
+        @if (p.review_count > 0) {
+          <sc-stars class="mt-1" [rating]="+p.avg_rating" [count]="p.review_count" />
+        }
+        <div class="mt-auto flex items-end justify-between gap-1 pt-1.5">
+          <p class="flex min-h-10 flex-wrap items-center gap-x-2">
+            <span class="font-semibold text-brand-600">{{ p.price | taka }}</span>
+            @if (p.compare_at_price && +p.compare_at_price > +p.price) {
+              <s class="text-xs text-muted">{{ p.compare_at_price | taka }}</s>
+            }
+          </p>
+          @if (quickActions()) {
+            <div class="-mr-1 flex">
+              @if (compareEnabled()) {
+                <button
+                  type="button"
+                  [class]="
+                    round +
+                    (compared() ? ' bg-brand-100 text-brand-600' : ' text-muted hover:bg-brand-50')
+                  "
+                  [attr.aria-label]="
+                    (compared() ? 'card.uncompare' : 'card.compare') | t: { name: name() }
+                  "
+                  [attr.aria-pressed]="compared()"
+                  (click)="compare.toggle(p.id)"
                 >
-                  <path d="M6 7h12l-1 13H7L6 7z" />
-                  <path d="M9 7a3 3 0 0 1 6 0" />
-                  <path d="M12 11v5M9.5 13.5h5" />
-                </svg>
+                  <sc-icon name="arrow-left-right" class="size-[18px]" />
+                </button>
               }
-            </button>
+              @if (p.in_stock) {
+                <button
+                  type="button"
+                  [class]="round + ' text-brand-500 hover:bg-brand-500 hover:text-white'"
+                  [attr.aria-label]="'card.add' | t: { name: name() }"
+                  [disabled]="adding()"
+                  (click)="quickAdd.start(p)"
+                >
+                  @if (adding()) {
+                    <span
+                      class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                      aria-hidden="true"
+                    ></span>
+                  } @else {
+                    <sc-icon name="shopping-bag" />
+                  }
+                </button>
+              }
+            </div>
           }
         </div>
-      }
-    </div>
+      </div>
+
+      <button
+        type="button"
+        class="absolute right-2 top-2 z-10 flex size-10 items-center justify-center rounded-full bg-white/90 shadow-sm transition hover:bg-white hover:text-brand-500 active:scale-90"
+        [class.text-brand-400]="saved()"
+        [attr.aria-label]="(saved() ? 'card.unsave' : 'card.save') | t: { name: name() }"
+        [attr.aria-pressed]="saved()"
+        (click)="toggleWishlist()"
+      >
+        <sc-icon name="heart" [filled]="saved()" />
+      </button>
+    </article>
   `,
 })
 export class ProductCardComponent {
-  readonly product = input.required<ProductCard>();
-  readonly priority = input(false);
-  /** Wishlist heart + add-to-cart overlay. */
-  readonly quickActions = input(true);
-
-  protected readonly wishlist = inject(WishlistStore);
-  protected readonly quickAdd = inject(QuickAddStore);
-  protected readonly quickAction = QUICK_ACTION;
-  protected readonly compare = inject(CompareStore);
   private readonly i18n = inject(I18nStore);
   private readonly settings = inject(SettingsStore).settings;
+  private readonly wishlist = inject(WishlistStore);
+  protected readonly compare = inject(CompareStore);
+  protected readonly quickAdd = inject(QuickAddStore);
 
+  readonly product = input.required<ProductCard>();
+  readonly priority = input(false);
+  /** Compare and cart buttons. The heart is always there. */
+  readonly quickActions = input(true);
+
+  protected readonly round = ROUND;
   protected readonly compareEnabled = computed(() => this.settings().features.compare);
   protected readonly compared = computed(() => this.compare.ids().includes(this.product().id));
-  protected readonly name = computed(() => this.i18n.pick(this.product().name_en, this.product().name_bn));
-
+  protected readonly name = computed(() =>
+    this.i18n.pick(this.product().name_en, this.product().name_bn),
+  );
   protected readonly image = computed(() => this.product().image_url || PLACEHOLDER_IMAGE);
   protected readonly saved = computed(() => this.wishlist.ids().has(this.product().id));
   protected readonly adding = computed(() => this.quickAdd.loadingId() === this.product().id);

@@ -1,0 +1,119 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { ProductCard } from '../core/api.types';
+import { DEFAULT_SETTINGS, SettingsStore } from '../core/settings.store';
+import { WishlistStore } from '../core/wishlist.store';
+import { ProductCardComponent } from './product-card';
+import { QuickAddStore } from './quick-add.store';
+
+const PRODUCT: ProductCard = {
+  id: 7,
+  slug: 'cotton-bra',
+  name_en: 'Cotton Bra',
+  name_bn: 'কটন ব্রা',
+  image_url: '/media/products/bra.webp',
+  price: '650.00',
+  compare_at_price: null,
+  discount_percent: 0,
+  avg_rating: '0.0',
+  review_count: 0,
+  in_stock: true,
+  tags: [],
+};
+
+describe('ProductCardComponent', () => {
+  const saved = signal<ReadonlySet<number>>(new Set());
+  const wishlist = { ids: saved, toggle: vi.fn(() => Promise.resolve()) };
+  const quickAdd = { loadingId: signal<number | null>(null), start: vi.fn() };
+
+  beforeEach(() => {
+    saved.set(new Set());
+    vi.clearAllMocks();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: WishlistStore, useValue: wishlist },
+        { provide: QuickAddStore, useValue: quickAdd },
+        {
+          provide: SettingsStore,
+          useValue: {
+            settings: signal({
+              ...DEFAULT_SETTINGS,
+              features: { ...DEFAULT_SETTINGS.features, compare: true },
+            }),
+          },
+        },
+      ],
+    });
+  });
+
+  function create(change: Partial<ProductCard> = {}): ComponentFixture<ProductCardComponent> {
+    const fixture = TestBed.createComponent(ProductCardComponent);
+    fixture.componentRef.setInput('product', { ...PRODUCT, ...change });
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const element = (fixture: ComponentFixture<ProductCardComponent>): HTMLElement =>
+    fixture.nativeElement as HTMLElement;
+  const button = (card: HTMLElement, label: string): HTMLButtonElement | null =>
+    card.querySelector(`button[aria-label="${label}"]`);
+
+  it('always shows the heart, and fills it once the product is saved', () => {
+    const fixture = create();
+    const heart = button(element(fixture), 'Save Cotton Bra to wishlist');
+    expect(heart?.getAttribute('aria-pressed')).toBe('false');
+    expect(heart?.className).not.toContain('opacity-0');
+
+    heart?.click();
+    expect(wishlist.toggle).toHaveBeenCalledWith(7);
+
+    saved.set(new Set([7]));
+    fixture.detectChanges();
+    const full = button(element(fixture), 'Remove Cotton Bra from wishlist');
+    expect(full?.getAttribute('aria-pressed')).toBe('true');
+    expect(full?.querySelector('svg')?.getAttribute('fill')).toBe('currentColor');
+  });
+
+  it('puts the product in the cart from the card', () => {
+    const card = element(create());
+    button(card, 'Add Cotton Bra to cart')?.click();
+    expect(quickAdd.start).toHaveBeenCalledWith(PRODUCT);
+  });
+
+  it('keeps the compare button', () => {
+    expect(button(element(create()), 'Compare Cotton Bra')).not.toBeNull();
+  });
+
+  it('shows a discount and an old price only when the product has them', () => {
+    const plain = element(create()).textContent;
+    expect(plain).not.toContain('%');
+    expect(element(create()).querySelector('s')).toBeNull();
+
+    const reduced = element(create({ compare_at_price: '800.00', discount_percent: 19 }));
+    expect(reduced.textContent).toContain('-19%');
+    expect(reduced.querySelector('s')?.textContent).toContain('800');
+  });
+
+  it('shows stars only for real reviews', () => {
+    expect(element(create()).querySelector('sc-stars')).toBeNull();
+    expect(
+      element(create({ review_count: 3, avg_rating: '4.7' })).querySelector('sc-stars'),
+    ).not.toBeNull();
+  });
+
+  it('says when a product is sold out and offers no cart button', () => {
+    const card = element(create({ in_stock: false }));
+    expect(card.textContent).toContain('Out of stock');
+    expect(button(card, 'Add Cotton Bra to cart')).toBeNull();
+  });
+
+  it('has one link, named after the product, and no button inside it', () => {
+    const links = [...element(create()).querySelectorAll('a')];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/product/cotton-bra']);
+    expect(links[0].textContent?.trim()).toBe('Cotton Bra');
+    expect(links[0].querySelector('button')).toBeNull();
+  });
+});

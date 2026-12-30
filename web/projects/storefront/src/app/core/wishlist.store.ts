@@ -18,12 +18,15 @@ export class WishlistStore {
 
   private readonly _ids = signal<ReadonlySet<number>>(new Set());
   readonly ids = this._ids.asReadonly();
+  private readonly _isLoaded = signal(false);
+  /** True once `ids` holds what is really saved, so an id that is missing means "not saved". */
+  readonly isLoaded = this._isLoaded.asReadonly();
 
   constructor() {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
     effect(() => {
       const user = this.auth.user();
-      untracked(() => (user ? void this.load() : this._ids.set(new Set())));
+      untracked(() => (user ? void this.load() : this.reset()));
     });
   }
 
@@ -41,9 +44,7 @@ export class WishlistStore {
     this.setMember(productId, adding);
     try {
       await firstValueFrom(
-        adding
-          ? this.account.addToWishlist(productId)
-          : this.account.removeFromWishlist(productId),
+        adding ? this.account.addToWishlist(productId) : this.account.removeFromWishlist(productId),
       );
     } catch (err) {
       this.setMember(productId, !adding);
@@ -55,10 +56,16 @@ export class WishlistStore {
     try {
       const items = await firstValueFrom(this.account.wishlist());
       this._ids.set(new Set(items.map((p) => p.id)));
+      this._isLoaded.set(true);
     } catch {
       // Non-critical: hearts simply show as empty until the next login.
-      this._ids.set(new Set());
+      this.reset();
     }
+  }
+
+  private reset(): void {
+    this._ids.set(new Set());
+    this._isLoaded.set(false);
   }
 
   private setMember(productId: number, member: boolean): void {

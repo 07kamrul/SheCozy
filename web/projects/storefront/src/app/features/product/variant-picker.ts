@@ -1,12 +1,12 @@
-import { ProductAttribute, Variant } from '../../core/api.types';
+import { ProductAttribute, ProductImage, Variant } from '../../core/api.types';
 
 /** attributeId → selected valueId */
 export type Selection = Readonly<Record<number, number>>;
 
 /** The variant matching every selected value, if the selection is complete. */
 export function matchVariant(
-  attributes: ProductAttribute[],
-  variants: Variant[],
+  attributes: readonly ProductAttribute[],
+  variants: readonly Variant[],
   selection: Selection,
 ): Variant | null {
   if (attributes.some((a) => selection[a.id] === undefined)) return null;
@@ -18,7 +18,7 @@ export function matchVariant(
 export function isValueAvailable(
   attributeId: number,
   valueId: number,
-  variants: Variant[],
+  variants: readonly Variant[],
   selection: Selection,
 ): boolean {
   const others = Object.entries(selection)
@@ -31,7 +31,10 @@ export function isValueAvailable(
 }
 
 /** Preselect single-choice attributes, or the first in-stock value for single-attribute products. */
-export function initialSelection(attributes: ProductAttribute[], variants: Variant[]): Selection {
+export function initialSelection(
+  attributes: readonly ProductAttribute[],
+  variants: readonly Variant[],
+): Selection {
   const out: Record<number, number> = {};
   for (const attr of attributes) {
     if (attr.values.length === 1) out[attr.id] = attr.values[0].id;
@@ -42,4 +45,11 @@ export function initialSelection(attributes: ProductAttribute[], variants: Varia
     if (value) out[attributes[0].id] = value.id;
   }
   return out;
+}
+
+/** All photos, those of the chosen colour first. */
+export function photosFor(photos: readonly ProductImage[], selection: Selection): ProductImage[] {
+  const chosen = new Set(Object.values(selection));
+  const isChosen = (photo: ProductImage): number => Number(chosen.has(photo.color_value_id ?? -1));
+  return [...photos].sort((a, b) => isChosen(b) - isChosen(a));
 }

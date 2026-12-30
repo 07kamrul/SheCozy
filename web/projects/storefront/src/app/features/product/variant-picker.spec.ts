@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ProductAttribute, Variant } from '../../core/api.types';
-import { initialSelection, isValueAvailable, matchVariant } from './variant-picker';
+import { initialSelection, isValueAvailable, matchVariant, photosFor } from './variant-picker';
 
 const value = (id: number, label: string) => ({
   id,
@@ -71,5 +71,23 @@ describe('initialSelection', () => {
   it('preselects attributes that have exactly one value', () => {
     const oneColor = { ...color, values: [color.values[0]] };
     expect(initialSelection([size, oneColor], variants)).toEqual({ 2: 20 });
+  });
+});
+
+describe('photosFor', () => {
+  const photo = (id: number, color_value_id: number | null) => ({
+    id,
+    url: `/media/${id}.webp`,
+    alt: null,
+    color_value_id,
+  });
+  const photos = [photo(1, 20), photo(2, null), photo(3, 21), photo(4, 21)];
+
+  it('puts the photos of the chosen colour first and keeps the others behind them', () => {
+    expect(photosFor(photos, { 2: 21 }).map((p) => p.id)).toEqual([3, 4, 1, 2]);
+  });
+
+  it('keeps the order while no colour is chosen', () => {
+    expect(photosFor(photos, { 1: 10 })).toEqual(photos);
   });
 });
