@@ -150,6 +150,7 @@ class ProductQuery(BaseModel):
     price_min: Decimal | None = Field(None, ge=0)
     price_max: Decimal | None = Field(None, ge=0)
     in_stock: bool = False
+    sold: bool = Field(False, description="only products that customers have already received")
     sort: SortKey = "newest"
     ids: str | None = Field(
         None,

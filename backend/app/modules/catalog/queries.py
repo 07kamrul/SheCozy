@@ -205,6 +205,8 @@ def _selection_filters(query: ProductQuery, min_price: Any) -> list[Any]:
         clauses.append(min_price.c.min_price <= query.price_max)
     if query.in_stock:
         clauses.append(_in_stock_clause())
+    if query.sold:
+        clauses.append(Product.sold_count > 0)
     return clauses
 
 
@@ -418,7 +420,7 @@ async def related_products(
     ).scalars().all()
     top = (
         await db.execute(select(Product).where(Product.id != p.id, Product.status == "active",
-                                               Product.deleted_at.is_(None))
+                                               Product.deleted_at.is_(None), Product.sold_count > 0)
                          .order_by(Product.sold_count.desc(), Product.id.desc()).limit(TOP_SELLING_LIMIT)
                          .options(*card_options()))
     ).scalars().all()
