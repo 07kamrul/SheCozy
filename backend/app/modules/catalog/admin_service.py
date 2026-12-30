@@ -13,6 +13,7 @@ from app.core.responses import PageParams
 from app.core.tasks import enqueue
 from app.core.text import sanitize_html, slugify
 from app.modules.catalog.caching import invalidate_catalog_cache
+from app.modules.catalog.copied_content import copied_parts, ensure_publishable
 from app.modules.catalog.models import (
     AttributeValue,
     Category,
@@ -110,6 +111,8 @@ async def create_product(db: AsyncSession, body: ProductIn, actor_id: int) -> Ad
     )
     db.add(product)
     await db.flush()
+    if product.status == "active":
+        await ensure_publishable(db, [product])
     for v in body.variants:
         await _add_variant(db, product, v, actor_id)
     record_audit(db, actor_id, "create", "product", product.id, after={"name": body.name_en})
@@ -124,6 +127,8 @@ async def update_product(
     db: AsyncSession, product_id: int, body: ProductUpdate, actor_id: int
 ) -> AdminProductOut:
     product = await _get(db, product_id)
+    # Copied products that are live already stay editable until the clean-up unpublishes them.
+    was_live_copy = product.status == "active" and bool(await copied_parts(db, [product]))
     changes = body.model_dump(exclude_unset=True)
     if "category_ids" in changes or "primary_category_id" in changes:
         primary = changes.get("primary_category_id") or product.primary_category_id
@@ -145,6 +150,8 @@ async def update_product(
         product.published_at = datetime.now(UTC)
     for key, value in changes.items():
         setattr(product, key, value)
+    if product.status == "active" and not was_live_copy:
+        await ensure_publishable(db, [product])
     record_audit(
         db, actor_id, "update", "product", product.id, after=body.model_dump(mode="json", exclude_unset=True)
     )
@@ -163,6 +170,8 @@ async def archive_product(db: AsyncSession, product_id: int, actor_id: int) -> N
 
 async def bulk_status(db: AsyncSession, ids: list[int], status: str, actor_id: int) -> int:
     rows = (await db.execute(select(Product).where(Product.id.in_(ids)))).scalars().all()
+    if status == "active":
+        await ensure_publishable(db, [p for p in rows if p.status != "active"])
     now = datetime.now(UTC)
     for p in rows:
         p.status = status
