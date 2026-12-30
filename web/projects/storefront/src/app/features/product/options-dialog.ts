@@ -57,7 +57,7 @@ import { Selection, matchVariant, missingOptions } from './variant-picker';
         <button
           type="button"
           class="btn-primary mt-6 h-12 w-full"
-          [disabled]="!variant()?.in_stock"
+          [disabled]="!variant()?.in_stock || busy()"
           (click)="confirmed.emit()"
         >
           {{ action() | t }}
@@ -73,6 +73,8 @@ export class OptionsDialogComponent {
   readonly selection = input.required<Selection>();
   /** Text of the button the shopper pressed. */
   readonly action = input.required<MessageKey>();
+  /** The item is on its way to the cart. */
+  readonly busy = input(false);
   readonly chosen = output<OptionChoice>();
   readonly confirmed = output<void>();
   readonly closed = output<void>();

@@ -171,6 +171,7 @@
     [variants]="p.variants"
     [selection]="selection()"
     [action]="action"
+    [busy]="cart.busy()"
     (chosen)="choose($event)"
     (confirmed)="goOn()"
     (closed)="waiting.set(null)"

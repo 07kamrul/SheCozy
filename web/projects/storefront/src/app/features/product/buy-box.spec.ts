@@ -82,6 +82,7 @@ describe('BuyBoxComponent', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    cart.busy.set(false);
     settings.set(DEFAULT_SETTINGS);
     TestBed.configureTestingModule({
       providers: [
@@ -150,6 +151,20 @@ describe('BuyBoxComponent', () => {
     expect(cart.add).toHaveBeenCalledWith(5, 1);
     expect(box.querySelector('[role=dialog]')).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/checkout']);
+  });
+
+  it('adds the item once when the button is tapped twice', async () => {
+    const box = await create();
+    await press(box, 'Add to cart');
+    await press(box.querySelector('[role=dialog]')!, '34B');
+    cart.add.mockImplementationOnce(() => {
+      cart.busy.set(true);
+      return new Promise<boolean>(() => undefined);
+    });
+    const confirm = find(box.querySelector('[role=dialog]')!, 'Add to cart')!;
+    confirm.click();
+    confirm.click();
+    expect(cart.add).toHaveBeenCalledTimes(1);
   });
 
   it('warns about low stock only from the real number', async () => {

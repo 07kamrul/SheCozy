@@ -149,13 +149,24 @@ export class CatalogPage {
     params: () => this.query(),
     stream: ({ params }) => this.catalog.products(params),
   });
-  /** Stays while the next answer is on its way, so that the filters and the count don't disappear. */
+  /** Which list is open, whatever its filters, order and page are. */
+  private readonly listKey = computed(() =>
+    JSON.stringify([this.mode(), this.slug(), this.q(), this.tag()]),
+  );
+  /**
+   * Stays while the next answer is on its way, so that the filters and the count don't disappear. Another
+   * category or search starts without them.
+   */
   private readonly lastAnswer = linkedSignal<
-    Paged<ProductCard[]> | null,
+    { list: string; answer: Paged<ProductCard[]> | null },
     Paged<ProductCard[]> | null
   >({
-    source: () => (this.results.hasValue() ? this.results.value() : null),
-    computation: (answer, before) => answer ?? before?.value ?? null,
+    source: () => ({
+      list: this.listKey(),
+      answer: this.results.hasValue() ? this.results.value() : null,
+    }),
+    computation: ({ list, answer }, before) =>
+      answer ?? (before?.source.list === list ? before.value : null),
   });
 
   protected readonly products = computed(() =>
@@ -166,7 +177,7 @@ export class CatalogPage {
   protected readonly errorText = computed(() => errorMessage(this.results.error()));
   protected readonly isMissing = computed(() => isNotFound(this.category.error()));
   protected readonly countText = computed(() => {
-    const count = this.total();
+    const count = this.results.error() ? 0 : this.total();
     return count ? this.i18n.t(count === 1 ? 'catalog.one' : 'catalog.many', { count }) : null;
   });
   protected readonly emptyText = computed<{ title: MessageKey; text: MessageKey }>(() => {

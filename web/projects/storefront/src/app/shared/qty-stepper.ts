@@ -23,9 +23,9 @@ const STEP_BUTTON =
       <button
         type="button"
         [class]="button"
-        [disabled]="disabled() || qty() <= 1"
+        [disabled]="disabled() || qty() <= 1 || limit() < 1"
         [attr.aria-label]="'cart.less' | t"
-        (click)="qtyChange.emit(qty() - 1)"
+        (click)="qtyChange.emit(less())"
       >
         <sc-icon name="minus" class="size-4" />
       </button>
@@ -48,5 +48,7 @@ export class QtyStepperComponent {
   readonly disabled = input(false);
   readonly qtyChange = output<number>();
   protected readonly limit = computed(() => Math.min(MAX_QTY, this.max()));
+  /** One less, or straight down to what is left: the API refuses anything above that. */
+  protected readonly less = computed(() => Math.min(this.qty() - 1, this.limit()));
   protected readonly button = STEP_BUTTON;
 }

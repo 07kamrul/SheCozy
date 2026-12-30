@@ -79,6 +79,25 @@ describe('CatalogPage', () => {
     expect(asked.at(-1)?.size).toEqual(['34B']);
   });
 
+  it('drops the filters and the count of the category that was open before', async () => {
+    const page = await open({ mode: 'category', slug: 'lace-bra' });
+    answers = NEVER;
+    page.componentRef.setInput('slug', 'sports-bra');
+    page.detectChanges();
+    expect(texts(page, 'sc-page-head p')).toEqual([]);
+    expect(texts(page, 'aside legend')).not.toContain('Size');
+  });
+
+  it('shows no count beside an error, but keeps the filters', async () => {
+    const page = await open({ mode: 'all' });
+    answers = throwError(() => new ApiFailure('NETWORK', 'Network error.', 0));
+    page.componentRef.setInput('size', '34B');
+    await page.whenStable();
+    expect(host(page).querySelector('sc-error')).not.toBeNull();
+    expect(texts(page, 'sc-page-head p')).toEqual([]);
+    expect(texts(page, 'aside legend')).toContain('Size');
+  });
+
   it('shows how the list is sorted', async () => {
     const page = await open({ mode: 'all', sort: 'price_desc' });
     const select = host(page).querySelector<HTMLSelectElement>('#sort')!;

@@ -10,8 +10,9 @@ import { DialogDirective } from './dialog.directive';
   template: `
     <button id="opener" (click)="open.set(true)">Open</button>
     @if (open()) {
-      <div role="dialog" aria-modal="true" (scDialog)="open.set(false)">
+      <div id="dialog" role="dialog" aria-modal="true" (scDialog)="open.set(false)">
         <button id="first">First</button>
+        <button id="middle">Middle</button>
         <a id="last" href="/x">Last</a>
       </div>
     }
@@ -59,5 +60,41 @@ describe('scDialog', () => {
 
     expect(document.querySelector('[role=dialog]')).toBeNull();
     expect(document.activeElement?.id).toBe('opener');
+  });
+
+  describe('when the focused button is taken away', () => {
+    beforeEach(() => {
+      element('middle').focus();
+      element('middle').remove();
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('still closes on Escape', () => {
+      press('Escape');
+      expect(document.querySelector('[role=dialog]')).toBeNull();
+    });
+
+    it('takes the focus back on Tab', () => {
+      press('Tab');
+      expect(document.activeElement?.id).toBe('dialog');
+    });
+  });
+
+  it('goes back to the button that was used when that only lost the focus for a moment', () => {
+    element('middle').focus();
+    element('middle').blur();
+    press('Tab');
+    expect(document.activeElement?.id).toBe('middle');
+  });
+
+  it('closes when the screen becomes too wide for it, so that the page can scroll again', () => {
+    window.dispatchEvent(new Event('resize'));
+    fixture.detectChanges();
+    expect(document.querySelector('[role=dialog]')).not.toBeNull();
+
+    element('dialog').style.display = 'none'; // what lg:hidden does
+    window.dispatchEvent(new Event('resize'));
+    fixture.detectChanges();
+    expect(document.querySelector('[role=dialog]')).toBeNull();
   });
 });

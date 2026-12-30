@@ -13,6 +13,7 @@ import { CatalogService } from '../core/services';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent } from '../shared/icon';
+import { LoadFailedComponent } from '../shared/load-failed';
 import { CategoryNavComponent } from './category-nav';
 import { LanguageToggleComponent } from './language-toggle';
 import { MenuDrawerComponent } from './menu-drawer';
@@ -31,6 +32,7 @@ import { StoreLogoComponent } from './store-logo';
     CategoryNavComponent,
     IconComponent,
     LanguageToggleComponent,
+    LoadFailedComponent,
     MenuDrawerComponent,
     MiniCartComponent,
     NotificationBellComponent,
@@ -165,8 +167,12 @@ import { StoreLogoComponent } from './store-logo';
       </nav>
     </div>
 
-    @if (menuOpen()) {
-      <sc-menu-drawer [categories]="categories()" (closed)="menuOpen.set(false)" />
+    @defer (when menuOpen(); prefetch on idle) {
+      @if (menuOpen()) {
+        <sc-menu-drawer [categories]="categories()" (closed)="menuOpen.set(false)" />
+      }
+    } @error {
+      <sc-load-failed />
     }
   `,
 })

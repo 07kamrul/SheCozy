@@ -35,4 +35,18 @@ describe('QtyStepperComponent', () => {
   it('never goes above what the shop accepts in one order line', () => {
     expect(buttons(create(MAX_QTY, 500)).map((button) => button.disabled)).toEqual([false, true]);
   });
+
+  it('goes straight down to what is left when the stock has dropped', () => {
+    const fixture = create(5, 3);
+    const asked: number[] = [];
+    fixture.componentInstance.qtyChange.subscribe((qty) => asked.push(qty));
+
+    buttons(fixture)[0].click();
+
+    expect(asked).toEqual([3]);
+  });
+
+  it('offers no smaller quantity when nothing is left', () => {
+    expect(buttons(create(5, 0)).map((button) => button.disabled)).toEqual([true, true]);
+  });
 });

@@ -168,7 +168,7 @@ export class BuyBoxComponent {
       this.waiting.set(button);
       return;
     }
-    if (!variant.in_stock) return;
+    if (!variant.in_stock || this.cart.busy()) return; // a second tap must not add it again
     const isAdded = await this.cart.add(variant.id, this.qty());
     this.waiting.set(null);
     if (!isAdded || button !== 'product.buyNow') return;

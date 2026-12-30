@@ -8,8 +8,11 @@ import { FooterComponent } from './layout/footer';
 import { HeaderComponent } from './layout/header';
 import { TopBannerComponent } from './layout/top-banner';
 import { ToastHostComponent } from './layout/toast-host';
+import { LoadFailedComponent } from './shared/load-failed';
 import { QuickAddDialogComponent } from './shared/quick-add-dialog';
+import { QuickAddStore } from './shared/quick-add.store';
 import { ImageSearchDialogComponent } from './shared/image-search/image-search-dialog';
+import { ImageSearchStore } from './shared/image-search/image-search.store';
 import { ConsentBannerComponent } from './layout/consent-banner';
 import { InstallPromptComponent } from './layout/install-prompt';
 import { AffiliateRef } from './core/affiliate-ref';
@@ -30,6 +33,7 @@ import { TPipe } from './core/t.pipe';
     ImageSearchDialogComponent,
     ConsentBannerComponent,
     InstallPromptComponent,
+    LoadFailedComponent,
     TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,14 +52,26 @@ import { TPipe } from './core/t.pipe';
     <sc-cart-drawer />
     <sc-floating-contact />
     <sc-bottom-nav />
-    <sc-quick-add-dialog />
-    <sc-image-search-dialog />
+    <!-- Their code comes once the page is ready, so that the first page opens sooner. -->
+    @defer (when quickAdd.product(); prefetch on idle) {
+      <sc-quick-add-dialog />
+    } @error {
+      <sc-load-failed />
+    }
+    @defer (when imageSearch.open(); prefetch on idle) {
+      <sc-image-search-dialog />
+    } @error {
+      <sc-load-failed />
+    }
     <sc-install-prompt />
     <sc-consent-banner />
     <sc-toast-host />
   `,
 })
 export class App {
+  protected readonly quickAdd = inject(QuickAddStore);
+  protected readonly imageSearch = inject(ImageSearchStore);
+
   constructor() {
     // Starts capturing ?ref=CODE affiliate links as early as possible.
     inject(AffiliateRef);

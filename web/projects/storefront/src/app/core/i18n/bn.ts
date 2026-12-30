@@ -393,4 +393,6 @@ export const BN: Readonly<Record<MessageKey, string>> = {
   'common.tryAgain': 'আবার চেষ্টা করুন',
   'common.seeAll': 'সব দেখুন',
   'common.loading': 'লোড হচ্ছে…',
+  'common.loadFailed': 'পাতার এই অংশটি লোড হয়নি। পাতাটি রিফ্রেশ করে আবার চেষ্টা করুন।',
+  'common.refresh': 'রিফ্রেশ করুন',
 };

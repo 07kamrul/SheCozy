@@ -63,4 +63,11 @@ describe('OptionsDialogComponent', () => {
     button(fixture, '34B').click();
     expect(chosen).toHaveBeenCalledWith({ attributeId: 1, valueId: 10 });
   });
+
+  it('cannot be confirmed twice while the first time is on its way', () => {
+    const fixture = create({ 1: 10, 2: 20 });
+    fixture.componentRef.setInput('busy', true);
+    fixture.detectChanges();
+    expect(button(fixture, 'Buy now').disabled).toBe(true);
+  });
 });

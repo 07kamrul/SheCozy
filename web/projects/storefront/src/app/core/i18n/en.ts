@@ -429,6 +429,8 @@ export const EN = {
   'common.tryAgain': 'Try again',
   'common.seeAll': 'See all',
   'common.loading': 'Loading…',
+  'common.loadFailed': 'This part of the page didn’t load. Refresh the page and try again.',
+  'common.refresh': 'Refresh',
 } as const;
 
 export type MessageKey = keyof typeof EN;
