@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from anyio import to_thread
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.config import get_settings
 from app.core.errors import AppError
@@ -16,6 +16,8 @@ from app.core.errors import AppError
 MAX_DIMENSION = 1600
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 RELATIVE_MEDIA_PREFIX = "/media/"
+# The shop's logo and icon sit on coloured backgrounds. Everything else gets a white one.
+TRANSPARENT_FOLDERS = frozenset({"brand"})
 
 
 @dataclass(frozen=True)
@@ -30,12 +32,24 @@ class SavedMedia:
     sha256: str
 
 
-def _to_webp(raw: bytes) -> tuple[bytes, int, int]:
+def _with_background(img: Image.Image, keep_transparency: bool) -> Image.Image:
+    if not img.has_transparency_data:
+        return img.convert("RGB")
+    rgba = img.convert("RGBA")
+    if keep_transparency:
+        return rgba
+    white = Image.new("RGBA", rgba.size, "white")
+    white.alpha_composite(rgba)
+    return white.convert("RGB")
+
+
+def _to_webp(raw: bytes, keep_transparency: bool) -> tuple[bytes, int, int]:
     try:
         img = Image.open(io.BytesIO(raw))
         if img.format not in ALLOWED_FORMATS:
             raise AppError("Only JPEG, PNG or WebP images are allowed", code="INVALID_IMAGE")
-        img = img.convert("RGB")  # also strips EXIF metadata
+        # Phones store photos sideways with a rotation flag, which is lost with the other EXIF data below.
+        img = _with_background(ImageOps.exif_transpose(img), keep_transparency)
     except UnidentifiedImageError as exc:
         raise AppError("The file is not a valid image", code="INVALID_IMAGE") from exc
     img.thumbnail((MAX_DIMENSION, MAX_DIMENSION))
@@ -50,8 +64,8 @@ async def save_image_with_meta(raw: bytes, folder: str) -> SavedMedia:
     settings = get_settings()
     if len(raw) > settings.max_upload_bytes:
         raise AppError(f"Image is too large (max {settings.max_upload_mb} MB)", code="IMAGE_TOO_LARGE")
-    data, width, height = await to_thread.run_sync(_to_webp, raw)
     safe_folder = "".join(c for c in folder if c.isalnum() or c in "-_") or "misc"
+    data, width, height = await to_thread.run_sync(_to_webp, raw, safe_folder in TRANSPARENT_FOLDERS)
     name = f"{uuid.uuid4().hex}.webp"
     target = Path(settings.media_root) / safe_folder
     target.mkdir(parents=True, exist_ok=True)
