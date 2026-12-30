@@ -1,12 +1,13 @@
 """One-time cleanup of customer logins that a stranger may have set.
 
-Before registering required an SMS code, anyone could register someone else's number, and their password kept
-working after the owner signed in by SMS. Such an account looks like any other, so for all customer accounts from
-before that update this clears every login that is not proven, and signs the customer out:
+Before registering required an SMS code, anyone could register someone else's number, and their password
+kept working after the owner signed in by SMS. Such an account looks like any other, so for all customer
+accounts from before that update this clears every login that is not proven, and signs the customer out:
 
-- Number confirmed by SMS: the password and the Google/Facebook links. The owner signs in with an SMS code.
-- Number never confirmed, Google/Facebook linked: the password only. The link is proven, and it is the only way
-  back in if the number was mistyped.
+- Number confirmed by SMS: the password and the Google/Facebook links. The owner signs in with an SMS
+  code.
+- Number never confirmed, Google/Facebook linked: the password only. The link is proven, and it is the only
+  way back in if the number was mistyped.
 
 A never confirmed number with only a password is left alone: auth.service clears it at the first SMS login.
 
@@ -49,7 +50,8 @@ async def _first_time(db: AsyncSession, action: str) -> datetime | None:
 async def record_codes_required(db: AsyncSession) -> None:
     """Log when registering began to require an SMS code. Called on every start; only the first one counts."""
     if await _first_time(db, CODES_REQUIRED) is None:
-        record_audit(db, None, CODES_REQUIRED, "users", None, note="Registering requires an SMS code from now on")
+        note = "Registering requires an SMS code from now on"
+        record_audit(db, None, CODES_REQUIRED, "users", None, note=note)
 
 
 def _groups(updated_at: datetime, is_first_run: bool, include_unconfirmed: bool) -> list[Group]:
@@ -105,7 +107,9 @@ async def _clear(db: AsyncSession, group: Group) -> None:
     await db.execute(update(User).where(group.accounts).values(password_hash=None))
 
 
-def _print_numbers(counts: list[tuple[Group, int]], updated_at: datetime, cleared_at: datetime | None) -> None:
+def _print_numbers(
+    counts: list[tuple[Group, int]], updated_at: datetime, cleared_at: datetime | None
+) -> None:
     print(f"Customer accounts from before the update ({updated_at.astimezone(UTC):%Y-%m-%d %H:%M} UTC)")
     for title, is_cleared in (("To clear and sign out:", True), ("Left alone:", False)):
         print(f"\n{title}")
