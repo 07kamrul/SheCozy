@@ -58,6 +58,7 @@ describe('validateStore', () => {
     ['email', 'care(at)shop', 'care@shop.com.bd'],
     ['logo_url', 'javascript:alert(1)', '/media/brand/logo.webp'],
     ['favicon_url', 'http://shop.test/i.png', 'https://shop.test/i.png'],
+    ['color_button', 'pink', '#A8405A'],
   ] as const)('checks %s', (key, wrong, right) => {
     expect(validateStore({ ...store, [key]: wrong })).toHaveProperty(key);
     expect(validateStore({ ...store, [key]: right })).toEqual({});

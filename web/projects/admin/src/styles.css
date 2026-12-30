@@ -1,5 +1,29 @@
-/* Admin reuses the storefront design tokens and utilities (brand colours, btn, input, card...). */
+/* Admin reuses the storefront's colours, fonts and utilities (btn, input, card...). */
 @import '../../storefront/src/styles.css';
+
+/* A work tool: tighter corners and buttons than the shop. These are Tailwind's own sizes. */
+@theme {
+  --radius: 0.25rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-btn: 0.375rem;
+  --radius-input: 0.375rem;
+  --radius-card: 0.5rem;
+}
+
+:root {
+  --btn-min-height: 0;
+}
+
+@layer base {
+  h1,
+  h2 {
+    @apply font-sans font-bold;
+  }
+}
 
 @utility th-sc {
   @apply border-b border-line bg-gray-50 px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted;

@@ -14,7 +14,6 @@ import { Hit, Rect, dragRect, hitTest } from './image-math';
 const HANDLE_PX = 18;
 const HANDLE_DRAW = 9;
 const DIM = 'rgba(0, 0, 0, 0.55)';
-const ACCENT = '#d81b60';
 
 /** Draws the (already downscaled) photo with a draggable, resizable crop rectangle. */
 @Component({
@@ -22,7 +21,7 @@ const ACCENT = '#d81b60';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<canvas
     #canvas
-    class="mx-auto block max-h-[50vh] w-full max-w-full touch-none select-none rounded bg-gray-100"
+    class="mx-auto block max-h-[50vh] w-full max-w-full touch-none select-none rounded bg-gray-100 text-brand-500"
     style="object-fit: contain"
     aria-label="Crop area. Drag the rectangle or its corners to choose what to search for."
     (pointerdown)="onDown($event)"
@@ -102,10 +101,11 @@ export class CropCanvasComponent {
     ctx.fillRect(0, crop.y, crop.x, crop.h);
     ctx.fillRect(crop.x + crop.w, crop.y, canvas.width - crop.x - crop.w, crop.h);
     const unit = this.scale();
-    ctx.strokeStyle = ACCENT;
+    const accent = getComputedStyle(canvas).color;
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 2 * unit;
     ctx.strokeRect(crop.x, crop.y, crop.w, crop.h);
-    ctx.fillStyle = ACCENT;
+    ctx.fillStyle = accent;
     const size = HANDLE_DRAW * unit;
     for (const [cx, cy] of [
       [crop.x, crop.y],

@@ -26,7 +26,7 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
         <div class="px-4 pb-3">
           <input
             type="search"
-            class="w-full rounded-md border border-white/10 bg-white/10 px-3 py-1.5 text-xs text-white placeholder:text-gray-400 focus:border-brand-400 focus:outline-none"
+            class="w-full rounded-md border border-white/10 bg-white/10 px-3 py-1.5 text-xs text-white placeholder:text-white/60 focus:border-brand-400 focus:outline-none"
             placeholder="Search in menu…"
             aria-label="Filter navigation menu"
             [value]="menuQuery()"
@@ -36,7 +36,7 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
         <nav class="flex-1 overflow-y-auto pb-6">
           @for (group of filteredNav(); track group.label) {
             <p
-              class="px-5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-gray-500"
+              class="px-5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-white/60"
             >
               {{ group.label }}
             </p>
@@ -50,7 +50,7 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
               >
             }
           } @empty {
-            <p class="px-5 py-4 text-xs text-gray-400">No menu items match.</p>
+            <p class="px-5 py-4 text-xs text-white/60">No menu items match.</p>
           }
         </nav>
       </aside>

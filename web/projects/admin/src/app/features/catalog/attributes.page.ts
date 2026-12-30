@@ -162,12 +162,12 @@ import { actionRunner } from '../../shared/ui';
                     <input
                       type="color"
                       class="h-9 w-10 cursor-pointer rounded border border-line bg-white p-0.5"
-                      [value]="valHex() || '#d81b60'"
+                      [value]="valHex() || '#c2556f'"
                       (input)="valHex.set($any($event.target).value)"
                     />
                     <input
                       class="input flex-1 bg-white font-mono text-xs"
-                      placeholder="#D81B60"
+                      placeholder="#C2556F"
                       [value]="valHex()"
                       (input)="valHex.set($any($event.target).value)"
                     />
@@ -220,7 +220,7 @@ export class AttributesPage {
     this.valKey.set('');
     this.valLabelEn.set('');
     this.valLabelBn.set('');
-    this.valHex.set(attr.display === 'swatch' ? '#d81b60' : '');
+    this.valHex.set(attr.display === 'swatch' ? '#c2556f' : '');
   }
 
   protected async createAttribute(): Promise<void> {
@@ -259,7 +259,7 @@ export class AttributesPage {
       return;
     }
     if (hex && !/^#[0-9A-Fa-f]{6}$/.test(hex)) {
-      this.toasts.error('Color hex must look like #D81B60.');
+      this.toasts.error('Color hex must look like #C2556F.');
       return;
     }
     const ok = await this.runner.run(

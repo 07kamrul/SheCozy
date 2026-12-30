@@ -102,6 +102,11 @@
                 "glob": "no-photo.svg",
                 "input": "projects/storefront/public/brand",
                 "output": "brand"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/storefront/public/fonts",
+                "output": "fonts"
               }
             ],
             "styles": [

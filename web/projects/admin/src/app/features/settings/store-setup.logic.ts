@@ -1,4 +1,12 @@
-import { BRAND_IMAGE_FIELDS, Brand, DEFAULT_BRAND, isBrandImage, isMadeUpPhone } from '@shecozy/core/brand';
+import {
+  BRAND_COLOR_FIELDS,
+  BRAND_IMAGE_FIELDS,
+  Brand,
+  DEFAULT_BRAND,
+  isBrandImage,
+  isHexColor,
+  isMadeUpPhone,
+} from '@shecozy/core/brand';
 import { Setting } from '../../core/admin.types';
 
 /**
@@ -94,6 +102,11 @@ export function validateStore(store: Brand): Record<string, string> {
       key,
       !store[key] || isBrandImage(store[key]),
       'Upload an image or use an https:// link',
+    ]),
+    ...BRAND_COLOR_FIELDS.map((key): [keyof Brand, boolean, string] => [
+      key,
+      !store[key].trim() || isHexColor(store[key].trim()),
+      `Six digits after a #, e.g. ${DEFAULT_BRAND[key]}`,
     ]),
   ];
   return Object.fromEntries(checks.filter(([, isValid]) => !isValid).map(([key, , message]) => [key, message]));

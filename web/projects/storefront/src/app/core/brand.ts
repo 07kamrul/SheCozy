@@ -1,7 +1,19 @@
 import { Injectable, signal } from '@angular/core';
 
+/** Five colours as #rrggbb. theme.ts works out all others from them. */
+export interface BrandColors {
+  color_page: string;
+  /** Soft panels and strips. */
+  color_soft: string;
+  /** Icons, large headings and decoration. */
+  color_accent: string;
+  /** Buttons, and links in a slightly darker shade. */
+  color_button: string;
+  color_text: string;
+}
+
 /** The shop's identity. An admin edits every field under Settings > Store profile (the "store" setting). */
-export interface Brand {
+export interface Brand extends BrandColors {
   name_en: string;
   name_bn: string;
   tagline_en: string;
@@ -34,6 +46,11 @@ export const DEFAULT_BRAND: Brand = {
   logo_url: '',
   favicon_url: '',
   share_image_url: '',
+  color_page: '#fff8f3',
+  color_soft: '#f6d5dc',
+  color_accent: '#c2556f',
+  color_button: '#a8405a',
+  color_text: '#3f2a3a',
   seo_title: '{store} | Bras, nightwear & loungewear in Bangladesh',
   seo_description:
     'Soft bras, panties, nightwear and shapewear from {store}, sent in a plain box anywhere in Bangladesh. Pay when it arrives.',
@@ -48,28 +65,46 @@ export const PLACEHOLDER_IMAGE = '/brand/no-photo.svg';
 /** Number that older versions saved by default. Nobody answers it. */
 const MADE_UP_PHONE = '1700000000';
 export const BRAND_IMAGE_FIELDS = ['logo_url', 'favicon_url', 'share_image_url'] as const;
+export const BRAND_COLOR_FIELDS = [
+  'color_page',
+  'color_soft',
+  'color_accent',
+  'color_button',
+  'color_text',
+] as const satisfies readonly (keyof BrandColors)[];
 const IMAGE_URL = /^(?:\/(?!\/)|https:\/\/)\S+$/i;
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
-export const isMadeUpPhone = (phone: string): boolean => phone.replace(/\D/g, '').endsWith(MADE_UP_PHONE);
+export const isMadeUpPhone = (phone: string): boolean =>
+  phone.replace(/\D/g, '').endsWith(MADE_UP_PHONE);
 
 /** An uploaded file or an https:// link; never javascript: or another protocol. */
 export const isBrandImage = (url: string): boolean => IMAGE_URL.test(url);
 
+export const isHexColor = (color: string): boolean => HEX_COLOR.test(color);
+
+const isOneOf = (fields: readonly string[], key: keyof Brand): boolean => fields.includes(key);
+
 /** The saved profile (untrusted), with the default wherever a value is missing, blank or unusable. */
 export function brandFromSettings(saved: unknown): Brand {
-  const source = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {};
+  const source =
+    typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {};
   const text = (key: keyof Brand): string => {
     const value = source[key];
-    return typeof value === 'string' ? value.trim() : '';
+    if (typeof value !== 'string') return '';
+    return isOneOf(BRAND_COLOR_FIELDS, key) ? value.trim().toLowerCase() : value.trim();
   };
   const isUsable = (key: keyof Brand): boolean => {
     const value = text(key);
     if (!value) return false;
     if (key === 'phone') return !isMadeUpPhone(value);
-    return !(BRAND_IMAGE_FIELDS as readonly string[]).includes(key) || isBrandImage(value);
+    if (isOneOf(BRAND_COLOR_FIELDS, key)) return isHexColor(value);
+    return !isOneOf(BRAND_IMAGE_FIELDS, key) || isBrandImage(value);
   };
   const keys = Object.keys(DEFAULT_BRAND) as (keyof Brand)[];
-  return Object.fromEntries(keys.map((k) => [k, isUsable(k) ? text(k) : DEFAULT_BRAND[k]])) as unknown as Brand;
+  return Object.fromEntries(
+    keys.map((k) => [k, isUsable(k) ? text(k) : DEFAULT_BRAND[k]]),
+  ) as unknown as Brand;
 }
 
 export function telLink(phone: string): string {

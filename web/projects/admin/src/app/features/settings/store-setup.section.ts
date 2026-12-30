@@ -9,9 +9,11 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { Brand, DEFAULT_BRAND, withStoreName } from '@shecozy/core/brand';
+import { Brand, BrandColors, DEFAULT_BRAND, brandFromSettings, withStoreName } from '@shecozy/core/brand';
+import { contrastProblems, themeTokens } from '@shecozy/core/theme';
 import { SettingsApi } from '../../core/admin.services';
 import { Setting } from '../../core/admin.types';
+import { ColorInputComponent } from '../../shared/color-input';
 import { ImageInputComponent } from '../../shared/image-input';
 import { actionRunner } from '../../shared/ui';
 import {
@@ -62,17 +64,26 @@ const IMAGES: readonly { key: 'logo_url' | 'favicon_url' | 'share_image_url'; la
   { key: 'share_image_url', label: 'Link preview image', hint: '1200 × 630 px, shown when someone shares your site.' },
 ];
 
+const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[] = [
+  { key: 'color_page', label: 'Page background', hint: 'Very light' },
+  { key: 'color_soft', label: 'Soft panels and strips', hint: 'Light, dark text goes on it' },
+  { key: 'color_accent', label: 'Icons and accents', hint: 'Medium' },
+  { key: 'color_button', label: 'Buttons and links', hint: 'Dark enough for white text' },
+  { key: 'color_text', label: 'Text and footer', hint: 'Very dark' },
+];
+
 /** Structured editor for the shop's identity and its return/packaging policies. */
 @Component({
   selector: 'sca-store-setup-section',
-  imports: [ImageInputComponent],
+  imports: [ColorInputComponent, ImageInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="card mb-6 space-y-5 p-4">
       <div>
         <h2 class="font-bold">Store profile &amp; policies</h2>
         <p class="text-sm text-muted">
-          The name, contacts, logo and search texts used across the website, text messages and packing slips.
+          The name, contacts, logo, colours and search texts used across the website, text messages and packing
+          slips.
           Leave a field blank to use the grey default.
         </p>
       </div>
@@ -115,6 +126,51 @@ const IMAGES: readonly { key: 'logo_url' | 'favicon_url' | 'share_image_url'; la
             />
           }
         </div>
+      </fieldset>
+
+      <fieldset class="space-y-3">
+        <legend class="text-sm font-semibold">Colours of the website</legend>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          @for (f of colors; track f.key) {
+            <sca-color-input
+              [label]="f.label"
+              [hint]="f.hint"
+              [fallback]="defaults[f.key]"
+              [error]="errors()[f.key]"
+              [readOnly]="!canWrite()"
+              [value]="form().store[f.key]"
+              (valueChange)="patchStore(f.key, $event)"
+            />
+          }
+          <div
+            class="space-y-2 rounded-lg border border-line p-3 text-sm"
+            role="img"
+            aria-label="Preview of the colours"
+            [style.background]="preview()['--color-cream']"
+            [style.color]="preview()['--color-ink']"
+          >
+            <p class="font-serif text-lg" [style.color]="preview()['--color-brand-400']">New arrivals</p>
+            <p class="rounded px-2 py-1" [style.background]="preview()['--color-brand-100']">
+              Soft panel with a
+              <span class="underline" [style.color]="preview()['--color-brand-600']">link</span>
+            </p>
+            <span
+              class="inline-block rounded-full px-3 py-1 font-semibold text-white"
+              [style.background]="preview()['--color-brand-500']"
+              >Add to bag</span
+            >
+          </div>
+        </div>
+        @if (colorProblems().length) {
+          <div class="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+            <p class="font-semibold">Hard to read for some customers:</p>
+            <ul class="ml-5 list-disc">
+              @for (problem of colorProblems(); track problem) {
+                <li>{{ problem }}</li>
+              }
+            </ul>
+          </div>
+        }
       </fieldset>
 
       <div class="border-t border-line pt-4">
@@ -184,8 +240,13 @@ export class StoreSetupSection {
   protected readonly form = linkedSignal<StoreSetupForm>(() => this.original());
   protected readonly groups = GROUPS;
   protected readonly images = IMAGES;
+  protected readonly colors = COLORS;
   protected readonly errors = computed(() => validateStore(this.form().store));
   protected readonly hasErrors = computed(() => Object.keys(this.errors()).length > 0);
+  /** The colours as the website would use them: blank or mistyped ones fall back to the default. */
+  private readonly brand = computed(() => brandFromSettings(this.form().store));
+  protected readonly preview = computed(() => themeTokens(this.brand()));
+  protected readonly colorProblems = computed(() => contrastProblems(this.brand()));
   /** What the website shows for a blank field. */
   protected readonly defaults: Brand = {
     ...DEFAULT_BRAND,

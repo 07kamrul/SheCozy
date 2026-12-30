@@ -24,4 +24,10 @@ describe('static files', () => {
     expect(manifest['short_name']).toBe(name);
     expect(manifest['description']).toBe(withStoreName(description, name));
   });
+
+  it('both repeat the default colours', () => {
+    expect(html).toContain(`<meta name="theme-color" content="${DEFAULT_BRAND.color_soft}">`);
+    expect(manifest['theme_color']).toBe(DEFAULT_BRAND.color_soft);
+    expect(manifest['background_color']).toBe(DEFAULT_BRAND.color_page);
+  });
 });
