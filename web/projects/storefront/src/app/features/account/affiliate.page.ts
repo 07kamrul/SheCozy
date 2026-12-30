@@ -62,9 +62,9 @@ import { affiliateShareLink, validateApplication } from './affiliate-rules';
               </div>
             </div>
             <dl class="grid grid-cols-3 gap-3 border-t border-line pt-4 text-center text-sm">
-              <div><dd class="text-xl font-bold">{{ a.stats.delivered_orders }}</dd><dt class="text-muted">Delivered orders</dt></div>
-              <div><dd class="text-xl font-bold">{{ a.stats.delivered_sales | taka }}</dd><dt class="text-muted">Sales</dt></div>
-              <div><dd class="text-xl font-bold text-green-700">{{ a.stats.commission | taka }}</dd><dt class="text-muted">Commission</dt></div>
+              <div class="flex flex-col-reverse justify-end"><dt class="text-muted">Delivered orders</dt><dd class="text-xl font-bold">{{ a.stats.delivered_orders }}</dd></div>
+              <div class="flex flex-col-reverse justify-end"><dt class="text-muted">Sales</dt><dd class="text-xl font-bold">{{ a.stats.delivered_sales | taka }}</dd></div>
+              <div class="flex flex-col-reverse justify-end"><dt class="text-muted">Commission</dt><dd class="text-xl font-bold text-green-700">{{ a.stats.commission | taka }}</dd></div>
             </dl>
           </div>
         }

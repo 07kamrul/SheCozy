@@ -10,7 +10,15 @@ import {
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Subject, catchError, debounceTime, distinctUntilChanged, firstValueFrom, of, switchMap } from 'rxjs';
+import {
+  Subject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  firstValueFrom,
+  of,
+  switchMap,
+} from 'rxjs';
 
 import { AffiliateRef } from '../../core/affiliate-ref';
 import { ApiFailure, errorMessage } from '../../core/api';
@@ -127,7 +135,9 @@ interface SearchHit {
             @if (searching()) {
               <p class="mt-2 text-xs text-muted">{{ 'common.loading' | t }}</p>
             } @else if (searchResults().length) {
-              <ul class="mt-3 max-h-64 divide-y divide-line overflow-auto rounded-lg border border-line bg-white">
+              <ul
+                class="mt-3 max-h-64 divide-y divide-line overflow-auto rounded-lg border border-line bg-white"
+              >
                 @for (hit of searchResults(); track hit.slug) {
                   <li>
                     <button
@@ -146,7 +156,9 @@ interface SearchHit {
                           hit.price | taka
                         }}</span>
                       }
-                      <span class="rounded-full bg-brand-500 px-2.5 py-1 text-xs font-semibold text-white">
+                      <span
+                        class="rounded-full bg-brand-500 px-2.5 py-1 text-xs font-semibold text-white"
+                      >
                         + Add
                       </span>
                     </button>
@@ -233,7 +245,9 @@ interface SearchHit {
 
           <!-- Selected items list -->
           <div class="mt-4 rounded-xl border border-line bg-white">
-            <div class="flex items-center justify-between border-b border-line px-4 py-2.5 text-xs font-semibold text-muted">
+            <div
+              class="flex items-center justify-between border-b border-line px-4 py-2.5 text-xs font-semibold text-muted"
+            >
               <span>{{ 'oneClick.selectedProducts' | t }}</span>
               <span>{{ 'cart.subtotal' | t }}</span>
             </div>
@@ -264,7 +278,9 @@ interface SearchHit {
                         >
                           −
                         </button>
-                        <span class="min-w-6 text-center text-xs font-semibold">{{ item.qty }}</span>
+                        <span class="min-w-6 text-center text-xs font-semibold">{{
+                          item.qty
+                        }}</span>
                         <button
                           type="button"
                           class="size-8 rounded-md border border-line text-sm font-bold hover:border-brand-400"
@@ -386,7 +402,11 @@ interface SearchHit {
               <!-- Quick Shipping Method Cards -->
               <div>
                 <p class="mb-2 text-sm font-bold">{{ 'oneClick.shippingMethod' | t }}</p>
-                <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Shipping method">
+                <div
+                  class="grid gap-2 sm:grid-cols-2"
+                  role="radiogroup"
+                  aria-label="Shipping method"
+                >
                   <label
                     class="flex cursor-pointer items-center justify-between rounded-lg border-2 p-3 text-sm transition"
                     [class]="
@@ -433,7 +453,11 @@ interface SearchHit {
                   class="mt-2 text-xs font-semibold text-brand-600 underline"
                   (click)="showExactArea.update((v) => !v)"
                 >
-                  {{ showExactArea() ? 'Hide exact area selector' : 'Choose exact division / district / area' }}
+                  {{
+                    showExactArea()
+                      ? 'Hide exact area selector'
+                      : 'Choose exact division / district / area'
+                  }}
                 </button>
                 @if (showExactArea()) {
                   <div class="mt-2 rounded-lg border border-line p-3">
@@ -496,7 +520,9 @@ interface SearchHit {
               </div>
               @if (appliedCoupon()) {
                 <p class="flex items-center justify-between text-xs text-green-700">
-                  <span>Coupon: <b>{{ appliedCoupon() }}</b></span>
+                  <span
+                    >Coupon: <b>{{ appliedCoupon() }}</b></span
+                  >
                   <button type="button" class="underline" (click)="clearCoupon()">
                     {{ 'checkout.removeCoupon' | t }}
                   </button>
@@ -524,9 +550,6 @@ interface SearchHit {
                     <dt>Total</dt>
                     <dd class="text-brand-600">{{ q.grand_total | taka }}</dd>
                   </div>
-                  @if (q.coupon_error) {
-                    <p class="field-error">{{ q.coupon_error }}</p>
-                  }
                 } @else {
                   <div class="flex justify-between">
                     <dt>{{ 'cart.subtotal' | t }}</dt>
@@ -538,6 +561,9 @@ interface SearchHit {
                   </div>
                 }
               </dl>
+              @if (quote.hasValue() && quote.value().coupon_error) {
+                <p class="field-error">{{ quote.value().coupon_error }}</p>
+              }
 
               @if (otpStep()) {
                 <div class="space-y-2 rounded-lg border border-brand-200 bg-brand-50 p-3">
@@ -551,6 +577,7 @@ interface SearchHit {
                       inputmode="numeric"
                       maxlength="8"
                       placeholder="Code"
+                      aria-label="Verification code"
                       [value]="otpCode()"
                       (input)="otpCode.set($any($event.target).value)"
                     />
@@ -574,7 +601,8 @@ interface SearchHit {
                 </button>
               }
               <p class="text-center text-xs text-muted">
-                <sc-icon name="package" class="mr-1 inline size-4 align-[-0.2em]" /> Plain, private packaging · Cash on delivery nationwide
+                <sc-icon name="package" class="mr-1 inline-block size-4 align-[-0.2em]" /> Plain,
+                private packaging · Cash on delivery nationwide
               </p>
             </aside>
           </div>
@@ -751,9 +779,7 @@ export class OneClickOrderPage {
       if (!this.outsideDhakaAreaId) this.outsideDhakaAreaId = this.insideDhakaAreaId;
       if (!this.areaId()) {
         this.areaId.set(
-          this.deliveryZone() === 'inside_dhaka'
-            ? this.insideDhakaAreaId
-            : this.outsideDhakaAreaId,
+          this.deliveryZone() === 'inside_dhaka' ? this.insideDhakaAreaId : this.outsideDhakaAreaId,
         );
       }
     } catch {

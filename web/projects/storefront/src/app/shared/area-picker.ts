@@ -16,6 +16,7 @@ import { LocationService } from '../core/services';
 @Component({
   selector: 'sc-area-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block' },
   template: `
     <div class="grid gap-3 sm:grid-cols-3">
       <label class="block">

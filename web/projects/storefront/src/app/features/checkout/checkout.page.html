@@ -136,23 +136,25 @@
             </p>
           }
         </div>
-        <dl class="space-y-2 border-t border-line pt-3 text-sm">
+        <div class="space-y-2 border-t border-line pt-3 text-sm">
           @if (quote.hasValue()) {
             @let q = quote.value();
-            <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ q.subtotal | taka }}</dd></div>
-            @if (+q.discount_total > 0) {
-              <div class="flex justify-between text-green-700"><dt>Discount</dt><dd>−{{ q.discount_total | taka }}</dd></div>
-            }
-            <div class="flex justify-between"><dt>Delivery ({{ q.zone }})</dt><dd>{{ +q.shipping_fee === 0 ? 'Free' : (q.shipping_fee | taka) }}</dd></div>
-            <div class="flex justify-between border-t border-line pt-2 text-base font-bold"><dt>Total</dt><dd class="text-brand-600">{{ q.grand_total | taka }}</dd></div>
+            <dl class="space-y-2">
+              <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ q.subtotal | taka }}</dd></div>
+              @if (+q.discount_total > 0) {
+                <div class="flex justify-between text-green-700"><dt>Discount</dt><dd>−{{ q.discount_total | taka }}</dd></div>
+              }
+              <div class="flex justify-between"><dt>Delivery ({{ q.zone }})</dt><dd>{{ +q.shipping_fee === 0 ? 'Free' : (q.shipping_fee | taka) }}</dd></div>
+              <div class="flex justify-between border-t border-line pt-2 text-base font-bold"><dt>Total</dt><dd class="text-brand-600">{{ q.grand_total | taka }}</dd></div>
+            </dl>
             <p class="text-xs text-muted">Estimated delivery: {{ q.est_days_min }}–{{ q.est_days_max }} days</p>
             @if (q.coupon_error) { <p class="field-error">{{ q.coupon_error }}</p> }
           } @else {
-            <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ c.subtotal | taka }}</dd></div>
+            <dl><div class="flex justify-between"><dt>Subtotal</dt><dd>{{ c.subtotal | taka }}</dd></div></dl>
             <p class="text-xs text-muted">{{ quote.isLoading() ? 'Calculating delivery…' : 'Choose your area to see the delivery charge.' }}</p>
             @if (quote.error()) { <p class="field-error">Could not calculate delivery. Please try again.</p> }
           }
-        </dl>
+        </div>
 
         @if (otpStep()) {
           <div class="space-y-2 rounded-lg border border-brand-200 bg-brand-50 p-3">
@@ -170,7 +172,7 @@
             {{ placing() ? 'Placing order…' : method() === 'cod' ? 'Confirm order' : 'Continue to payment' }}
           </button>
         }
-        <p class="text-center text-xs text-muted"><sc-icon name="package" class="mr-1 inline size-4 align-[-0.2em]" /> Plain, private packaging. Your details are never shared.</p>
+        <p class="text-center text-xs text-muted"><sc-icon name="package" class="mr-1 inline-block size-4 align-[-0.2em]" /> Plain, private packaging. Your details are never shared.</p>
       </aside>
     </form>
   }

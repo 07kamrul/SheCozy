@@ -41,7 +41,7 @@ import { IconComponent } from './icon';
       <div class="mt-4 rounded-lg bg-brand-50 p-3 text-sm">
         @for (s of shipments(); track s.id) {
           <p>
-            <sc-icon name="truck" class="mr-1 inline size-4 align-[-0.2em] text-brand-500" />
+            <sc-icon name="truck" class="mr-1 inline-block size-4 align-[-0.2em] text-brand-500" />
             <b class="capitalize">{{ s.courier }}</b>
             @if (s.tracking_code) {
               · Tracking: <span class="font-mono">{{ s.tracking_code }}</span>
