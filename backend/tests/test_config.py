@@ -19,6 +19,7 @@ NAMES = [
     "SC_JWT_SECRET",
     "SC_MEDIA_ROOT",
     "SC_SMTP_USER",
+    "SC_TRUSTED_PROXIES",
 ]
 
 
@@ -91,3 +92,16 @@ def test_startup_errors_never_show_secret_values(
     with pytest.raises(ValidationError) as exc:
         _settings(monkeypatch, **env)
     assert "s3cret" not in str(exc.value)
+
+
+def test_trusted_proxies_are_added_to_the_private_networks(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = _settings(monkeypatch, SC_TRUSTED_PROXIES=" 198.51.100.7/24, 2001:db8::/32, ")
+
+    networks = {str(network) for network in s.trusted_networks}
+
+    assert {"127.0.0.0/8", "172.16.0.0/12", "198.51.100.0/24", "2001:db8::/32"} <= networks
+
+
+def test_a_trusted_proxy_that_is_not_a_network_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(ValidationError, match="trusted_proxies"):
+        _settings(monkeypatch, SC_TRUSTED_PROXIES="my-cdn")

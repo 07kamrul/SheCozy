@@ -25,6 +25,10 @@ async def get_optional_user(
     user = await db.get(User, int(payload["sub"]))
     if user is None or user.status != "active":
         raise Unauthorized("Account is not active", code="ACCOUNT_INACTIVE")
+    if user.is_phone_verified and payload.get("phv") is not True:
+        # Issued before the phone was proven, possibly to someone who registered another person's number.
+        # Tokens from versions without this claim cannot tell, so they need one refresh too.
+        raise Unauthorized("Session expired", code="TOKEN_EXPIRED")
     return user
 
 

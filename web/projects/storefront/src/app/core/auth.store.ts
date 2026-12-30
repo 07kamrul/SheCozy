@@ -31,7 +31,7 @@ export class AuthStore {
 
   requestOtp(
     phone: string,
-    purpose: 'login' | 'checkout' | 'reset',
+    purpose: 'login' | 'register' | 'checkout' | 'reset',
   ): Observable<{ expires_in: number; debug_code: string | null }> {
     return this.api.post('/auth/otp/request', { phone, purpose });
   }
@@ -53,9 +53,11 @@ export class AuthStore {
       .pipe(tap((pair) => this.applyTokens(pair)));
   }
 
+  /** After `requestOtp(phone, 'register')`. */
   register(input: {
     full_name: string;
     phone: string;
+    code: string;
     email?: string | null;
     password: string;
   }): Observable<TokenPair> {

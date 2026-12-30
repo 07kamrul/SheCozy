@@ -5,6 +5,7 @@ from app.core.errors import AppError
 from app.core.security import normalize_phone
 from app.core.tasks import drain
 from app.modules.notifications.providers import SENT_MESSAGES
+from tests.factories import register
 
 PHONE = "01712345678"
 
@@ -52,8 +53,8 @@ async def test_otp_request_is_rate_limited_per_phone(client: AsyncClient) -> Non
 
 async def test_register_login_and_duplicate_rejected(client: AsyncClient) -> None:
     body = {"full_name": "Rina", "phone": PHONE, "email": "rina@example.com", "password": "secret-pass"}
-    assert (await client.post("/api/v1/auth/register", json=body)).status_code == 201
-    dup = await client.post("/api/v1/auth/register", json=body)
+    assert (await register(client, body)).status_code == 201
+    dup = await register(client, body)
     assert dup.status_code == 409
     ok = await client.post(
         "/api/v1/auth/login", json={"identifier": "rina@example.com", "password": "secret-pass"}
@@ -77,7 +78,7 @@ async def test_refresh_rotates_and_reuse_revokes_family(client: AsyncClient) -> 
 
 async def test_customer_cannot_use_staff_login(client: AsyncClient) -> None:
     body = {"full_name": "Rina", "phone": PHONE, "password": "secret-pass"}
-    await client.post("/api/v1/auth/register", json=body)
+    await register(client, body)
     res = await client.post("/api/v1/admin/auth/login", json={"identifier": PHONE, "password": "secret-pass"})
     assert res.status_code == 401
 

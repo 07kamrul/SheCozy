@@ -7,7 +7,7 @@ from app.core.responses import Schema
 
 class OtpRequestIn(BaseModel):
     phone: str = Field(min_length=10, max_length=16)
-    purpose: Literal["login", "checkout", "reset"] = "login"
+    purpose: Literal["login", "checkout", "reset", "register"] = "login"
 
 
 class OtpRequestOut(BaseModel):
@@ -25,6 +25,7 @@ class OtpVerifyIn(BaseModel):
 class RegisterIn(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     phone: str = Field(min_length=10, max_length=16)
+    code: str = Field(pattern=r"^\d{6}$", description="SMS code requested with purpose=register")
     email: EmailStr | None = None
     password: str = Field(min_length=8, max_length=128)
 

@@ -10,13 +10,14 @@ import asyncio
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.clear_old_logins import record_codes_required
 from app.core.config import get_settings
 from app.core.db import Base, SessionFactory, ensure_extensions
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.models_registry import *  # noqa: F401,F403 - register models
 from app.modules.catalog.models import (
     Attribute,
@@ -36,8 +37,10 @@ from app.modules.promotions.models import HomeSection
 from app.modules.staff.service import seed_roles
 from app.modules.users.models import Permission, Role, User
 
-SUPER_ADMIN_PHONE = "+8801700000000"
-SUPER_ADMIN_PASSWORD = "ChangeMe!2026"  # must be reset after first login
+# Admin that older versions created by default, with its login in the README. Kept only to find and retire it.
+LEGACY_ADMIN_PHONE = "+8801700000000"
+LEGACY_ADMIN_EMAIL = "admin@shecozy.com.bd"
+LEGACY_ADMIN_PASSWORD = "ChangeMe!2026"
 
 
 DIVISIONS: dict[str, list[str]] = {
@@ -386,28 +389,52 @@ async def _seed_misc(db: AsyncSession) -> None:
 
 
 async def seed_super_admin(db: AsyncSession) -> None:
-    """Create the ADMIN_BOOTSTRAP_* super admin, or the default one when those are unset.
+    """Create the ADMIN_BOOTSTRAP_* super admin. Without those settings no admin is created.
 
     An account that already exists is left alone, so restarts never undo a password change and a customer
-    who registered with the bootstrap email is never promoted to staff.
+    who registered with the bootstrap email is never promoted to staff. The exception is a staff account that
+    still has the published default password: it is blocked once a new admin replaces it.
     """
     settings = get_settings()
-    if settings.admin_bootstrap_email and settings.admin_bootstrap_password:
-        phone, email, password = None, settings.admin_bootstrap_email, settings.admin_bootstrap_password
-        match = User.email == email
+    email, password = settings.admin_bootstrap_email, settings.admin_bootstrap_password
+    has_replacement = False
+    if not (email and password):
+        print("No super admin created: set ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD to add one")
+    elif password == LEGACY_ADMIN_PASSWORD:
+        print("No super admin created: ADMIN_BOOTSTRAP_PASSWORD is the published default, choose another one")
     else:
-        phone, email, password = SUPER_ADMIN_PHONE, "admin@shecozy.com.bd", SUPER_ADMIN_PASSWORD
-        match = User.phone == phone
-    existing = (await db.execute(select(User).where(match))).scalar_one_or_none()
+        has_replacement = await _ensure_bootstrap_admin(db, email, password)
+    await _retire_legacy_admin(db, has_replacement)
+
+
+def _has_published_password(user: User) -> bool:
+    return user.kind == "staff" and verify_password(LEGACY_ADMIN_PASSWORD, user.password_hash)
+
+
+async def _ensure_bootstrap_admin(db: AsyncSession, email: str, password: str) -> bool:
+    """Create the admin if missing; return whether a usable super admin now has this email."""
+    existing = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    if existing is not None and not _has_published_password(existing):
+        is_usable = (
+            existing.kind == "staff"
+            and existing.status == "active"
+            and any(r.name == "super_admin" for r in existing.roles)
+        )
+        if not is_usable:
+            print(
+                f"No super admin created: account {existing.id} has the ADMIN_BOOTSTRAP_EMAIL address "
+                "but is not an active super admin. Choose another address."
+            )
+        return is_usable
     if existing is not None:
-        if existing.kind != "staff":
-            print(f"WARNING: super admin not created: customer {existing.id} already uses that login")
-        return
+        # Blocked and replaced: a new password alone would leave sessions that are already open working.
+        existing.status, existing.email, existing.phone = "blocked", None, None
+        await db.flush()
+        print(f"Replaced staff account {existing.id}: it still had the published default password")
     roles = (await db.execute(select(Role).options(selectinload(Role.permissions)))).scalars().all()
     db.add(
         User(
             full_name="Super Admin",
-            phone=phone,
             email=email,
             password_hash=hash_password(password),
             kind="staff",
@@ -415,6 +442,28 @@ async def seed_super_admin(db: AsyncSession) -> None:
             roles=[r for r in roles if r.name == "super_admin"],
         )
     )
+    await db.flush()
+    return True
+
+
+async def _retire_legacy_admin(db: AsyncSession, has_replacement: bool) -> None:
+    """Block the old built-in admin if it still has its published password and another admin exists."""
+    stmt = select(User).where(
+        User.kind == "staff",
+        User.status == "active",
+        or_(User.phone == LEGACY_ADMIN_PHONE, User.email == LEGACY_ADMIN_EMAIL),
+    )
+    for legacy in (await db.execute(stmt)).scalars().all():
+        if not _has_published_password(legacy):
+            continue
+        if not has_replacement:
+            print(
+                f"WARNING: staff account {legacy.id} still has the published default password. Change it, or "
+                "set ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD to replace that account."
+            )
+            continue
+        legacy.status = "blocked"
+        print(f"Blocked staff account {legacy.id}: it still had the published default password")
     await db.flush()
 
 
@@ -467,6 +516,7 @@ async def seed_base_data(db: AsyncSession) -> None:
     await seed_roles(db)  # idempotent: adds new permissions (e.g. notifications.send) to default roles
     await _seed_misc(db)
     await seed_public_settings(db)
+    await record_codes_required(db)
 
 
 async def main(base_only: bool = False) -> None:

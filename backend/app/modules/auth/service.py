@@ -3,7 +3,7 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import cache
@@ -21,7 +21,7 @@ from app.core.security import (
 )
 from app.core.tasks import enqueue
 from app.modules.auth.schemas import TokenPair, UserOut
-from app.modules.users.models import RefreshToken, User
+from app.modules.users.models import RefreshToken, User, UserIdentity
 
 OTP_SEND_LIMIT = 3
 OTP_SEND_WINDOW = 600
@@ -46,24 +46,59 @@ async def request_otp(phone_raw: str, purpose: str) -> tuple[int, str | None]:
         f"otp:{phone}", OTP_SEND_LIMIT, OTP_SEND_WINDOW, "Too many codes requested. Try later."
     )
     code = new_otp_code()
-    await cache.set(f"otp:{purpose}:{phone}", {"hash": sha256(code), "attempts": 0}, settings.otp_ttl_seconds)
+    entry = {"hash": sha256(code), "id": uuid.uuid4().hex}
+    await cache.set(_otp_key(phone, purpose), entry, settings.otp_ttl_seconds)
     enqueue("notifications.send_sms", phone=phone, template="otp", context={"code": code})
     return settings.otp_ttl_seconds, code if settings.otp_debug else None
 
 
-async def _consume_otp(phone: str, code: str, purpose: str) -> None:
+def _otp_key(phone: str, purpose: str) -> str:
+    return f"otp:{purpose}:{phone}"
+
+
+async def _check_otp(phone: str, code: str, purpose: str) -> None:
+    """Raise unless the code is right. Every call counts as an attempt; the code stays usable."""
     settings = get_settings()
-    key = f"otp:{purpose}:{phone}"
+    key = _otp_key(phone, purpose)
     entry = await cache.get(key)
     if not entry:
         raise AppError("Code expired. Please request a new one.", code="OTP_EXPIRED")
-    if entry["attempts"] >= settings.otp_max_attempts:
+    # Counted before comparing, in one atomic step, so parallel guesses cannot share an attempt.
+    attempts = await cache.incr(f"otp-attempts:{entry.get('id', key)}", settings.otp_ttl_seconds)
+    if attempts > settings.otp_max_attempts:
         await cache.delete(key)
         raise AppError("Too many wrong attempts. Request a new code.", code="OTP_LOCKED")
     if entry["hash"] != sha256(code):
-        await cache.set(key, {**entry, "attempts": entry["attempts"] + 1}, settings.otp_ttl_seconds)
         raise AppError("Incorrect code", code="OTP_INVALID")
-    await cache.delete(key)
+
+
+async def _consume_otp(phone: str, code: str, purpose: str) -> None:
+    await _check_otp(phone, code, purpose)
+    await cache.delete(_otp_key(phone, purpose))
+
+
+async def _revoke_sessions(db: AsyncSession, user_id: int) -> None:
+    await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
+
+
+async def _confirm_phone(db: AsyncSession, user: User) -> None:
+    """Record proven phone ownership. The first time, drop every login a customer had before the proof.
+
+    Accounts from before registration needed a code may have been made by someone else on this number.
+    Staff accounts are created by an admin, so their logins stay.
+    """
+    if user.is_phone_verified:
+        return
+    user.is_phone_verified = True
+    if user.kind != "customer":
+        return
+    user.password_hash = None
+    await db.execute(delete(UserIdentity).where(UserIdentity.user_id == user.id))
+    await _revoke_sessions(db, user.id)
 
 
 async def verify_login_otp(
@@ -78,7 +113,7 @@ async def verify_login_otp(
         await db.flush()
     elif user.status != "active":
         raise Unauthorized("This account is not active", code="ACCOUNT_INACTIVE")
-    user.is_phone_verified = True
+    await _confirm_phone(db, user)
     return await issue_tokens(db, user, user_agent)
 
 
@@ -97,13 +132,27 @@ async def checkout_otp_phone(token: str | None) -> str | None:
 
 
 async def register(
-    db: AsyncSession, full_name: str, phone_raw: str, email: str | None, password: str, user_agent: str | None
+    db: AsyncSession,
+    full_name: str,
+    phone_raw: str,
+    code: str,
+    email: str | None,
+    password: str,
+    user_agent: str | None,
 ) -> TokenPair:
     phone = normalize_phone(phone_raw)
+    await _check_otp(phone, code, "register")
     clauses = [User.phone == phone] + ([User.email == email] if email else [])
     if (await db.execute(select(User.id).where(or_(*clauses)))).first():
         raise Conflict("An account with this phone or email already exists", code="ACCOUNT_EXISTS")
-    user = User(full_name=full_name, phone=phone, email=email, password_hash=hash_password(password))
+    await cache.delete(_otp_key(phone, "register"))  # only now, so a taken email can be corrected
+    user = User(
+        full_name=full_name,
+        phone=phone,
+        email=email,
+        password_hash=hash_password(password),
+        is_phone_verified=True,
+    )
     db.add(user)
     await db.flush()
     return await issue_tokens(db, user, user_agent)
@@ -112,8 +161,10 @@ async def register(
 async def login(
     db: AsyncSession, identifier: str, password: str, user_agent: str | None, staff: bool = False
 ) -> TokenPair:
-    await enforce_limit(f"login:{identifier.lower()}", 10, 600, "Too many login attempts. Try later.")
-    condition = User.email == identifier if "@" in identifier else User.phone == normalize_phone(identifier)
+    is_email = "@" in identifier
+    login_name = identifier.strip().lower() if is_email else normalize_phone(identifier)
+    await enforce_limit(f"login:{login_name}", 10, 600, "Too many login attempts. Try later.")
+    condition = User.email == login_name if is_email else User.phone == login_name
     user = (await db.execute(select(User).where(condition))).scalar_one_or_none()
     if user is None or not verify_password(password, user.password_hash):
         raise Unauthorized("Incorrect credentials", code="INVALID_CREDENTIALS")
@@ -143,7 +194,9 @@ async def issue_tokens(
     await db.refresh(user)
     perms = user.permission_codes if user.kind == "staff" else None
     return TokenPair(
-        access_token=create_access_token(user.id, user.kind, perms),
+        access_token=create_access_token(
+            user.id, user.kind, perms, is_phone_verified=user.is_phone_verified
+        ),
         refresh_token=refresh,
         expires_in=settings.access_token_seconds,
         user=user_out(user),
@@ -195,11 +248,7 @@ async def reset_password(db: AsyncSession, phone_raw: str, code: str, new_passwo
     user = (await db.execute(select(User).where(User.phone == phone))).scalar_one_or_none()
     if user is None:
         raise AppError("No account found for this phone", code="ACCOUNT_NOT_FOUND")
+    await _confirm_phone(db, user)
     user.password_hash = hash_password(new_password)
-    user.is_phone_verified = True
-    await db.execute(
-        update(RefreshToken)
-        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=datetime.now(UTC))
-    )
+    await _revoke_sessions(db, user.id)
     await db.commit()

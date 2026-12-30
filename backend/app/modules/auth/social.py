@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.errors import AppError, Unauthorized
+from app.core.errors import AppError, Conflict, Unauthorized
 from app.modules.auth.schemas import TokenPair
 from app.modules.auth.service import issue_tokens
 from app.modules.users.models import User, UserIdentity
@@ -127,6 +127,12 @@ async def _find_user(db: AsyncSession, profile: SocialProfile) -> tuple[User | N
     return by_email, False
 
 
+async def _has_proven_email(db: AsyncSession, user: User, email: str | None) -> bool:
+    """Email is never verified at registration, so only an earlier social login shows who owns it."""
+    stmt = select(UserIdentity.id).where(UserIdentity.user_id == user.id, UserIdentity.email == email)
+    return (await db.execute(stmt.limit(1))).first() is not None
+
+
 async def social_login(
     db: AsyncSession, provider: str, token: str, verifier: SocialVerifier, user_agent: str | None
 ) -> TokenPair:
@@ -141,6 +147,12 @@ async def social_login(
         raise Unauthorized("This account is not active", code="ACCOUNT_INACTIVE")
     elif user.kind != "customer":  # staff must use the password-protected admin login
         raise Unauthorized("Social login is only available for customer accounts", code="SOCIAL_NOT_ALLOWED")
+    elif not is_linked and not await _has_proven_email(db, user, profile.email):
+        # Whoever typed this email into that account may not own it, so never join the two.
+        raise Conflict(
+            "An account already uses this email. Please sign in with your mobile number.",
+            code="SOCIAL_EMAIL_IN_USE",
+        )
     if not is_linked:
         db.add(
             UserIdentity(

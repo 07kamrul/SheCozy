@@ -10,11 +10,12 @@ import { request as httpsRequest } from 'node:https';
 import { join } from 'node:path';
 
 import { fetchSeoDocument } from './seo-proxy';
+import { trustedProxies } from './trusted-proxies';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
-app.set('trust proxy', true);
+app.set('trust proxy', trustedProxies(process.env['SC_TRUSTED_PROXIES']));
 /**
  * Hosts Angular SSR accepts (SSRF protection). Loopback is always allowed so container
  * healthchecks work; add public domains via SC_ALLOWED_HOSTS (comma-separated).

@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.users.models import Address, RefreshToken, User
-from tests.factories import headers_for, make_customer, make_locations
+from tests.factories import headers_for, make_customer, make_locations, register
 
 ME = "/api/v1/me"
 ADDR = "/api/v1/me/addresses"
@@ -51,7 +51,7 @@ async def test_get_profile_returns_user_without_secrets(client: AsyncClient, db:
 async def test_registered_profile_does_not_leak_password_hash(client: AsyncClient) -> None:
     body = {"full_name": "Rina", "phone": "01712345678", "email": "rina@example.com",
             "password": "secret-pass"}
-    assert (await client.post("/api/v1/auth/register", json=body)).status_code == 201
+    assert (await register(client, body)).status_code == 201
     login = await client.post("/api/v1/auth/login", json={"identifier": "rina@example.com",
                                                              "password": "secret-pass"})
     token = login.json()["data"]["access_token"]

@@ -28,10 +28,13 @@ export function loginProblem(identifier: string, password: string): string | nul
   return password ? null : 'Enter your password.';
 }
 
+export function codeProblem(code: string): string | null {
+  return /^\d{6}$/.test(code.trim()) ? null : 'Enter the 6-digit code we sent by SMS.';
+}
+
 /** Reset needs the 6-digit SMS code and a valid new password. */
 export function resetProblem(code: string, newPassword: string): string | null {
-  if (!/^\d{6}$/.test(code.trim())) return 'Enter the 6-digit code we sent by SMS.';
-  return passwordProblem(newPassword);
+  return codeProblem(code) ?? passwordProblem(newPassword);
 }
 
 /** Phones are normalised for the API; emails are passed through. */

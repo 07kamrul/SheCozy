@@ -1,8 +1,9 @@
 #!/bin/bash
 # SheCozy end-to-end smoke test against a running API (default http://localhost:8000).
 # Requires a seeded database (backend/app/seed.py). Admin login uses ADMIN_BOOTSTRAP_EMAIL and
-# ADMIN_BOOTSTRAP_PASSWORD when set, otherwise the dev seed account.
+# ADMIN_BOOTSTRAP_PASSWORD, the same values the database was seeded with.
 set -uo pipefail
+: "${ADMIN_BOOTSTRAP_EMAIL:?set ADMIN_BOOTSTRAP_EMAIL}" "${ADMIN_BOOTSTRAP_PASSWORD:?set ADMIN_BOOTSTRAP_PASSWORD}"
 BASE="${1:-http://localhost:8000}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -63,8 +64,7 @@ fi
 
 echo "6. Admin login"
 # Sent from a file so the password never shows up in the process list or in a failure message.
-ADMIN_BOOTSTRAP_EMAIL="${ADMIN_BOOTSTRAP_EMAIL:-admin@shecozy.com.bd}" \
-ADMIN_BOOTSTRAP_PASSWORD="${ADMIN_BOOTSTRAP_PASSWORD:-ChangeMe!2026}" \
+ADMIN_BOOTSTRAP_EMAIL="$ADMIN_BOOTSTRAP_EMAIL" ADMIN_BOOTSTRAP_PASSWORD="$ADMIN_BOOTSTRAP_PASSWORD" \
   py 'import json,os;e=os.environ;print(json.dumps({"identifier":e["ADMIN_BOOTSTRAP_EMAIL"],"password":e["ADMIN_BOOTSTRAP_PASSWORD"]}))' > "$WORK/creds.json"
 curl_json -c "$WORK/cookies.txt" -X POST "$BASE/api/v1/admin/auth/login" -H 'Content-Type: application/json' \
   -d @"$WORK/creds.json" > "$WORK/login.json"
