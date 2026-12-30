@@ -74,6 +74,15 @@ async def get_cart(
     return cart
 
 
+def variant_photo(variant: ProductVariant) -> str | None:
+    """The photo of the chosen colour, or the product's first photo when that colour has none."""
+    images = variant.product.images
+    chosen = {value.id for value in variant.values}
+    in_colour = next((image for image in images if image.color_value_id in chosen), None)
+    photo = in_colour or next(iter(images), None)
+    return photo.url if photo else None
+
+
 async def price_lines(db: AsyncSession, items: list[CartItem]) -> PricedCart:
     variants = {i.variant_id: i.variant for i in items}
     stock = await available_map(db, variants.keys())
@@ -93,7 +102,7 @@ async def price_lines(db: AsyncSession, items: list[CartItem]) -> PricedCart:
         line_total = price.price * item.qty
         lines.append(CartLineOut(
             id=item.id or 0, variant_id=v.id, product_id=p.id, product_slug=p.slug, product_name=p.name_en,
-            variant_label=v.label, sku=v.sku, image_url=p.images[0].url if p.images else None,
+            variant_label=v.label, sku=v.sku, image_url=variant_photo(v),
             unit_price=price.price, compare_at_price=price.compare_at, qty=item.qty, line_total=line_total,
             available=available, warning=warning,
         ))

@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy import update
 
-from app.modules.catalog.models import Product, ProductVariant
+from app.modules.catalog.models import AttributeValue, Product, ProductImage, ProductVariant
 from app.modules.inventory.models import InventoryLevel
 from app.modules.promotions.models import Coupon
 from tests.factories import headers_for, make_catalog, make_customer
@@ -278,6 +278,48 @@ async def test_merge_with_unknown_token_returns_user_cart(client, db):
 async def test_merge_requires_login(client, db):
     r = await client.post(f"{CART}/merge", json={"cart_token": "does-not-exist"})
     assert r.status_code == 401
+
+
+async def _product_in_two_colours(db) -> dict[str, int]:
+    """Photos in this order: black, then red. Gives the variant ids of black, red and blue (no photo)."""
+    cat = await make_catalog(db)
+    product, black = cat["product"], cat["variant"]
+    black_value = next(v for v in black.values if v.value == "black")
+    red_value, blue_value = (
+        AttributeValue(attribute_id=black_value.attribute_id, value=name.lower(), label_en=name)
+        for name in ("Red", "Blue")
+    )
+    db.add_all([red_value, blue_value])
+    await db.flush()
+    red, blue = (
+        ProductVariant(product_id=product.id, sku=f"SC-{value.value}", price=Decimal("650"), values=[value])
+        for value in (red_value, blue_value)
+    )
+    db.add_all([red, blue])
+    await db.flush()
+    db.add_all([
+        ProductImage(product_id=product.id, url="/media/uploads/black.jpg", sort_order=0,
+                     color_value_id=black_value.id),
+        ProductImage(product_id=product.id, url="/media/uploads/red.jpg", sort_order=1,
+                     color_value_id=red_value.id),
+        *(InventoryLevel(variant_id=v.id, warehouse_id=cat["warehouse"].id, on_hand=5) for v in (red, blue)),
+    ])
+    ids = {"black": black.id, "red": red.id, "blue": blue.id}
+    await db.commit()
+    db.expire_all()
+    return ids
+
+
+async def test_cart_shows_the_photo_of_the_chosen_colour(client, db):
+    ids = await _product_in_two_colours(db)
+    h = await _guest_cart(client)
+    for name in ("black", "red", "blue"):
+        await _add(client, h, ids[name])
+    data = (await client.get(CART, headers=h)).json()["data"]
+    photos = {line["variant_id"]: line["image_url"] for line in data["items"]}
+    assert photos[ids["black"]] == "/media/uploads/black.jpg"
+    assert photos[ids["red"]] == "/media/uploads/red.jpg"
+    assert photos[ids["blue"]] == "/media/uploads/black.jpg"  # no photo in blue: the first one, as before
 
 
 async def test_wishlist_add_list_and_remove(client, db):
