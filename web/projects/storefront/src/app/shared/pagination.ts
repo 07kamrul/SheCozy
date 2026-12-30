@@ -1,27 +1,43 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
+import { TPipe } from '../core/t.pipe';
+import { IconComponent } from './icon';
+
 const WINDOW = 2;
 
 @Component({
   selector: 'sc-pagination',
+  imports: [IconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (pages() > 1) {
-      <nav class="mt-8 flex flex-wrap items-center justify-center gap-1" aria-label="Pagination">
+      <nav
+        class="mt-10 flex flex-wrap items-center justify-center gap-1.5"
+        [attr.aria-label]="'pages.label' | t"
+      >
         <button
-          class="btn border border-line px-3"
+          type="button"
+          class="btn border border-line bg-white px-3 hover:border-brand-300 hover:text-brand-600 sm:pr-4"
           [disabled]="page() <= 1"
+          [attr.aria-label]="'pages.previous' | t"
           (click)="go(page() - 1)"
         >
-          ‹ Prev
+          <sc-icon name="chevron-left" class="size-4" />
+          <span class="max-sm:hidden">{{ 'pages.previous' | t }}</span>
         </button>
         @for (n of numbers(); track $index) {
           @if (n === 0) {
-            <span class="px-2 text-muted">…</span>
+            <span class="px-1 text-muted">…</span>
           } @else {
             <button
-              class="btn min-w-10 border px-3"
-              [class]="n === page() ? 'border-brand-500 bg-brand-500 text-white' : 'border-line'"
+              type="button"
+              class="btn min-w-11 border px-3"
+              [class]="
+                n === page()
+                  ? 'border-brand-500 bg-brand-500 text-white'
+                  : 'border-line bg-white hover:border-brand-300 hover:text-brand-600'
+              "
+              [attr.aria-label]="'pages.page' | t: { n }"
               [attr.aria-current]="n === page() ? 'page' : null"
               (click)="go(n)"
             >
@@ -30,11 +46,14 @@ const WINDOW = 2;
           }
         }
         <button
-          class="btn border border-line px-3"
+          type="button"
+          class="btn border border-line bg-white px-3 hover:border-brand-300 hover:text-brand-600 sm:pl-4"
           [disabled]="page() >= pages()"
+          [attr.aria-label]="'pages.next' | t"
           (click)="go(page() + 1)"
         >
-          Next ›
+          <span class="max-sm:hidden">{{ 'pages.next' | t }}</span>
+          <sc-icon name="chevron-right" class="size-4" />
         </button>
       </nav>
     }

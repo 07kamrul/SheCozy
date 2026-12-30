@@ -1,0 +1,118 @@
+@if (isMissing()) {
+  <sc-not-found-page />
+} @else {
+  <sc-page-head [title]="heading()" [trail]="trail()" [text]="countText()">
+    @if (nearby().length) {
+      <nav class="mt-4 sm:mt-6" [attr.aria-label]="'catalog.nearby' | t">
+        <ul class="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+          @for (c of nearby(); track c.id) {
+            <li>
+              <a
+                [routerLink]="['/category', c.slug]"
+                class="chip"
+                [class]="c.slug === slug() ? 'border-brand-500 text-brand-600' : ''"
+                [attr.aria-current]="c.slug === slug() ? 'page' : null"
+                >{{ name(c) }}</a
+              >
+            </li>
+          }
+        </ul>
+      </nav>
+    }
+    @if (open(); as c) {
+      <sc-category-arch aside [category]="c" sizes="9rem" class="w-20 bg-cream sm:w-36" />
+    }
+  </sc-page-head>
+
+  <div class="container-sc pt-8 sm:pt-12">
+    <div class="mb-6 flex items-center gap-3 lg:justify-end">
+      <button
+        type="button"
+        class="btn-outline flex-1 sm:flex-none lg:hidden"
+        (click)="filtersOpen.set(true)"
+      >
+        <sc-icon name="sliders-horizontal" class="size-4" />
+        {{ 'filter.title' | t }}
+        @if (filterCount()) {
+          <span
+            class="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1 text-[11px] text-white"
+            >{{ filterCount() }}</span
+          >
+        }
+      </button>
+      <label class="hidden text-sm text-muted lg:block" for="sort">{{ 'sort.label' | t }}</label>
+      <select
+        id="sort"
+        class="input h-11 flex-1 rounded-full py-0 text-sm font-semibold sm:w-auto sm:flex-none"
+        [attr.aria-label]="'sort.label' | t"
+        (change)="setSort($any($event.target).value)"
+      >
+        @for (key of sortKeys; track key) {
+          <option [value]="key" [selected]="key === sortKey()">
+            {{ i18n.t($any('sort.' + key)) }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="flex gap-8 xl:gap-10">
+      <aside
+        class="no-scrollbar hidden w-60 shrink-0 self-start lg:sticky lg:top-36 lg:block lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:pb-4"
+        [attr.aria-label]="'filter.title' | t"
+      >
+        <sc-filters-panel
+          [facets]="facets()"
+          [selection]="selection()"
+          (changed)="applyFilters($event)"
+          (clear)="clearFilters()"
+        />
+      </aside>
+
+      <div class="min-w-0 flex-1">
+        @if (results.error()) {
+          <sc-error [message]="errorText()" (retry)="results.reload()" />
+        } @else if (results.hasValue() && total() === 0) {
+          @let empty = emptyText();
+          <sc-empty
+            icon="search"
+            [title]="empty.title | t"
+            [text]="empty.text | t"
+            ctaLink="/shop"
+            [ctaLabel]="'catalog.browse' | t"
+          >
+            @if (filterCount()) {
+              <button type="button" class="btn-outline" (click)="clearFilters()">
+                {{ 'filter.clear' | t: { count: filterCount() } }}
+              </button>
+            }
+          </sc-empty>
+        } @else {
+          <sc-product-grid
+            beside
+            [products]="products()"
+            [loading]="results.isLoading()"
+            [expected]="12"
+            [priorityCount]="4"
+          />
+          <sc-pagination
+            [page]="currentPage()"
+            [total]="total()"
+            [limit]="pageSize"
+            (pageChange)="goToPage($event)"
+          />
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (filtersOpen()) {
+    <sc-filters-dialog
+      [facets]="facets()"
+      [selection]="selection()"
+      [total]="total()"
+      (changed)="applyFilters($event)"
+      (clear)="clearFilters()"
+      (closed)="filtersOpen.set(false)"
+    />
+  }
+}

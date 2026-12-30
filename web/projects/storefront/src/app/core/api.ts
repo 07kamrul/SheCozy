@@ -101,3 +101,8 @@ export class Api {
 export function errorMessage(err: unknown): string {
   return err instanceof ApiFailure ? err.message : FALLBACK_MESSAGE;
 }
+
+/** The API answered that there is no such thing, e.g. a product that was taken off the shop. */
+export function isNotFound(err: unknown): boolean {
+  return err instanceof ApiFailure && err.status === 404;
+}

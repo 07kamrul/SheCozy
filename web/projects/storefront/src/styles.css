@@ -205,6 +205,14 @@
 @utility input {
   /* 16 px on phones, or iPhones zoom in when the field is tapped. */
   @apply w-full rounded-input border border-field bg-white px-3.5 py-2.5 text-base text-ink outline-none transition placeholder:text-gray-400 focus:border-brand-500 focus:ring-3 focus:ring-brand-100 sm:text-sm;
+  /* The browser's own arrow would touch the round edge. */
+  &:is(select) {
+    @apply appearance-none pr-10;
+    background-image: url('/brand/chevron-down.svg');
+    background-position: right 0.95rem center;
+    background-size: 1rem;
+    background-repeat: no-repeat;
+  }
 }
 @utility label {
   @apply mb-1 block text-sm font-medium text-ink;

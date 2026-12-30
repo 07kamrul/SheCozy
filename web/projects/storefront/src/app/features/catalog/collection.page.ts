@@ -2,60 +2,75 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
-import { errorMessage } from '../../core/api';
+import { errorMessage, isNotFound } from '../../core/api';
+import { I18nStore } from '../../core/i18n.store';
+import { onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
 import { CatalogService } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
+import { PageHeadComponent } from '../../shared/page-head';
 import { PaginationComponent } from '../../shared/pagination';
 import { ProductGridComponent } from '../../shared/product-grid';
 import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-views';
+import { NotFoundPage } from '../content/not-found.page';
 
 const PAGE_SIZE = 24;
 
 @Component({
   selector: 'sc-collection-page',
-  imports: [ProductGridComponent, PaginationComponent, EmptyStateComponent, ErrorStateComponent],
+  imports: [
+    EmptyStateComponent,
+    ErrorStateComponent,
+    NotFoundPage,
+    PageHeadComponent,
+    PaginationComponent,
+    ProductGridComponent,
+    TPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-sc py-4 sm:py-6">
-      @if (data.error()) {
-        <sc-error [message]="errorText()" (retry)="data.reload()" />
-      } @else {
-        @if (collection()?.banner_url) {
-          <img
-            [src]="collection()!.banner_url"
-            [alt]="collection()!.name"
-            class="mb-5 aspect-[16/5] w-full rounded-lg object-cover"
-          />
-        }
-        <h1 class="mb-4 text-xl font-bold sm:text-2xl">{{ collection()?.name ?? 'Collection' }}</h1>
-        @if (data.hasValue() && !collection()?.products?.length) {
-          <sc-empty title="This collection is empty right now" ctaLink="/shop" />
+    @if (isMissing()) {
+      <sc-not-found-page />
+    } @else {
+      <sc-page-head [title]="title()" />
+      <div class="container-sc pt-8 sm:pt-12">
+        @if (data.error()) {
+          <sc-error [message]="errorText()" (retry)="data.reload()" />
         } @else {
-          <sc-product-grid
-            [products]="collection()?.products ?? []"
-            [loading]="data.isLoading()"
-            [priorityCount]="5"
-          />
-          <sc-pagination
-            [page]="currentPage()"
-            [total]="total()"
-            [limit]="pageSize"
-            (pageChange)="goToPage($event)"
-          />
+          @if (collection()?.banner_url; as banner) {
+            <img [src]="banner" alt="" class="mb-8 aspect-[16/5] w-full rounded-2xl object-cover" />
+          }
+          @if (data.hasValue() && !collection()?.products?.length) {
+            <sc-empty [title]="'collection.empty' | t" ctaLink="/shop" />
+          } @else {
+            <sc-product-grid
+              [products]="collection()?.products ?? []"
+              [loading]="data.isLoading()"
+              [priorityCount]="5"
+            />
+            <sc-pagination
+              [page]="currentPage()"
+              [total]="total()"
+              [limit]="pageSize"
+              (pageChange)="goToPage($event)"
+            />
+          }
         }
-      }
-    </div>
+      </div>
+    }
   `,
 })
 export class CollectionPage {
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
+  private readonly i18n = inject(I18nStore);
   readonly slug = input.required<string>();
   readonly page = input<string>();
 
   protected readonly pageSize = PAGE_SIZE;
   protected readonly currentPage = computed(() => Math.max(1, Number(this.page()) || 1));
   protected readonly data = rxResource({
+    id: onceFromServer('collection'),
     params: () => ({ slug: this.slug(), page: this.currentPage() }),
     stream: ({ params }) => this.catalog.collection(params.slug, params.page),
   });
@@ -65,11 +80,15 @@ export class CollectionPage {
   protected readonly total = computed(() =>
     this.data.hasValue() ? this.data.value().meta.total : 0,
   );
+  protected readonly title = computed(
+    () => this.collection()?.name ?? this.i18n.t('collection.title'),
+  );
+  protected readonly isMissing = computed(() => isNotFound(this.data.error()));
   protected readonly errorText = computed(() => errorMessage(this.data.error()));
 
   constructor() {
     const seo = inject(Seo);
-    effect(() => seo.set(this.collection()?.name ?? 'Collection'));
+    effect(() => seo.set(this.title()));
   }
 
   protected goToPage(n: number): void {

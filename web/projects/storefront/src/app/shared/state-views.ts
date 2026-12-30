@@ -24,6 +24,7 @@ import { IconComponent, IconName } from './icon';
           ctaLabel() ?? ('cart.continue' | t)
         }}</a>
       }
+      <ng-content />
     </div>
   `,
 })

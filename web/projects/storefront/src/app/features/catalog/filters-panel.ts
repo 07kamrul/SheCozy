@@ -1,7 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 
-import { Facets } from '../../core/api.types';
-import { TakaPipe } from '../../core/format';
+import { FacetValue, Facets } from '../../core/api.types';
+import { formatTaka } from '../../core/format';
+import { I18nStore } from '../../core/i18n.store';
+import { MessageKey } from '../../core/i18n/en';
+import { inSizeOrder } from '../../core/size-order';
+import { TPipe } from '../../core/t.pipe';
+import { shortList } from './facet-list';
 
 export interface FilterSelection {
   size: string[];
@@ -14,138 +27,172 @@ export interface FilterSelection {
 
 export type FilterKey = 'size' | 'color' | 'brand';
 
-const ATTRIBUTE_LABELS: Record<string, string> = { size: 'Size', color: 'Color' };
+interface FacetGroup {
+  code: FilterKey;
+  label: MessageKey;
+  shown: FacetValue[];
+  total: number;
+  isLong: boolean;
+  isOpen: boolean;
+}
+
+/** A list with more values than this is folded to the most common ones: a shop soon has dozens of colours. */
+const LONG = 16;
+const FOLDED = 12;
+const LABELS = { size: 'filter.size', color: 'filter.color' } as const;
+const CHIP =
+  'inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition';
+const LINK = 'py-1 text-sm font-semibold text-brand-600 underline underline-offset-4';
 
 /** Presentational facet panel: emits the next selection; the page writes it to the URL. */
 @Component({
   selector: 'sc-filters-panel',
-  imports: [TakaPipe],
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-6">
+    <div class="space-y-7">
       @if (activeCount() > 0) {
-        <button class="text-sm font-semibold text-brand-600 hover:underline" (click)="clear.emit()">
-          Clear all filters ({{ activeCount() }})
+        <button type="button" [class]="link" (click)="clear.emit()">
+          {{ 'filter.clear' | t: { count: activeCount() } }}
         </button>
       }
 
-      <label class="flex cursor-pointer items-center gap-2 text-sm">
+      <label class="flex min-h-10 cursor-pointer items-center gap-3 text-[15px]">
         <input
           type="checkbox"
-          class="h-4 w-4 accent-brand-500"
+          class="size-5 accent-brand-500"
           [checked]="selection().in_stock"
           (change)="toggleStock()"
         />
-        In stock only
+        {{ 'filter.inStock' | t }}
       </label>
 
-      @for (group of attributeGroups(); track group.code) {
+      @for (group of groups(); track group.code) {
         <fieldset>
-          <legend class="mb-2 text-sm font-bold uppercase tracking-wide">{{ group.label }}</legend>
+          <legend class="mb-3 font-serif text-xl">{{ group.label | t }}</legend>
           <div class="flex flex-wrap gap-2">
-            @for (v of group.values; track v.value) {
+            @for (v of group.shown; track v.value) {
               @let on = isOn(group.code, v.value);
               <button
                 type="button"
-                class="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition"
                 [class]="
-                  on
-                    ? 'border-brand-500 bg-brand-500 text-white'
-                    : 'border-line hover:border-brand-400'
+                  chip +
+                  (on
+                    ? ' border-brand-500 bg-brand-500 text-white'
+                    : ' border-line bg-white hover:border-brand-400')
                 "
                 [attr.aria-pressed]="on"
                 (click)="toggle(group.code, v.value)"
               >
                 @if (v.color_hex) {
                   <span
-                    class="h-3.5 w-3.5 rounded-full border border-black/10"
-                    [style.background]="v.color_hex"
+                    class="-ml-1 size-4 rounded-full border border-field"
+                    [style.background-color]="v.color_hex"
                   ></span>
                 }
-                {{ v.label }} <span class="opacity-60">{{ v.count }}</span>
+                {{ v.label }}
+                <span class="text-xs" [class.text-muted]="!on">{{ v.count }}</span>
               </button>
             }
           </div>
+          @if (group.isLong) {
+            <button
+              type="button"
+              [class]="link + ' mt-2'"
+              [attr.aria-expanded]="group.isOpen"
+              (click)="fold(group.code)"
+            >
+              {{ (group.isOpen ? 'filter.fewer' : 'filter.all') | t: { count: group.total } }}
+            </button>
+          }
         </fieldset>
       }
 
       @if (facets()?.brands?.length) {
         <fieldset>
-          <legend class="mb-2 text-sm font-bold uppercase tracking-wide">Brand</legend>
-          <div class="space-y-1.5">
-            @for (b of facets()!.brands!; track b.slug) {
-              <label class="flex cursor-pointer items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  class="h-4 w-4 accent-brand-500"
-                  [checked]="isOn('brand', b.slug)"
-                  (change)="toggle('brand', b.slug)"
-                />
-                <span class="flex-1">{{ b.name }}</span><span class="text-xs text-muted">{{
-                  b.count
-                }}</span>
-              </label>
-            }
-          </div>
+          <legend class="mb-2 font-serif text-xl">{{ 'filter.brand' | t }}</legend>
+          @for (b of facets()!.brands!; track b.slug) {
+            <label class="flex min-h-10 cursor-pointer items-center gap-3 text-[15px]">
+              <input
+                type="checkbox"
+                class="size-5 accent-brand-500"
+                [checked]="isOn('brand', b.slug)"
+                (change)="toggle('brand', b.slug)"
+              />
+              <span class="flex-1">{{ b.name }}</span>
+              <span class="text-xs text-muted">{{ b.count }}</span>
+            </label>
+          }
         </fieldset>
       }
 
       <fieldset>
-        <legend class="mb-2 text-sm font-bold uppercase tracking-wide">Price</legend>
-        @if (facets()?.price?.min) {
-          <p class="mb-2 text-xs text-muted">
-            {{ facets()!.price!.min | taka }} – {{ facets()!.price!.max | taka }}
-          </p>
+        <legend class="mb-2 font-serif text-xl">{{ 'filter.price' | t }}</legend>
+        @if (priceRange(); as range) {
+          <p class="mb-2.5 text-sm text-muted">{{ range }}</p>
         }
-        <form class="flex items-center gap-2" (submit)="applyPrice($event, min.value, max.value)">
+        <form
+          class="grid grid-cols-[1fr_auto_1fr] items-center gap-2"
+          (submit)="applyPrice($event, min.value, max.value)"
+        >
           <input
             #min
             type="number"
             min="0"
             inputmode="numeric"
-            class="input px-2 py-1.5"
-            placeholder="Min"
-            aria-label="Minimum price"
+            class="input px-3"
+            placeholder="৳"
+            [attr.aria-label]="'filter.min' | t"
             [value]="selection().price_min ?? ''"
           />
-          <span class="text-muted">–</span>
+          <span class="text-muted" aria-hidden="true">–</span>
           <input
             #max
             type="number"
             min="0"
             inputmode="numeric"
-            class="input px-2 py-1.5"
-            placeholder="Max"
-            aria-label="Maximum price"
+            class="input px-3"
+            placeholder="৳"
+            [attr.aria-label]="'filter.max' | t"
             [value]="selection().price_max ?? ''"
           />
-          <button class="btn-outline px-3 py-1.5">Go</button>
+          <button class="btn-outline col-span-3">{{ 'filter.apply' | t }}</button>
         </form>
       </fieldset>
     </div>
   `,
 })
 export class FiltersPanelComponent {
+  private readonly i18n = inject(I18nStore);
   readonly facets = input<Facets | null | undefined>(null);
   readonly selection = input.required<FilterSelection>();
   readonly changed = output<FilterSelection>();
   readonly clear = output<void>();
 
-  protected readonly attributeGroups = computed(() =>
-    Object.entries(this.facets()?.attributes ?? {})
-      .filter(([code, values]) => (code === 'size' || code === 'color') && values.length > 0)
-      .map(([code, values]) => ({
-        code: code as FilterKey,
-        label: ATTRIBUTE_LABELS[code] ?? code,
-        values,
-      })),
+  protected readonly chip = CHIP;
+  protected readonly link = LINK;
+  private readonly open = signal<ReadonlySet<FilterKey>>(new Set());
+
+  protected readonly groups = computed<FacetGroup[]>(() =>
+    (['size', 'color'] as const).flatMap((code) => {
+      const values = this.facets()?.attributes?.[code] ?? [];
+      if (!values.length) return [];
+      const sorted = code === 'size' ? inSizeOrder(values, (v) => v.label) : values;
+      const isLong = sorted.length > LONG;
+      const isOpen = this.open().has(code);
+      const limit = isLong && !isOpen ? FOLDED : sorted.length;
+      const shown = shortList(sorted, limit, (v) => this.isOn(code, v.value));
+      return [{ code, label: LABELS[code], shown, total: sorted.length, isLong, isOpen }];
+    }),
   );
 
-  protected readonly activeCount = computed(() => {
-    const s = this.selection();
-    const priceActive = s.price_min !== null || s.price_max !== null ? 1 : 0;
-    return s.size.length + s.color.length + s.brand.length + priceActive + (s.in_stock ? 1 : 0);
+  protected readonly priceRange = computed(() => {
+    const { min, max } = this.facets()?.price ?? {};
+    if (!min || !max) return null;
+    return this.i18n.t('filter.priceRange', { min: formatTaka(min), max: formatTaka(max) });
   });
+
+  protected readonly activeCount = computed(() => activeFilters(this.selection()));
 
   protected isOn(key: FilterKey, value: string): boolean {
     return this.selection()[key].includes(value);
@@ -161,6 +208,12 @@ export class FiltersPanelComponent {
     this.changed.emit({ ...this.selection(), in_stock: !this.selection().in_stock });
   }
 
+  protected fold(key: FilterKey): void {
+    this.open.update((open) =>
+      open.has(key) ? new Set([...open].filter((k) => k !== key)) : new Set([...open, key]),
+    );
+  }
+
   protected applyPrice(event: Event, min: string, max: string): void {
     event.preventDefault();
     const toNum = (v: string): number | null =>
@@ -170,4 +223,10 @@ export class FiltersPanelComponent {
     if (lo !== null && hi !== null && lo > hi) [lo, hi] = [hi, lo];
     this.changed.emit({ ...this.selection(), price_min: lo, price_max: hi });
   }
+}
+
+/** How many filters are set. A price range counts as one. */
+export function activeFilters(s: FilterSelection): number {
+  const hasPrice = s.price_min !== null || s.price_max !== null;
+  return s.size.length + s.color.length + s.brand.length + Number(hasPrice) + Number(s.in_stock);
 }

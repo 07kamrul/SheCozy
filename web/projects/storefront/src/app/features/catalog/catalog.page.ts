@@ -1,34 +1,55 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   DestroyRef,
+  computed,
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { of } from 'rxjs';
+import { catchError, of } from 'rxjs';
 
-import { errorMessage } from '../../core/api';
+import { errorMessage, isNotFound } from '../../core/api';
+import { Category, CategoryNode, Paged, ProductCard } from '../../core/api.types';
+import { categoriesNearby, categoryPath } from '../../core/category-tree';
+import { I18nStore } from '../../core/i18n.store';
+import { MessageKey } from '../../core/i18n/en';
+import { onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
-import { StructuredData, breadcrumbJsonLd } from '../../core/structured-data';
 import { CatalogService, ProductQuery, SortKey } from '../../core/services';
+import { StructuredData, breadcrumbJsonLd } from '../../core/structured-data';
+import { TPipe } from '../../core/t.pipe';
+import { CategoryArchComponent } from '../../shared/category-arch';
+import { IconComponent } from '../../shared/icon';
+import { PageHeadComponent } from '../../shared/page-head';
 import { PaginationComponent } from '../../shared/pagination';
 import { ProductGridComponent } from '../../shared/product-grid';
 import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-views';
-import { FilterSelection, FiltersPanelComponent } from './filters-panel';
+import { NotFoundPage } from '../content/not-found.page';
+import { FiltersDialogComponent } from './filters-dialog';
+import { FilterSelection, FiltersPanelComponent, activeFilters } from './filters-panel';
 
 const PAGE_SIZE = 24;
-const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: 'newest', label: 'Newest' },
-  { value: 'best_selling', label: 'Best selling' },
-  { value: 'price_asc', label: 'Price: low to high' },
-  { value: 'price_desc', label: 'Price: high to low' },
-  { value: 'rating', label: 'Top rated' },
+const SORT_KEYS: readonly SortKey[] = [
+  'newest',
+  'best_selling',
+  'price_asc',
+  'price_desc',
+  'rating',
 ];
+const NO_FILTERS = {
+  size: null,
+  color: null,
+  brand: null,
+  price_min: null,
+  price_max: null,
+  in_stock: null,
+  page: null,
+} as const;
 
 const csv = (v: string | undefined): string[] => (v ? v.split(',').filter(Boolean) : []);
 const num = (v: string | undefined): number | null =>
@@ -41,148 +62,27 @@ const num = (v: string | undefined): number | null =>
 @Component({
   selector: 'sc-catalog-page',
   imports: [
-    RouterLink,
-    ProductGridComponent,
-    PaginationComponent,
-    FiltersPanelComponent,
+    CategoryArchComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    FiltersDialogComponent,
+    FiltersPanelComponent,
+    IconComponent,
+    NotFoundPage,
+    PageHeadComponent,
+    PaginationComponent,
+    ProductGridComponent,
+    RouterLink,
+    TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="container-sc py-4 sm:py-6">
-      <nav class="mb-3 text-xs text-muted" aria-label="Breadcrumb">
-        <a routerLink="/" class="hover:text-brand-600">Home</a>
-        @for (b of breadcrumb(); track b.slug) {
-          <span class="mx-1">/</span
-          ><a [routerLink]="['/category', b.slug]" class="hover:text-brand-600">{{ b.name_en }}</a>
-        }
-        <span class="mx-1">/</span><span class="text-ink">{{ heading() }}</span>
-      </nav>
-
-      <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 class="text-xl font-bold sm:text-2xl">{{ heading() }}</h1>
-          @if (results.hasValue()) {
-            <p class="text-sm text-muted">{{ total() }} products</p>
-          }
-        </div>
-        <div class="flex items-center gap-2">
-          <button class="btn-outline px-3 py-2 lg:hidden" (click)="filtersOpen.set(true)">
-            ⚙ Filters
-          </button>
-          <label class="sr-only" for="sort">Sort by</label>
-          <select
-            id="sort"
-            class="input w-auto py-2"
-            [value]="sortKey()"
-            (change)="setSort($any($event.target).value)"
-          >
-            @for (o of sortOptions; track o.value) {
-              <option [value]="o.value">{{ o.label }}</option>
-            }
-          </select>
-        </div>
-      </div>
-
-      @if (subcategories().length) {
-        <div class="-mx-3 mb-5 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-          @for (c of subcategories(); track c.id) {
-            <a
-              [routerLink]="['/category', c.slug]"
-              class="shrink-0 rounded-full border border-brand-200 bg-brand-50 px-4 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-100"
-              >{{ c.name_en }}</a
-            >
-          }
-        </div>
-      }
-
-      <div class="flex gap-6">
-        <aside class="hidden w-60 shrink-0 lg:block">
-          <sc-filters-panel
-            [facets]="facets()"
-            [selection]="selection()"
-            (changed)="applyFilters($event)"
-            (clear)="clearFilters()"
-          />
-        </aside>
-
-        <div class="min-w-0 flex-1">
-          @if (results.error()) {
-            <sc-error [message]="errorText()" (retry)="results.reload()" />
-          } @else if (results.hasValue() && total() === 0) {
-            <sc-empty
-              icon="search"
-              title="No products found"
-              [text]="
-                mode() === 'search'
-                  ? 'Try a different word, or browse our categories.'
-                  : 'Try removing some filters.'
-              "
-              ctaLink="/shop"
-              ctaLabel="Browse all products"
-            />
-          } @else {
-            <sc-product-grid
-              [products]="products()"
-              [loading]="results.isLoading()"
-              [dense]="false"
-              [priorityCount]="4"
-            />
-            <sc-pagination
-              [page]="currentPage()"
-              [total]="total()"
-              [limit]="pageSize"
-              (pageChange)="goToPage($event)"
-            />
-          }
-        </div>
-      </div>
-    </div>
-
-    @if (filtersOpen()) {
-      <div
-        class="fixed inset-0 z-50 lg:hidden"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Filters"
-      >
-        <div class="absolute inset-0 bg-black/40" (click)="filtersOpen.set(false)"></div>
-        <aside
-          class="absolute inset-y-0 right-0 flex w-80 max-w-[88vw] flex-col bg-white shadow-xl"
-        >
-          <div class="flex items-center justify-between border-b border-line p-4">
-            <h2 class="font-bold">Filters</h2>
-            <button
-              class="text-2xl leading-none"
-              aria-label="Close filters"
-              (click)="filtersOpen.set(false)"
-            >
-              ×
-            </button>
-          </div>
-          <div class="flex-1 overflow-y-auto p-4">
-            <sc-filters-panel
-              [facets]="facets()"
-              [selection]="selection()"
-              (changed)="applyFilters($event)"
-              (clear)="clearFilters()"
-            />
-          </div>
-          <div class="border-t border-line p-4">
-            <button class="btn-primary w-full" (click)="filtersOpen.set(false)">
-              Show {{ total() }} products
-            </button>
-          </div>
-        </aside>
-      </div>
-    }
-  `,
+  templateUrl: './catalog.page.html',
 })
 export class CatalogPage {
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
   private readonly seo = inject(Seo);
+  protected readonly i18n = inject(I18nStore);
 
   // Route inputs (path params, query params, route data).
   readonly mode = input<'category' | 'search' | 'all'>('all');
@@ -198,12 +98,12 @@ export class CatalogPage {
   readonly price_max = input<string>();
   readonly in_stock = input<string>();
 
-  protected readonly sortOptions = SORT_OPTIONS;
+  protected readonly sortKeys = SORT_KEYS;
   protected readonly pageSize = PAGE_SIZE;
   protected readonly filtersOpen = signal(false);
 
-  protected readonly sortKey = computed<SortKey>(() =>
-    SORT_OPTIONS.some((o) => o.value === this.sort()) ? (this.sort() as SortKey) : 'newest',
+  protected readonly sortKey = computed<SortKey>(
+    () => SORT_KEYS.find((key) => key === this.sort()) ?? 'newest',
   );
   protected readonly currentPage = computed(() => Math.max(1, num(this.page()) ?? 1));
   protected readonly selection = computed<FilterSelection>(() => ({
@@ -214,10 +114,16 @@ export class CatalogPage {
     price_max: num(this.price_max()),
     in_stock: this.in_stock() === 'true',
   }));
+  protected readonly filterCount = computed(() => activeFilters(this.selection()));
 
+  private readonly tree = toSignal(
+    this.catalog.categoryTree().pipe(catchError(() => of([] as CategoryNode[]))),
+    { initialValue: [] as CategoryNode[] },
+  );
   protected readonly category = rxResource({
+    id: onceFromServer('category'),
     params: () => (this.mode() === 'category' ? this.slug() : undefined),
-    stream: ({ params: slug }) => (slug ? this.catalog.category(slug) : of(null)),
+    stream: ({ params: slug }) => this.catalog.category(slug),
   });
 
   private readonly query = computed<ProductQuery>(() => {
@@ -239,49 +145,83 @@ export class CatalogPage {
   });
 
   protected readonly results = rxResource({
+    id: onceFromServer('results'),
     params: () => this.query(),
     stream: ({ params }) => this.catalog.products(params),
+  });
+  /** Stays while the next answer is on its way, so that the filters and the count don't disappear. */
+  private readonly lastAnswer = linkedSignal<
+    Paged<ProductCard[]> | null,
+    Paged<ProductCard[]> | null
+  >({
+    source: () => (this.results.hasValue() ? this.results.value() : null),
+    computation: (answer, before) => answer ?? before?.value ?? null,
   });
 
   protected readonly products = computed(() =>
     this.results.hasValue() ? this.results.value().items : [],
   );
-  protected readonly total = computed(() =>
-    this.results.hasValue() ? this.results.value().meta.total : 0,
-  );
-  protected readonly facets = computed(() =>
-    this.results.hasValue() ? this.results.value().meta.facets : null,
-  );
+  protected readonly total = computed(() => this.lastAnswer()?.meta.total ?? 0);
+  protected readonly facets = computed(() => this.lastAnswer()?.meta.facets ?? null);
   protected readonly errorText = computed(() => errorMessage(this.results.error()));
-  protected readonly breadcrumb = computed(
-    () => this.category.value()?.breadcrumb.filter((b) => b.slug !== this.slug()) ?? [],
+  protected readonly isMissing = computed(() => isNotFound(this.category.error()));
+  protected readonly countText = computed(() => {
+    const count = this.total();
+    return count ? this.i18n.t(count === 1 ? 'catalog.one' : 'catalog.many', { count }) : null;
+  });
+  protected readonly emptyText = computed<{ title: MessageKey; text: MessageKey }>(() => {
+    if (this.filterCount()) return { title: 'catalog.none', text: 'catalog.noneFilter' };
+    return this.mode() === 'search'
+      ? { title: 'catalog.none', text: 'catalog.noneSearch' }
+      : { title: 'catalog.noneYet', text: 'catalog.noneYetText' };
+  });
+
+  /** From the top category to the open one. The menu knows most of them before the answer is there. */
+  private readonly path = computed<readonly Category[]>(() => {
+    if (this.mode() !== 'category') return [];
+    const inMenu = categoryPath(this.tree(), this.slug() ?? '');
+    if (inMenu.length || !this.category.hasValue()) return inMenu;
+    const { breadcrumb, category } = this.category.value();
+    return [...breadcrumb.filter((c) => c.slug !== category.slug), category];
+  });
+  protected readonly open = computed(() => this.path().at(-1) ?? null);
+  protected readonly trail = computed(() =>
+    this.path()
+      .slice(0, -1)
+      .map((c) => ({ name: this.name(c), link: ['/category', c.slug] })),
   );
-  protected readonly subcategories = computed(() => this.category.value()?.children ?? []);
+  protected readonly nearby = computed<readonly Category[]>(() => {
+    if (this.mode() === 'search') return [];
+    return this.mode() === 'all' ? this.tree() : categoriesNearby(this.tree(), this.slug() ?? '');
+  });
   protected readonly heading = computed(() => {
-    if (this.mode() === 'search') return this.q() ? `Results for “${this.q()}”` : 'Search';
-    if (this.mode() === 'category') return this.category.value()?.category.name_en ?? 'Category';
-    return this.tag() === 'new' ? 'New arrivals' : 'All products';
+    const words = this.q()?.trim();
+    if (this.mode() === 'search')
+      return words ? this.i18n.t('catalog.results', { words }) : this.i18n.t('catalog.search');
+    const category = this.open();
+    if (category) return this.name(category);
+    return this.i18n.t(this.tag() === 'new' ? 'catalog.new' : 'catalog.all');
   });
 
   constructor() {
     const ld = inject(StructuredData);
     effect(() => {
-      const cat = this.category.value()?.category;
-      this.seo.set(cat?.seo_title || this.heading(), cat?.seo_description ?? cat?.description);
+      const c = this.open();
+      this.seo.set(c?.seo_title || this.heading(), c?.seo_description ?? c?.description);
     });
     effect(() => {
-      const detail = this.mode() === 'category' ? this.category.value() : undefined;
-      if (!detail) return ld.set('category', null);
-      const trail = [...detail.breadcrumb.filter((b) => b.slug !== detail.category.slug), detail.category];
+      const path = this.path();
+      const crumbs = path.map((c) => ({ name: c.name_en, path: `/category/${c.slug}` }));
       ld.set(
         'category',
-        breadcrumbJsonLd(ld.origin, [
-          { name: 'Home', path: '/' },
-          ...trail.map((c) => ({ name: c.name_en, path: `/category/${c.slug}` })),
-        ]),
+        path.length ? breadcrumbJsonLd(ld.origin, [{ name: 'Home', path: '/' }, ...crumbs]) : null,
       );
     });
     inject(DestroyRef).onDestroy(() => ld.set('category', null));
+  }
+
+  protected name(category: Category): string {
+    return this.i18n.pick(category.name_en, category.name_bn);
   }
 
   protected applyFilters(next: FilterSelection): void {
@@ -297,15 +237,7 @@ export class CatalogPage {
   }
 
   protected clearFilters(): void {
-    this.navigate({
-      size: null,
-      color: null,
-      brand: null,
-      price_min: null,
-      price_max: null,
-      in_stock: null,
-      page: null,
-    });
+    this.navigate(NO_FILTERS);
   }
 
   protected setSort(value: string): void {

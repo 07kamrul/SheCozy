@@ -2,75 +2,68 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
+import { Category } from '../../core/api.types';
+import { categoryGroups } from '../../core/category-tree';
+import { I18nStore } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
 import { CatalogService } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
+import { CategoryArchComponent } from '../../shared/category-arch';
+import { PageHeadComponent } from '../../shared/page-head';
+import { SectionHeadComponent } from '../../shared/section-head';
 import { ErrorStateComponent } from '../../shared/state-views';
 
-/** S9: every top-level category with its children as image tiles. */
+const GRID = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-6';
+
+/** S9: every top-level category with its types. The ones without types come together at the end. */
 @Component({
   selector: 'sc-categories-page',
-  imports: [RouterLink, ErrorStateComponent],
+  imports: [
+    CategoryArchComponent,
+    ErrorStateComponent,
+    PageHeadComponent,
+    RouterLink,
+    SectionHeadComponent,
+    TPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-sc py-4 sm:py-6">
-      <h1 class="section-title">All categories</h1>
+    <sc-page-head [title]="'home.allCategories' | t" [text]="'categories.about' | t" />
+    <div class="container-sc space-y-12 pt-10 sm:space-y-16 sm:pt-16">
       @if (tree.error()) {
-        <sc-error message="Could not load categories." (retry)="tree.reload()" />
+        <sc-error [message]="'categories.failed' | t" (retry)="tree.reload()" />
       } @else if (!tree.hasValue()) {
-        @for (i of [1, 2]; track i) {
-          <div class="skeleton mb-3 mt-6 h-6 w-40"></div>
-          <div class="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-            @for (j of [1, 2, 3, 4, 5, 6]; track j) {
-              <div class="skeleton aspect-square"></div>
-            }
-          </div>
-        }
+        <div [class]="grid" aria-hidden="true">
+          @for (i of skeletons; track i) {
+            <div class="skeleton aspect-[4/5]"></div>
+          }
+        </div>
       } @else {
-        @for (root of tree.value(); track root.id) {
-          <section class="mt-6" [attr.aria-labelledby]="'cat-' + root.id">
-            <div class="mb-3 flex items-end justify-between border-b border-line pb-2">
-              <h2 [id]="'cat-' + root.id" class="text-base font-bold sm:text-lg">
-                {{ root.name_en }}
-              </h2>
-              <a
-                [routerLink]="['/category', root.slug]"
-                class="text-sm font-semibold text-brand-600 hover:underline"
-                >See all →</a
-              >
-            </div>
-            <ul class="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-              @for (c of root.children.length ? root.children : [root]; track c.id) {
+        @for (group of groups(tree.value()); track $index) {
+          <section [attr.aria-label]="group.of ? name(group.of) : ('nav.categories' | t)">
+            @if (group.of; as parent) {
+              <sc-section-head
+                [title]="name(parent)"
+                [link]="['/category', parent.slug]"
+                [linkText]="'home.viewAll' | t"
+              />
+            }
+            <ul [class]="grid">
+              @for (c of group.items; track c.id) {
                 <li>
-                  <a
-                    [routerLink]="['/category', c.slug]"
-                    class="group flex flex-col items-center gap-2 text-center"
-                  >
+                  <a [routerLink]="['/category', c.slug]" class="group block text-center">
+                    <sc-category-arch [category]="c" class="bg-brand-50" />
                     <span
-                      class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border border-line bg-brand-50 transition group-hover:border-brand-400"
+                      class="mt-2.5 block text-[13px] font-medium leading-tight transition-colors group-hover:text-brand-600 sm:text-[15px]"
+                      >{{ name(c) }}</span
                     >
-                      @if (c.image_url || c.icon_url) {
-                        <img
-                          [src]="c.image_url || c.icon_url"
-                          [alt]="c.name_en"
-                          class="h-full w-full object-cover"
-                          loading="lazy"
-                        />
-                      } @else {
-                        <span class="text-2xl font-bold text-brand-500" aria-hidden="true">{{
-                          c.name_en.charAt(0)
-                        }}</span>
-                      }
-                    </span>
-                    <span class="text-xs font-semibold leading-tight group-hover:text-brand-600 sm:text-sm">{{
-                      c.name_en
-                    }}</span>
                   </a>
                 </li>
               }
             </ul>
           </section>
         } @empty {
-          <p class="py-10 text-center text-muted">No categories yet.</p>
+          <p class="py-10 text-center text-muted">{{ 'categories.none' | t }}</p>
         }
       }
     </div>
@@ -78,12 +71,20 @@ import { ErrorStateComponent } from '../../shared/state-views';
 })
 export class CategoriesPage {
   private readonly catalog = inject(CatalogService);
+  private readonly i18n = inject(I18nStore);
   protected readonly tree = rxResource({ stream: () => this.catalog.categoryTree() });
+  protected readonly groups = categoryGroups;
+  protected readonly grid = GRID;
+  protected readonly skeletons = Array.from({ length: 12 }, (_, i) => i);
 
   constructor() {
     inject(Seo).set(
       'All categories',
       'Browse every {store} category: bras, panties, nightwear, shapewear and more.',
     );
+  }
+
+  protected name(category: Category): string {
+    return this.i18n.pick(category.name_en, category.name_bn);
   }
 }

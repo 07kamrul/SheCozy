@@ -1,11 +1,10 @@
-import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { CategoryNode } from '../../core/api.types';
 import { I18nStore } from '../../core/i18n.store';
 import { TPipe } from '../../core/t.pipe';
-import { GarmentIconComponent } from '../../shared/garment-icon';
+import { CategoryArchComponent } from '../../shared/category-arch';
 import { SectionHeadComponent } from '../../shared/section-head';
 import { LiveClockComponent } from './live-clock';
 
@@ -15,14 +14,7 @@ const MAX_TILES = 12;
 /** "Shop by Style": the shop's categories as arches with their picture, or a drawing while there is none. */
 @Component({
   selector: 'sc-style-tiles',
-  imports: [
-    GarmentIconComponent,
-    LiveClockComponent,
-    NgOptimizedImage,
-    RouterLink,
-    SectionHeadComponent,
-    TPipe,
-  ],
+  imports: [CategoryArchComponent, LiveClockComponent, RouterLink, SectionHeadComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'mt-16 block sm:mt-24' },
   template: `
@@ -42,24 +34,7 @@ const MAX_TILES = 12;
         @for (c of shown(); track c.id) {
           <li>
             <a [routerLink]="['/category', c.slug]" class="group block text-center">
-              <span
-                class="relative block aspect-[4/5] overflow-hidden rounded-[50%_50%_1rem_1rem/40%_40%_1rem_1rem] bg-cream text-brand-400 transition group-hover:shadow-md"
-              >
-                @if (c.icon_url || c.image_url; as picture) {
-                  <img
-                    [ngSrc]="picture"
-                    alt=""
-                    fill
-                    sizes="(max-width: 640px) 27vw, 12rem"
-                    class="object-cover transition duration-700 ease-out group-hover:scale-[1.05]"
-                  />
-                } @else {
-                  <sc-garment-icon
-                    [slug]="c.slug"
-                    class="absolute inset-0 m-auto w-2/3 transition duration-500 ease-out group-hover:-translate-y-1"
-                  />
-                }
-              </span>
+              <sc-category-arch [category]="c" class="bg-cream" />
               <span
                 class="mt-2.5 block text-[13px] font-medium leading-tight transition-colors group-hover:text-brand-600 sm:text-[15px]"
                 >{{ i18n.pick(c.name_en, c.name_bn) }}</span
