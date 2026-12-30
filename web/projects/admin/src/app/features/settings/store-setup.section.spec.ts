@@ -1,17 +1,23 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SettingsApi } from '../../core/admin.services';
+import { CatalogAdminApi, SettingsApi } from '../../core/admin.services';
 import { Setting } from '../../core/admin.types';
 import { StoreSetupSection } from './store-setup.section';
 
 describe('store profile colours', () => {
   const save = vi.fn(() => of(undefined));
+  const upload = vi.fn();
 
   beforeEach(() => {
     save.mockClear();
-    TestBed.configureTestingModule({ providers: [{ provide: SettingsApi, useValue: { save } }] });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SettingsApi, useValue: { save } },
+        { provide: CatalogAdminApi, useValue: { upload } },
+      ],
+    });
   });
 
   const open = (store: Record<string, unknown> = {}): ComponentFixture<StoreSetupSection> => {
@@ -80,5 +86,37 @@ describe('store profile colours', () => {
       expect.objectContaining({ name_en: 'Rosalie', color_button: '' }),
       true,
     );
+  });
+
+  it('wait for a logo that is still uploading', async () => {
+    const answer = new Subject<{ url: string }>();
+    upload.mockReturnValue(answer);
+    const fixture = open();
+    type(fixture, 'Buttons and links', '#205060');
+    const field = page(fixture).querySelector<HTMLInputElement>('input[aria-label="Upload Logo"]')!;
+    Object.defineProperty(field, 'files', { value: [new File(['x'], 'logo.png')] });
+
+    field.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(saveButton(fixture).disabled).toBe(true);
+
+    answer.next({ url: '/media/brand/logo.webp' });
+    answer.complete();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    expect(saveButton(fixture).disabled).toBe(false);
+    saveButton(fixture).click();
+    expect(save).toHaveBeenCalledWith(
+      'store',
+      expect.objectContaining({ logo_url: '/media/brand/logo.webp' }),
+      true,
+    );
+  });
+
+  it('come with search texts that already say the name of the shop', () => {
+    const hints = [...page(open()).querySelectorAll('input')].map((field) => field.placeholder);
+
+    expect(hints.some((hint) => hint.startsWith('Rosalie |'))).toBe(true);
+    expect(hints.filter((hint) => hint.includes('SheCozy |'))).toEqual([]);
   });
 });

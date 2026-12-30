@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, model, output } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '@shecozy/core/api';
@@ -47,9 +47,9 @@ export class ImageInputComponent {
   readonly hint = input('');
   readonly readOnly = input(false);
   readonly valueChange = output<string>();
+  readonly uploading = model(false);
 
   protected readonly types = IMAGE_TYPES;
-  protected readonly uploading = signal(false);
 
   protected async upload(event: Event): Promise<void> {
     const field = event.target as HTMLInputElement;

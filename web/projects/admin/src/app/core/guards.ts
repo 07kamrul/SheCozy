@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanMatchFn, Router } from '@angular/router';
+import { CanDeactivateFn, CanMatchFn, Router } from '@angular/router';
 
 import { Toasts } from '@shecozy/core/toasts';
 import { AdminAuth } from './admin-auth';
@@ -10,6 +10,12 @@ export const staffOnly: CanMatchFn = (_route, segments) => {
   const returnUrl = '/' + segments.map((s) => s.path).join('/');
   return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl } });
 };
+
+/** For pages that can be in the middle of something: they ask the user before it is given up. */
+export interface CanLeave {
+  canLeave(): boolean;
+}
+export const askBeforeLeaving: CanDeactivateFn<CanLeave> = (page) => page.canLeave();
 
 /** Feature routes declare `data: { permission }`; the API enforces it too. */
 export const hasRoutePermission: CanMatchFn = (route) => {

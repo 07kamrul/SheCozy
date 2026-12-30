@@ -108,7 +108,7 @@
           <p class="text-sm text-muted">Checking the list…</p>
         } @else if (check.error()) {
           <p class="field-error">
-            The list could not be checked.
+            The list could not be checked: {{ checkProblem() }}
             <button type="button" class="underline" (click)="check.reload()">Try again</button>
           </p>
         } @else if (found(); as result) {

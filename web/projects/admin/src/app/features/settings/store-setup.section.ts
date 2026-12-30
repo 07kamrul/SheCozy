@@ -6,6 +6,7 @@ import {
   input,
   linkedSignal,
   output,
+  signal,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -98,7 +99,7 @@ const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[]
                 <input
                   class="input"
                   [type]="f.type ?? 'text'"
-                  [placeholder]="f.placeholder ?? defaults[f.key]"
+                  [placeholder]="f.placeholder ?? defaults()[f.key]"
                   [readOnly]="!canWrite()"
                   [value]="form().store[f.key]"
                   [attr.aria-invalid]="!!errors()[f.key]"
@@ -123,6 +124,7 @@ const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[]
               [readOnly]="!canWrite()"
               [value]="form().store[f.key]"
               (valueChange)="patchStore(f.key, $event)"
+              (uploadingChange)="countUpload($event)"
             />
           }
         </div>
@@ -135,7 +137,7 @@ const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[]
             <sca-color-input
               [label]="f.label"
               [hint]="f.hint"
-              [fallback]="defaults[f.key]"
+              [fallback]="defaults()[f.key]"
               [error]="errors()[f.key]"
               [readOnly]="!canWrite()"
               [value]="form().store[f.key]"
@@ -219,7 +221,7 @@ const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[]
       </p>
 
       @if (canWrite()) {
-        <button class="btn-primary py-1.5" [disabled]="busy() || !dirty() || hasErrors()" (click)="save()">
+        <button class="btn-primary py-1.5" [disabled]="busy() || uploads() > 0 || !dirty() || hasErrors()" (click)="save()">
           {{ busy() ? 'Saving…' : 'Save store settings' }}
         </button>
       }
@@ -248,11 +250,13 @@ export class StoreSetupSection {
   protected readonly preview = computed(() => themeTokens(this.brand()));
   protected readonly colorProblems = computed(() => contrastProblems(this.brand()));
   /** What the website shows for a blank field. */
-  protected readonly defaults: Brand = {
+  protected readonly defaults = computed<Brand>(() => ({
     ...DEFAULT_BRAND,
-    seo_title: withStoreName(DEFAULT_BRAND.seo_title, DEFAULT_BRAND.name_en),
-    seo_description: withStoreName(DEFAULT_BRAND.seo_description, DEFAULT_BRAND.name_en),
-  };
+    seo_title: withStoreName(DEFAULT_BRAND.seo_title, this.brand().name_en),
+    seo_description: withStoreName(DEFAULT_BRAND.seo_description, this.brand().name_en),
+  }));
+  /** Images on their way. Saving waits for them, or they would be left out. */
+  protected readonly uploads = signal(0);
   protected readonly dirty = computed(
     () => changedStoreSetupSettings(this.original(), this.form()).length > 0,
   );
@@ -269,6 +273,10 @@ export class StoreSetupSection {
     val: StoreSetupForm['policies'][K],
   ): void {
     this.form.update((f) => ({ ...f, policies: { ...f.policies, [key]: val } }));
+  }
+
+  protected countUpload(isUploading: boolean): void {
+    this.uploads.update((count) => count + (isUploading ? 1 : -1));
   }
 
   protected async save(): Promise<void> {

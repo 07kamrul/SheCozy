@@ -1,6 +1,6 @@
 import { Route, Routes } from '@angular/router';
 
-import { hasRoutePermission, staffOnly } from './core/guards';
+import { askBeforeLeaving, hasRoutePermission, staffOnly } from './core/guards';
 import { ShellComponent } from './layout/shell';
 import { RESOURCES } from './shared/resource/resources';
 
@@ -33,7 +33,10 @@ export const routes: Routes = [
       feature('orders/:code', 'orders.read', () => import('./features/orders/order-detail.page').then((m) => m.OrderDetailPage)),
       feature('payments', 'payments.read', () => import('./features/payments/payments.page').then((m) => m.PaymentsPage)),
       feature('products', 'products.read', () => import('./features/products/products.page').then((m) => m.ProductsPage)),
-      feature('products/upload', 'products.write', () => import('./features/products/product-upload.page').then((m) => m.ProductUploadPage)),
+      {
+        ...feature('products/upload', 'products.write', () => import('./features/products/product-upload.page').then((m) => m.ProductUploadPage)),
+        canDeactivate: [askBeforeLeaving],
+      },
       feature('products/:id', 'products.read', () => import('./features/products/product-edit.page').then((m) => m.ProductEditPage)),
       feature('attributes', 'products.read', () => import('./features/catalog/attributes.page').then((m) => m.AttributesPage)),
       feature('inventory', 'inventory.read', () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage)),

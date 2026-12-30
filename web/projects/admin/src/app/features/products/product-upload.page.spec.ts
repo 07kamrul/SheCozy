@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Observable, of, throwError } from 'rxjs';
+import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiFailure } from '@shecozy/core/api';
+import { Toasts } from '@shecozy/core/toasts';
 import { CatalogAdminApi } from '../../core/admin.services';
 import { ProductListInput, ProductListItem, ProductListResult } from '../../core/admin.types';
 import { ProductUploadPage } from './product-upload.page';
@@ -159,5 +160,79 @@ describe('ProductUploadPage', () => {
     await chooseEverything();
 
     expect(button('Add as drafts')).toBeDefined();
+  });
+
+  it('finishes the photos on their way after one failed, so none is sent twice', async () => {
+    await chooseEverything();
+    importProducts.mockClear().mockReturnValue(of({ ...FITS, is_saved: true }));
+    const slow = new Subject<{ url: string }>();
+    upload.mockImplementation((file) =>
+      file.name === 'front.png'
+        ? throwError(() => new ApiFailure('NETWORK', 'Network error.', 0))
+        : slow,
+    );
+
+    await press('Add as drafts');
+    expect(button('Uploading').disabled).toBe(true);
+    slow.next({ url: '/media/products/back.png' });
+    slow.complete();
+    await settle();
+
+    upload.mockClear().mockImplementation((file) => of({ url: `/media/products/${file.name}` }));
+    await press('Add as drafts');
+    expect(upload.mock.calls.map(([file]) => file.name)).toEqual(['front.png']);
+  });
+
+  it('saves nothing once the page is closed', async () => {
+    await chooseEverything();
+    importProducts.mockClear();
+    const slow = new Subject<{ url: string }>();
+    upload.mockReturnValue(slow);
+    await press('Add as drafts');
+
+    fixture.destroy();
+    slow.next({ url: '/media/products/a.png' });
+    slow.complete();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(importProducts).not.toHaveBeenCalled();
+  });
+
+  it('asks before leaving, but only while products are being added', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const closeTab = (): boolean =>
+      window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    await chooseEverything();
+    expect(fixture.componentInstance.canLeave()).toBe(true);
+    expect(closeTab()).toBe(true);
+    expect(ask).not.toHaveBeenCalled();
+
+    upload.mockReturnValue(NEVER);
+    await press('Add as drafts');
+
+    expect(fixture.componentInstance.canLeave()).toBe(false);
+    expect(closeTab()).toBe(false);
+    ask.mockRestore();
+  });
+
+  it('says to look at the product list when the answer to a save got lost', async () => {
+    await chooseEverything();
+    const error = vi.spyOn(TestBed.inject(Toasts), 'error');
+    importProducts.mockReturnValue(
+      throwError(() => new ApiFailure('NETWORK', 'Network error.', 0)),
+    );
+
+    await press('Add as drafts');
+
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('may have been added'));
+  });
+
+  it('says why the list could not be checked', async () => {
+    const refusal = new ApiFailure('VALIDATION_ERROR', 'The list is too long.', 422);
+    importProducts.mockReturnValue(throwError(() => refusal));
+
+    await choose(0, new File(['name,price'], 'mine.csv'));
+
+    expect(page.textContent).toContain('The list is too long.');
   });
 });

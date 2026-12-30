@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -8,12 +9,13 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom, from, lastValueFrom, mergeMap } from 'rxjs';
+import { EMPTY, firstValueFrom, from, lastValueFrom, mergeMap } from 'rxjs';
 
 import { ApiFailure, errorMessage } from '@shecozy/core/api';
 import { TakaPipe } from '@shecozy/core/format';
 import { CatalogAdminApi } from '../../core/admin.services';
-import { ProductListResult } from '../../core/admin.types';
+import { ProductListInput, ProductListResult } from '../../core/admin.types';
+import { CanLeave } from '../../core/guards';
 import { saveBlob } from '../../shared/download';
 import { IMAGE_TYPES } from '../../shared/image-input';
 import { shrinkPhoto } from '../../shared/shrink-photo';
@@ -36,6 +38,11 @@ interface ProductList {
 const PHOTO_FOLDER = 'products';
 const PARALLEL_UPLOADS = 3;
 const TEMPLATE_NAME = 'products.csv';
+const SERVER_ERROR = 500;
+const LEAVE_QUESTION =
+  'Your products are still being added. If you leave now, they may not be saved. Leave anyway?';
+const LOST_ANSWER =
+  'The connection was lost, so your products may have been added already. Look at the product list before you try again.';
 
 /** Add many products at once: a spreadsheet saved as CSV, and the photos it names. */
 @Component({
@@ -43,10 +50,12 @@ const TEMPLATE_NAME = 'products.csv';
   imports: [RouterLink, TakaPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-upload.page.html',
+  host: { '(window:beforeunload)': 'warnBeforeClosing($event)' },
 })
-export class ProductUploadPage {
+export class ProductUploadPage implements CanLeave {
   private readonly api = inject(CatalogAdminApi);
   private readonly runner = actionRunner();
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly busy = this.runner.busy;
   protected readonly columns = COLUMN_HELP;
@@ -57,6 +66,7 @@ export class ProductUploadPage {
   protected readonly saved = signal<ProductListResult | null>(null);
   protected readonly thumbnails = signal<ReadonlyMap<string, string>>(new Map());
   private readonly uploaded = signal<UploadedPhotos>(new Map());
+  private readonly isSaving = signal(false);
 
   /** What the server says about the chosen files. Asked again after every choice; saves nothing. */
   protected readonly check = rxResource({
@@ -66,6 +76,7 @@ export class ProductUploadPage {
     },
     stream: ({ params }) => this.api.importProducts({ ...params, publish: false, dry_run: true }),
   });
+  protected readonly checkProblem = computed(() => errorMessage(this.check.error()));
   protected readonly found = computed(() => (this.check.hasValue() ? this.check.value() : null));
   protected readonly rows = computed(() =>
     (this.found()?.products ?? []).map((product) => ({ product, summary: summarize(product) })),
@@ -91,6 +102,15 @@ export class ProductUploadPage {
     });
   }
 
+  canLeave(): boolean {
+    return !this.isSaving() || confirm(LEAVE_QUESTION);
+  }
+
+  /** Browsers ask in their own words before the tab is closed or reloaded. */
+  protected warnBeforeClosing(event: Event): void {
+    if (this.isSaving()) event.preventDefault();
+  }
+
   protected async downloadTemplate(): Promise<void> {
     await this.runner.run(async () => {
       saveBlob(await firstValueFrom(this.api.productListTemplate()), TEMPLATE_NAME);
@@ -110,19 +130,20 @@ export class ProductUploadPage {
   protected async save(): Promise<void> {
     const list = this.list();
     if (!list || !this.canSave()) return;
+    this.isSaving.set(true);
     await this.runner.run(async () => {
       await this.uploadPhotos();
-      const result = await firstValueFrom(
-        this.api.importProducts({
-          csv: list.csv,
-          photos: sentPhotos(this.photos(), this.uploaded()),
-          publish: this.publish(),
-          dry_run: false,
-        }),
-      );
+      if (this.destroyRef.destroyed) return; // the user left, so nothing may go on sale behind their back
+      const result = await this.addProducts({
+        csv: list.csv,
+        photos: sentPhotos(this.photos(), this.uploaded()),
+        publish: this.publish(),
+        dry_run: false,
+      });
       if (result.is_saved) this.saved.set(result);
       else this.check.set(result); // the shop changed since the check, so show what does not fit now
     });
+    this.isSaving.set(false);
   }
 
   protected startOver(): void {
@@ -145,12 +166,31 @@ export class ProductUploadPage {
     return photosToUpload(this.found()?.products ?? [], this.photos(), uploaded);
   }
 
-  /** After an error, trying again continues with the photos that are left. */
+  /** Without an answer nobody knows whether the products were saved, so trying again could be wrong. */
+  private async addProducts(input: ProductListInput): Promise<ProductListResult> {
+    try {
+      return await firstValueFrom(this.api.importProducts(input));
+    } catch (err) {
+      const isAnswered = err instanceof ApiFailure && err.status > 0 && err.status < SERVER_ERROR;
+      throw isAnswered ? err : new ApiFailure('ANSWER_LOST', LOST_ANSWER, 0);
+    }
+  }
+
+  /**
+   * After an error, trying again continues with the photos that are left. That is why the ones on their way
+   * are waited for: otherwise they would be sent a second time.
+   */
   private async uploadPhotos(): Promise<void> {
+    const failures: unknown[] = [];
+    const upload = (file: File) =>
+      failures.length || this.destroyRef.destroyed
+        ? EMPTY
+        : this.uploadPhoto(file).catch((err: unknown) => void failures.push(err));
     const uploads = from(this.stillToUpload(this.uploaded())).pipe(
-      mergeMap((file) => this.uploadPhoto(file), PARALLEL_UPLOADS),
+      mergeMap(upload, PARALLEL_UPLOADS),
     );
     await lastValueFrom(uploads, { defaultValue: undefined });
+    if (failures.length) throw failures[0];
   }
 
   private async uploadPhoto(file: File): Promise<void> {
