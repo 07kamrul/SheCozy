@@ -5,12 +5,12 @@ from pathlib import Path
 import sentry_sdk
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app.api import api_router, root_router
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
+from app.core.media_files import MediaFiles
 
 
 def create_app() -> FastAPI:
@@ -43,7 +43,7 @@ def create_app() -> FastAPI:
 
     media = Path(settings.media_root)
     media.mkdir(parents=True, exist_ok=True)
-    app.mount("/media", StaticFiles(directory=media), name="media")
+    app.mount("/media", MediaFiles(directory=media), name="media")
     return app
 
 

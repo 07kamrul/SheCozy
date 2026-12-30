@@ -1,4 +1,4 @@
-"""What scripts.refresh_store prints: one line for each kind of change."""
+"""What the clean-up commands print: one line for each kind of change."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -18,11 +18,16 @@ def note(count: int, what: str, names: Sequence[str] = ()) -> Change:
     return Change(count, what, names, is_note=True)
 
 
+def named(what: str, names: Sequence[str]) -> str:
+    """The text with its first names, such as "banners: Eid sale, New bras and 3 more"."""
+    if not names:
+        return what
+    more = len(names) - MAX_NAMES
+    return f"{what}: {', '.join(names[:MAX_NAMES])}{f' and {more} more' if more > 0 else ''}"
+
+
 def _line(change: Change) -> str:
-    shown = ", ".join(change.names[:MAX_NAMES])
-    more = len(change.names) - MAX_NAMES
-    names = f": {shown}{f' and {more} more' if more > 0 else ''}" if shown else ""
-    return f"{change.count:>7}  {change.what}{names}"
+    return f"{change.count:>7}  {named(change.what, change.names)}"
 
 
 def report(changes: Sequence[Change]) -> str:
