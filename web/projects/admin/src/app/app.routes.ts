@@ -33,6 +33,7 @@ export const routes: Routes = [
       feature('orders/:code', 'orders.read', () => import('./features/orders/order-detail.page').then((m) => m.OrderDetailPage)),
       feature('payments', 'payments.read', () => import('./features/payments/payments.page').then((m) => m.PaymentsPage)),
       feature('products', 'products.read', () => import('./features/products/products.page').then((m) => m.ProductsPage)),
+      feature('products/upload', 'products.write', () => import('./features/products/product-upload.page').then((m) => m.ProductUploadPage)),
       feature('products/:id', 'products.read', () => import('./features/products/product-edit.page').then((m) => m.ProductEditPage)),
       feature('attributes', 'products.read', () => import('./features/catalog/attributes.page').then((m) => m.AttributesPage)),
       feature('inventory', 'inventory.read', () => import('./features/inventory/inventory.page').then((m) => m.InventoryPage)),

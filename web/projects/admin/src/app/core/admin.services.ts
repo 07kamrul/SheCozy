@@ -1,8 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map, throwError } from 'rxjs';
 
-import { API_BASE, Api } from '@shecozy/core/api';
+import { API_BASE, Api, ApiFailure } from '@shecozy/core/api';
 import { Paged } from '@shecozy/core/api.types';
 import {
   AdjustmentType,
@@ -31,6 +31,8 @@ import {
   NamedRef,
   OrderTransition,
   ProductInput,
+  ProductListInput,
+  ProductListResult,
   ProductsReport,
   PurchaseOrder,
   ReturnDecision,
@@ -157,6 +159,7 @@ export class OrdersApi {
 @Injectable({ providedIn: 'root' })
 export class CatalogAdminApi {
   private readonly api = inject(Api);
+  private readonly http = inject(HttpClient);
 
   products(query: Query): Observable<Paged<AdminProductRow[]>> {
     return this.api.getPaged('/admin/products', { ...query, limit: PAGE_SIZE });
@@ -233,6 +236,28 @@ export class CatalogAdminApi {
 
   sizeCharts(): Observable<Paged<NamedRef[]>> {
     return this.api.getPaged('/admin/size-charts', { limit: 100 });
+  }
+
+  /** Checks a product list, or adds all its products when `dry_run` is off. */
+  importProducts(input: ProductListInput): Observable<ProductListResult> {
+    return this.api.post('/admin/products/import', input);
+  }
+
+  productListTemplate(): Observable<Blob> {
+    return this.http
+      .get(`${API_BASE}/admin/products/import/template`, { responseType: 'blob' })
+      .pipe(
+        catchError((err: { status?: number }) =>
+          throwError(
+            () =>
+              new ApiFailure(
+                'DOWNLOAD_FAILED',
+                'The list could not be downloaded. Please try again.',
+                err.status ?? 0,
+              ),
+          ),
+        ),
+      );
   }
 
   /** Multipart upload; returns a public URL under /media. */

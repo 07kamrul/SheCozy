@@ -1,0 +1,228 @@
+<div class="mb-4">
+  <a routerLink="/products" class="text-sm font-semibold text-muted hover:text-brand-600"
+    >← Products</a
+  >
+  <h1 class="mt-1 text-xl font-bold">Upload many products</h1>
+</div>
+
+@if (saved(); as result) {
+  <section class="card space-y-4 p-6" role="status">
+    <h2 class="text-lg font-bold">
+      {{
+        result.products.length === 1 ? '1 product was' : result.products.length + ' products were'
+      }}
+      {{ publish() ? 'added and put on sale' : 'saved as drafts' }}
+    </h2>
+    @if (!publish()) {
+      <p class="text-sm text-muted">
+        Shoppers cannot see drafts. Look them over, then select them in the product list and choose
+        Publish.
+      </p>
+    }
+    <div class="flex flex-wrap gap-3">
+      <a routerLink="/products" class="btn-primary">See the products</a>
+      <button type="button" class="btn-outline" (click)="startOver()">Upload another list</button>
+    </div>
+  </section>
+} @else {
+  <div class="space-y-5">
+    <section class="card space-y-3 p-4">
+      <h2 class="font-bold">1. Fill in the list</h2>
+      <p class="text-sm text-muted">
+        Download the list and open it in Excel or Google Sheets. Replace the examples with your own
+        products, one row for each size and colour. Then save it as CSV UTF-8.
+      </p>
+      <button type="button" class="btn-outline" [disabled]="busy()" (click)="downloadTemplate()">
+        Download the list
+      </button>
+      <details class="text-sm">
+        <summary class="cursor-pointer font-semibold text-brand-600">
+          What to write in each column
+        </summary>
+        <dl class="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
+          @for (column of columns; track column.name) {
+            <dt class="font-mono text-xs font-semibold sm:pt-0.5">
+              {{ column.name }}
+              @if (column.required) {
+                <span class="badge bg-brand-50 font-sans text-brand-700">needed</span>
+              }
+            </dt>
+            <dd class="text-muted">{{ column.text }}</dd>
+          }
+        </dl>
+      </details>
+    </section>
+
+    <section class="card space-y-3 p-4">
+      <h2 class="font-bold">2. Choose your files</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label
+            class="btn-outline cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-500"
+          >
+            {{ list() ? 'Choose another list' : 'Choose the list' }}
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              class="sr-only"
+              [disabled]="busy()"
+              (change)="chooseList($event)"
+            />
+          </label>
+          <p class="mt-1 text-sm text-muted">
+            {{ list()?.fileName ?? 'The CSV file from step 1.' }}
+          </p>
+        </div>
+        <div>
+          <label
+            class="btn-outline cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-500"
+          >
+            {{ photos().length ? 'Add more photos' : 'Choose the photos' }}
+            <input
+              type="file"
+              multiple
+              class="sr-only"
+              [accept]="imageTypes"
+              [disabled]="busy()"
+              (change)="choosePhotos($event)"
+            />
+          </label>
+          <p class="mt-1 text-sm text-muted">
+            @if (photos().length) {
+              {{ photos().length }} chosen.
+              <button type="button" class="underline" [disabled]="busy()" (click)="photos.set([])">
+                Clear
+              </button>
+            } @else {
+              All photos that the list names. JPEG, PNG or WebP.
+            }
+          </p>
+        </div>
+      </div>
+    </section>
+
+    @if (list()) {
+      <section class="card space-y-4 p-4" aria-live="polite">
+        <h2 class="font-bold">3. Check and add</h2>
+        @if (check.isLoading()) {
+          <p class="text-sm text-muted">Checking the list…</p>
+        } @else if (check.error()) {
+          <p class="field-error">
+            The list could not be checked.
+            <button type="button" class="underline" (click)="check.reload()">Try again</button>
+          </p>
+        } @else if (found(); as result) {
+          @if (result.errors.length) {
+            <div class="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+              <p class="font-semibold">
+                Correct these rows and choose the list again. Add missing photos in step 2.
+              </p>
+              <ul class="mt-2 max-h-72 space-y-1 overflow-y-auto">
+                @for (problem of result.errors; track $index) {
+                  <li>
+                    <b>Row {{ problem.row }}:</b> {{ problem.message }}
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          @if (result.notices.length) {
+            <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              <p class="font-semibold">Good to know:</p>
+              <ul class="mt-2 max-h-48 space-y-1 overflow-y-auto">
+                @for (problem of result.notices; track $index) {
+                  <li>
+                    <b>Row {{ problem.row }}:</b> {{ problem.message }}
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          @if (result.new_sizes.length || result.new_colors.length) {
+            <p class="rounded-lg bg-brand-50 p-3 text-sm">
+              New in your shop:
+              @if (result.new_sizes.length) {
+                <b>sizes</b> {{ result.new_sizes.join(', ') }}
+              }
+              @if (result.new_sizes.length && result.new_colors.length) {
+                and
+              }
+              @if (result.new_colors.length) {
+                <b>colours</b> {{ result.new_colors.join(', ') }}
+              }
+              <br />
+              Check the spelling, because shoppers will see them.
+            </p>
+          }
+
+          @if (rows().length) {
+            <p class="font-semibold">{{ total() }}</p>
+            <div class="max-h-[32rem] overflow-auto rounded-lg border border-line">
+              <table class="w-full">
+                <thead class="sticky top-0">
+                  <tr>
+                    <th class="th-sc">Photos</th>
+                    <th class="th-sc">Product</th>
+                    <th class="th-sc">Sizes</th>
+                    <th class="th-sc">Colours</th>
+                    <th class="th-sc text-right">Price</th>
+                    <th class="th-sc text-right">Stock</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rows(); track row.product.row) {
+                    <tr>
+                      <td class="td-sc">
+                        <div class="flex gap-1">
+                          @for (name of row.product.photos; track name) {
+                            <img
+                              [src]="thumbnails().get(name)"
+                              [alt]="name"
+                              [title]="name"
+                              class="h-12 w-9 rounded object-cover"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          } @empty {
+                            <span class="text-muted">None</span>
+                          }
+                        </div>
+                      </td>
+                      <td class="td-sc">
+                        <span class="font-semibold">{{ row.product.name }}</span>
+                        <span class="block text-xs text-muted">{{ row.product.category }}</span>
+                      </td>
+                      <td class="td-sc">{{ row.summary.sizes || '–' }}</td>
+                      <td class="td-sc">{{ row.summary.colors || '–' }}</td>
+                      <td class="td-sc text-right whitespace-nowrap">
+                        {{ row.summary.priceMin | taka }}
+                        @if (row.summary.priceMax !== row.summary.priceMin) {
+                          – {{ row.summary.priceMax | taka }}
+                        }
+                      </td>
+                      <td class="td-sc text-right">{{ row.summary.stock }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          <label class="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              class="accent-brand-500"
+              [disabled]="busy()"
+              [checked]="publish()"
+              (change)="publish.set($any($event.target).checked)"
+            />
+            Put them on sale right away (otherwise they are saved as drafts)
+          </label>
+          <button type="button" class="btn-primary" [disabled]="!canSave()" (click)="save()">
+            {{ busy() ? progress() : publish() ? 'Add and put on sale' : 'Add as drafts' }}
+          </button>
+        }
+      </section>
+    }
+  </div>
+}

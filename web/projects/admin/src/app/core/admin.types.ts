@@ -232,6 +232,48 @@ export interface ProductInput {
   images: ProductImageIn[];
 }
 
+/** A product list (spreadsheet) on its way into the shop. See POST /admin/products/import. */
+export interface ProductListInput {
+  csv: string;
+  /** Names of the chosen photo files, with their address once they are uploaded. */
+  photos: Record<string, string | null>;
+  publish: boolean;
+  dry_run: boolean;
+}
+
+export interface ProductListProblem {
+  /** Row in the spreadsheet; 1 is the row with the column names. */
+  row: number;
+  message: string;
+}
+
+export interface ProductListVariant {
+  size: string | null;
+  color: string | null;
+  price: string;
+  compare_at_price: string | null;
+  stock: number;
+}
+
+export interface ProductListItem {
+  row: number;
+  id: number | null;
+  name: string;
+  category: string;
+  photos: string[];
+  variants: ProductListVariant[];
+}
+
+export interface ProductListResult {
+  products: ProductListItem[];
+  /** Nothing is saved while there are any. */
+  errors: ProductListProblem[];
+  notices: ProductListProblem[];
+  new_sizes: string[];
+  new_colors: string[];
+  is_saved: boolean;
+}
+
 export interface AttributeValue {
   id: number;
   value: string;

@@ -44,6 +44,7 @@ import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
           <option value="archived">Archived</option>
         </select>
         @if (canWrite()) {
+          <a routerLink="/products/upload" class="btn-outline">Upload many</a>
           <a routerLink="/products/new" class="btn-primary">+ New product</a>
         }
       </div>
