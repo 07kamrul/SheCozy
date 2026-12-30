@@ -102,6 +102,7 @@ export const BN: Readonly<Record<MessageKey, string>> = {
   'footer.rights': 'সর্বস্বত্ব সংরক্ষিত।',
   'crumbs.label': 'আপনি এখানে আছেন',
   'catalog.all': 'সব পণ্য',
+  'catalog.products': 'পণ্যসমূহ',
   'catalog.new': 'নতুন পণ্য',
   'catalog.search': 'পণ্য খুঁজুন',
   'catalog.results': 'খোঁজার ফলাফল: “{words}”',

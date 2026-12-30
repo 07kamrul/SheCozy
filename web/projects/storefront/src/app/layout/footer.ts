@@ -102,7 +102,7 @@ const COLUMNS: readonly { title: MessageKey; links: readonly FooterLink[] }[] = 
 
         @for (column of columns; track column.title) {
           <nav [attr.aria-label]="column.title | t">
-            <h3 class="mb-3 font-serif text-lg text-white">{{ column.title | t }}</h3>
+            <h2 class="mb-3 font-serif text-lg text-white">{{ column.title | t }}</h2>
             <ul>
               @for (link of column.links; track link.path) {
                 <li>
@@ -119,7 +119,7 @@ const COLUMNS: readonly { title: MessageKey; links: readonly FooterLink[] }[] = 
 
         <div class="col-span-2 space-y-4 lg:col-span-1">
           <div>
-            <h3 class="mb-1 font-serif text-lg text-white">{{ 'footer.offers' | t }}</h3>
+            <h2 class="mb-1 font-serif text-lg text-white">{{ 'footer.offers' | t }}</h2>
             <p>{{ 'footer.offersText' | t }}</p>
           </div>
           <sc-newsletter-form [dark]="true" />

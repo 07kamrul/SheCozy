@@ -54,10 +54,10 @@ const PAYMENT_LABELS: Record<string, string> = {
         <section class="card mt-5 p-5">
           <div class="grid gap-3 text-sm sm:grid-cols-2">
             <p>
-              <span class="text-muted">Status:</span> <b>{{ o.status | orderStatus }}</b>
+              <span class="text-muted">Status:&ngsp;</span><b>{{ o.status | orderStatus }}</b>
             </p>
             <p>
-              <span class="text-muted">Payment:</span>
+              <span class="text-muted">Payment:&ngsp;</span>
               <b>{{ paymentLabel(o.payment_method) }}</b> ({{ o.payment_status }})
             </p>
             <p class="sm:col-span-2">

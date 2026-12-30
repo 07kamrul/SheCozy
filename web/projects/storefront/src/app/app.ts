@@ -41,7 +41,7 @@ import { TPipe } from './core/t.pipe';
     >
     <sc-top-banner />
     <sc-header />
-    <main id="main" class="min-h-[60vh]">
+    <main id="main" class="min-h-[80vh]">
       <router-outlet />
     </main>
     <sc-footer />

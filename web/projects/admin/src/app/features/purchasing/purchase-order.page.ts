@@ -245,7 +245,7 @@ const RECEIVABLE = new Set(['ordered', 'partially_received']);
           </p>
           <p>
             <span class="text-muted">Paid:</span> {{ p.amount_paid | taka }} ·
-            <span class="text-muted">Due:</span> <b>{{ due(p) | taka }}</b>
+            <span class="text-muted">Due:&ngsp;</span><b>{{ due(p) | taka }}</b>
           </p>
           @if (p.notes) {
             <p class="whitespace-pre-line text-muted">{{ p.notes }}</p>

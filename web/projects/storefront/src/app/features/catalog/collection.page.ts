@@ -43,6 +43,7 @@ const PAGE_SIZE = 24;
           @if (data.hasValue() && !collection()?.products?.length) {
             <sc-empty [title]="'collection.empty' | t" ctaLink="/shop" />
           } @else {
+            <h2 class="sr-only">{{ 'catalog.products' | t }}</h2>
             <sc-product-grid
               [products]="collection()?.products ?? []"
               [loading]="data.isLoading()"

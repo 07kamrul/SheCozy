@@ -115,6 +115,7 @@ export const EN = {
   // Lists of products
   'crumbs.label': 'You are here',
   'catalog.all': 'All products',
+  'catalog.products': 'Products',
   'catalog.new': 'New arrivals',
   'catalog.search': 'Search',
   'catalog.results': 'Results for “{words}”',

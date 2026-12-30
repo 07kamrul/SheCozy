@@ -27,6 +27,7 @@ import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-vie
         ctaLink="/shop"
       />
     } @else {
+      <h2 class="sr-only">{{ 'catalog.products' | t }}</h2>
       <sc-product-grid [products]="saved()" [dense]="false" />
     }
   `,
