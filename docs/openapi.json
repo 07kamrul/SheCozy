@@ -962,6 +962,16 @@
       }
      },
      {
+      "name": "sold",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Sold"
+      }
+     },
+     {
       "name": "sort",
       "in": "query",
       "required": false,
@@ -1532,6 +1542,72 @@
     ]
    }
   },
+  "/api/v1/admin/products/import": {
+   "post": {
+    "tags": [
+     "admin-catalog"
+    ],
+    "summary": "Import Product List",
+    "description": "Check a product list, or add all its products. Upload the photos with POST /admin/media first.",
+    "operationId": "import_product_list_api_v1_admin_products_import_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProductImportIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponse_ProductImportOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/products/import/template": {
+   "get": {
+    "tags": [
+     "admin-catalog"
+    ],
+    "summary": "Product List Template",
+    "operationId": "product_list_template_api_v1_admin_products_import_template_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/admin/products/{product_id}/variants": {
    "post": {
     "tags": [
@@ -2000,6 +2076,148 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ApiResponse_AttributeValueOut_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/catalog-sync/status": {
+   "get": {
+    "tags": [
+     "admin-catalog"
+    ],
+    "summary": "Catalog Sync Status",
+    "operationId": "catalog_sync_status_api_v1_admin_catalog_sync_status_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponse_dict_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/catalog-sync/trigger": {
+   "post": {
+    "tags": [
+     "admin-catalog"
+    ],
+    "summary": "Catalog Sync Trigger",
+    "operationId": "catalog_sync_trigger_api_v1_admin_catalog_sync_trigger_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "update_existing",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Update Existing"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponse_dict_"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/catalog-sync/upload-bundle": {
+   "post": {
+    "tags": [
+     "admin-catalog"
+    ],
+    "summary": "Catalog Sync Upload Bundle",
+    "operationId": "catalog_sync_upload_bundle_api_v1_admin_catalog_sync_upload_bundle_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "update_existing",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Update Existing"
+      }
+     },
+     {
+      "name": "dry_run",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Dry Run"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_catalog_sync_upload_bundle_api_v1_admin_catalog_sync_upload_bundle_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponse_dict_"
         }
        }
       }
@@ -8071,6 +8289,23 @@
       }
      },
      {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 100
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
       "name": "page",
       "in": "query",
       "required": false,
@@ -10596,6 +10831,22 @@
       }
      },
      {
+      "name": "unanswered",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Unanswered"
+      }
+     },
+     {
       "name": "page",
       "in": "query",
       "required": false,
@@ -11513,6 +11764,40 @@
         }
        ],
        "title": "Action"
+      }
+     },
+     {
+      "name": "date_from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Date From"
+      }
+     },
+     {
+      "name": "date_to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Date To"
       }
      },
      {
@@ -13193,6 +13478,21 @@
       "type": "integer",
       "title": "Id"
      },
+     "address_line": {
+      "type": "string",
+      "title": "Address Line"
+     },
+     "landmark": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Landmark"
+     },
      "user_id": {
       "anyOf": [
        {
@@ -13275,6 +13575,8 @@
      "history",
      "shipments",
      "id",
+     "address_line",
+     "landmark",
      "user_id",
      "source",
      "admin_note",
@@ -16233,6 +16535,47 @@
     },
     "type": "object",
     "title": "ApiResponse[ProductDetail]"
+   },
+   "ApiResponse_ProductImportOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProductImportOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ErrorBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PageMeta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "title": "ApiResponse[ProductImportOut]"
    },
    "ApiResponse_ProductsReport_": {
     "properties": {
@@ -20359,6 +20702,21 @@
     "type": "object",
     "title": "BlogPostUpdate"
    },
+   "Body_catalog_sync_upload_bundle_api_v1_admin_catalog_sync_upload_bundle_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_catalog_sync_upload_bundle_api_v1_admin_catalog_sync_upload_bundle_post"
+   },
    "Body_image_search_api_v1_search_image_post": {
     "properties": {
      "file": {
@@ -23413,6 +23771,130 @@
     ],
     "title": "ImageOut"
    },
+   "ImportProblemOut": {
+    "properties": {
+     "row": {
+      "type": "integer",
+      "title": "Row",
+      "description": "Row in the spreadsheet; 1 is the row with the column names"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "row",
+     "message"
+    ],
+    "title": "ImportProblemOut"
+   },
+   "ImportedProductOut": {
+    "properties": {
+     "row": {
+      "type": "integer",
+      "title": "Row"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "photos": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Photos",
+      "description": "Names of the chosen files, in the order they are shown"
+     },
+     "variants": {
+      "items": {
+       "$ref": "#/components/schemas/ImportedVariantOut"
+      },
+      "type": "array",
+      "title": "Variants"
+     }
+    },
+    "type": "object",
+    "required": [
+     "row",
+     "name",
+     "category",
+     "photos",
+     "variants"
+    ],
+    "title": "ImportedProductOut"
+   },
+   "ImportedVariantOut": {
+    "properties": {
+     "size": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     },
+     "color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Color"
+     },
+     "price": {
+      "type": "string",
+      "title": "Price"
+     },
+     "compare_at_price": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Compare At Price"
+     },
+     "stock": {
+      "type": "integer",
+      "title": "Stock"
+     }
+    },
+    "type": "object",
+    "required": [
+     "size",
+     "color",
+     "price",
+     "compare_at_price",
+     "stock"
+    ],
+    "title": "ImportedVariantOut"
+   },
    "InventoryReport": {
     "properties": {
      "rows": {
@@ -25283,6 +25765,22 @@
        }
       ]
      },
+     "items": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/LineIn"
+        },
+        "type": "array",
+        "maxItems": 30,
+        "minItems": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Items"
+     },
      "affiliate_code": {
       "anyOf": [
        {
@@ -25565,6 +26063,16 @@
       "type": "integer",
       "title": "Review Count"
      },
+     "view_count": {
+      "type": "integer",
+      "title": "View Count",
+      "default": 0
+     },
+     "active_viewers": {
+      "type": "integer",
+      "title": "Active Viewers",
+      "default": 1
+     },
      "tags": {
       "items": {
        "type": "string"
@@ -25636,6 +26144,103 @@
      "seo_description"
     ],
     "title": "ProductDetail"
+   },
+   "ProductImportIn": {
+    "properties": {
+     "csv": {
+      "type": "string",
+      "maxLength": 2000000,
+      "title": "Csv",
+      "description": "The product list, saved as CSV"
+     },
+     "photos": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "maxProperties": 2000,
+      "title": "Photos",
+      "description": "Chosen photo files \u2192 their address once uploaded"
+     },
+     "publish": {
+      "type": "boolean",
+      "title": "Publish",
+      "description": "Put the products on sale instead of saving drafts",
+      "default": false
+     },
+     "dry_run": {
+      "type": "boolean",
+      "title": "Dry Run",
+      "description": "Only check the list and show what would be added",
+      "default": true
+     }
+    },
+    "type": "object",
+    "required": [
+     "csv"
+    ],
+    "title": "ProductImportIn"
+   },
+   "ProductImportOut": {
+    "properties": {
+     "products": {
+      "items": {
+       "$ref": "#/components/schemas/ImportedProductOut"
+      },
+      "type": "array",
+      "title": "Products"
+     },
+     "errors": {
+      "items": {
+       "$ref": "#/components/schemas/ImportProblemOut"
+      },
+      "type": "array",
+      "title": "Errors",
+      "description": "Nothing is saved while there are any"
+     },
+     "notices": {
+      "items": {
+       "$ref": "#/components/schemas/ImportProblemOut"
+      },
+      "type": "array",
+      "title": "Notices"
+     },
+     "new_sizes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "New Sizes"
+     },
+     "new_colors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "New Colors"
+     },
+     "is_saved": {
+      "type": "boolean",
+      "title": "Is Saved"
+     }
+    },
+    "type": "object",
+    "required": [
+     "products",
+     "errors",
+     "notices",
+     "new_sizes",
+     "new_colors",
+     "is_saved"
+    ],
+    "title": "ProductImportOut"
    },
    "ProductIn": {
     "properties": {
@@ -26387,6 +26992,22 @@
         "type": "null"
        }
       ]
+     },
+     "items": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/LineIn"
+        },
+        "type": "array",
+        "maxItems": 30,
+        "minItems": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Items"
      }
     },
     "type": "object",
