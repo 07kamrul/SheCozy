@@ -16,7 +16,7 @@ export function validateApplication(input: { full_address: string; channel_descr
       ? { full_address: `Enter your full address (${ADDRESS_MIN}-${ADDRESS_MAX} characters).` }
       : {}),
     ...(channel < CHANNEL_MIN || channel > CHANNEL_MAX
-      ? { channel_description: `Tell us how you will promote SheCozy (${CHANNEL_MIN}-${CHANNEL_MAX} characters).` }
+      ? { channel_description: `Tell us how you will promote the shop (${CHANNEL_MIN}-${CHANNEL_MAX} characters).` }
       : {}),
   };
 }

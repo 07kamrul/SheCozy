@@ -1,7 +1,8 @@
 /**
  * English catalog = source of truth for message keys. To translate a new screen: add keys
  * here, add the Bangla text in bn.ts (the compiler enforces it), then use `{{ 'key' | t }}`.
- * Group keys by area prefix; `{name}` placeholders are filled by `I18nStore.t(key, {name})`.
+ * Group keys by area prefix; `{name}` placeholders are filled by `I18nStore.t(key, {name})`, and `{store}`
+ * always becomes the shop's name.
  */
 export const EN = {
   // Announcement bar
@@ -38,6 +39,7 @@ export const EN = {
   'home.viewAll': 'View all',
   'home.moreToLove': 'More to Love',
   'home.loadMore': 'Load more',
+  'home.offer': 'Offer from {store}',
   // Footer
   'footer.about':
     'Comfortable, quality lingerie and nightwear for every woman in Bangladesh — delivered discreetly to your door.',
@@ -117,7 +119,7 @@ export const EN = {
   'oneClick.outsideDhaka': 'Outside Dhaka Delivery',
   'oneClick.confirmOrder': 'Confirm Order',
   // Blog
-  'blog.title': 'SheCozy Journal',
+  'blog.title': '{store} Journal',
   'blog.allTopics': 'All Topics',
   'blog.searchPlaceholder': 'Search articles…',
   // Account
@@ -139,7 +141,7 @@ export const EN = {
   'consent.accept': 'Accept',
   'consent.decline': 'Decline',
   // PWA
-  'pwa.installTitle': 'Install the SheCozy app',
+  'pwa.installTitle': 'Install the {store} app',
   'pwa.installBody': 'Faster shopping and order updates from your home screen.',
   'pwa.install': 'Install',
   'pwa.dismiss': 'Not now',

@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, map, of, shareReplay } from 'rxjs';
+import { catchError, map, of, shareReplay, tap } from 'rxjs';
 
 import { Api } from './api';
+import { BrandStore } from './brand';
 
 export interface FeatureFlags {
   image_search: boolean;
@@ -71,13 +72,17 @@ export function normalizeSettings(raw: unknown): PublicSettings {
 /** Loaded once per app (server and browser); falls back to defaults if the call fails. */
 @Injectable({ providedIn: 'root' })
 export class SettingsStore {
+  private readonly brandStore = inject(BrandStore);
   private readonly settings$ = inject(Api)
     .get<unknown>('/settings/public')
     .pipe(
       map(normalizeSettings),
       catchError(() => of(DEFAULT_SETTINGS)),
+      tap((settings) => this.brandStore.load(settings.raw['store'])),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
 
   readonly settings = toSignal(this.settings$, { initialValue: DEFAULT_SETTINGS });
+  /** The shop's name, contacts, logo and search texts. */
+  readonly brand = this.brandStore.brand;
 }

@@ -53,7 +53,7 @@ import { ErrorStateComponent } from '../../shared/state-views';
         <a routerLink="/page/contact-us" class="font-semibold text-brand-600 underline"
           >Contact us</a
         >
-        — we reply within a few hours.
+        — we will get back to you as soon as we can.
       </p>
     </div>
   `,
@@ -65,7 +65,7 @@ export class FaqPage {
   constructor() {
     inject(Seo).set(
       'FAQ',
-      'Answers about sizing, delivery, cash on delivery, discreet packaging and returns at SheCozy.',
+      'Answers about sizing, delivery, cash on delivery, discreet packaging and returns at {store}.',
     );
     const ld = inject(StructuredData);
     effect(() => ld.set('faq', this.faqs.hasValue() ? faqJsonLd(this.faqs.value()) : null));

@@ -1,6 +1,7 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, REQUEST, effect, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, REQUEST, computed, effect, inject, signal } from '@angular/core';
 
+import { BrandStore } from './brand';
 import { BN } from './i18n/bn';
 import { EN, MessageKey } from './i18n/en';
 import { BrowserStorage } from './storage';
@@ -37,6 +38,7 @@ export class I18nStore {
   private readonly doc = inject(DOCUMENT);
   private readonly storage = inject(BrowserStorage);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly brand = inject(BrandStore).brand;
 
   private readonly _locale = signal<Locale>(this.initial());
   readonly locale = this._locale.asReadonly();
@@ -45,8 +47,12 @@ export class I18nStore {
     effect(() => this.doc.documentElement.setAttribute('lang', this._locale()));
   }
 
+  /** The shop's name in the active language. */
+  readonly storeName = computed(() => this.pick(this.brand().name_en, this.brand().name_bn));
+
+  /** `{store}` is always filled with the shop's name. */
   t(key: MessageKey, params?: Readonly<Record<string, string | number>>): string {
-    return translate(this._locale(), key, params);
+    return translate(this._locale(), key, { store: this.storeName(), ...params });
   }
 
   /** Picks the Bangla variant of an API field when the locale is Bangla and the field exists. */

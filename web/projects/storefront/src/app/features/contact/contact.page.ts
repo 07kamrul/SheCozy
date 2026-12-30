@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
+import { telLink } from '../../core/brand';
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
 import { SettingsStore } from '../../core/settings.store';
 import { Toasts } from '../../core/toasts';
-import { HOTLINE } from '../../layout/header';
 import { ContactForm, toContactInput, validateContact } from './contact-rules';
 
 const EMPTY: ContactForm = { name: '', phone: '', email: '', message: '' };
@@ -19,7 +19,7 @@ const EMPTY: ContactForm = { name: '', phone: '', email: '', message: '' };
       <section>
         <h1 class="section-title">Contact us</h1>
         @if (sent()) {
-          <p class="rounded-lg bg-green-50 p-4 text-sm text-green-800" role="status">Thanks! We received your message and will reply within a few hours.</p>
+          <p class="rounded-lg bg-green-50 p-4 text-sm text-green-800" role="status">Thanks! We received your message and will get back to you as soon as we can.</p>
         } @else {
           <form class="space-y-4" novalidate (submit)="$event.preventDefault(); send()">
             @for (f of fields; track f.key) {
@@ -39,7 +39,9 @@ const EMPTY: ContactForm = { name: '', phone: '', email: '', message: '' };
       </section>
       <aside class="space-y-3 rounded-lg bg-brand-50 p-5 text-sm">
         <h2 class="font-bold">Reach us directly</h2>
-        <p>☎ <a [href]="'tel:' + hotlineHref" class="font-semibold hover:text-brand-600">{{ hotline }}</a></p>
+        @if (phone(); as phone) {
+          <p>☎ <a [href]="telLink(phone)" class="font-semibold hover:text-brand-600">{{ phone }}</a></p>
+        }
         @if (whatsappHref(); as wa) {
           <p>💬 <a [href]="wa" target="_blank" rel="noopener noreferrer" class="font-semibold hover:text-brand-600">WhatsApp</a></p>
         }
@@ -54,10 +56,12 @@ const EMPTY: ContactForm = { name: '', phone: '', email: '', message: '' };
 export class ContactPage {
   private readonly content = inject(ContentService);
   private readonly toasts = inject(Toasts);
-  private readonly settings = inject(SettingsStore).settings;
+  private readonly store = inject(SettingsStore);
+  private readonly settings = this.store.settings;
+  private readonly brand = this.store.brand;
 
-  protected readonly hotline = HOTLINE;
-  protected readonly hotlineHref = HOTLINE.replace(/[^+\d]/g, '');
+  protected readonly telLink = telLink;
+  protected readonly phone = computed(() => this.brand().phone);
   protected readonly fields = [
     { key: 'name', label: 'Your name', type: 'text', autocomplete: 'name' },
     { key: 'phone', label: 'Mobile number', type: 'tel', autocomplete: 'tel' },
@@ -75,11 +79,11 @@ export class ContactPage {
     const digits = this.settings().whatsapp_number.replace(/\D/g, '');
     return digits ? `https://wa.me/${digits}` : null;
   });
-  protected readonly email = computed(() => this.rawText('support_email', 'contact_email'));
-  protected readonly address = computed(() => this.rawText('address', 'store_address'));
+  protected readonly email = computed(() => this.brand().email || this.rawText('support_email', 'contact_email'));
+  protected readonly address = computed(() => this.brand().address || this.rawText('address', 'store_address'));
 
   constructor() {
-    inject(Seo).set('Contact us', 'Questions about an order, sizing or delivery? Message the SheCozy team.');
+    inject(Seo).set('Contact us', 'Questions about an order, sizing or delivery? Message the {store} team.');
   }
 
   protected set(key: keyof ContactForm, value: string): void {

@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { CartStore } from '../../core/cart.store';
 import { TakaPipe } from '../../core/format';
 import { Seo } from '../../core/seo';
-import { PLACEHOLDER_IMAGE } from '../../shared/product-card';
+import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { EmptyStateComponent } from '../../shared/state-views';
 
 export const FREE_SHIPPING_THRESHOLD = 3000;

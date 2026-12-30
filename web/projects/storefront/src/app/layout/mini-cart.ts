@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { PLACEHOLDER_IMAGE } from '../core/brand';
 import { CartStore } from '../core/cart.store';
 import { TakaPipe } from '../core/format';
 
@@ -26,7 +27,7 @@ const PREVIEW_LINES = 4;
           @for (line of lines(); track line.id) {
             <li class="flex gap-3 p-3">
               <img
-                [src]="line.image_url || '/placeholder-product.svg'"
+                [src]="line.image_url || placeholder"
                 [alt]="line.product_name"
                 class="h-14 w-11 shrink-0 rounded object-cover"
                 loading="lazy"
@@ -62,6 +63,7 @@ const PREVIEW_LINES = 4;
   `,
 })
 export class MiniCartComponent {
+  protected readonly placeholder = PLACEHOLDER_IMAGE;
   protected readonly store = inject(CartStore);
   protected readonly lines = computed(() =>
     (this.store.cart()?.items ?? []).slice(0, PREVIEW_LINES),

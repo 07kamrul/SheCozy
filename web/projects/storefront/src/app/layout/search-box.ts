@@ -11,6 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 
 import { Suggestions } from '../core/api.types';
+import { PLACEHOLDER_IMAGE } from '../core/brand';
 import { TakaPipe } from '../core/format';
 import { Analytics } from '../core/analytics.service';
 import { CatalogService } from '../core/services';
@@ -96,7 +97,7 @@ const EMPTY: Suggestions = { products: [], categories: [] };
               (click)="open.set(false)"
             >
               <img
-                [src]="p.image_url || '/placeholder-product.svg'"
+                [src]="p.image_url || placeholder"
                 alt=""
                 class="h-12 w-10 rounded object-cover"
                 loading="lazy"
@@ -113,6 +114,7 @@ const EMPTY: Suggestions = { products: [], categories: [] };
   `,
 })
 export class SearchBoxComponent {
+  protected readonly placeholder = PLACEHOLDER_IMAGE;
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
   private readonly analytics = inject(Analytics);

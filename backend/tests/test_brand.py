@@ -13,7 +13,8 @@ from app.modules.notifications.providers import SENT_MESSAGES
 from app.modules.notifications.service import DEFAULT_INAPP, DEFAULT_SMS, notify_user, send_sms
 from app.seed import seed_public_settings
 from scripts.scrape_brashopbd import rebrand_text
-from tests.factories import make_catalog, make_customer
+from tests.factories import headers_for, make_catalog, make_customer, make_locations, make_staff
+from tests.factories_extra import make_order
 
 API = "/api/v1"
 
@@ -104,3 +105,20 @@ async def test_new_shops_start_with_a_public_name_and_no_invented_contacts(db: A
 )
 def test_rebranding_removes_every_contact_of_the_source_shop(source: str, expected: str) -> None:
     assert rebrand_text(source) == expected
+
+
+async def test_the_packing_slip_names_the_shop_and_its_contacts(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    # Arrange
+    locations, catalog = await make_locations(db), await make_catalog(db)
+    order = await make_order(db, locations=locations, variant=catalog["variant"], status="pending")
+    staff = await make_staff(db, ["orders.read"])
+    await _save_store(db, {"name_en": "Rosa & Lie", "phone": "+8801811111111"})
+
+    # Act
+    slip = (await client.get(f"{API}/admin/orders/{order.code}/invoice", headers=headers_for(staff))).text
+
+    # Assert
+    assert "Questions? Rosa &amp; Lie, +8801811111111</p>" in slip
+    assert "API" not in slip

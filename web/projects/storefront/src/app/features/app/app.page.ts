@@ -9,8 +9,8 @@ import { SettingsStore } from '../../core/settings.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-sc max-w-2xl py-10 text-center">
-      <img src="/icons/icon-192.png" alt="" width="96" height="96" class="mx-auto rounded-2xl shadow" />
-      <h1 class="mt-4 text-2xl font-bold">Get the SheCozy app</h1>
+      <img src="/brand/icon-192.png" alt="" width="96" height="96" class="mx-auto rounded-2xl shadow" />
+      <h1 class="mt-4 text-2xl font-bold">Get the {{ brand().name_en }} app</h1>
       <p class="mt-2 text-muted">Faster shopping, order updates and exclusive offers from your phone.</p>
       <div class="mt-6 flex flex-wrap justify-center gap-3">
         @if (apps().android) {
@@ -25,7 +25,7 @@ import { SettingsStore } from '../../core/settings.store';
       </div>
       @if (!apps().android && !apps().ios && !pwa.canInstall()) {
         <p class="mt-6 rounded-lg bg-brand-50 p-4 text-sm">
-          You can add SheCozy to your home screen from your browser menu (Share → Add to Home Screen on iPhone,
+          You can add {{ brand().name_en }} to your home screen from your browser menu (Share → Add to Home Screen on iPhone,
           ⋮ → Install app on Android and desktop Chrome).
         </p>
       }
@@ -34,10 +34,11 @@ import { SettingsStore } from '../../core/settings.store';
 })
 export class AppPage {
   protected readonly pwa = inject(PwaInstallStore);
-  private readonly settings = inject(SettingsStore).settings;
-  protected readonly apps = computed(() => this.settings().app_links);
+  private readonly store = inject(SettingsStore);
+  protected readonly brand = this.store.brand;
+  protected readonly apps = computed(() => this.store.settings().app_links);
 
   constructor() {
-    inject(Seo).set('Get the app', 'Install the SheCozy app on Android, iPhone or your desktop.');
+    inject(Seo).set('Get the app', 'Install the {store} app on Android, iPhone or your desktop.');
   }
 }

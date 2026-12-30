@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { PLACEHOLDER_IMAGE } from '../core/brand';
 import { CartStore } from '../core/cart.store';
 import { TakaPipe } from '../core/format';
 import { TPipe } from '../core/t.pipe';
@@ -52,7 +53,7 @@ export const FREE_SHIPPING_THRESHOLD = 3000;
               @for (line of c.items; track line.id) {
                 <li class="flex gap-3 p-4">
                   <img
-                    [src]="line.image_url || '/placeholder-product.svg'"
+                    [src]="line.image_url || placeholder"
                     [alt]="line.product_name"
                     class="h-20 w-16 shrink-0 rounded object-cover"
                     loading="lazy"
@@ -124,6 +125,7 @@ export const FREE_SHIPPING_THRESHOLD = 3000;
   `,
 })
 export class CartDrawerComponent {
+  protected readonly placeholder = PLACEHOLDER_IMAGE;
   protected readonly store = inject(CartStore);
   protected readonly remaining = computed(() => {
     const subtotal =

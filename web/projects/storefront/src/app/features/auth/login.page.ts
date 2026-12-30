@@ -6,6 +6,7 @@ import { errorMessage } from '../../core/api';
 import { AuthStore } from '../../core/auth.store';
 import { CartStore } from '../../core/cart.store';
 import { Seo } from '../../core/seo';
+import { SettingsStore } from '../../core/settings.store';
 import { Toasts } from '../../core/toasts';
 import { normalizePhone } from '../checkout/checkout.logic';
 import { PasswordPanelComponent } from './password-panel';
@@ -111,6 +112,7 @@ export class LoginPage {
   private readonly cart = inject(CartStore);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
+  private readonly brand = inject(SettingsStore).brand;
 
   readonly returnUrl = input<string | undefined>();
 
@@ -156,7 +158,7 @@ export class LoginPage {
   /** Shared by every sign-in method once the AuthStore holds the tokens. */
   protected async finish(): Promise<void> {
     await this.cart.mergeIntoAccount();
-    this.toasts.success('Welcome to SheCozy!');
+    this.toasts.success(`Welcome to ${this.brand().name_en}!`);
     await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
   }
 

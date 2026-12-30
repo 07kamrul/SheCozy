@@ -8,7 +8,7 @@ import { OrderStatusPipe, TakaPipe } from '../../core/format';
 import { Seo } from '../../core/seo';
 import { OrderService } from '../../core/services';
 import { PaginationComponent } from '../../shared/pagination';
-import { PLACEHOLDER_IMAGE } from '../../shared/product-card';
+import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-views';
 
 @Component({

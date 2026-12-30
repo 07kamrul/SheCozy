@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
 import { AuthStore } from '../core/auth.store';
+import { telLink } from '../core/brand';
 import { CompareStore } from '../core/compare.store';
 import { I18nStore } from '../core/i18n.store';
 import { SettingsStore } from '../core/settings.store';
@@ -15,8 +16,7 @@ import { LanguageToggleComponent } from './language-toggle';
 import { MiniCartComponent } from './mini-cart';
 import { NotificationBellComponent } from './notification-bell';
 import { SearchBoxComponent } from './search-box';
-
-export const HOTLINE = '+880 1700-000000';
+import { StoreLogoComponent } from './store-logo';
 
 @Component({
   selector: 'sc-header',
@@ -27,6 +27,7 @@ export const HOTLINE = '+880 1700-000000';
     NotificationBellComponent,
     MiniCartComponent,
     LanguageToggleComponent,
+    StoreLogoComponent,
     TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,7 +37,9 @@ export const HOTLINE = '+880 1700-000000';
       <div class="container-sc flex h-9 items-center justify-between gap-3">
         <sc-language-toggle />
         <div class="flex items-center gap-3 sm:gap-4">
-          <a [href]="'tel:' + hotlineHref" class="hidden hover:text-brand-600 md:inline">☎ {{ hotline }}</a>
+          @if (brand().phone; as phone) {
+            <a [href]="telLink(phone)" class="hidden hover:text-brand-600 md:inline">☎ {{ phone }}</a>
+          }
           <a routerLink="/track-order" class="font-medium hover:text-brand-600">{{ 'topbar.track' | t }}</a>
           @if (!auth.isLoggedIn()) {
             <a routerLink="/login" class="hidden font-medium hover:text-brand-600 lg:inline">{{ 'header.signIn' | t }}</a>
@@ -60,9 +63,7 @@ export const HOTLINE = '+880 1700-000000';
             <path d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <a routerLink="/" class="shrink-0" aria-label="SheCozy home">
-          <img src="/logo.svg" alt="SheCozy" width="160" height="35" class="h-8 w-auto sm:h-9" />
-        </a>
+        <a routerLink="/" class="shrink-0"><sc-store-logo /></a>
         <div class="hidden flex-1 md:block"><sc-search-box /></div>
         <nav class="ml-auto flex items-center gap-1 sm:gap-3" aria-label="Account">
           <a
@@ -236,7 +237,7 @@ export const HOTLINE = '+880 1700-000000';
           class="absolute inset-y-0 left-0 flex w-80 max-w-[85vw] flex-col overflow-y-auto bg-white shadow-xl"
         >
           <div class="flex items-center justify-between border-b border-line p-4">
-            <img src="/logo.svg" alt="SheCozy" width="140" height="31" class="h-8 w-auto" />
+            <sc-store-logo />
             <button
               class="p-2 text-2xl leading-none"
               aria-label="Close menu"
@@ -296,7 +297,9 @@ export const HOTLINE = '+880 1700-000000';
               >📦 {{ 'topbar.track' | t }}</a
             >
             <a routerLink="/faq" class="block" (click)="menuOpen.set(false)">{{ 'header.helpFaq' | t }}</a>
-            <a [href]="'tel:' + hotlineHref" class="block">☎ {{ hotline }}</a>
+            @if (brand().phone; as phone) {
+              <a [href]="telLink(phone)" class="block">☎ {{ phone }}</a>
+            }
             <div class="pt-2"><sc-language-toggle /></div>
           </div>
         </aside>
@@ -315,12 +318,12 @@ export class HeaderComponent {
   );
   protected readonly i18n = inject(I18nStore);
   protected readonly compare = inject(CompareStore);
-  private readonly settings = inject(SettingsStore).settings;
-  protected readonly compareEnabled = computed(() => this.settings().features.compare);
+  private readonly store = inject(SettingsStore);
+  protected readonly brand = this.store.brand;
+  protected readonly telLink = telLink;
+  protected readonly compareEnabled = computed(() => this.store.settings().features.compare);
   protected readonly menuOpen = signal(false);
   protected readonly expanded = signal<number | null>(null);
-  protected readonly hotline = HOTLINE;
-  protected readonly hotlineHref = HOTLINE.replace(/[^+\d]/g, '');
 
   protected toggle(cat: CategoryNode): void {
     this.expanded.update((id) => (id === cat.id ? null : cat.id));

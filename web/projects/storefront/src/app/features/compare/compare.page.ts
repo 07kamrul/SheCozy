@@ -12,7 +12,7 @@ import { orderByIds } from '../../core/id-list';
 import { Seo } from '../../core/seo';
 import { CatalogService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
-import { PLACEHOLDER_IMAGE } from '../../shared/product-card';
+import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { StarsComponent } from '../../shared/stars';
 import { ErrorStateComponent } from '../../shared/state-views';
 import { attributeLabels } from './compare-rows';

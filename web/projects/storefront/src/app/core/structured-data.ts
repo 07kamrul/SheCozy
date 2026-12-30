@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 
 import { FaqGroup, ProductDetail } from './api.types';
+import { BUILT_IN_LOGO, Brand, DEFAULT_BRAND } from './brand';
 
 export type JsonLd = Readonly<Record<string, unknown>>;
 export interface Crumb {
@@ -11,7 +12,6 @@ export interface Crumb {
 
 const CONTEXT = 'https://schema.org';
 const CURRENCY = 'BDT';
-const SITE_NAME = 'SheCozy';
 
 /** JSON for an inline <script>: `<`, `>`, `&` and line separators can never close the tag. */
 export function serializeJsonLd(data: JsonLd): string {
@@ -79,22 +79,41 @@ export function productJsonLd(origin: string, p: ProductDetail): JsonLd {
   };
 }
 
-export function organizationJsonLd(origin: string, socialLinks: readonly string[]): JsonLd {
+function contactPoint({ phone, email }: Brand): JsonLd {
+  if (!phone && !email) return {};
   return {
-    '@context': CONTEXT,
-    '@type': 'Organization',
-    name: SITE_NAME,
-    url: origin,
-    logo: abs(origin, '/logo.svg'),
-    sameAs: socialLinks.filter((l) => /^https?:\/\//i.test(l)),
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer service',
+      areaServed: 'BD',
+      ...(phone ? { telephone: phone } : {}),
+      ...(email ? { email } : {}),
+    },
   };
 }
 
-export function websiteJsonLd(origin: string): JsonLd {
+export function organizationJsonLd(
+  origin: string,
+  socialLinks: readonly string[],
+  brand: Brand = DEFAULT_BRAND,
+): JsonLd {
+  return {
+    '@context': CONTEXT,
+    '@type': 'Organization',
+    name: brand.name_en,
+    url: origin,
+    logo: abs(origin, brand.logo_url || BUILT_IN_LOGO),
+    sameAs: socialLinks.filter((l) => /^https?:\/\//i.test(l)),
+    ...contactPoint(brand),
+    ...(brand.address ? { address: brand.address } : {}),
+  };
+}
+
+export function websiteJsonLd(origin: string, brand: Brand = DEFAULT_BRAND): JsonLd {
   return {
     '@context': CONTEXT,
     '@type': 'WebSite',
-    name: SITE_NAME,
+    name: brand.name_en,
     url: origin,
     potentialAction: {
       '@type': 'SearchAction',

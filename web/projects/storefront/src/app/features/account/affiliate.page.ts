@@ -33,7 +33,7 @@ import { affiliateShareLink, validateApplication } from './affiliate-rules';
               @if (submitted() && errors().full_address; as e) { <span class="field-error">{{ e }}</span> }
             </label>
             <label class="block">
-              <span class="label">How will you promote SheCozy?</span>
+              <span class="label">How will you promote the shop?</span>
               <textarea class="input min-h-28" maxlength="1000" placeholder="e.g. my Facebook page, Instagram, a group of friends…" [value]="channel()" (input)="channel.set($any($event.target).value)"></textarea>
               @if (submitted() && errors().channel_description; as e) { <span class="field-error">{{ e }}</span> }
             </label>

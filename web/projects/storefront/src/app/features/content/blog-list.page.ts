@@ -9,7 +9,7 @@ import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
 import { PaginationComponent } from '../../shared/pagination';
-import { PLACEHOLDER_IMAGE } from '../../shared/product-card';
+import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-views';
 
 const PAGE_SIZE = 12;
@@ -171,7 +171,7 @@ export class BlogListPage {
   });
 
   constructor() {
-    inject(Seo).set('Blog', 'Bra fit guides, lingerie care and comfort tips from SheCozy.');
+    inject(Seo).set('Blog', 'Bra fit guides, lingerie care and comfort tips from {store}.');
   }
 
   protected selectCategory(slug: string | null): void {

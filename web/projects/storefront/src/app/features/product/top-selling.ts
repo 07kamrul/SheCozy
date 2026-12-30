@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ProductCard } from '../../core/api.types';
 import { TakaPipe } from '../../core/format';
 import { CatalogService } from '../../core/services';
-import { PLACEHOLDER_IMAGE } from '../../shared/product-card';
+import { PLACEHOLDER_IMAGE } from '../../core/brand';
 
 export const TOP_SELLING_COUNT = 6;
 

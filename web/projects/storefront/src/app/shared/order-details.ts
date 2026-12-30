@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { OrderItem, Shipment, StatusEvent } from '../core/api.types';
 import { OrderStatusPipe, TakaPipe } from '../core/format';
-import { PLACEHOLDER_IMAGE } from './product-card';
+import { PLACEHOLDER_IMAGE } from '../core/brand';
 
 /** Line items + status timeline + shipment info, shared by success, tracking and account pages. */
 @Component({

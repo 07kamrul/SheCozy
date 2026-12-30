@@ -12,6 +12,7 @@ import { NgOptimizedImage, isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { Banner } from '../../core/api.types';
+import { I18nStore } from '../../core/i18n.store';
 
 const AUTOPLAY_MS = 5000;
 
@@ -41,7 +42,7 @@ const AUTOPLAY_MS = 5000;
             >
               <img
                 [ngSrc]="b.image_desktop"
-                [alt]="b.title || 'SheCozy offer'"
+                [alt]="b.title || i18n.t('home.offer')"
                 fill
                 [priority]="i === 0"
                 class="object-cover"
@@ -82,6 +83,7 @@ const AUTOPLAY_MS = 5000;
   `,
 })
 export class HeroSliderComponent {
+  protected readonly i18n = inject(I18nStore);
   readonly banners = input<Banner[]>([]);
   protected readonly index = signal(0);
   protected readonly paused = signal(false);

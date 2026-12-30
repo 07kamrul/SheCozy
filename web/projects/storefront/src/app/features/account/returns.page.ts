@@ -42,7 +42,7 @@ import { returnStatusChip } from './return-status';
               </ul>
             }
             @if (r.description) { <p class="mt-2">{{ r.description }}</p> }
-            @if (r.resolution_note) { <p class="mt-2 rounded bg-brand-50 p-2"><b>SheCozy:</b> {{ r.resolution_note }}</p> }
+            @if (r.resolution_note) { <p class="mt-2 rounded bg-brand-50 p-2"><b>Our reply:</b> {{ r.resolution_note }}</p> }
           </li>
         }
       </ul>

@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { TakaPipe } from '../../core/format';
 import { Toasts } from '../../core/toasts';
 import { CropCanvasComponent } from './crop-canvas';
@@ -72,7 +73,7 @@ const FILE_PROBLEMS = {
                   @for (r of results(); track r.slug) {
                     <li>
                       <a [routerLink]="['/product', r.slug]" class="block overflow-hidden rounded-lg border border-line hover:shadow-md" (click)="close()">
-                        <img [src]="r.image_url || '/placeholder-product.svg'" [alt]="r.name" class="aspect-[3/4] w-full object-cover" loading="lazy" />
+                        <img [src]="r.image_url || placeholder" [alt]="r.name" class="aspect-[3/4] w-full object-cover" loading="lazy" />
                         <span class="block p-2 text-sm">
                           <span class="line-clamp-2 font-medium">{{ r.name }}</span>
                           @if (r.price) { <span class="font-bold text-brand-600">{{ r.price | taka }}</span> }
@@ -94,6 +95,7 @@ const FILE_PROBLEMS = {
   `,
 })
 export class ImageSearchDialogComponent {
+  protected readonly placeholder = PLACEHOLDER_IMAGE;
   protected readonly store = inject(ImageSearchStore);
   private readonly toasts = inject(Toasts);
 

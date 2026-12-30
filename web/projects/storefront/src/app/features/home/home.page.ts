@@ -183,10 +183,10 @@ export class HomePage {
   constructor() {
     inject(Seo).set(null);
     const ld = inject(StructuredData);
-    const settings = inject(SettingsStore).settings;
+    const { settings, brand } = inject(SettingsStore);
     effect(() => {
-      ld.set('website', websiteJsonLd(ld.origin));
-      ld.set('organization', organizationJsonLd(ld.origin, Object.values(settings().social_links)));
+      ld.set('website', websiteJsonLd(ld.origin, brand()));
+      ld.set('organization', organizationJsonLd(ld.origin, Object.values(settings().social_links), brand()));
     });
     inject(DestroyRef).onDestroy(() => {
       ld.set('website', null);

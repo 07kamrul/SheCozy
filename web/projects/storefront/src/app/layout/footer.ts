@@ -3,12 +3,13 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../core/api';
+import { telLink } from '../core/brand';
+import { I18nStore } from '../core/i18n.store';
 import { ContentService } from '../core/services';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
 import { socialLinkList } from './social-links';
 import { Toasts } from '../core/toasts';
-import { HOTLINE } from './header';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -43,13 +44,14 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     <footer class="bg-ink text-sm text-gray-300">
       <div class="container-sc grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p class="mb-3 text-2xl font-bold text-white">
-            She<span class="text-brand-400">Cozy</span>
-          </p>
+          <p class="mb-3 text-2xl font-bold text-white">{{ i18n.storeName() }}</p>
           <p class="mb-3 leading-relaxed">{{ 'footer.about' | t }}</p>
-          <p>
-            ☎ <a [href]="'tel:' + hotline" class="hover:text-white">{{ hotline }}</a>
-          </p>
+          @if (brand().phone; as phone) {
+            <p>☎ <a [href]="telLink(phone)" class="hover:text-white">{{ phone }}</a></p>
+          }
+          @if (brand().email; as email) {
+            <p>✉ <a [href]="'mailto:' + email" class="hover:text-white">{{ email }}</a></p>
+          }
           @if (socials().length) {
             <ul class="mt-3 flex gap-2" [attr.aria-label]="'footer.follow' | t">
               @for (s of socials(); track s.name) {
@@ -129,7 +131,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         </div>
       </div>
       <div class="border-t border-white/10 py-4 text-center text-xs text-gray-400">
-        © {{ year }} SheCozy. {{ 'footer.rights' | t }}
+        © {{ year }} {{ i18n.storeName() }}. {{ 'footer.rights' | t }}
       </div>
     </footer>
   `,
@@ -137,10 +139,12 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export class FooterComponent {
   private readonly content = inject(ContentService);
   private readonly toasts = inject(Toasts);
-  private readonly settings = inject(SettingsStore).settings;
-  protected readonly socials = computed(() => socialLinkList(this.settings().social_links));
-  protected readonly apps = computed(() => this.settings().app_links);
-  protected readonly hotline = HOTLINE;
+  private readonly store = inject(SettingsStore);
+  protected readonly i18n = inject(I18nStore);
+  protected readonly brand = this.store.brand;
+  protected readonly telLink = telLink;
+  protected readonly socials = computed(() => socialLinkList(this.store.settings().social_links));
+  protected readonly apps = computed(() => this.store.settings().app_links);
   protected readonly year = new Date().getFullYear();
   protected readonly sending = signal(false);
 

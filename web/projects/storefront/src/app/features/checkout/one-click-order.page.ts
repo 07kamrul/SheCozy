@@ -29,7 +29,7 @@ import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { AreaPickerComponent } from '../../shared/area-picker';
 import { ImageSearchStore, imageSearchError } from '../../shared/image-search/image-search.store';
-import { PLACEHOLDER_IMAGE } from '../../shared/product-card';
+import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import {
   Selection,
   initialSelection,

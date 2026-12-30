@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { Banner, CategoryNode } from '../../core/api.types';
+import { I18nStore } from '../../core/i18n.store';
 import { HeroSliderComponent } from './hero-slider';
 
 const MAX_SIDE_BANNERS = 2;
@@ -56,7 +57,7 @@ const MAX_CATEGORY_LINKS = 12;
             >
               <img
                 [ngSrc]="b.image_desktop"
-                [alt]="b.title || 'SheCozy offer'"
+                [alt]="b.title || i18n.t('home.offer')"
                 fill
                 sizes="16rem"
                 class="object-cover transition duration-300 hover:scale-105"
@@ -69,6 +70,7 @@ const MAX_CATEGORY_LINKS = 12;
   `,
 })
 export class HomeHeroComponent {
+  protected readonly i18n = inject(I18nStore);
   readonly banners = input<Banner[]>([]);
   readonly sideBanners = input<Banner[]>([]);
   readonly categories = input<CategoryNode[]>([]);

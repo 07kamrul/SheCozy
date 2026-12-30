@@ -11,7 +11,7 @@ import {
   isValueAvailable,
   matchVariant,
 } from '../features/product/variant-picker';
-import { PLACEHOLDER_IMAGE } from './product-card';
+import { PLACEHOLDER_IMAGE } from '../core/brand';
 import { QuickAddStore } from './quick-add.store';
 
 const MAX_QTY = 10;

@@ -83,7 +83,7 @@ export class CategoriesPage {
   constructor() {
     inject(Seo).set(
       'All categories',
-      'Browse every SheCozy category: bras, panties, nightwear, shapewear and more.',
+      'Browse every {store} category: bras, panties, nightwear, shapewear and more.',
     );
   }
 }

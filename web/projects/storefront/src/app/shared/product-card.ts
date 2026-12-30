@@ -3,6 +3,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { ProductCard } from '../core/api.types';
+import { PLACEHOLDER_IMAGE } from '../core/brand';
 import { CompareStore } from '../core/compare.store';
 import { TakaPipe } from '../core/format';
 import { I18nStore } from '../core/i18n.store';
@@ -12,7 +13,6 @@ import { WishlistStore } from '../core/wishlist.store';
 import { QuickAddStore } from './quick-add.store';
 import { StarsComponent } from './stars';
 
-export const PLACEHOLDER_IMAGE = '/placeholder-product.svg';
 
 /**
  * Quick-action buttons sit beside (not inside) the card link: nested interactive content is
