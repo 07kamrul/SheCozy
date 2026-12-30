@@ -166,13 +166,15 @@
         }
         <sc-share-buttons [title]="prod.name_en" [path]="'/product/' + prod.slug" />
 
-        <!-- Live social-proof pill (reference parity) -->
+        <!-- Real numbers only: distinct visitors in the last five minutes, and all page views so far -->
         <div
           class="mt-4 inline-flex flex-wrap items-center gap-2 rounded-full border border-brand-100 bg-brand-50/70 px-3.5 py-1.5 text-xs font-medium text-ink"
           aria-live="polite"
         >
-          <span>👁️ {{ i18n.t('product.viewingNow', { count: activeViewers() }) }}</span>
-          <span class="text-muted" aria-hidden="true">|</span>
+          @if (activeViewers() > 1) {
+            <span>👁️ {{ i18n.t('product.viewingNow', { count: activeViewers() }) }}</span>
+            <span class="text-muted" aria-hidden="true">|</span>
+          }
           <span>🔥 {{ i18n.t('product.totalViews', { count: totalViews() }) }}</span>
         </div>
 

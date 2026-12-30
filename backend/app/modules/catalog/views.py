@@ -1,13 +1,17 @@
 """Product view counts and "people viewing now", kept out of the cached product payload."""
 
 import asyncio
+import hashlib
+import time
 from collections import Counter
 
 import structlog
+from fastapi import Request
 from sqlalchemy import update
 
 from app.core.cache import cache
 from app.core.db import SessionFactory
+from app.core.rate_limit import client_ip
 from app.core.response_cache import SHARED_STORE_TIMEOUT_SECONDS
 from app.core.tasks import spawn
 from app.modules.catalog.models import Product
@@ -67,18 +71,41 @@ async def _add_views(batch: Counter[int]) -> None:
         await db.commit()
 
 
-async def active_viewers(product_id: int) -> int:
-    """Approximate number of people who opened this product in the last few minutes."""
+def _now() -> float:
+    return time.time()
+
+
+def visitor_key(request: Request) -> str:
+    """Anonymous id that tells visitors apart for a few minutes; the address itself is never stored."""
+    seen_as = f"{client_ip(request)}|{request.headers.get('user-agent', '')}"
+    return hashlib.sha256(seen_as.encode()).hexdigest()[:16]
+
+
+def _still_here(stored: object, visitor: str, now: float) -> dict[str, float]:
+    """This visitor plus the most recent others who came less than VIEWERS_TTL_SECONDS ago."""
+    visits = stored.items() if isinstance(stored, dict) else ()
+    others = sorted(
+        ((seen_at, who) for who, seen_at in visits if who != visitor and now - seen_at < VIEWERS_TTL_SECONDS),
+        reverse=True,
+    )
+    return {visitor: now, **{who: seen_at for seen_at, who in others[: MAX_SHOWN_VIEWERS - 1]}}
+
+
+async def active_viewers(product_id: int, visitor: str) -> int:
+    """How many different visitors opened this product in the last five minutes.
+
+    Pages rendered on the web server all reach the API from its own address and count as one visitor, so the
+    number can be low but is never inflated.
+    """
     key = f"product:viewers:{product_id}"
     try:
         async with asyncio.timeout(SHARED_STORE_TIMEOUT_SECONDS):
-            current = await cache.get(key)
-            viewers = min(MAX_SHOWN_VIEWERS, (current if isinstance(current, int) else 0) + 1)
+            viewers = _still_here(await cache.get(key), visitor, _now())
             await cache.set(key, viewers, VIEWERS_TTL_SECONDS)
     except Exception as exc:
         log.warning("active_viewers_unavailable", error=repr(exc))
         return 1
-    return viewers
+    return len(viewers)
 
 
 view_counter = ViewCounter()

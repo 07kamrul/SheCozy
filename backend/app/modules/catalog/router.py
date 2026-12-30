@@ -24,7 +24,7 @@ from app.modules.catalog.schemas import (
     ProductQuery,
     StockAlertIn,
 )
-from app.modules.catalog.views import active_viewers, view_counter
+from app.modules.catalog.views import active_viewers, view_counter, visitor_key
 from app.modules.inventory.models import StockAlertSubscription
 
 router = APIRouter(tags=["catalog"])
@@ -78,7 +78,7 @@ async def product(slug: str, request: Request) -> Response:
     found = await response_cache.get(cache_key(request.url.path), PRICED, load)
     live = {
         "view_count": view_counter.record(found.value["id"], found.value["view_count"]),
-        "active_viewers": await active_viewers(found.value["id"]),
+        "active_viewers": await active_viewers(found.value["id"], visitor_key(request)),
     }
     return uncached_json(request, ok({**found.value, **live}), found.status)
 
