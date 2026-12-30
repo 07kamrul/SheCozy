@@ -67,15 +67,19 @@ async def _values(db: AsyncSession, ids: list[int]) -> list[AttributeValue]:
     return list(rows)
 
 
-def _auto_sku(product_id: int, values: list[AttributeValue]) -> str:
+async def _auto_sku(db: AsyncSession, product_id: int, values: list[AttributeValue]) -> str:
     parts = [slugify(v.value).upper()[:6] for v in sorted(values, key=lambda x: (x.attribute_id, x.id))]
-    return "-".join(["SC", str(product_id), *parts]) if parts else f"SC-{product_id}"
+    base = "-".join(["SC", str(product_id), *parts])
+    # "Light Pink" and "Light Purple" shorten to the same letters, so the second one gets a number.
+    similar = select(ProductVariant.sku).where(ProductVariant.sku.startswith(base, autoescape=True))
+    taken = set((await db.execute(similar)).scalars())
+    return next(sku for n in itertools.count(1) if (sku := base if n == 1 else f"{base}-{n}") not in taken)
 
 
 async def _add_variant(db: AsyncSession, product: Product, data: VariantIn, actor_id: int) -> ProductVariant:
     values = await _values(db, data.value_ids)
     variant = ProductVariant(
-        product_id=product.id, sku=data.sku or _auto_sku(product.id, values), barcode=data.barcode,
+        product_id=product.id, sku=data.sku or await _auto_sku(db, product.id, values), barcode=data.barcode,
         price=data.price, compare_at_price=data.compare_at_price, cost_price=data.cost_price,
         weight_grams=data.weight_grams, is_active=data.is_active, values=values,
     )
@@ -96,7 +100,8 @@ def _images(images: list[ImageIn]) -> list[ProductImage]:
             for idx, i in enumerate(images)]
 
 
-async def create_product(db: AsyncSession, body: ProductIn, actor_id: int) -> AdminProductOut:
+async def add_product(db: AsyncSession, body: ProductIn, actor_id: int) -> Product:
+    """Add a product to the open transaction. The caller commits it."""
     cats = await _categories(db, list({body.primary_category_id, *body.category_ids}))
     product = Product(
         slug=await _unique_slug(db, body.slug or slugify(body.name_en)), name_en=body.name_en,
@@ -116,11 +121,16 @@ async def create_product(db: AsyncSession, body: ProductIn, actor_id: int) -> Ad
     for v in body.variants:
         await _add_variant(db, product, v, actor_id)
     record_audit(db, actor_id, "create", "product", product.id, after={"name": body.name_en})
+    return product
+
+
+async def create_product(db: AsyncSession, body: ProductIn, actor_id: int) -> AdminProductOut:
+    product_id = (await add_product(db, body, actor_id)).id
     await db.commit()
     await invalidate_catalog_cache()
     if body.images:
-        enqueue("search.embed_product_images", product_id=product.id)
-    return await admin_product(db, product.id)
+        enqueue("search.embed_product_images", product_id=product_id)
+    return await admin_product(db, product_id)
 
 
 async def update_product(

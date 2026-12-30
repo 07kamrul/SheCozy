@@ -21,8 +21,8 @@ from app.core.config import get_settings
 from app.core.db import Base, SessionFactory, ensure_extensions
 from app.core.security import hash_password, verify_password
 from app.models_registry import *  # noqa: F401,F403 - register models
+from app.modules.catalog.choices import ensure_attributes
 from app.modules.catalog.models import (
-    Attribute,
     AttributeValue,
     Category,
     Product,
@@ -293,13 +293,10 @@ async def _seed_locations(db: AsyncSession) -> None:
 async def _seed_catalog(db: AsyncSession) -> None:
     if (await db.execute(select(func.count()).select_from(Category))).scalar_one():
         return
-    attrs: dict[str, Attribute] = {}
+    attrs = await ensure_attributes(db)
     for attr_code, values in ATTRS.items():
-        attr = Attribute(code=attr_code, name_en=attr_code.capitalize())
-        db.add(attr)
-        attrs[attr_code] = attr
         for v in values:
-            db.add(AttributeValue(attribute=attr, value=v, label_en=v))
+            db.add(AttributeValue(attribute=attrs[attr_code], value=v, label_en=v))
     cats: dict[str, Category] = {}
     for idx, (name, name_bn, _children) in enumerate(CATEGORIES):
         parent = Category(
@@ -522,8 +519,9 @@ async def seed_starter_content(db: AsyncSession) -> None:
 
 
 async def seed_base_data(db: AsyncSession) -> None:
-    """Idempotently seed non-catalog base data required by checkout, settings, and admin."""
+    """Idempotently seed what checkout, settings and admin need. No categories or products."""
     await _seed_locations(db)
+    await ensure_attributes(db)  # without them the admin cannot give a product sizes or colours
     await seed_roles(db)  # idempotent: adds new permissions (e.g. notifications.send) to default roles
     await _seed_misc(db)
     await seed_public_settings(db)

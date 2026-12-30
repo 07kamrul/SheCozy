@@ -231,6 +231,46 @@ class ProductIn(BaseModel):
     variants: list[VariantIn] = Field(default_factory=list)
 
 
+class ProductImportIn(BaseModel):
+    csv: str = Field(max_length=2_000_000, description="The product list, saved as CSV")
+    photos: dict[str, str | None] = Field(
+        default_factory=dict, max_length=2000, description="Chosen photo files → their address once uploaded"
+    )
+    publish: bool = Field(False, description="Put the products on sale instead of saving drafts")
+    dry_run: bool = Field(True, description="Only check the list and show what would be added")
+
+
+class ImportProblemOut(BaseModel):
+    row: int = Field(description="Row in the spreadsheet; 1 is the row with the column names")
+    message: str
+
+
+class ImportedVariantOut(BaseModel):
+    size: str | None
+    color: str | None
+    price: Decimal
+    compare_at_price: Decimal | None
+    stock: int
+
+
+class ImportedProductOut(BaseModel):
+    row: int
+    id: int | None = None  # known once it is saved
+    name: str
+    category: str
+    photos: list[str] = Field(description="Names of the chosen files, in the order they are shown")
+    variants: list[ImportedVariantOut]
+
+
+class ProductImportOut(BaseModel):
+    products: list[ImportedProductOut]
+    errors: list[ImportProblemOut] = Field(description="Nothing is saved while there are any")
+    notices: list[ImportProblemOut]
+    new_sizes: list[str]
+    new_colors: list[str]
+    is_saved: bool
+
+
 class ProductUpdate(BaseModel):
     name_en: str | None = Field(None, min_length=2, max_length=200)
     name_bn: str | None = None

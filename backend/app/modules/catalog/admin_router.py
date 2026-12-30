@@ -6,7 +6,7 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
 from sqlalchemy import func, select
 
 from app.core.crud import crud_router
@@ -18,6 +18,7 @@ from app.core.text import slugify
 from app.modules.catalog import admin_service as svc
 from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.models import Attribute, AttributeValue, Brand, Category, Product, SizeChart
+from app.modules.catalog.product_import import import_products, template_csv
 from app.modules.catalog.schemas import (
     AdminProductOut,
     AdminProductRow,
@@ -36,6 +37,8 @@ from app.modules.catalog.schemas import (
     CategoryUpdate,
     GenerateVariantsIn,
     MediaOut,
+    ProductImportIn,
+    ProductImportOut,
     ProductIn,
     ProductUpdate,
     SizeChartIn,
@@ -90,6 +93,21 @@ async def archive_product(product_id: int, db: DbSession, user: User = Depends(W
 async def bulk_status(body: BulkStatusIn, db: DbSession, user: User = Depends(WRITE)) -> dict:
     updated, unknown_ids = await svc.bulk_status(db, body.product_ids, body.status, user.id)
     return ok({"updated": updated, "unknown_ids": unknown_ids})
+
+
+@router.post("/products/import", response_model=ApiResponse[ProductImportOut])
+async def import_product_list(body: ProductImportIn, db: DbSession, user: User = Depends(WRITE)) -> dict:
+    """Check a product list, or add all its products. Upload the photos with POST /admin/media first."""
+    return ok(await import_products(db, body, user))
+
+
+@router.get("/products/import/template", response_class=Response)
+async def product_list_template(db: DbSession, _: User = Depends(WRITE)) -> Response:
+    return Response(
+        await template_csv(db),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="products.csv"'},
+    )
 
 
 @router.post("/products/{product_id}/variants", response_model=ApiResponse[AdminProductOut], status_code=201)

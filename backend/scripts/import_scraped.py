@@ -25,6 +25,7 @@ from sqlalchemy.orm import selectinload
 from app.core.db import Base, SessionFactory, ensure_extensions
 from app.models_registry import *  # noqa: F401,F403
 from app.modules.catalog.caching import invalidate_catalog_cache
+from app.modules.catalog.choices import COLOR_HEX, ensure_attributes
 from app.modules.catalog.copied_content import remember_copied_texts
 from app.modules.catalog.models import (
     Attribute,
@@ -44,32 +45,6 @@ from app.seed import DEMO_PRODUCTS, UNIFIED_SIZE_CHART_TABS, seed_base_data, see
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_DIR = BACKEND_DIR / "data" / "scraped"
-
-COLOR_HEX_MAP: dict[str, str] = {
-    "black": "#111111",
-    "white": "#FFFFFF",
-    "nude": "#E8C3A9",
-    "skin": "#E8C3A9",
-    "beige": "#F5F5DC",
-    "pink": "#F48FB1",
-    "red": "#D32F2F",
-    "maroon": "#800000",
-    "purple": "#7B1FA2",
-    "blue": "#1976D2",
-    "sky blue": "#64B5F6",
-    "navy": "#1A237E",
-    "green": "#388E3C",
-    "grey": "#9E9E9E",
-    "gray": "#9E9E9E",
-    "brown": "#6D4C41",
-    "yellow": "#FBC02D",
-    "orange": "#F57C00",
-    "peach": "#FFAB91",
-    "cream": "#FFFDD0",
-    "ash": "#B0BEC5",
-    "wine": "#722F37",
-    "coffee": "#6F4E37",
-}
 
 
 def slugify(text: str) -> str:
@@ -118,14 +93,7 @@ async def _ensure_prerequisites(db: AsyncSession) -> tuple[Warehouse, SizeChart,
         chart = SizeChart(name="Size Guide / সাইজ চার্ট (Inch)", content={"tabs": UNIFIED_SIZE_CHART_TABS})
         db.add(chart)
 
-    attrs: dict[str, Attribute] = {}
-    for code, name_en, display in (("size", "Size", "button"), ("color", "Color", "swatch")):
-        attr = (await db.execute(select(Attribute).where(Attribute.code == code))).scalar_one_or_none()
-        if attr is None:
-            attr = Attribute(code=code, name_en=name_en, display=display)
-            db.add(attr)
-        attrs[code] = attr
-
+    attrs = await ensure_attributes(db)
     await db.flush()
     return wh, chart, attrs
 
@@ -150,7 +118,7 @@ async def _get_or_create_attr_value(
         )
     ).scalar_one_or_none()
     if existing is None:
-        color_hex = COLOR_HEX_MAP.get(clean_val.lower()) if attr.code == "color" else None
+        color_hex = COLOR_HEX.get(clean_val.lower()) if attr.code == "color" else None
         existing = AttributeValue(
             attribute_id=attr.id,
             value=clean_val,
