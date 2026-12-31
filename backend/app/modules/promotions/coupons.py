@@ -1,5 +1,6 @@
 """Coupon validation — the same rules run for cart preview and at order placement."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -13,6 +14,7 @@ from app.modules.promotions.models import Coupon, CouponRedemption
 from app.modules.promotions.pricing import whole_taka
 
 ZERO = Decimal("0")
+CENT = Decimal("0.01")
 
 
 @dataclass(frozen=True)
@@ -26,16 +28,37 @@ class PricedLine:
 class CouponResult:
     coupon: Coupon
     discount: Decimal
+    line_discounts: tuple[Decimal, ...]  # the share of each line, in the order of the lines
     free_shipping: bool
 
 
-def _eligible_total(coupon: Coupon, lines: list[PricedLine]) -> Decimal:
-    if coupon.scope == "all":
-        return sum((line.line_total for line in lines), ZERO)
+def _eligible_amounts(coupon: Coupon, lines: list[PricedLine]) -> list[Decimal]:
+    """What the coupon applies to in each line: all of it or nothing."""
     scope = set(coupon.scope_ids or [])
-    if coupon.scope == "products":
-        return sum((line.line_total for line in lines if line.product_id in scope), ZERO)
-    return sum((line.line_total for line in lines if scope.intersection(line.category_ids)), ZERO)
+
+    def is_eligible(line: PricedLine) -> bool:
+        if coupon.scope == "all":
+            return True
+        if coupon.scope == "products":
+            return line.product_id in scope
+        return bool(scope.intersection(line.category_ids))
+
+    return [line.line_total if is_eligible(line) else ZERO for line in lines]
+
+
+def split_discount(discount: Decimal, amounts: Sequence[Decimal]) -> tuple[Decimal, ...]:
+    """Share a discount over amounts in proportion to them. The shares always add up to the discount."""
+    total = sum(amounts, ZERO)
+    if not total:
+        return tuple(ZERO for _ in amounts)
+    shares: list[Decimal] = []
+    reached = given = ZERO
+    for amount in amounts:
+        reached += amount
+        up_to_here = (discount * reached / total).quantize(CENT)
+        shares.append(up_to_here - given)
+        given = up_to_here
+    return tuple(shares)
 
 
 def _check_window(coupon: Coupon) -> None:
@@ -100,10 +123,15 @@ async def evaluate_coupon(
             code="MIN_ORDER_NOT_MET",
             details={"min_order_amount": str(coupon.min_order_amount)},
         )
-    eligible = _eligible_total(coupon, lines)
+    amounts = _eligible_amounts(coupon, lines)
+    eligible = sum(amounts, ZERO)
     if eligible <= 0:
         raise AppError("This coupon does not apply to the items in your cart", code="COUPON_NOT_APPLICABLE")
     await _check_usage(db, coupon, phone)
+    discount = _discount_for(coupon, eligible)
     return CouponResult(
-        coupon=coupon, discount=_discount_for(coupon, eligible), free_shipping=coupon.type == "free_shipping"
+        coupon=coupon,
+        discount=discount,
+        line_discounts=split_discount(discount, amounts),
+        free_shipping=coupon.type == "free_shipping",
     )

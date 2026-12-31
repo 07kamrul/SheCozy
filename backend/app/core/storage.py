@@ -45,11 +45,11 @@ def _with_background(img: Image.Image, keep_transparency: bool) -> Image.Image:
 
 def _to_webp(raw: bytes, keep_transparency: bool) -> tuple[bytes, int, int]:
     try:
-        img = Image.open(io.BytesIO(raw))
-        if img.format not in ALLOWED_FORMATS:
+        upload = Image.open(io.BytesIO(raw))
+        if upload.format not in ALLOWED_FORMATS:
             raise AppError("Only JPEG, PNG or WebP images are allowed", code="INVALID_IMAGE")
         # Phones store photos sideways with a rotation flag, which is lost with the other EXIF data below.
-        img = _with_background(ImageOps.exif_transpose(img), keep_transparency)
+        img = _with_background(ImageOps.exif_transpose(upload), keep_transparency)
     except UnidentifiedImageError as exc:
         raise AppError("The file is not a valid image", code="INVALID_IMAGE") from exc
     img.thumbnail((MAX_DIMENSION, MAX_DIMENSION))

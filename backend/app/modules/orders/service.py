@@ -72,9 +72,13 @@ async def transition(
     actor_id: int | None,
     note: str | None = None,
     *,
+    is_note_public: bool = False,
     stock_effects: bool = True,
 ) -> Order:
-    """Move an order to `target`, enforcing the state machine. Caller commits."""
+    """Move an order to `target`, enforcing the state machine. Caller commits.
+
+    The customer never reads the note, unless `is_note_public` says that it is meant for them.
+    """
     if order.status == target:
         return order
     if not can_transition(order.status, target):
@@ -91,7 +95,8 @@ async def transition(
     if target == "cancelled":
         order.cancel_reason = note
     order.history.append(OrderStatusHistory(from_status=order.status, to_status=target, note=note,
-                                            actor_type=actor_type, actor_id=actor_id))
+                                            is_note_public=is_note_public, actor_type=actor_type,
+                                            actor_id=actor_id))
     order.status = target
     if actor_type == "staff":
         record_audit(db, actor_id, "order_status", "order", order.code, after={"to": target, "note": note})
@@ -99,9 +104,9 @@ async def transition(
 
 
 async def change_status(db: AsyncSession, code: str, target: str, actor_type: str, actor_id: int | None,
-                        note: str | None = None) -> Order:
+                        note: str | None = None, *, is_note_public: bool = False) -> Order:
     order = await get_by_code(db, code, for_update=True)
-    await transition(db, order, target, actor_type, actor_id, note)
+    await transition(db, order, target, actor_type, actor_id, note, is_note_public=is_note_public)
     await db.commit()
     if target in RESTOCKING_STATUSES:
         await invalidate_catalog_cache()
@@ -121,7 +126,7 @@ async def customer_cancel(db: AsyncSession, code: str, user_id: int, reason: str
         raise Conflict(
             "Paid orders are cancelled by our support team so we can refund you.", code="PAID_ORDER"
         )
-    return await change_status(db, code, "cancelled", "customer", user_id, reason)
+    return await change_status(db, code, "cancelled", "customer", user_id, reason, is_note_public=True)
 
 
 async def track(db: AsyncSession, code: str, phone_raw: str) -> TrackOut:

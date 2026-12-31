@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.audit import record_audit
 from app.core.cached_response import cached_json
 from app.core.crud import crud_router
 from app.core.deps import DbSession, require_permissions
@@ -29,8 +30,8 @@ class CouponIn(BaseModel):
     code: str = Field(min_length=3, max_length=40)
     description: str | None = Field(None, max_length=255)
     type: Literal["percent", "fixed", "free_shipping"]
-    value: Decimal = Field(0, ge=0)
-    min_order_amount: Decimal = Field(0, ge=0)
+    value: Decimal = Field(0, ge=0, validate_default=True)
+    min_order_amount: Decimal = Field(0, ge=0, validate_default=True)
     max_discount_amount: Decimal | None = Field(None, ge=0)
     starts_at: datetime | None = None
     ends_at: datetime | None = None
@@ -217,6 +218,7 @@ async def create_campaign(
     db.add(campaign)
     await db.flush()
     await _set_campaign_products(db, campaign, body.product_ids)
+    record_audit(db, user.id, "create", "campaigns", campaign.id, after=body.model_dump(mode="json"))
     await db.commit()
     await invalidate_catalog_cache()
     return ok(
@@ -255,6 +257,8 @@ async def update_campaign(
             setattr(campaign, field, getattr(body, field))
     if body.product_ids is not None:
         await _set_campaign_products(db, campaign, body.product_ids)
+    after = body.model_dump(mode="json", exclude_unset=True)
+    record_audit(db, user.id, "update", "campaigns", campaign_id, after=after)
     await db.commit()
     await invalidate_catalog_cache()
     links = (
@@ -291,7 +295,7 @@ async def add_campaign_product(
     db: DbSession,
     product_id: int = Query(ge=1),
     discount_percent: Decimal | None = Query(None, ge=0, le=100),
-    _: User = Depends(require_permissions("marketing.write")),
+    user: User = Depends(require_permissions("marketing.write")),
 ) -> dict:
     campaign = await db.get(Campaign, campaign_id)
     if campaign is None:
@@ -299,6 +303,11 @@ async def add_campaign_product(
 
         raise NotFound("Campaign not found")
     campaign.products.append(CampaignProduct(product_id=product_id, discount_percent=discount_percent))
+    after = {
+        "product_id": product_id,
+        "discount_percent": None if discount_percent is None else str(discount_percent),
+    }
+    record_audit(db, user.id, "add_product", "campaigns", campaign_id, after=after)
     await db.commit()
     await invalidate_catalog_cache()
     return ok({"campaign_id": campaign_id, "product_id": product_id})

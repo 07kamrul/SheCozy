@@ -10,11 +10,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from app.core.config import get_settings
-from app.core.deps import DbSession, require_permissions
-from app.core.errors import AppError, NotFound
+from app.core.deps import DbSession, OptionalUser, require_permissions
+from app.core.errors import AppError, NotFound, ProviderError
+from app.core.rate_limit import ip_limiter
 from app.core.responses import ApiResponse, PageParams, Schema, ok, paged
 from app.core.security import normalize_phone
 from app.modules.orders import service as orders
+from app.modules.orders.cash_switch import switch_to_cod
 from app.modules.orders.models import Order, Payment
 from app.modules.orders.schemas import PaymentAction
 from app.modules.payments import service
@@ -26,6 +28,10 @@ admin_router = APIRouter(prefix="/admin", tags=["admin-payments"])
 
 class PhoneIn(BaseModel):
     phone: str = Field(min_length=10, max_length=16)
+
+
+class CashSwitchIn(PhoneIn):
+    otp_token: str | None = Field(None, max_length=120)
 
 
 class ManualPaymentIn(BaseModel):
@@ -46,8 +52,18 @@ class AdminPaymentOut(Schema):
     created_at: datetime
 
 
-def _result_redirect(order: Order) -> RedirectResponse:
+# Order codes can be counted through, so without a limit a phone number would be enough to find its orders.
+GUEST_LIMIT = [Depends(ip_limiter("payment", 30, 600))]
+
+
+async def _back_to_shop(db: DbSession, reference: str, params: dict[str, str]) -> RedirectResponse:
+    """Check the payment and send the shopper to the page that says how it went."""
     base = get_settings().storefront_url.rstrip("/")
+    try:
+        order = await service.complete(db, reference, params)
+    except ProviderError as exc:
+        page = f"/payment/result?code={exc.details['order_code']}&status=unknown"
+        return RedirectResponse(f"{base}{page}", status_code=303)
     if order.payment_status == "paid":
         return RedirectResponse(f"{base}/order/{order.code}/success", status_code=303)
     return RedirectResponse(f"{base}/payment/result?code={order.code}&status=failed", status_code=303)
@@ -60,14 +76,14 @@ async def _owned_order(db: DbSession, code: str, phone: str) -> Order:
     return order
 
 
-@router.post("/{code}/initiate", response_model=ApiResponse[PaymentAction])
+@router.post("/{code}/initiate", response_model=ApiResponse[PaymentAction], dependencies=GUEST_LIMIT)
 async def retry_payment(code: str, body: PhoneIn, db: DbSession) -> dict:
     return ok(await service.initiate(db, await _owned_order(db, code, body.phone)))
 
 
-@router.post("/{code}/cod", response_model=ApiResponse[dict])
-async def fallback_to_cod(code: str, body: PhoneIn, db: DbSession) -> dict:
-    order = await service.switch_to_cod(db, await _owned_order(db, code, body.phone))
+@router.post("/{code}/cod", response_model=ApiResponse[dict], dependencies=GUEST_LIMIT)
+async def fallback_to_cod(code: str, body: CashSwitchIn, db: DbSession, user: OptionalUser) -> dict:
+    order = await switch_to_cod(db, await _owned_order(db, code, body.phone), user, body.otp_token)
     return ok({"code": order.code, "payment_method": order.payment_method})
 
 
@@ -86,7 +102,7 @@ async def bkash_callback(request: Request, db: DbSession) -> RedirectResponse:
         return RedirectResponse(
             f"{get_settings().storefront_url}/payment/result?status=unknown", status_code=303
         )
-    return _result_redirect(await service.complete(db, payment.provider_ref, params))
+    return await _back_to_shop(db, payment.provider_ref, params)
 
 
 @router.post("/sslcommerz/ipn", include_in_schema=False)
@@ -108,14 +124,14 @@ async def sslcommerz_return(result: Literal["success", "fail", "cancel"], ref: s
     if result != "success":
         params["status"] = "cancel" if result == "cancel" else "failed"
         params.pop("val_id", None)
-    return _result_redirect(await service.complete(db, ref, params))
+    return await _back_to_shop(db, ref, params)
 
 
 @router.get("/fake/{reference}/complete", include_in_schema=False)
 async def fake_complete(reference: str, db: DbSession, result: str = "success") -> RedirectResponse:
     if get_settings().env not in ("local", "test"):
         raise NotFound("Not found")
-    return _result_redirect(await service.complete(db, reference, {"result": result, "status": result}))
+    return await _back_to_shop(db, reference, {"result": result, "status": result})
 
 
 @admin_router.get("/payments", response_model=ApiResponse[list[AdminPaymentOut]])
@@ -140,7 +156,7 @@ async def list_payments(
 
 @admin_router.post("/orders/{code}/payments", response_model=ApiResponse[AdminPaymentOut], status_code=201)
 async def record_payment(code: str, body: ManualPaymentIn, db: DbSession,
-                         _: User = Depends(require_permissions("payments.write"))) -> dict:
+                         user: User = Depends(require_permissions("payments.write"))) -> dict:
     order = await orders.get_by_code(db, code, for_update=True)
-    payment = await service.record_manual(db, order, body.method, body.amount, body.txn_id)
+    payment = await service.record_manual(db, order, body.method, body.amount, body.txn_id, user.id)
     return ok(AdminPaymentOut.model_validate(payment))

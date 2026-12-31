@@ -9,7 +9,7 @@ Run:
 import argparse
 import asyncio
 from decimal import Decimal
-from typing import Any
+from typing import Any, TypedDict
 
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -203,7 +203,19 @@ UNIFIED_SIZE_CHART_TABS = [
 
 BLOG_CATEGORIES = [("life-style", "Life Style"), ("care-hygiene", "Care & Hygiene")]
 
-DEMO_PRODUCTS = [
+
+class DemoProduct(TypedDict):
+    slug: str
+    name_en: str
+    name_bn: str
+    category: str
+    price: str
+    compare_at: str
+    sizes: list[str]
+    colors: list[str]
+
+
+DEMO_PRODUCTS: list[DemoProduct] = [
     {
         "slug": "everyday-padded-bra",
         "name_en": "Everyday Comfort Padded Bra",
@@ -345,77 +357,90 @@ async def _add_missing_other_areas(
 
 
 async def _seed_catalog(db: AsyncSession) -> None:
+    """Demo categories, sizes, colours and products, for a shop that has no categories yet."""
     if (await db.execute(select(func.count()).select_from(Category))).scalar_one():
         return
     attrs = await ensure_attributes(db)
     for attr_code, values in ATTRS.items():
         for v in values:
             db.add(AttributeValue(attribute=attrs[attr_code], value=v, label_en=v))
-    cats: dict[str, Category] = {}
-    for idx, (name, name_bn, _children) in enumerate(CATEGORIES):
-        parent = Category(
-            slug=CATEGORY_SLUGS.get(name, name.lower().replace("& ", "").replace(" ", "-")),
-            name_en=name,
-            name_bn=name_bn,
-            sort_order=idx,
-            is_featured=True,
+    categories = await _add_demo_categories(db)
+    chart = SizeChart(name="Size Guide / সাইজ চার্ট (Inch)", content={"tabs": UNIFIED_SIZE_CHART_TABS})
+    warehouse = Warehouse(name="Main Warehouse", code="MAIN", is_default=True)
+    db.add_all([chart, warehouse])
+    await db.flush()
+
+    all_values = (await db.execute(select(AttributeValue))).scalars().all()
+    options = {(v.attribute.code, v.value): v for v in all_values}
+    for spec in DEMO_PRODUCTS:
+        product = _demo_product(spec, categories[spec["category"]], chart.id)
+        db.add(product)
+        await db.flush()
+        await _add_demo_variants(db, product, spec, options, warehouse.id)
+
+
+async def _add_demo_categories(db: AsyncSession) -> dict[str, Category]:
+    """Add CATEGORIES, parents before their children. Returns them by English name."""
+    categories: dict[str, Category] = {}
+    for sort_order, (name, name_bn, _children) in enumerate(CATEGORIES):
+        slug = CATEGORY_SLUGS.get(name, name.lower().replace("& ", "").replace(" ", "-"))
+        categories[name] = Category(
+            slug=slug, name_en=name, name_bn=name_bn, sort_order=sort_order, is_featured=True
         )
-        db.add(parent)
-        cats[name] = parent
+    db.add_all(categories.values())
     await db.flush()
     for name, _name_bn, children in CATEGORIES:
-        for cidx, (child_en, child_bn) in enumerate(children):
-            c = Category(
+        for sort_order, (child_en, child_bn) in enumerate(children):
+            categories[child_en] = Category(
                 slug=child_en.lower().replace(" ", "-"),
                 name_en=child_en,
                 name_bn=child_bn,
-                parent_id=cats[name].id,
-                sort_order=cidx,
+                parent_id=categories[name].id,
+                sort_order=sort_order,
                 is_featured=True,
             )
-            db.add(c)
-            cats[child_en] = c
+            db.add(categories[child_en])
+    return categories
 
-    unified_chart = SizeChart(name="Size Guide / সাইজ চার্ট (Inch)", content={"tabs": UNIFIED_SIZE_CHART_TABS})
-    db.add(unified_chart)
-    bra_chart = unified_chart
-    wh = Warehouse(name="Main Warehouse", code="MAIN", is_default=True)
-    db.add(wh)
-    await db.flush()
-    all_values = (await db.execute(select(AttributeValue))).scalars().all()
-    sizes = {v.value: v for v in all_values if v.attribute.code == "size"}
-    colors = {v.value: v for v in all_values if v.attribute.code == "color"}
-    for spec in DEMO_PRODUCTS:
-        product = Product(
-            slug=spec["slug"],
-            name_en=spec["name_en"],
-            name_bn=spec["name_bn"],
-            short_description=f"{spec['name_en']} - comfortable, quality assured.",
-            description_html=f"<p>{spec['name_en']} - comfortable, quality assured.</p>",
-            primary_category_id=cats[spec["category"]].id,
-            size_chart_id=bra_chart.id,
-            status="active",
-            tags=["new"],
-        )
-        product.categories = [cats[spec["category"]]]
-        product.images = [
-            ProductImage(url=f"/media/seed/{spec['slug']}.webp", alt=spec["name_en"], sort_order=0)
-        ]
-        db.add(product)
-        await db.flush()
-        for size in spec["sizes"]:
-            for color in spec["colors"]:
-                sku = f"SC-{product.id}-{size[:2].upper()}-{color[:3].upper()}"
-                variant = ProductVariant(
-                    product=product,
-                    sku=sku,
-                    price=Decimal(spec["price"]),
-                    compare_at_price=Decimal(spec["compare_at"]),
-                )
-                variant.values = [sizes[size], colors[color]]
-                db.add(variant)
-                await db.flush()
-                db.add(InventoryLevel(variant_id=variant.id, warehouse_id=wh.id, on_hand=25, reserved=0))
+
+def _demo_product(spec: DemoProduct, category: Category, size_chart_id: int) -> Product:
+    text = f"{spec['name_en']} - comfortable, quality assured."
+    product = Product(
+        slug=spec["slug"],
+        name_en=spec["name_en"],
+        name_bn=spec["name_bn"],
+        short_description=text,
+        description_html=f"<p>{text}</p>",
+        primary_category_id=category.id,
+        size_chart_id=size_chart_id,
+        status="active",
+        tags=["new"],
+    )
+    product.categories = [category]
+    product.images = [ProductImage(url=f"/media/seed/{spec['slug']}.webp", alt=spec["name_en"], sort_order=0)]
+    return product
+
+
+async def _add_demo_variants(
+    db: AsyncSession,
+    product: Product,
+    spec: DemoProduct,
+    options: dict[tuple[str, str], AttributeValue],
+    warehouse_id: int,
+) -> None:
+    """Every size in every colour, with some stock."""
+    for size in spec["sizes"]:
+        for color in spec["colors"]:
+            variant = ProductVariant(
+                product=product,
+                sku=f"SC-{product.id}-{size[:2].upper()}-{color[:3].upper()}",
+                price=Decimal(spec["price"]),
+                compare_at_price=Decimal(spec["compare_at"]),
+            )
+            variant.values = [options["size", size], options["color", color]]
+            db.add(variant)
+            await db.flush()
+            db.add(InventoryLevel(variant_id=variant.id, warehouse_id=warehouse_id, on_hand=25, reserved=0))
 
 
 async def _seed_misc(db: AsyncSession) -> None:

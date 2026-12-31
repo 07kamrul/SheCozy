@@ -8,11 +8,12 @@ import structlog
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
+from structlog.typing import EventDict, WrappedLogger
 
 _REDACT = {"authorization", "password", "token", "refresh_token", "access_token", "code", "phone"}
 
 
-def _redact(_: object, __: str, event: dict) -> dict:
+def _redact(_: WrappedLogger, __: str, event: EventDict) -> EventDict:
     for key in list(event):
         if key.lower() in _REDACT:
             event[key] = "***"

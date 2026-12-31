@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Literal, overload
 
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -53,6 +54,18 @@ class PricedCart:
     lines: list[CartLineOut]
     priced: list[PricedLine]
     variants: dict[int, ProductVariant]
+
+
+@overload
+async def get_cart(
+    db: AsyncSession, token: str | None, user: User | None, create: Literal[True] = True
+) -> Cart: ...
+
+
+@overload
+async def get_cart(
+    db: AsyncSession, token: str | None, user: User | None, create: Literal[False]
+) -> Cart | None: ...
 
 
 async def get_cart(

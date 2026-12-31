@@ -178,7 +178,10 @@ async def archive_product(db: AsyncSession, product_id: int, actor_id: int) -> N
     await invalidate_catalog_cache()
 
 
-async def bulk_status(db: AsyncSession, ids: list[int], status: str, actor_id: int) -> int:
+async def bulk_status(
+    db: AsyncSession, ids: list[int], status: str, actor_id: int
+) -> tuple[int, list[int]]:
+    """Returns how many products were changed, and the ids that no product has."""
     rows = (await db.execute(select(Product).where(Product.id.in_(ids)))).scalars().all()
     if status == "active":
         await ensure_publishable(db, [p for p in rows if p.status != "active"])

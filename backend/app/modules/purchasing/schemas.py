@@ -48,8 +48,8 @@ class POItemIn(BaseModel):
 class POIn(BaseModel):
     supplier_id: int
     expected_at: datetime | None = None
-    shipping_cost: Decimal = Field(0, ge=0)
-    other_costs: Decimal = Field(0, ge=0)
+    shipping_cost: Decimal = Field(0, ge=0, validate_default=True)
+    other_costs: Decimal = Field(0, ge=0, validate_default=True)
     notes: str | None = None
     items: list[POItemIn] = Field(min_length=1, max_length=200)
 
@@ -93,7 +93,7 @@ class ReceiveIn(BaseModel):
     """Receive quantities against PO items; cost_price on variants is updated to unit_cost."""
 
     lines: list[ReceiveLine]
-    payment_amount: Decimal = Field(0, ge=0)
+    payment_amount: Decimal = Field(0, ge=0, validate_default=True)
 
 
 class PaymentIn(BaseModel):

@@ -5,27 +5,29 @@ after the response via an asyncio task, so behavior is identical minus durabilit
 """
 
 import asyncio
-from collections.abc import Awaitable, Callable, Coroutine
+from collections.abc import Callable, Coroutine
 from typing import Any
 
 import structlog
 
 from app.core.config import get_settings
 
+type TaskFunction = Callable[..., Coroutine[Any, Any, None]]
+
 log = structlog.get_logger()
-_REGISTRY: dict[str, Callable[..., Awaitable[None]]] = {}
+_REGISTRY: dict[str, TaskFunction] = {}
 _pending: set[asyncio.Task[Any]] = set()
 
 
-def task(name: str) -> Callable[[Callable[..., Awaitable[None]]], Callable[..., Awaitable[None]]]:
-    def _register(fn: Callable[..., Awaitable[None]]) -> Callable[..., Awaitable[None]]:
+def task(name: str) -> Callable[[TaskFunction], TaskFunction]:
+    def _register(fn: TaskFunction) -> TaskFunction:
         _REGISTRY[name] = fn
         return fn
 
     return _register
 
 
-def get_task(name: str) -> Callable[..., Awaitable[None]]:
+def get_task(name: str) -> TaskFunction:
     return _REGISTRY[name]
 
 

@@ -60,3 +60,10 @@ def test_successful_load_finishes_before_the_api_starts_without_a_warning(run_en
 
     assert result.stdout.splitlines()[-2:] == [LOAD_RAN, API_STARTED], result.stdout + result.stderr
     assert WARNING not in result.stdout
+
+
+def test_the_server_does_not_log_addresses_with_phone_numbers() -> None:
+    """GET /orders/track?phone=... would end up in the access log of uvicorn."""
+    start = ENTRYPOINT.read_text().strip().splitlines()[-1]
+    assert start.startswith("exec uvicorn")
+    assert "--no-access-log" in start

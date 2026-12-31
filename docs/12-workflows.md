@@ -107,6 +107,10 @@ flowchart TD
   EX & RF --> CL[Close RMA, notify customer]
 ```
 
+- A refund is what the customer paid for the returned pieces, so after their share of the coupon. Staff see the amount before they confirm.
+- An exchange can be completed without a refund.
+- A return can still be rejected after the goods arrived. That takes the pieces out of stock again and sets the order back to delivered. It is refused when those pieces were sold meanwhile.
+
 ## 5. Supplier purchasing & stock in
 
 ```mermaid

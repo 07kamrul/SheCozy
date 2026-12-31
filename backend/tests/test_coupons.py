@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from app.core.errors import AppError
-from app.modules.promotions.coupons import PricedLine, evaluate_coupon
+from app.modules.promotions.coupons import PricedLine, evaluate_coupon, split_discount
 from app.modules.promotions.models import Coupon, CouponRedemption
 from tests.factories import make_catalog, make_locations
 from tests.factories_extra import make_order
@@ -124,3 +124,22 @@ async def test_first_order_only_rejects_returning_customer(db):
 async def test_customer_limits_are_skipped_without_a_phone(db):
     await _coupon(db, per_customer_limit=0, first_order_only=True)
     assert (await evaluate_coupon(db, "SAVE", LINES, None)).discount == Decimal("100")
+
+
+@pytest.mark.parametrize(
+    ("discount", "amounts", "shares"),
+    [
+        ("100", ("600", "400"), ("60.00", "40.00")),
+        ("100", ("50", "50", "50"), ("33.33", "33.34", "33.33")),
+        ("50", ("600", "0"), ("50.00", "0.00")),
+        ("0", ("600", "400"), ("0.00", "0.00")),
+        ("10", ("0", "0"), ("0", "0")),
+        ("10", (), ()),
+    ],
+    ids=["in proportion", "rounded", "line without discount", "no discount", "free items", "no lines"],
+)
+def test_the_shares_of_a_discount_add_up(discount, amounts, shares):
+    split = split_discount(Decimal(discount), [Decimal(amount) for amount in amounts])
+
+    assert split == tuple(Decimal(share) for share in shares)
+    assert sum(split) == (Decimal(discount) if any(map(Decimal, amounts)) else 0)

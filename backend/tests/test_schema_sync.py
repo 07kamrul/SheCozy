@@ -103,6 +103,21 @@ async def test_required_column_without_default_fails_clearly_when_table_has_rows
         await conn.run_sync(add_missing_columns, metadata)
 
 
+@pytest.mark.parametrize("rule", [sa.Computed("id * 2"), sa.Identity()], ids=["computed", "identity"])
+async def test_column_that_the_database_fills_asks_for_a_migration(conn, rule):
+    await conn.execute(sa.text("CREATE TABLE sync_widgets (id bigint PRIMARY KEY)"))
+    metadata = sa.MetaData()
+    sa.Table(
+        "sync_widgets",
+        metadata,
+        sa.Column("id", sa.BigInteger, primary_key=True),
+        sa.Column("double", sa.BigInteger, rule),
+    )
+
+    with pytest.raises(SchemaSyncError, match=r"sync_widgets\.double .* Alembic migration"):
+        await conn.run_sync(add_missing_columns, metadata)
+
+
 async def test_required_column_without_default_is_added_to_empty_table(conn):
     await conn.execute(sa.text("CREATE TABLE sync_widgets (id bigint PRIMARY KEY)"))
     metadata = sa.MetaData()

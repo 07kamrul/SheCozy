@@ -50,6 +50,21 @@ def _callback(path: str) -> str:
 
 
 FAILED_STATUSES = frozenset({"cancel", "failed"})
+GATEWAY_DOWN = "The payment service is not answering right now. Please try again or choose cash on delivery."
+
+
+async def _call(client: httpx.AsyncClient, method: str, url: str, **options: Any) -> dict[str, Any]:
+    """One request to a gateway. No answer, or one that is not a JSON object, becomes a ProviderError."""
+    try:
+        data = (await client.request(method, url, **options)).json()
+    except (httpx.HTTPError, ValueError) as exc:
+        # Only the kind of error: its text can repeat the address, and that can hold the store password.
+        log.warning("payment_gateway_failed", path=httpx.URL(url).path, error=type(exc).__name__)
+        raise ProviderError(GATEWAY_DOWN) from exc
+    if not isinstance(data, dict):
+        log.warning("payment_gateway_failed", path=httpx.URL(url).path, error="not a JSON object")
+        raise ProviderError(GATEWAY_DOWN)
+    return data
 
 
 class FakeProvider:
@@ -75,12 +90,13 @@ class BkashProvider:
         if (cached := await cache.get(self.TOKEN_KEY)) is not None:
             return cached
         s = get_settings()
-        resp = await client.post(
+        data = await _call(
+            client,
+            "POST",
             f"{s.bkash_base_url}/tokenized/checkout/token/grant",
             json={"app_key": s.bkash_app_key, "app_secret": s.bkash_app_secret},
             headers={"username": s.bkash_username or "", "password": s.bkash_password or ""},
         )
-        data = resp.json()
         token = data.get("id_token")
         if not token:
             raise ProviderError("bKash is temporarily unavailable. Please choose another payment method.")
@@ -93,7 +109,9 @@ class BkashProvider:
     async def initiate(self, ctx: InitContext) -> tuple[str, str | None]:
         s = get_settings()
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            resp = await client.post(
+            data = await _call(
+                client,
+                "POST",
                 f"{s.bkash_base_url}/tokenized/checkout/create",
                 headers=await self._headers(client),
                 json={
@@ -106,7 +124,6 @@ class BkashProvider:
                     "merchantInvoiceNumber": ctx.reference,
                 },
             )
-        data = resp.json()
         if data.get("statusCode") != "0000" or not data.get("bkashURL"):
             log.warning("bkash_create_failed", status=data.get("statusCode"))
             raise ProviderError("Could not start bKash payment. Please try again or choose COD.")
@@ -118,16 +135,11 @@ class BkashProvider:
         s = get_settings()
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
             headers = await self._headers(client)
-            resp = await client.post(f"{s.bkash_base_url}/tokenized/checkout/execute", headers=headers,
-                                     json={"paymentID": provider_id})
-            data = resp.json()
+            data = await _call(client, "POST", f"{s.bkash_base_url}/tokenized/checkout/execute",
+                               headers=headers, json={"paymentID": provider_id})
             if data.get("transactionStatus") != "Completed":
-                resp = await client.post(
-                    f"{s.bkash_base_url}/tokenized/checkout/payment/status",
-                    headers=headers,
-                    json={"paymentID": provider_id},
-                )
-                data = resp.json()
+                data = await _call(client, "POST", f"{s.bkash_base_url}/tokenized/checkout/payment/status",
+                                   headers=headers, json={"paymentID": provider_id})
         ok = data.get("transactionStatus") == "Completed" and data.get("merchantInvoiceNumber") == reference
         return VerifyResult(
             success=ok, txn_id=data.get("trxID"), amount=Decimal(data["amount"]) if ok else None, raw=data
@@ -163,8 +175,7 @@ class SslCommerzProvider:
             "product_profile": "general",
         }
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            resp = await client.post(f"{s.sslcommerz_base_url}/gwprocess/v4/api.php", data=form)
-        data = resp.json()
+            data = await _call(client, "POST", f"{s.sslcommerz_base_url}/gwprocess/v4/api.php", data=form)
         if data.get("status") != "SUCCESS" or not data.get("GatewayPageURL"):
             raise ProviderError("Could not start card payment. Please try again or choose COD.")
         return data["GatewayPageURL"], data.get("sessionkey")
@@ -175,7 +186,9 @@ class SslCommerzProvider:
             return VerifyResult(success=False, txn_id=None, amount=None, raw=params)
         s = get_settings()
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            resp = await client.get(
+            data = await _call(
+                client,
+                "GET",
                 f"{s.sslcommerz_base_url}/validator/api/validationserverAPI.php",
                 params={
                     "val_id": val_id,
@@ -184,22 +197,35 @@ class SslCommerzProvider:
                     "format": "json",
                 },
             )
-        data = resp.json()
         ok = data.get("status") in ("VALID", "VALIDATED") and data.get("tran_id") == reference
         amount = Decimal(str(data.get("amount"))) if ok else None
         return VerifyResult(success=ok, txn_id=data.get("bank_tran_id") or val_id, amount=amount, raw=data)
 
 
-def provider_for(method: str) -> PaymentProvider:
+def _gateways() -> dict[str, bool]:
+    """Every way to pay online, and whether the shop has its keys."""
     s = get_settings()
-    configured = {
+    return {
         "bkash": bool(s.bkash_app_key and s.bkash_app_secret),
         "sslcommerz": bool(s.sslcommerz_store_id and s.sslcommerz_store_password),
     }
+
+
+def _has_fake_gateway() -> bool:
+    return get_settings().env in ("local", "test")
+
+
+def available_methods() -> list[str]:
+    """Ways to pay that a shopper can choose now: always cash, and online only what is set up."""
+    return ["cod", *(name for name, is_set_up in _gateways().items() if is_set_up or _has_fake_gateway())]
+
+
+def provider_for(method: str) -> PaymentProvider:
+    configured = _gateways()
     if method not in configured:
         raise AppError("Unsupported payment method", code="INVALID_PAYMENT_METHOD")
     if not configured[method]:
-        if s.env in ("local", "test"):
+        if _has_fake_gateway():
             return FakeProvider()
         raise AppError("This payment method is not available right now", code="PAYMENT_METHOD_DISABLED")
     return BkashProvider() if method == "bkash" else SslCommerzProvider()

@@ -215,6 +215,37 @@ async def test_sslcommerz_verify_invalid_status(monkeypatch):
     assert result.success is False and result.txn_id == "V1" and result.amount is None
 
 
+def _no_connection(request: httpx.Request) -> httpx.Response:
+    raise httpx.ConnectError("no route to host", request=request)
+
+
+def _maintenance_page(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(503, text="<html>Down for maintenance</html>")
+
+
+def _json_list(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(200, json=["unexpected"])
+
+
+BROKEN_GATEWAYS = [_no_connection, _maintenance_page, _json_list]
+
+
+@pytest.mark.parametrize("provider", [BkashProvider, SslCommerzProvider])
+@pytest.mark.parametrize("broken", BROKEN_GATEWAYS)
+async def test_initiate_reports_a_gateway_that_does_not_work(monkeypatch, provider, broken):
+    _mock_http(monkeypatch, broken)
+    with pytest.raises(ProviderError):
+        await provider().initiate(CTX)
+
+
+@pytest.mark.parametrize("provider", [BkashProvider, SslCommerzProvider])
+@pytest.mark.parametrize("broken", BROKEN_GATEWAYS)
+async def test_verify_reports_a_gateway_that_does_not_work(monkeypatch, provider, broken):
+    _mock_http(monkeypatch, broken)
+    with pytest.raises(ProviderError):
+        await provider().verify(REF, "PID1", {"status": "success", "val_id": "V1"})
+
+
 # ---------- customer endpoints ----------
 
 async def test_retry_payment_returns_redirect(client, db):
@@ -357,6 +388,45 @@ async def test_sslcommerz_success_return_redirects_to_success(client, db):
     ref = await _initiated_ref(client, order)
     r = await client.get("/api/v1/payments/sslcommerz/success", params={"ref": ref, "val_id": "V1"})
     assert r.headers["location"].endswith(f"/order/{order.code}/success")
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("bkash", "/bkash/callback?paymentID={provider_id}&status=success"),
+        ("sslcommerz", "/sslcommerz/success?ref={ref}&val_id=V1"),
+    ],
+)
+async def test_shopper_comes_back_to_the_shop_when_the_payment_cannot_be_checked(
+    client, db, monkeypatch, method, path
+):
+    order = await _prepaid_order(db, method=method)
+    ref = await _initiated_ref(client, order)
+    payment = (await db.execute(select(Payment).where(Payment.provider_ref == ref))).scalar_one()
+    url = path.format(ref=ref, provider_id=payment.raw_response["provider_id"])
+    _configure(monkeypatch, bkash_app_key="k", bkash_app_secret="s",
+               sslcommerz_store_id="id", sslcommerz_store_password="pw")
+    _mock_http(monkeypatch, _no_connection)
+
+    r = await client.get(f"/api/v1/payments{url}")
+
+    assert r.status_code == 303, r.text
+    assert r.headers["location"].endswith(f"/payment/result?code={order.code}&status=unknown")
+    await db.refresh(payment)
+    assert payment.status == "initiated"  # so a later notification can still complete it
+
+
+async def test_sslcommerz_ipn_is_refused_while_the_payment_cannot_be_checked(client, db, monkeypatch):
+    """The gateway sends a refused notification again later."""
+    order = await _prepaid_order(db, method="sslcommerz")
+    ref = await _initiated_ref(client, order)
+    _configure(monkeypatch, sslcommerz_store_id="id", sslcommerz_store_password="pw")
+    _mock_http(monkeypatch, _no_connection)
+
+    r = await client.post("/api/v1/payments/sslcommerz/ipn", data={"tran_id": ref, "val_id": "V1"})
+
+    assert r.status_code == 502
+    assert r.json()["error"]["code"] == "PROVIDER_ERROR"
 
 
 # ---------- service internals ----------

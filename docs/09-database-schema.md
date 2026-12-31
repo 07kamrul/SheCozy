@@ -129,8 +129,8 @@ erDiagram
 | Table | Key columns |
 |---|---|
 | `orders` | id, public_id, code UQ (`SC` + sequence, e.g. SC100245), user_id NULL, customer_name, phone, email NULL, shipping address snapshot (division, district, area, address_line), shipping_zone_id, status, payment_status, payment_method, source (`web`,`app`,`admin_phone`,`whatsapp`), subtotal, discount_total, shipping_fee, cod_charge, grand_total, coupon_code, customer_note, admin_note, risk_score smallint, risk_reasons text[], confirmed_at, shipped_at, delivered_at, cancelled_at, cancel_reason, ip, user_agent, idempotency_key UQ NULL |
-| `order_items` | id, order_id, variant_id, product_name, variant_label ("34 / Black"), sku, image_url, unit_price, qty, discount_amount, line_total, unit_cost (for COGS) |
-| `order_status_history` | id, order_id, from_status, to_status, note, actor_type (`system`,`staff`,`customer`,`courier`), actor_id, created_at |
+| `order_items` | id, order_id, variant_id, product_name, variant_label ("34 / Black"), sku, image_url, unit_price, qty, discount NULL (this line's share of `discount_total`, for exact refunds; NULL on orders from before it was recorded), line_total, unit_cost (for COGS) |
+| `order_status_history` | id, order_id, from_status, to_status, note, is_note_public (false: only staff see the note), actor_type (`system`,`staff`,`customer`,`courier`), actor_id, created_at |
 | `payments` | id, order_id, method (`cod`,`bkash`,`nagad`,`sslcommerz`), provider_ref (payment ID), provider_txn_id, amount, status (`initiated`,`pending`,`succeeded`,`failed`,`cancelled`), raw_response jsonb, paid_at — UQ(method, provider_txn_id) |
 | `refunds` | id, payment_id, return_request_id NULL, amount, method, status, provider_ref, processed_by, processed_at, notes |
 | `shipping_zones` | id, code (`inside_dhaka`,`sub_dhaka`,`outside_dhaka`), name, base_fee, per_kg_extra, free_shipping_threshold NULL, est_days_min, est_days_max |
@@ -140,7 +140,7 @@ erDiagram
 | `return_items` | id, return_request_id, order_item_id, qty, condition (`resellable`,`damaged`), exchange_variant_id NULL |
 | `customer_blocklist` | id, phone UQ, reason, created_by |
 
-**Order status enum:** `pending → confirmed → processing → shipped → delivered`, with side exits `on_hold`, `cancelled`, `delivery_failed`, `returned`. Payment status: `unpaid`, `pending`, `paid`, `partially_refunded`, `refunded`.
+**Order status enum:** `pending → confirmed → processing → shipped → delivered`, with side exits `on_hold`, `cancelled`, `delivery_failed`, `returned`. Payment status: `unpaid`, `pending`, `partially_paid`, `paid`, `partially_refunded`, `refunded`.
 
 ### 2.7 Reviews, content, notifications, system
 | Table | Key columns |

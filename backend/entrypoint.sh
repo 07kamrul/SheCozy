@@ -71,4 +71,5 @@ if [ "${SC_CATALOG_SYNC_ON_START:-$SYNC_BY_DEFAULT}" = "true" ]; then
     echo "WARNING: catalog load failed (reason above); starting the API anyway. Retry: sh scripts/catalog_sync.sh"
 fi
 
-exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port "${PORT:-8000}"
+# No access log: it would write the phone numbers of /orders/track?phone=. The app logs every request itself.
+exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port "${PORT:-8000}" --no-access-log

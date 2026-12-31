@@ -1,5 +1,6 @@
 """Return request → approve → receive (restock) → refund flow."""
 
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -7,6 +8,7 @@ from sqlalchemy import select
 from app.modules.inventory.models import InventoryLevel
 from app.modules.orders.models import Order
 from tests.factories import headers_for, make_catalog, make_customer, make_locations, make_staff
+from tests.factories_extra import make_order
 
 PHONE = "01712345678"
 
@@ -131,3 +133,21 @@ async def test_return_window_and_panty_rules(client, db):
     staff = headers_for(await make_staff(db, permissions=["orders.read"]))
     r = await client.get("/api/v1/admin/returns", headers=staff)
     assert r.status_code == 403
+
+
+async def test_only_a_verified_phone_opens_an_order_placed_without_an_account(client, db):
+    loc, cat = await make_locations(db), await make_catalog(db)
+    order = await make_order(db, locations=loc, variant=cat["variant"], delivered_at=datetime.now(UTC))
+    customer = await make_customer(db, order.phone)
+    lines = [{"order_item_id": order.items[0].id, "qty": 1}]
+    body = {"type": "return", "reason": "wrong_size", "lines": lines}
+    url = f"/api/v1/me/orders/{order.code}/returns"
+
+    customer.is_phone_verified = False
+    await db.commit()
+    unverified = await client.post(url, json=body, headers=headers_for(customer))
+    customer.is_phone_verified = True
+    await db.commit()
+    verified = await client.post(url, json=body, headers=headers_for(customer))
+
+    assert (unverified.status_code, verified.status_code) == (404, 201), verified.text

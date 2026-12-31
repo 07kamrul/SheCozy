@@ -2,13 +2,12 @@
 
 import asyncio
 import os
-import tempfile
-from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
 from sqlalchemy import func, select
 
+from app.core.audit import record_audit
 from app.core.crud import crud_router
 from app.core.deps import DbSession, require_permissions
 from app.core.errors import AppError, NotFound
@@ -16,6 +15,7 @@ from app.core.responses import ApiResponse, PageParams, ok, paged
 from app.core.storage import save_image_with_meta
 from app.core.text import slugify
 from app.modules.catalog import admin_service as svc
+from app.modules.catalog.bundle_upload import load_bundle
 from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.models import Attribute, AttributeValue, Brand, Category, Product, SizeChart
 from app.modules.catalog.product_import import import_products, template_csv
@@ -266,8 +266,9 @@ async def catalog_sync_status(db: DbSession, _: User = Depends(CATALOG)) -> dict
 
 @router.post("/catalog-sync/trigger", response_model=ApiResponse[dict], status_code=202)
 async def catalog_sync_trigger(
+    db: DbSession,
     update_existing: bool = Query(False),
-    _: User = Depends(CATALOG),
+    user: User = Depends(CATALOG),
 ) -> dict:
     script = _sync_script_path()
     if not script.is_file():
@@ -276,6 +277,8 @@ async def catalog_sync_trigger(
     env["SC_CATALOG_SYNC_UPDATE_EXISTING"] = "true" if update_existing else "false"
     env["SC_CATALOG_SYNC_SOURCE"] = "manual"
     proc = await asyncio.create_subprocess_exec("sh", str(script), env=env)
+    record_audit(db, user.id, "catalog_sync", "catalog", None, after={"update_existing": update_existing})
+    await db.commit()
     return ok({"started": True, "pid": proc.pid, "update_existing": update_existing})
 
 
@@ -285,54 +288,9 @@ async def catalog_sync_upload_bundle(
     file: UploadFile = File(...),
     update_existing: bool = Query(False),
     dry_run: bool = Query(False),
-    _: User = Depends(CATALOG),
+    user: User = Depends(CATALOG),
 ) -> dict:
-    from app.core.config import get_settings
-    from scripts.catalog_bundle import BundleError, extract_bundle, index_media_assets, verify_scrape
-    from scripts.import_scraped import import_scraped_data, invalidate_storefront_caches
-
-    media_root = Path(get_settings().media_root)
-    started_at = datetime.now(UTC)
-    with tempfile.TemporaryDirectory(prefix="shecozy-bundle-") as tmp:
-        tmp_dir = Path(tmp)
-        bundle_path = tmp_dir / "catalog.tar.gz"
-        data_dir = tmp_dir / "scraped"
-        with bundle_path.open("wb") as out:
-            while chunk := await file.read(1024 * 1024):
-                out.write(chunk)
-        try:
-            extracted = extract_bundle(bundle_path, data_dir, media_root)
-            report = verify_scrape(data_dir, media_root)
-            if report.missing_files:
-                raise BundleError(f"{len(report.missing_files)} media files missing")
-        except BundleError as exc:
-            raise AppError(str(exc), code="INVALID_BUNDLE") from exc
-
-        summary = await import_scraped_data(
-            db, data_dir=data_dir, replace_demo=False, update_existing=update_existing, publish=False
-        )
-        indexed = await index_media_assets(db, data_dir, media_root, source="bundle")
-        summary["media_assets_indexed"] = indexed
-        if dry_run:
-            await db.rollback()
-        else:
-            now = datetime.now(UTC)
-            db.add(
-                CatalogSyncRun(
-                    state="succeeded",
-                    stage="done",
-                    source="bundle",
-                    exit_code=0,
-                    message="Uploaded catalog bundle imported successfully",
-                    media_root=str(media_root),
-                    summary=summary,
-                    started_at=started_at,
-                    finished_at=now,
-                )
-            )
-            await db.commit()
-            await invalidate_storefront_caches()
-        return ok({"extracted_files": extracted, "dry_run": dry_run, "summary": summary})
+    return ok(await load_bundle(db, file, user.id, update_existing=update_existing, dry_run=dry_run))
 
 
 brand_router = crud_router(model=Brand, create_schema=BrandIn, update_schema=BrandUpdate, out_schema=BrandOut,

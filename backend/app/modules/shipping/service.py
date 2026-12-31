@@ -30,7 +30,7 @@ async def book(
     if any(s.status not in ("cancelled", "returned") for s in order.shipments):
         raise Conflict("This order already has an active shipment", code="ALREADY_BOOKED")
     zone = await db.get(ShippingZone, order.shipping_zone_id)
-    cod = order.grand_total if order.payment_status != "paid" else Decimal("0")
+    cod = order.amount_due
     parcel = ParcelRequest(
         invoice=order.code,
         recipient_name=order.customer_name,
@@ -140,10 +140,16 @@ async def reconcile_remittance(
     db: AsyncSession, lines: list[RemittanceLine], actor_id: int
 ) -> dict[str, list[str]]:
     matched, mismatched, unknown = [], [], []
+    # Locked, in one order, so that the same list uploaded twice at once does not record its money twice.
+    stmt = (
+        select(Shipment)
+        .where(Shipment.consignment_id.in_({line.consignment_id for line in lines}))
+        .order_by(Shipment.id)
+        .with_for_update()
+    )
+    shipments = {shipment.consignment_id: shipment for shipment in (await db.execute(stmt)).scalars()}
     for line in lines:
-        shipment = (
-            await db.execute(select(Shipment).where(Shipment.consignment_id == line.consignment_id))
-        ).scalar_one_or_none()
+        shipment = shipments.get(line.consignment_id)
         if shipment is None:
             unknown.append(line.consignment_id)
             continue
@@ -155,6 +161,8 @@ async def reconcile_remittance(
         order = await db.get(Order, shipment.order_id)
         shipment.remitted_at, shipment.remittance_ref = datetime.now(UTC), line.reference
         if order and order.payment_method == "cod" and line.amount > 0:
+            if line.amount >= order.amount_due:
+                order.payment_status = "paid"
             db.add(
                 Payment(
                     order_id=order.id,
@@ -166,8 +174,6 @@ async def reconcile_remittance(
                     paid_at=datetime.now(UTC),
                 )
             )
-            if line.amount >= order.grand_total:
-                order.payment_status = "paid"
         matched.append(line.consignment_id)
     record_audit(
         db,

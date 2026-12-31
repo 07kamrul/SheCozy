@@ -23,9 +23,11 @@ import json
 import logging
 import mimetypes
 import os
+import gzip
 import shutil
 import sys
 import tarfile
+import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -159,6 +161,13 @@ def _safe_target(member: tarfile.TarInfo, data_dest: Path, media_root: Path) -> 
 
 def extract_bundle(bundle: Path, data_dest: Path, media_root: Path) -> int:
     """Extract only regular files under data/scraped/ and media/scraped/. Validates every member first."""
+    try:
+        return _extract(bundle, data_dest, media_root)
+    except (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile) as exc:
+        raise BundleError("the file is damaged or is not a .tar.gz bundle") from exc
+
+
+def _extract(bundle: Path, data_dest: Path, media_root: Path) -> int:
     with tarfile.open(bundle, "r:gz") as tar:
         targets = [(m, _safe_target(m, data_dest, media_root)) for m in tar.getmembers()]
         written = 0

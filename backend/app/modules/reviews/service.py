@@ -3,7 +3,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from sqlalchemy import Select, func, or_, select, update
+from sqlalchemy import SelectBase, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,7 +49,7 @@ async def get_active_product(db: AsyncSession, slug: str) -> Product:
     return product
 
 
-async def _count(db: AsyncSession, stmt: Select[Any]) -> int:
+async def _count(db: AsyncSession, stmt: SelectBase) -> int:
     return (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
 
 

@@ -85,9 +85,20 @@ class OrderItemOut(Schema):
 
 
 class StatusEventOut(Schema):
+    """A step of an order as its customer sees it, without the notes that are only for staff."""
+
+    from_status: str | None
+    to_status: str
+    note: str | None = Field(validation_alias="public_note")
+    actor_type: str
+    created_at: datetime
+
+
+class AdminStatusEventOut(Schema):
     from_status: str | None
     to_status: str
     note: str | None
+    is_note_public: bool
     actor_type: str
     created_at: datetime
 
@@ -121,7 +132,7 @@ class PaymentOut(Schema):
     created_at: datetime
 
 
-class OrderOut(Schema):
+class OrderBase(Schema):
     code: str
     status: str
     payment_status: str
@@ -143,11 +154,14 @@ class OrderOut(Schema):
     delivered_at: datetime | None
     cancelled_at: datetime | None
     items: list[OrderItemOut]
-    history: list[StatusEventOut]
     shipments: list[ShipmentOut]
 
 
-class AdminOrderOut(OrderOut):
+class OrderOut(OrderBase):
+    history: list[StatusEventOut]
+
+
+class AdminOrderOut(OrderBase):
     id: int
     address_line: str
     landmark: str | None
@@ -157,6 +171,8 @@ class AdminOrderOut(OrderOut):
     risk_score: int
     risk_reasons: list[str]
     cancel_reason: str | None
+    amount_due: Decimal
+    history: list[AdminStatusEventOut]
     payments: list[PaymentOut]
 
 
@@ -213,6 +229,7 @@ class StatusChangeIn(BaseModel):
     to: Literal["confirmed", "on_hold", "processing", "shipped", "delivered", "delivery_failed", "returned",
                 "cancelled"]
     note: str | None = Field(None, max_length=500)
+    is_note_public: bool = Field(False, description="Whether the customer can read the note.")
 
 
 class BulkStatusIn(BaseModel):

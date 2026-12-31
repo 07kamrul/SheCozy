@@ -1,6 +1,6 @@
 """RBAC administration: roles, staff accounts, audit log queries and default role seeding."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, or_, select
@@ -239,7 +239,7 @@ async def deactivate_staff(db: AsyncSession, user_id: int, actor: User) -> None:
 # --- Audit ---
 async def list_audit_logs(
     db: AsyncSession,
-    filters: dict[str, object],
+    filters: Mapping[str, object],
     offset: int,
     limit: int,
     date_from: date | None = None,

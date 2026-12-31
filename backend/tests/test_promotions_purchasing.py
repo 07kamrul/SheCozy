@@ -1,11 +1,22 @@
 """Promotions admin/home/collections and purchasing PO receive flow."""
 
+from decimal import Decimal
+
+import pytest
 from sqlalchemy import select
 
 from app.modules.inventory.models import InventoryLevel
+from app.modules.promotions.router import CouponIn
+from app.modules.purchasing.schemas import POIn, ReceiveIn
+from app.modules.users.models import AuditLog
 from tests.factories import headers_for, make_catalog, make_staff
 
 SUPER = {"super_admin": True}
+
+
+async def _logged_details(db, action: str, entity_type: str) -> dict:
+    stmt = select(AuditLog.after).where(AuditLog.action == action, AuditLog.entity_type == entity_type)
+    return (await db.execute(stmt)).scalar_one()
 
 
 async def test_coupon_crud_and_home_and_collection(client, db):
@@ -104,3 +115,55 @@ async def test_po_receive_updates_stock_and_cost(client, db):
         json={"lines": [{"item_id": po["items"][0]["id"], "qty_received": 1}]},
     )
     assert r.status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("schema", "given", "amounts"),
+    [
+        (CouponIn, {"code": "FREESHIP", "type": "free_shipping"}, ("value", "min_order_amount")),
+        (
+            POIn,
+            {"supplier_id": 1, "items": [{"variant_id": 1, "qty_ordered": 1, "unit_cost": "1"}]},
+            ("shipping_cost", "other_costs"),
+        ),
+        (ReceiveIn, {"lines": [{"item_id": 1, "qty_received": 1}]}, ("payment_amount",)),
+    ],
+)
+def test_amount_that_is_left_out_is_a_decimal_zero(schema, given, amounts):
+    body = schema.model_validate(given)
+
+    left_out = [getattr(body, amount) for amount in amounts]
+
+    assert [(type(value), value) for value in left_out] == [(Decimal, Decimal("0"))] * len(amounts)
+
+
+async def test_coupon_without_amounts_is_logged_with_zeros_as_text(client, db):
+    """Money is written as text everywhere, also when staff leave an amount out."""
+    staff = headers_for(await make_staff(db, **SUPER))
+
+    r = await client.post(
+        "/api/v1/admin/coupons", headers=staff, json={"code": "FREESHIP", "type": "free_shipping"}
+    )
+
+    assert r.status_code == 201, r.text
+    logged = await _logged_details(db, "create", "coupons")
+    assert (logged["value"], logged["min_order_amount"]) == ("0", "0")
+
+
+async def test_purchase_order_without_extra_costs_is_logged_with_zeros_as_text(client, db):
+    staff = headers_for(await make_staff(db, **SUPER))
+    variant_id = (await make_catalog(db))["variant"].id
+    supplier = await client.post("/api/v1/admin/suppliers", headers=staff, json={"name": "BD Import"})
+
+    r = await client.post(
+        "/api/v1/admin/purchase-orders",
+        headers=staff,
+        json={
+            "supplier_id": supplier.json()["data"]["id"],
+            "items": [{"variant_id": variant_id, "qty_ordered": 5, "unit_cost": "300"}],
+        },
+    )
+
+    assert r.status_code == 201, r.text
+    logged = await _logged_details(db, "po_create", "purchase_order")
+    assert (logged["shipping_cost"], logged["other_costs"]) == ("0", "0")

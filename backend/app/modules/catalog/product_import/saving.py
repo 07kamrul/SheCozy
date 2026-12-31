@@ -4,6 +4,7 @@ import html
 from collections.abc import Iterable, Mapping, Sequence
 from itertools import chain
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.tasks import enqueue
@@ -38,6 +39,8 @@ from app.modules.catalog.schemas import (
 from app.modules.users.models import User
 
 ChoiceIds = Mapping[str, Mapping[str, int]]  # "size" and "color" → the id of each value by its name
+
+IMPORT_LOCK_KEY = 7_426_902  # one list is saved at a time; no other lock may use this number
 
 
 # --- The answer ---
@@ -149,8 +152,15 @@ async def _save(db: AsyncSession, products: Sequence[ProductIn], actor_id: int) 
     return ids
 
 
+async def _wait_for_other_lists(db: AsyncSession) -> None:
+    """Until this transaction ends no other list is saved, so what this one finds in the shop stays true."""
+    await db.execute(select(func.pg_advisory_xact_lock(IMPORT_LOCK_KEY)))
+
+
 async def import_products(db: AsyncSession, body: ProductImportIn, user: User) -> ProductImportOut:
     sheet = read_sheet(body.csv)
+    if not body.dry_run:
+        await _wait_for_other_lists(db)
     shop = await load_shop(db, sheet.products)
     new = new_choices(sheet.products, shop)
     photos = [photo for product in sheet.products for photo in product.photos]

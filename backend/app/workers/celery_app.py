@@ -44,5 +44,5 @@ def run(name: str, **kwargs) -> dict:
         task_fn = task_registry.get_task(name)
     except KeyError:
         return {"ok": False, "error": f"unknown task {name}"}
-    result = asyncio.run(task_fn(**kwargs))
-    return {"ok": True, "result": result}
+    asyncio.run(task_fn(**kwargs))
+    return {"ok": True, "result": None}

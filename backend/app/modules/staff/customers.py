@@ -74,7 +74,7 @@ async def search_customers(
     if q:
         like = f"%{q.strip()}%"
         digits = "".join(ch for ch in q if ch.isdigit())
-        conditions = [User.full_name.ilike(like), User.email.ilike(like)]
+        conditions: list[ColumnElement[bool]] = [User.full_name.ilike(like), User.email.ilike(like)]
         if len(digits) >= 3:
             conditions.append(User.phone.contains(digits.lstrip("0") or digits))
         stmt = stmt.where(or_(*conditions))

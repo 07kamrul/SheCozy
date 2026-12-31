@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from app.core.deps import CurrentUser, DbSession, require_permissions
 from app.core.errors import Forbidden, NotFound
 from app.core.responses import ApiResponse, PageParams, Schema, ok, paged
-from app.modules.orders import returns_service
+from app.modules.orders import refunds, returns_service
 from app.modules.orders.models import Order, OrderItem, Refund, ReturnItem, ReturnRequest
 from app.modules.orders.service import get_by_code
 from app.modules.users.models import User
@@ -54,6 +54,12 @@ class ReturnRequestOut(Schema):
     resolution_note: str | None
     items: list[ReturnItemOut]
     created_at: datetime
+
+
+class AdminReturnRequestOut(ReturnRequestOut):
+    refund_amount: Decimal | None = Field(
+        description="What was paid back or, while the request is open, what a refund would pay back now."
+    )
 
 
 class ReturnDecisionIn(BaseModel):
@@ -98,6 +104,14 @@ async def _out(db: DbSession, requests: Sequence[ReturnRequest]) -> list[ReturnR
     ]
 
 
+async def _admin_out(db: DbSession, requests: Sequence[ReturnRequest]) -> list[AdminReturnRequestOut]:
+    amounts = await refunds.refund_amounts(db, requests)
+    return [
+        AdminReturnRequestOut(**out.model_dump(), refund_amount=amounts[request.id])
+        for request, out in zip(requests, await _out(db, requests), strict=True)
+    ]
+
+
 async def _request_by_code(db: DbSession, code: str) -> ReturnRequest:
     req = (await db.execute(select(ReturnRequest).where(ReturnRequest.code == code))).scalar_one_or_none()
     if req is None:
@@ -107,8 +121,8 @@ async def _request_by_code(db: DbSession, code: str) -> ReturnRequest:
 
 @router.post("/me/orders/{code}/returns", response_model=ApiResponse[ReturnRequestOut], status_code=201)
 async def request_return(code: str, body: ReturnRequestIn, db: DbSession, user: CurrentUser) -> dict:
-    order = await get_by_code(db, code)
-    if order is None or (order.user_id != user.id and order.phone != user.phone):
+    order = await get_by_code(db, code, for_update=True)
+    if order.user_id != user.id and not (user.is_phone_verified and order.phone == user.phone):
         raise NotFound("Order not found")
     req = await returns_service.create_request(
         db,
@@ -131,7 +145,7 @@ async def my_returns(db: DbSession, user: CurrentUser, page: PageParams = Depend
     return paged(await _out(db, rows), page, total)
 
 
-@admin_router.get("", response_model=ApiResponse[list[ReturnRequestOut]])
+@admin_router.get("", response_model=ApiResponse[list[AdminReturnRequestOut]])
 async def list_requests(
     db: DbSession,
     status: str | None = None,
@@ -143,7 +157,7 @@ async def list_requests(
         stmt = stmt.where(ReturnRequest.status == status)
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = (await db.execute(stmt.offset(page.offset).limit(page.limit))).scalars().all()
-    return paged(await _out(db, rows), page, total)
+    return paged(await _admin_out(db, rows), page, total)
 
 
 @admin_router.get("/refunds", response_model=ApiResponse[list[RefundOut]])
@@ -158,27 +172,26 @@ async def list_refunds(
     return paged(data, page, total)
 
 
-@admin_router.get("/{code}", response_model=ApiResponse[ReturnRequestOut])
+@admin_router.get("/{code}", response_model=ApiResponse[AdminReturnRequestOut])
 async def get_request(
     code: str, db: DbSession, _: User = Depends(require_permissions("returns.read"))
 ) -> dict:
     req = await _request_by_code(db, code)
-    return ok((await _out(db, [req]))[0])
+    return ok((await _admin_out(db, [req]))[0])
 
 
-@admin_router.post("/{code}/decision", response_model=ApiResponse[ReturnRequestOut])
+@admin_router.post("/{code}/decision", response_model=ApiResponse[AdminReturnRequestOut])
 async def decide(
     code: str,
     body: ReturnDecisionIn,
     db: DbSession,
     user: User = Depends(require_permissions("returns.write")),
 ) -> dict:
-    req = await _request_by_code(db, code)
     if (
         body.to == "refunded"
         and not any(r.name == "super_admin" for r in user.roles)
         and "returns.refund" not in user.permission_codes
     ):
         raise Forbidden("Refunding requires the returns.refund permission")
-    req = await returns_service.transition(db, req, body.to, user.id, body.note, body.refund_method)
-    return ok((await _out(db, [req]))[0])
+    req = await returns_service.transition(db, code, body.to, user.id, body.note, body.refund_method)
+    return ok((await _admin_out(db, [req]))[0])

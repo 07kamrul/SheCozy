@@ -182,7 +182,7 @@ def photo_problems(
 
 
 def _is_uploaded(url: str | None) -> bool:
-    return bool(url) and local_path_for(url) is not None and not is_copied_media(url)
+    return url is not None and local_path_for(url) is not None and not is_copied_media(url)
 
 
 def photo_notices(products: Sequence[SheetProduct], unused: Sequence[str]) -> Iterator[Problem]:

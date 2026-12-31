@@ -121,7 +121,13 @@ async def test_same_key_for_another_order_is_refused(client, db, change):
     error = again.json()["error"]
     assert error["code"] == "ORDER_ALREADY_PLACED"
     assert code in error["message"]
-    assert error["details"] == {"order_code": code}
+    assert error["details"] == {
+        "order_code": code,
+        "status": "pending",
+        "payment_method": "cod",
+        "payment_status": "unpaid",
+        "items": [{"variant_id": vid, "qty": 1}],
+    }
     assert await _stock(db, vid) == (10, 1)
 
 

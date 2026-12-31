@@ -10,13 +10,14 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import record_audit
 from app.core.config import get_settings
 from app.core.db import SessionFactory
-from app.core.errors import AppError, Conflict, NotFound
+from app.core.errors import AppError, Conflict, NotFound, ProviderError
 from app.core.tasks import task
 from app.modules.notifications.service import notify_order_event
 from app.modules.orders import service as orders
-from app.modules.orders.models import Order, OrderStatusHistory, Payment
+from app.modules.orders.models import Order, Payment
 from app.modules.orders.schemas import PaymentAction
 from app.modules.payments.providers import InitContext, VerifyResult, provider_for
 
@@ -30,11 +31,12 @@ async def initiate(db: AsyncSession, order: Order) -> PaymentAction:
         raise Conflict("This order is already paid", code="ALREADY_PAID")
     if order.status not in ("pending", "on_hold"):
         raise Conflict("This order can no longer be paid online", code="NOT_PAYABLE")
-    payment = Payment(order_id=order.id, method=order.payment_method, amount=order.grand_total,
+    amount = order.amount_due
+    payment = Payment(order_id=order.id, method=order.payment_method, amount=amount,
                       status="initiated", provider_ref=uuid.uuid4().hex)
     db.add(payment)
     await db.flush()
-    ctx = InitContext(reference=payment.provider_ref or "", order_code=order.code, amount=order.grand_total,
+    ctx = InitContext(reference=payment.provider_ref or "", order_code=order.code, amount=amount,
                       customer_name=order.customer_name, phone=order.phone, email=order.email,
                       address=order.address_text)
     url, provider_id = await provider_for(order.payment_method).initiate(ctx)
@@ -64,11 +66,15 @@ async def _mark_success(db: AsyncSession, payment: Payment, order: Order, result
     payment.raw_response = {**(payment.raw_response or {}), "verify": result.raw}
     order.payment_status = "paid"
     if order.status == "pending":
-        await orders.transition(db, order, "confirmed", "system", None, f"Paid via {payment.method}")
+        note = f"Paid via {payment.method}"
+        await orders.transition(db, order, "confirmed", "system", None, note, is_note_public=True)
 
 
 async def complete(db: AsyncSession, reference: str, params: dict[str, Any]) -> Order:
-    """Verify a gateway callback/IPN. Safe to call repeatedly for the same payment."""
+    """Verify a gateway callback/IPN. Safe to call repeatedly for the same payment.
+
+    When the gateway cannot be asked, nothing changes and the ProviderError names the order.
+    """
     payment = await _payment_by_ref(db, reference)
     order = await db.get(Order, payment.order_id)
     if order is None:
@@ -76,7 +82,10 @@ async def complete(db: AsyncSession, reference: str, params: dict[str, Any]) -> 
     if payment.status == "succeeded":
         return order
     provider_id = (payment.raw_response or {}).get("provider_id")
-    result = await provider_for(payment.method).verify(reference, provider_id, params)
+    try:
+        result = await provider_for(payment.method).verify(reference, provider_id, params)
+    except ProviderError as exc:
+        raise ProviderError(exc.message, details={"order_code": order.code}) from exc
     if result.success:
         await _mark_success(db, payment, order, result)
     else:
@@ -92,25 +101,8 @@ async def complete(db: AsyncSession, reference: str, params: dict[str, Any]) -> 
     return order
 
 
-async def switch_to_cod(db: AsyncSession, order: Order) -> Order:
-    if order.payment_status == "paid" or order.status not in ("pending", "on_hold"):
-        raise Conflict("Payment method can no longer be changed", code="NOT_CHANGEABLE")
-    order.payment_method, order.payment_status = "cod", "unpaid"
-    order.history.append(
-        OrderStatusHistory(
-            from_status=order.status,
-            to_status=order.status,
-            note="Customer switched to cash on delivery",
-            actor_type="customer",
-        )
-    )
-    await db.commit()
-    notify_order_event(order, "order_placed")
-    return order
-
-
 async def record_manual(
-    db: AsyncSession, order: Order, method: str, amount: Decimal, txn_id: str | None
+    db: AsyncSession, order: Order, method: str, amount: Decimal, txn_id: str | None, actor_id: int
 ) -> Payment:
     payment = Payment(
         order_id=order.id,
@@ -124,6 +116,8 @@ async def record_manual(
     db.add(payment)
     paid = sum((p.amount for p in order.payments if p.status == "succeeded"), Decimal("0")) + amount
     order.payment_status = "paid" if paid >= order.grand_total else "partially_paid"
+    after = {"method": method, "amount": str(amount), "txn_id": txn_id}
+    record_audit(db, actor_id, "payment_record", "order", order.code, after=after)
     try:
         await db.commit()
     except IntegrityError as exc:
@@ -141,7 +135,8 @@ async def expire_unpaid() -> None:
             Order.payment_method != "cod", Order.payment_status.in_(("pending", "failed")),
             Order.status == "pending", Order.created_at < cutoff,
         ))).scalars().all()
+        note = "Payment not completed in time"
         for order in stale:
-            await orders.transition(db, order, "cancelled", "system", None, "Payment not completed in time")
+            await orders.transition(db, order, "cancelled", "system", None, note, is_note_public=True)
         await db.commit()
         log.info("expired_unpaid_orders", count=len(stale))

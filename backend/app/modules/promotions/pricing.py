@@ -51,7 +51,8 @@ async def campaign_discounts(db: AsyncSession, product_ids: Iterable[int]) -> di
     )
     best: dict[int, Decimal] = {}
     for pid, pct in rows.all():
-        best[pid] = max(best.get(pid, Decimal("0")), Decimal(pct))
+        if pct is not None:
+            best[pid] = max(best.get(pid, Decimal("0")), pct)
     return best
 
 

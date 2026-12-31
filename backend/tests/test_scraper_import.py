@@ -281,7 +281,7 @@ async def test_import_add_only_keeps_admin_edits_and_adds_new_products(db, tmp_p
 
     # Arrange: first import, then an admin edits name/price and archives the product
     data_dir = _write_catalog(tmp_path / "scraped", [_spec("bra-a", "Bra A", 500)])
-    await import_scraped_data(db, data_dir=data_dir)
+    await import_scraped_data(db, data_dir=data_dir, publish=True)
     name, status, prices = await _product_state(db, "bra-a")
     assert (name, status, prices) == ("Bra A", "active", [500.0])
     from sqlalchemy import update
@@ -295,7 +295,7 @@ async def test_import_add_only_keeps_admin_edits_and_adds_new_products(db, tmp_p
 
     # Act: source changed bra-a and added bra-b; re-import without updating existing rows
     _write_catalog(data_dir, [_spec("bra-a", "Bra A v2", 450), _spec("bra-b", "Bra B", 700)])
-    summary = await import_scraped_data(db, data_dir=data_dir, update_existing=False)
+    summary = await import_scraped_data(db, data_dir=data_dir, update_existing=False, publish=True)
 
     # Assert
     assert await _product_state(db, "bra-a") == ("Admin Name", "archived", [999.0])
@@ -334,7 +334,7 @@ async def test_import_full_sync_mirrors_source_and_seeds_base_data_faqs_featured
             }
         ],
     )
-    summary = await import_scraped_data(db, data_dir=data_dir)
+    summary = await import_scraped_data(db, data_dir=data_dir, publish=True)
 
     prod = (await db.execute(select(Product).where(Product.slug == "bra-a"))).scalar_one()
     cat = (await db.execute(select(Category).where(Category.slug == "padded-bra"))).scalar_one()
@@ -350,7 +350,7 @@ async def test_import_full_sync_mirrors_source_and_seeds_base_data_faqs_featured
     assert (await db.execute(select(func.count()).select_from(Setting))).scalar_one() > 0
 
     _write_catalog(data_dir, [_spec("bra-a", "Bra A v2", 450, is_featured=True)])
-    summary2 = await import_scraped_data(db, data_dir=data_dir, update_existing=True)
+    summary2 = await import_scraped_data(db, data_dir=data_dir, update_existing=True, publish=True)
 
     assert await _product_state(db, "bra-a") == ("Bra A v2", "active", [450.0])
     assert summary2["products_updated"] == 1
@@ -462,7 +462,7 @@ async def test_import_add_only_does_not_restore_items_deleted_or_renamed_in_admi
     faqs = [{"question_en": "How to order?", "answer_en": "Click Buy Now."}]
     banners = [{"image_url": "/media/scraped/banners/d.jpg"}]
     data_dir = _write_catalog(tmp_path / "s", [_spec("bra-a", "Bra A", 500)], faqs=faqs, banners=banners)
-    await import_scraped_data(db, data_dir=data_dir, update_existing=False)
+    await import_scraped_data(db, data_dir=data_dir, update_existing=False, publish=True)
     await db.execute(delete(Banner))
     await db.execute(update(Faq).values(question_en="How do I order?"))
     await db.execute(update(Product).values(slug="bra-a-renamed"))
@@ -470,14 +470,14 @@ async def test_import_add_only_does_not_restore_items_deleted_or_renamed_in_admi
     db.expire_all()
 
     # Act
-    await import_scraped_data(db, data_dir=data_dir, update_existing=False)
+    await import_scraped_data(db, data_dir=data_dir, update_existing=False, publish=True)
 
     # Assert
     assert (await count(Banner), await count(Faq), await count(Product)) == (0, 1, 1)
     assert (await db.execute(select(Category.name_bn))).scalar_one() is None
 
     # Act + Assert: asking for a full match with the source brings the banner back
-    await import_scraped_data(db, data_dir=data_dir, update_existing=True)
+    await import_scraped_data(db, data_dir=data_dir, update_existing=True, publish=True)
     assert await count(Banner) == 1
 
 
@@ -488,12 +488,12 @@ async def test_import_keeps_new_product_as_draft_when_its_category_was_deleted_i
     from scripts.import_scraped import import_scraped_data
 
     data_dir = _write_catalog(tmp_path / "s", [_spec("bra-a", "Bra A", 500)])
-    await import_scraped_data(db, data_dir=data_dir, update_existing=False)
+    await import_scraped_data(db, data_dir=data_dir, update_existing=False, publish=True)
     await db.execute(update(Category).values(slug="renamed-by-admin"))
     db.expire_all()
 
     _write_catalog(data_dir, [_spec("bra-a", "Bra A", 500), _spec("bra-b", "Bra B", 700)])
-    await import_scraped_data(db, data_dir=data_dir, update_existing=False)
+    await import_scraped_data(db, data_dir=data_dir, update_existing=False, publish=True)
 
     assert (await _product_state(db, "bra-a"))[1] == "active"
     assert (await _product_state(db, "bra-b"))[1] == "draft"

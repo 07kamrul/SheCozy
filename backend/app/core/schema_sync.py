@@ -26,27 +26,32 @@ class SchemaSyncError(Exception):
     """Raised when a missing column cannot be added safely."""
 
 
-def _model_default(column: sa.Column) -> Any:
+def _model_default(conn: sa.Connection, column: sa.Column) -> Any:
     """Python-side default that is safe to give every existing row, or None."""
-    if column.default is None:
+    default = column.default
+    if default is None or not (default.is_scalar or default.is_callable):
         return None
-    if column.default.is_scalar:
-        return column.default.arg
-    if column.default.is_callable:
-        value = column.default.arg(None)
-        # Empty containers only: generated values (tokens, timestamps) must differ per row.
-        return value if value in ({}, []) else None
-    return None
+    value = conn.scalar(default)
+    # Of the generated values only empty containers: others (tokens, timestamps) must differ per row.
+    return value if default.is_scalar or value in ({}, []) else None
 
 
 def _has_rows(conn: sa.Connection, table: sa.Table) -> bool:
     return conn.execute(sa.select(sa.literal(1)).select_from(table).limit(1)).first() is not None
 
 
-def _bare_column(column: sa.Column, *, nullable: bool) -> sa.Column:
+def _bare_column(column: sa.Column, *, nullable: bool | None) -> sa.Column:
     """Detached column without keys or indexes; _add_constraints creates those from the model."""
-    server_default = column.server_default.arg if column.server_default is not None else None
-    return sa.Column(column.name, column.type, server_default=server_default, nullable=nullable)
+    server_default = column.server_default
+    if server_default is None:
+        return sa.Column(column.name, column.type, nullable=nullable)
+    if not isinstance(server_default, sa.DefaultClause):  # an identity or a computed column
+        raise SchemaSyncError(
+            f"{column.table.name}.{column.name} gets its values from the database; "
+            "write an Alembic migration that adds it"
+        )
+    default = sa.DefaultClause(server_default.arg)
+    return sa.Column(column.name, column.type, server_default=default, nullable=nullable)
 
 
 def _add_column(conn: sa.Connection, ops: Operations, column: sa.Column) -> None:
@@ -56,7 +61,7 @@ def _add_column(conn: sa.Connection, ops: Operations, column: sa.Column) -> None
         ops.add_column(table.name, _bare_column(column, nullable=column.nullable), schema=table.schema)
         return
 
-    default = _model_default(column)
+    default = _model_default(conn, column)
     if default is None:
         raise SchemaSyncError(
             f"{table.name}.{column.name} is required, has no default and {table.name} already has rows; "
@@ -73,8 +78,9 @@ def _add_constraints(conn: sa.Connection, table: sa.Table, added: set[str]) -> N
     Postgres drops these together with their column, so they cannot exist already.
     """
     for constraint in table.constraints:
-        is_supported = isinstance(constraint, sa.UniqueConstraint | sa.ForeignKeyConstraint)
-        if is_supported and added & {c.name for c in constraint.columns}:
+        if not isinstance(constraint, sa.UniqueConstraint | sa.ForeignKeyConstraint):
+            continue
+        if added & {c.name for c in constraint.columns}:
             conn.execute(AddConstraint(constraint))
     for index in table.indexes:
         if added & {c.name for c in index.columns}:

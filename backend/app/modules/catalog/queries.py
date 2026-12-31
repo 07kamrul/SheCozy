@@ -119,7 +119,8 @@ async def category_detail(db: AsyncSession, slug: str) -> CategoryDetail:
     if cat is None:
         raise NotFound("Category not found")
     all_rows = {c.id: c for c in (await db.execute(select(Category))).scalars().all()}
-    breadcrumb, cursor = [], cat
+    breadcrumb: list[CategoryOut] = []
+    cursor = cat
     while cursor.parent_id and cursor.parent_id in all_rows:
         cursor = all_rows[cursor.parent_id]
         breadcrumb.insert(0, CategoryOut.model_validate(cursor))

@@ -5,6 +5,7 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -21,18 +22,23 @@ from app.modules.inventory import service as inventory
 from app.modules.notifications.service import notify_order_event
 from app.modules.orders import risk
 from app.modules.orders.models import CustomerBlocklist, Order, OrderItem, OrderStatusHistory
-from app.modules.orders.schemas import AddressIn, CustomerIn, LineIn, QuoteOut
+from app.modules.orders.schemas import AddressIn, CustomerIn, LineIn, PaymentAction, QuoteOut
+from app.modules.orders.state import RESERVED_STATES
+from app.modules.payments import service as payments
+from app.modules.payments.providers import provider_for
 from app.modules.promotions.coupons import evaluate_coupon
 from app.modules.promotions.models import CouponRedemption
 from app.modules.shipping.fees import AreaInfo, delivery_fee, resolve_area
 from app.modules.users.models import User
 
 ZERO = Decimal("0")
+CUSTOMER_SOURCES = frozenset({"web", "app"})  # placed by the shopper; every other source is staff
 
 
 @dataclass(frozen=True)
 class Totals:
     lines: list[cart_service.CartLineOut]
+    line_discounts: tuple[Decimal, ...]
     subtotal: Decimal
     discount: Decimal
     shipping_fee: Decimal
@@ -65,10 +71,12 @@ async def compute_totals(
     priced = await cart_service.price_lines(db, items)
     subtotal = sum((line.line_total for line in priced.lines), ZERO)
     discount, free_ship, coupon_error, coupon_id = ZERO, False, None, None
+    line_discounts = tuple(ZERO for _ in priced.lines)
     if coupon_code:
         try:
             result = await evaluate_coupon(db, coupon_code, priced.priced, phone)
             discount, free_ship, coupon_id = result.discount, result.free_shipping, result.coupon.id
+            line_discounts = result.line_discounts
         except AppError as exc:
             if strict_coupon:
                 raise
@@ -76,9 +84,9 @@ async def compute_totals(
     area = await resolve_area(db, area_id)
     weight = sum(i.variant.weight_grams * i.qty for i in items)
     fee = delivery_fee(area.zone, subtotal - discount, weight, free_ship)
-    return Totals(lines=priced.lines, subtotal=subtotal, discount=discount, shipping_fee=fee,
-                  grand_total=subtotal - discount + fee, coupon_code=coupon_code, coupon_error=coupon_error,
-                  coupon_id=coupon_id, area=area, weight=weight)
+    return Totals(lines=priced.lines, line_discounts=line_discounts, subtotal=subtotal, discount=discount,
+                  shipping_fee=fee, grand_total=subtotal - discount + fee, coupon_code=coupon_code,
+                  coupon_error=coupon_error, coupon_id=coupon_id, area=area, weight=weight)
 
 
 def otp_required(payment_method: str, grand_total: Decimal, phone: str | None, user: User | None) -> bool:
@@ -87,6 +95,16 @@ def otp_required(payment_method: str, grand_total: Decimal, phone: str | None, u
     if user is not None and user.is_phone_verified and phone and user.phone == phone:
         return False
     return grand_total >= Decimal(get_settings().cod_otp_threshold)
+
+
+async def require_verified_phone(
+    payment_method: str, grand_total: Decimal, phone: str, user: User | None, otp_token: str | None
+) -> None:
+    if not otp_required(payment_method, grand_total, phone, user):
+        return
+    if await checkout_otp_phone(otp_token) != phone:
+        raise Forbidden("Please verify your phone number to place this order", code="OTP_REQUIRED",
+                        details={"phone": phone})
 
 
 async def quote(
@@ -182,29 +200,47 @@ def _build_order(
         ip=cmd.ip,
     )
     order.items = [
-        OrderItem(
-            variant_id=line.variant_id,
-            product_id=line.product_id,
-            product_name=line.product_name,
-            product_slug=line.product_slug,
-            variant_label=line.variant_label,
-            sku=line.sku,
-            image_url=line.image_url,
-            unit_price=line.unit_price,
-            qty=line.qty,
-            line_total=line.line_total,
-        )
-        for line in t.lines
+        _order_item(line, discount) for line, discount in zip(t.lines, t.line_discounts, strict=True)
     ]
     order.history = [
         OrderStatusHistory(
             to_status="pending",
-            actor_type="customer" if cmd.source in ("web", "app") else "staff",
+            actor_type="customer" if cmd.source in CUSTOMER_SOURCES else "staff",
             note=f"Order placed via {cmd.source}",
         )
     ]
     order.payments, order.shipments = [], []
+    if assessment.level == "high" and cmd.payment_method == "cod":
+        hold(order)
     return order
+
+
+def _order_item(line: cart_service.CartLineOut, discount: Decimal) -> OrderItem:
+    return OrderItem(
+        variant_id=line.variant_id,
+        product_id=line.product_id,
+        product_name=line.product_name,
+        product_slug=line.product_slug,
+        variant_label=line.variant_label,
+        sku=line.sku,
+        image_url=line.image_url,
+        unit_price=line.unit_price,
+        qty=line.qty,
+        line_total=line.line_total,
+        discount=discount,
+    )
+
+
+def hold(order: Order) -> None:
+    order.status = "on_hold"
+    order.history.append(
+        OrderStatusHistory(
+            from_status="pending",
+            to_status="on_hold",
+            note="High risk: verify before confirming",
+            actor_type="system",
+        )
+    )
 
 
 def _quantities(lines: Iterable[LineIn | OrderItem]) -> Counter[int]:
@@ -244,65 +280,116 @@ def _is_same_order(placed: Order, cmd: PlaceCommand) -> bool:
     )
 
 
+def _saved_order(order: Order) -> dict[str, Any]:
+    """What a client needs to go on with an order that is saved although its request was refused or failed.
+
+    An app with a bag of its own takes out the items that are ordered, and keeps what was added since.
+    """
+    return {
+        "order_code": order.code,
+        "status": order.status,
+        "payment_method": order.payment_method,
+        "payment_status": order.payment_status,
+        "items": [{"variant_id": item.variant_id, "qty": item.qty} for item in order.items],
+    }
+
+
 async def _already_placed(db: AsyncSession, cmd: PlaceCommand) -> Order | None:
-    """The order that this key placed before. The same key for another order is refused, not mixed up."""
+    """The order that this key placed before.
+
+    The same key for another order is refused, not mixed up. So is one whose order was cancelled or sent
+    meanwhile: returning that order would tell the shopper that a new parcel is on its way.
+    """
     if not cmd.idempotency_key:
         return None
     stmt = select(Order).where(Order.idempotency_key == cmd.idempotency_key)
     placed = (await db.execute(stmt)).scalar_one_or_none()
-    if placed is not None and not _is_same_order(placed, cmd):
+    if placed is None:
+        return None
+    if placed.status == "cancelled":
+        raise Conflict(
+            f"Your order {placed.code} was cancelled. Please order again if you still want these items.",
+            code="ORDER_CANCELLED",
+            details=_saved_order(placed),
+        )
+    if placed.status not in RESERVED_STATES:
+        raise Conflict(
+            f"Your order {placed.code} was already sent. Please order again if you want the same once more.",
+            code="ORDER_ALREADY_SENT",
+            details=_saved_order(placed),
+        )
+    if not _is_same_order(placed, cmd):
         raise Conflict(
             f"Your order {placed.code} has already been placed. Please contact us if you want to change it.",
             code="ORDER_ALREADY_PLACED",
-            details={"order_code": placed.code},
+            details=_saved_order(placed),
         )
     return placed
 
 
 async def place_order(db: AsyncSession, cmd: PlaceCommand, cart: Cart | None, user: User | None) -> Order:
+    """Place an order, once per key: the same request again gets the order that is already there."""
     if (existing := await _already_placed(db, cmd)) is not None:
         return existing
-    phone = normalize_phone(cmd.customer.phone)
-    await _guard_customer(db, phone)
-    items = await _items_for(db, cart, cmd.lines)
-    unavailable = [i for i in items if not i.variant.is_active or i.variant.product.status != "active"]
-    if unavailable:
-        raise AppError(
-            "Some items are no longer available. Please review your cart.", code="ITEM_UNAVAILABLE"
-        )
-    code = cmd.coupon_code or (cart.coupon_code if cart and not cmd.lines else None)
-    t = await compute_totals(db, items, cmd.address.area_id, code, phone, strict_coupon=True)
-    needs_otp = not cmd.skip_otp and otp_required(cmd.payment_method, t.grand_total, phone, user)
-    if needs_otp and await checkout_otp_phone(cmd.otp_token) != phone:
-        raise Forbidden("Please verify your phone number to place this order", code="OTP_REQUIRED",
-                        details={"phone": phone})
-    assessment = await risk.assess(db, phone, t.area.zone.code, t.grand_total, cmd.payment_method, cmd.ip)
-    order = _build_order(cmd, phone, t, user, assessment)
-    order.affiliate_user_id = await _affiliate_id(db, cmd.affiliate_code)
-    if assessment.level == "high" and cmd.payment_method == "cod":
-        order.status = "on_hold"
-        order.history.append(
-            OrderStatusHistory(
-                from_status="pending",
-                to_status="on_hold",
-                note="High risk: verify before confirming",
-                actor_type="system",
-            )
-        )
-    await inventory.reserve(db, [inventory.StockLine(i.variant_id, i.qty) for i in items])
-    db.add(order)
     try:
-        await db.flush()
-    except IntegrityError:
+        return await _place_new(db, cmd, cart, user)
+    except (AppError, IntegrityError):
+        # A second request with this key may have been faster, and have taken the last piece or the bag.
         await db.rollback()
         if (existing := await _already_placed(db, cmd)) is not None:
             return existing
         raise
+
+
+async def start_payment(db: AsyncSession, order: Order) -> PaymentAction | None:
+    """Where to pay a new order, or None when nothing is paid online.
+
+    The order is saved by now. So when the payment cannot start, the error names it, and the shopper can pay
+    it later or switch to cash instead of ordering again.
+    """
+    if order.payment_method == "cod" or order.payment_status == "paid":
+        return None
+    saved = _saved_order(order)
+    try:
+        return await payments.initiate(db, order)
+    except AppError as exc:
+        raise type(exc)(exc.message, exc.code, {**exc.details, **saved}) from exc
+
+
+def _require_way_to_pay(cmd: PlaceCommand) -> None:
+    """A shopper pays online right after ordering, so that must work. Staff record payments by hand."""
+    if cmd.source in CUSTOMER_SOURCES and cmd.payment_method != "cod":
+        provider_for(cmd.payment_method)
+
+
+async def _sellable_items(db: AsyncSession, cart: Cart | None, lines: list[LineIn] | None) -> list[CartItem]:
+    items = await _items_for(db, cart, lines)
+    if any(not i.variant.is_active or i.variant.product.status != "active" for i in items):
+        raise AppError(
+            "Some items are no longer available. Please review your cart.", code="ITEM_UNAVAILABLE"
+        )
+    return items
+
+
+async def _place_new(db: AsyncSession, cmd: PlaceCommand, cart: Cart | None, user: User | None) -> Order:
+    _require_way_to_pay(cmd)
+    phone = normalize_phone(cmd.customer.phone)
+    await _guard_customer(db, phone)
+    items = await _sellable_items(db, cart, cmd.lines)
+    code = cmd.coupon_code or (cart.coupon_code if cart and not cmd.lines else None)
+    t = await compute_totals(db, items, cmd.address.area_id, code, phone, strict_coupon=True)
+    if not cmd.skip_otp:
+        await require_verified_phone(cmd.payment_method, t.grand_total, phone, user, cmd.otp_token)
+    assessment = await risk.assess(db, phone, t.area.zone.code, t.grand_total, cmd.payment_method, cmd.ip)
+    order = _build_order(cmd, phone, t, user, assessment)
+    order.affiliate_user_id = await _affiliate_id(db, cmd.affiliate_code)
+    costs = {i.variant_id: i.variant.cost_price for i in items}
+    for item in order.items:
+        item.unit_cost = costs[item.variant_id]
+    await inventory.reserve(db, [inventory.StockLine(i.variant_id, i.qty) for i in items])
+    db.add(order)
+    await db.flush()
     order.code = f"SC{100000 + order.id}"
-    for vid, unit_cost in [(i.variant_id, i.variant.cost_price) for i in items]:
-        for oi in order.items:
-            if oi.variant_id == vid:
-                oi.unit_cost = unit_cost
     if t.coupon_id:
         db.add(
             CouponRedemption(

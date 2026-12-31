@@ -4572,6 +4572,28 @@
     }
    }
   },
+  "/api/v1/checkout/payment-methods": {
+   "get": {
+    "tags": [
+     "orders"
+    ],
+    "summary": "Payment Methods",
+    "description": "Ways to pay that work right now, for the checkout to offer.",
+    "operationId": "payment_methods_api_v1_checkout_payment_methods_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponse_list_Literal__cod____bkash____sslcommerz____"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/checkout/quote": {
    "post": {
     "tags": [
@@ -5626,7 +5648,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/ApiResponse_list_ReturnRequestOut__"
+         "$ref": "#/components/schemas/ApiResponse_list_AdminReturnRequestOut__"
         }
        }
       }
@@ -5734,7 +5756,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/ApiResponse_ReturnRequestOut_"
+         "$ref": "#/components/schemas/ApiResponse_AdminReturnRequestOut_"
         }
        }
       }
@@ -5791,7 +5813,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/ApiResponse_ReturnRequestOut_"
+         "$ref": "#/components/schemas/ApiResponse_AdminReturnRequestOut_"
         }
        }
       }
@@ -7706,6 +7728,11 @@
     ],
     "summary": "Fallback To Cod",
     "operationId": "fallback_to_cod_api_v1_payments__code__cod_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
     "parameters": [
      {
       "name": "code",
@@ -7722,7 +7749,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/PhoneIn"
+        "$ref": "#/components/schemas/CashSwitchIn"
        }
       }
      }
@@ -13486,13 +13513,6 @@
       "type": "array",
       "title": "Items"
      },
-     "history": {
-      "items": {
-       "$ref": "#/components/schemas/StatusEventOut"
-      },
-      "type": "array",
-      "title": "History"
-     },
      "shipments": {
       "items": {
        "$ref": "#/components/schemas/ShipmentOut"
@@ -13567,6 +13587,17 @@
       ],
       "title": "Cancel Reason"
      },
+     "amount_due": {
+      "type": "string",
+      "title": "Amount Due"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/AdminStatusEventOut"
+      },
+      "type": "array",
+      "title": "History"
+     },
      "payments": {
       "items": {
        "$ref": "#/components/schemas/PaymentOut"
@@ -13598,7 +13629,6 @@
      "delivered_at",
      "cancelled_at",
      "items",
-     "history",
      "shipments",
      "id",
      "address_line",
@@ -13609,6 +13639,8 @@
      "risk_score",
      "risk_reasons",
      "cancel_reason",
+     "amount_due",
+     "history",
      "payments"
     ],
     "title": "AdminOrderOut"
@@ -14283,6 +14315,90 @@
     ],
     "title": "AdminQuestionOut"
    },
+   "AdminReturnRequestOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "order_code": {
+      "type": "string",
+      "title": "Order Code"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "resolution_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolution Note"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ReturnItemOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "refund_amount": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refund Amount",
+      "description": "What was paid back or, while the request is open, what a refund would pay back now."
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "order_code",
+     "type",
+     "reason",
+     "status",
+     "description",
+     "resolution_note",
+     "items",
+     "created_at",
+     "refund_amount"
+    ],
+    "title": "AdminReturnRequestOut"
+   },
    "AdminReviewOut": {
     "properties": {
      "id": {
@@ -14505,6 +14621,59 @@
      "remitted_at"
     ],
     "title": "AdminShipmentRow"
+   },
+   "AdminStatusEventOut": {
+    "properties": {
+     "from_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From Status"
+     },
+     "to_status": {
+      "type": "string",
+      "title": "To Status"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "is_note_public": {
+      "type": "boolean",
+      "title": "Is Note Public"
+     },
+     "actor_type": {
+      "type": "string",
+      "title": "Actor Type"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "from_status",
+     "to_status",
+     "note",
+     "is_note_public",
+     "actor_type",
+     "created_at"
+    ],
+    "title": "AdminStatusEventOut"
    },
    "AdminVariantOut": {
     "properties": {
@@ -14968,6 +15137,47 @@
     },
     "type": "object",
     "title": "ApiResponse[AdminQuestionOut]"
+   },
+   "ApiResponse_AdminReturnRequestOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AdminReturnRequestOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ErrorBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PageMeta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "title": "ApiResponse[AdminReturnRequestOut]"
    },
    "ApiResponse_AdminReviewOut_": {
     "properties": {
@@ -17702,6 +17912,51 @@
     "type": "object",
     "title": "ApiResponse[list[AdminQuestionOut]]"
    },
+   "ApiResponse_list_AdminReturnRequestOut__": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/AdminReturnRequestOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Data"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ErrorBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PageMeta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "title": "ApiResponse[list[AdminReturnRequestOut]]"
+   },
    "ApiResponse_list_AdminReviewOut__": {
     "properties": {
      "success": {
@@ -18601,6 +18856,56 @@
     },
     "type": "object",
     "title": "ApiResponse[list[ImageMatch]]"
+   },
+   "ApiResponse_list_Literal__cod____bkash____sslcommerz____": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string",
+         "enum": [
+          "cod",
+          "bkash",
+          "sslcommerz"
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Data"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ErrorBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PageMeta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "title": "ApiResponse[list[Literal['cod', 'bkash', 'sslcommerz']]]"
    },
    "ApiResponse_list_MovementOut__": {
     "properties": {
@@ -21538,6 +21843,33 @@
      "total_weight_grams"
     ],
     "title": "CartOut"
+   },
+   "CashSwitchIn": {
+    "properties": {
+     "phone": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 10,
+      "title": "Phone"
+     },
+     "otp_token": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Otp Token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "phone"
+    ],
+    "title": "CashSwitchIn"
    },
    "CategoryDetail": {
     "properties": {
@@ -24916,19 +25248,19 @@
       "type": "array",
       "title": "Items"
      },
-     "history": {
-      "items": {
-       "$ref": "#/components/schemas/StatusEventOut"
-      },
-      "type": "array",
-      "title": "History"
-     },
      "shipments": {
       "items": {
        "$ref": "#/components/schemas/ShipmentOut"
       },
       "type": "array",
       "title": "Shipments"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/StatusEventOut"
+      },
+      "type": "array",
+      "title": "History"
      }
     },
     "type": "object",
@@ -24954,8 +25286,8 @@
      "delivered_at",
      "cancelled_at",
      "items",
-     "history",
-     "shipments"
+     "shipments",
+     "history"
     ],
     "title": "OrderOut"
    },
@@ -28597,6 +28929,12 @@
        }
       ],
       "title": "Note"
+     },
+     "is_note_public": {
+      "type": "boolean",
+      "title": "Is Note Public",
+      "description": "Whether the customer can read the note.",
+      "default": false
      }
     },
     "type": "object",
@@ -28651,7 +28989,8 @@
      "actor_type",
      "created_at"
     ],
-    "title": "StatusEventOut"
+    "title": "StatusEventOut",
+    "description": "A step of an order as its customer sees it, without the notes that are only for staff."
    },
    "StatusIn": {
     "properties": {

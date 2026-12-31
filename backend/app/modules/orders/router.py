@@ -12,15 +12,22 @@ from app.modules.orders.schemas import (
     CancelIn,
     OrderOut,
     OrderSummary,
+    PaymentMethod,
     PlaceOrderIn,
     PlaceOrderOut,
     QuoteIn,
     QuoteOut,
     TrackOut,
 )
-from app.modules.payments import service as payments
+from app.modules.payments.providers import available_methods
 
 router = APIRouter(tags=["orders"])
+
+
+@router.get("/checkout/payment-methods", response_model=ApiResponse[list[PaymentMethod]])
+async def payment_methods() -> dict:
+    """Ways to pay that work right now, for the checkout to offer."""
+    return ok(available_methods())
 
 
 @router.post("/checkout/quote", response_model=ApiResponse[QuoteOut])
@@ -47,9 +54,7 @@ async def place_order(
         ip=client_ip(request),
     )
     order = await checkout.place_order(db, cmd, cart, user)
-    action = None
-    if order.payment_method != "cod" and order.payment_status != "paid":
-        action = await payments.initiate(db, order)
+    action = await checkout.start_payment(db, order)
     order = await service.get_by_code(db, order.code)
     return ok(PlaceOrderOut(order=OrderOut.model_validate(order), payment_action=action))
 

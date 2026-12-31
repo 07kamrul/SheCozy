@@ -1,5 +1,6 @@
 """Uploading many products at once: check first, then create all of them or none."""
 
+import asyncio
 import csv
 import io
 from decimal import Decimal
@@ -182,6 +183,31 @@ async def test_uploading_the_same_list_twice_does_not_double_the_products(
 
     assert (2, 'The shop has a product called "Lace Bra" already.') in _messages(again["errors"])
     assert await _count(db, Product) == before
+
+
+async def test_the_same_list_sent_twice_at_the_same_moment_is_saved_once(
+    client: AsyncClient, db: AsyncSession, staff: Staff
+) -> None:
+    before = await _count(db, Product)
+
+    both = await asyncio.gather(*(_save(client, staff, *LACE_BRA, photos=PHOTOS) for _ in range(2)))
+
+    assert sorted(answer["is_saved"] for answer in both) == [False, True]
+    [refused] = [answer for answer in both if not answer["is_saved"]]
+    assert (2, 'The shop has a product called "Lace Bra" already.') in _messages(refused["errors"])
+    assert await _count(db, Product) == before + 1
+
+
+async def test_two_lists_sent_at_the_same_moment_add_their_new_colour_once(
+    client: AsyncClient, db: AsyncSession, staff: Staff
+) -> None:
+    lists = [f"{name} Bra,,Push Up Bra,,,34,Wine,500,,3,,," for name in ("Satin", "Cotton")]
+
+    both = await asyncio.gather(*(_save(client, staff, row) for row in lists))
+
+    assert [answer["is_saved"] for answer in both] == [True, True]
+    wine = select(func.count()).select_from(AttributeValue).where(AttributeValue.value == "Wine")
+    assert (await db.execute(wine)).scalar_one() == 1
 
 
 # --- Categories, brands, sizes and colours ---

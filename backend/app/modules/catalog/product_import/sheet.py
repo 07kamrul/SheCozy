@@ -159,12 +159,14 @@ def _photos(rows: Sequence[_Row]) -> tuple[SheetPhoto, ...]:
 def _variants(rows: Sequence[_Row]) -> tuple[list[SheetVariant], list[Problem]]:
     found: dict[tuple[str, str], SheetVariant] = {}
     problems = []
-    for row in (row for row in rows if row.is_right):
+    for row in rows:
+        if not row.is_right or row.price is None or row.cost_price is None or row.stock is None:
+            continue  # its mistakes are in the answer already
         repeated = []
         for size, color in combinations(row.size or ("",), row.colour or ("",)):
             key = (match_key(size), match_key(color))
             variant = SheetVariant(
-                row.number, size, color, row.price, row.old_price, row.cost_price, row.stock, row.sku
+                row.number, size, color, row.price, row.old_price, row.cost_price, row.stock, row.sku or ""
             )
             if found.setdefault(key, variant) is not variant:
                 repeated.append(found[key])
@@ -252,8 +254,9 @@ def _read_products(titles: Sequence[str], lines: Sequence[tuple[int, list[str]]]
     columns = [_column(title) for title in titles]
     read_rows = [_read_row(number, dict(zip(columns, cells, strict=False))) for number, cells in lines]
     groups: dict[str, list[_Row]] = {}
-    for row in (row for row, _ in read_rows if row.name):
-        groups.setdefault(match_key(row.name), []).append(row)
+    for row, _ in read_rows:
+        if row.name:
+            groups.setdefault(match_key(row.name), []).append(row)
     read_products = [_product(rows) for rows in groups.values()]
     products = tuple(product for product, _ in read_products if product and product.variants)
     errors = [

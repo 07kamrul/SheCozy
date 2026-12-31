@@ -48,13 +48,12 @@ def _build(rows: list[tuple[int, int, list[float]]]) -> _Snapshot:
     lengths = np.bincount([len(r[2]) for r in rows])
     dims = int(lengths.argmax())
     kept = [r for r in rows if len(r[2]) == dims]
-    matrix = np.asarray([r[2] for r in kept], dtype=np.float32)
-    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
-    matrix = matrix / np.where(norms == 0, 1, norms)
+    vectors = np.asarray([r[2] for r in kept], dtype=np.float32)
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
     return _Snapshot(
         np.asarray([r[0] for r in kept], dtype=np.int64),
         np.asarray([r[1] for r in kept], dtype=np.int64),
-        matrix,
+        vectors / np.where(norms == 0, 1, norms),
         time.monotonic(),
     )
 
@@ -88,7 +87,7 @@ class ImageIndex:
                     func.cardinality(ProductImage.embedding) > 0,
                 )
             )
-            rows = [(i, p, list(e)) for i, p, e in (await db.execute(stmt)).all()]
+            rows = [(i, p, list(e)) for i, p, e in (await db.execute(stmt)).all() if e is not None]
             self._snapshot = _build(rows)
             self._stale = False
             log.info("image_index_loaded", images=len(self._snapshot.image_ids), dims=self._snapshot.dims)

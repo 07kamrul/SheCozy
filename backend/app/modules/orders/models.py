@@ -4,6 +4,7 @@ from typing import Any
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     DateTime,
     ForeignKey,
     Index,
@@ -13,6 +14,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
@@ -66,6 +68,15 @@ class Order(IdMixin, TimestampMixin, Base):
 
     __table_args__ = (Index("ix_orders_status_created", "status", "created_at"),)
 
+    @property
+    def amount_due(self) -> Decimal:
+        """What the customer still has to pay, online or to the courier: the total less any advance."""
+        nothing = Decimal("0.00")
+        if self.payment_status == "paid":
+            return nothing
+        paid = sum((payment.amount for payment in self.payments if payment.status == "succeeded"), ZERO)
+        return max(self.grand_total - paid, nothing)
+
 
 class OrderItem(IdMixin, Base):
     __tablename__ = "order_items"
@@ -81,6 +92,8 @@ class OrderItem(IdMixin, Base):
     unit_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=ZERO)
     qty: Mapped[int] = mapped_column(Integer)
     line_total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    # The line's share of orders.discount_total; NULL on orders from before it was recorded.
+    discount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
 
 
 class OrderStatusHistory(IdMixin, Base):
@@ -89,9 +102,15 @@ class OrderStatusHistory(IdMixin, Base):
     from_status: Mapped[str | None] = mapped_column(String(20))
     to_status: Mapped[str] = mapped_column(String(20))
     note: Mapped[str | None] = mapped_column(String(500))
+    is_note_public: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     actor_type: Mapped[str] = mapped_column(String(10), default="system")
     actor_id: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    @property
+    def public_note(self) -> str | None:
+        """The note as the customer may read it. Notes are for staff unless they say otherwise."""
+        return self.note if self.is_note_public else None
 
 
 class Payment(IdMixin, TimestampMixin, Base):
