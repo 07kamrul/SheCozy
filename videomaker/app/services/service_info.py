@@ -24,7 +24,7 @@ NO_FFMPEG = "FFmpeg was not found on this server, so no video can be made."
 def _where_the_photo_goes(backend: BackendStatus) -> str:
     if backend.active_backend in CLOUD_ENGINES:
         name = ENGINE_NAMES[backend.active_backend]
-        return f"{backend.guidance} Photos of outer garments are sent to {name}, which keeps them by its own rules."
+        return f"{backend.guidance} Photos of them are sent to {name}, which keeps them by its own rules."
     return f"{backend.guidance} Your photo stays on this server."
 
 

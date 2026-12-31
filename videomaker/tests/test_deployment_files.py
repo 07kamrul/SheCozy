@@ -80,7 +80,14 @@ def test_the_example_file_shows_the_real_defaults() -> None:
 
 @pytest.mark.parametrize(
     "name",
-    ["entrypoint.sh", "Dockerfile", "docker-compose.dokploy.yml", ".env.example", "README.md", "app/config.py"],
+    [
+        "entrypoint.sh",
+        "Dockerfile",
+        "docker-compose.dokploy.yml",
+        ".env.example",
+        "README.md",
+        "app/config.py",
+    ],
 )
 def test_the_number_of_workers_cannot_be_changed(name: str) -> None:
     """Limits and finished videos live in the memory of one process."""

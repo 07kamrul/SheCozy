@@ -44,7 +44,9 @@ VOICE_NAMES: dict[VoiceOption, str | None] = {
 }
 SCENE_SECONDS: dict[Speed, float] = {"slow": 4.2, "normal": 3.4, "fast": 2.5}
 END_CARD_TEXTS: dict[Language, str] = {"bn": "অর্ডার করতে ইনবক্স করুন", "en": "Inbox to Order Now"}
-UNNAMED_GARMENT = "Please choose the type of garment from the list, or name it in your text (for example: kurti)."
+UNNAMED_GARMENT = (
+    "Please choose the type of garment from the list, or name it in your text, for example kurti."
+)
 
 
 class UnclearInstructionError(ValueError):

@@ -102,7 +102,9 @@ class CloudBackend(ABC):
     async def _order(self, client: httpx.AsyncClient, req: TryOnRequest) -> bytes:
         """Ask for the picture and return its bytes."""
 
-    async def _call(self, client: httpx.AsyncClient, method: str, url: object, **options: Any) -> httpx.Response:
+    async def _call(
+        self, client: httpx.AsyncClient, method: str, url: object, **options: Any
+    ) -> httpx.Response:
         checked = check_provider_url(
             url, self._provider["allowed_hosts"], self._provider.get("allowed_host_suffixes", ())
         )
@@ -111,7 +113,9 @@ class CloudBackend(ABC):
             raise VTONProviderError(f"{self.name} answered with status {response.status_code}")
         return response
 
-    async def _call_json(self, client: httpx.AsyncClient, method: str, url: str, **options: Any) -> dict[str, Any]:
+    async def _call_json(
+        self, client: httpx.AsyncClient, method: str, url: str, **options: Any
+    ) -> dict[str, Any]:
         response = await self._call(client, method, url, headers=self._headers, **options)
         try:
             answer = response.json()

@@ -17,7 +17,9 @@ def _read_settings() -> Settings:
     except ValidationError as error:
         # Only names and reasons: the values may be secret.
         problems = [
-            ": ".join([*(str(name).upper() for name in item["loc"]), item["msg"].removeprefix("Value error, ")])
+            ": ".join(
+                [*(str(name).upper() for name in item["loc"]), item["msg"].removeprefix("Value error, ")]
+            )
             for item in error.errors(include_url=False, include_input=False)
         ]
         raise SystemExit(f"The service cannot start. {' '.join(problems)}") from None

@@ -52,7 +52,19 @@ def loudest_sound(video: Path) -> float:
 
 def picture_at(video: Path, second: float) -> Image.Image:
     frame = video.with_suffix(".png")
-    command = ["ffmpeg", "-y", "-v", "error", "-ss", str(second), "-i", str(video), "-frames:v", "1", str(frame)]
+    command = [
+        "ffmpeg",
+        "-y",
+        "-v",
+        "error",
+        "-ss",
+        str(second),
+        "-i",
+        str(video),
+        "-frames:v",
+        "1",
+        str(frame),
+    ]
     subprocess.run(command, check=True, capture_output=True)
     with Image.open(frame) as picture:
         return picture.convert("RGB")
@@ -81,7 +93,9 @@ def test_every_garment_type_gives_a_playable_video(
     is_underwear = case_id.startswith("inner_")
     assert answer["presentation_mode"] == ("boutique_mannequin" if is_underwear else "studio_model")
     assert len(answer["dressed_previews"]) >= 2
-    assert [reason for preview in answer["dressed_previews"] for reason in preview["quality"]["reasons"]] == []
+    assert [
+        reason for preview in answer["dressed_previews"] for reason in preview["quality"]["reasons"]
+    ] == []
     assert len(answer["storyboard"]) == 4
 
     details = media_details(video)

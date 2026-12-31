@@ -36,7 +36,10 @@ class FakeRenderer:
             await waiting
         output.write_bytes(b"video")
         return FinishedReel(
-            path=output, scene_seconds=[2.5] * len(plan.scenes), voice_problem="No voice here.", silent_scenes=4
+            path=output,
+            scene_seconds=[2.5] * len(plan.scenes),
+            voice_problem="No voice here.",
+            silent_scenes=4,
         )
 
 
@@ -50,7 +53,10 @@ def renderer(monkeypatch: pytest.MonkeyPatch) -> FakeRenderer:
 @pytest.fixture
 def form(all_dress_fixtures: dict[str, Path]) -> dict[str, Any]:
     picture = all_dress_fixtures["full_dress"].read_bytes()
-    return {"files": {"garment_image": ("dress.png", picture, "image/png")}, "data": {"garment_case": "full_dress"}}
+    return {
+        "files": {"garment_image": ("dress.png", picture, "image/png")},
+        "data": {"garment_case": "full_dress"},
+    }
 
 
 def left_over_files(settings: Settings) -> list[str]:

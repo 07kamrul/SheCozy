@@ -95,7 +95,15 @@ def test_the_page_obeys_its_own_content_policy(page: Page) -> None:
 def test_a_script_never_turns_text_into_html(script: str) -> None:
     code = (STATIC_DIR / script).read_text(encoding="utf-8")
 
-    for way in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "Function(", "srcdoc"):
+    for way in (
+        "innerHTML",
+        "outerHTML",
+        "insertAdjacentHTML",
+        "document.write",
+        "eval(",
+        "Function(",
+        "srcdoc",
+    ):
         assert way not in code
 
 
@@ -130,7 +138,9 @@ def test_the_first_text_is_the_default_of_the_api(page: Page) -> None:
 
 
 def test_every_example_names_a_garment_and_its_language(page: Page) -> None:
-    examples = [str(attributes["data-example"]) for _, attributes in page.elements if "data-example" in attributes]
+    examples = [
+        str(attributes["data-example"]) for _, attributes in page.elements if "data-example" in attributes
+    ]
 
     assert len(examples) >= 3
     for example in examples:
@@ -152,7 +162,17 @@ def test_messages_are_read_out_by_screen_readers(page: Page) -> None:
 def test_the_page_makes_no_untrue_promise(page: Page) -> None:
     words = " ".join(text for _, text in page.texts).lower()
 
-    for claim in ("100%", "nothing saved", "zero", "local", "model-worn", "worn", "ai-dressed", "music", "own model"):
+    for claim in (
+        "100%",
+        "nothing saved",
+        "zero",
+        "local",
+        "model-worn",
+        "worn",
+        "ai-dressed",
+        "music",
+        "own model",
+    ):
         assert claim not in words
 
 
@@ -167,7 +187,11 @@ DETAILS = {**REEL, "garment_case_label": "Kurti", "engine": "Built-in studio", "
     ("function", "arguments", "expected"),
     [
         ("describeVoice", [REEL], ""),
-        ("describeVoice", [{**REEL, "voice": "none", "voice_note": "You chose this.", "scenes_without_voice": 4}], ""),
+        (
+            "describeVoice",
+            [{**REEL, "voice": "none", "voice_note": "You chose this.", "scenes_without_voice": 4}],
+            "",
+        ),
         (
             "describeVoice",
             [{**REEL, **NO_ANSWER, "scenes_without_voice": 4}],
@@ -211,7 +235,11 @@ def test_the_page_finds_the_right_words(function: str, arguments: list[Any], exp
     program = f"{code}\nconsole.log(JSON.stringify({function}({values})));"
 
     result = subprocess.run(
-        [str(NODE), "--input-type=module", "-"], input=program, capture_output=True, encoding="utf-8", timeout=30
+        [str(NODE), "--input-type=module", "-"],
+        input=program,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=30,
     )
 
     assert result.returncode == 0, result.stderr

@@ -3,7 +3,7 @@
 From the videomaker folder:
     python -m scripts.verify_all_cases
     python -m scripts.verify_all_cases --output test_outputs
-    python -m scripts.verify_all_cases --extra-image photo.jpg --extra-case two_piece_coord --output test_outputs
+    python -m scripts.verify_all_cases --output test_outputs --extra-image photo.jpg --extra-case upper_top
 
 Nothing is kept without --output. The built-in studio is used unless --backend names another engine, so the
 check sends no picture away and costs nothing.

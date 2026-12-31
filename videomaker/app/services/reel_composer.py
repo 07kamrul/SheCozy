@@ -140,7 +140,9 @@ class _Studio:
                 output_path=self._work_dir / f"scene_{scene.index}_text.png",
             )
         motion = _motion_filter(scene.motion, self._size, audio.seconds)
-        return await self._render(Clip(canvas, overlay, audio, motion, name.with_suffix(".mp4"))), audio.seconds
+        return await self._render(
+            Clip(canvas, overlay, audio, motion, name.with_suffix(".mp4"))
+        ), audio.seconds
 
     async def end_card(self, picture: Path) -> Path:
         canvas = self._work_dir / "end.png"

@@ -1,4 +1,4 @@
-"""What the page tells staff must be true: the engine, where pictures go, the voice and how long things are kept."""
+"""What the page tells staff must be true: the engine, where photos go, the voice and the keep time."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def test_an_outside_provider_is_named_and_the_page_says_that_photos_go_there(
 
     assert status["engine"] == name
     assert status["pictures_leave_server"] is True
-    assert f"Photos of outer garments are sent to {name}" in status["text"]
+    assert f"makes the pictures of outer garments. Photos of them are sent to {name}" in status["text"]
     assert "stays on this server" not in status["text"]
 
 
@@ -75,7 +75,9 @@ def test_the_page_says_why_there_is_no_voice(tmp_path: Path) -> None:
     assert "Microsoft" not in text
 
 
-@pytest.mark.parametrize(("seconds", "words"), [(900, "after 15 minutes"), (60, "after 1 minute."), (150, "2 minutes")])
+@pytest.mark.parametrize(
+    ("seconds", "words"), [(900, "after 15 minutes"), (60, "after 1 minute."), (150, "2 minutes")]
+)
 def test_the_page_says_how_long_a_video_is_kept(tmp_path: Path, seconds: int, words: str) -> None:
     assert words in status_of(tmp_path, vm_job_ttl_seconds=seconds)["text"]
 

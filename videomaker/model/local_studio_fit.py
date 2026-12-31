@@ -126,7 +126,9 @@ def render_studio_model_fit(
     size = (max(1, round(garment.width * scale)), max(1, round(garment.height * scale)))
     body_middle = (body_box[0] + body_box[2]) / 2 * canvas.width
     x = round(body_middle - (left + right) / 2 * scale)
-    placed = _paste(canvas, garment.resize(size, Image.Resampling.LANCZOS), x, round(body_box[1] * canvas.height))
+    placed = _paste(
+        canvas, garment.resize(size, Image.Resampling.LANCZOS), x, round(body_box[1] * canvas.height)
+    )
     return canvas, placed
 
 

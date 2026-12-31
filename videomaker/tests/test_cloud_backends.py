@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 from collections.abc import Callable
 from pathlib import Path
@@ -63,7 +64,9 @@ def garment(all_dress_fixtures: dict[str, Path]) -> Path:
 
 
 @pytest.mark.parametrize("host", ["replicate.delivery", "pbxt.replicate.delivery", "xezq.replicate.delivery"])
-async def test_pictures_from_replicates_own_hosts_are_accepted(host: str, garment: Path, tmp_path: Path) -> None:
+async def test_pictures_from_replicates_own_hosts_are_accepted(
+    host: str, garment: Path, tmp_path: Path
+) -> None:
     seen = await dress_with_replicate(
         replicate_answers([f"https://{host}/out.png"], picture_bytes()), garment, tmp_path
     )
@@ -119,7 +122,8 @@ async def test_a_redirect_is_not_followed(garment: Path, tmp_path: Path) -> None
 
 
 @pytest.mark.parametrize(
-    "problem", [httpx.ConnectError("no route"), httpx.ReadTimeout("slow"), httpx.RemoteProtocolError("cut off")]
+    "problem",
+    [httpx.ConnectError("no route"), httpx.ReadTimeout("slow"), httpx.RemoteProtocolError("cut off")],
 )
 @pytest.mark.parametrize("engine", ["fashn", "replicate", "hf_space"])
 async def test_network_problems_are_reported_as_provider_errors(
@@ -163,7 +167,9 @@ async def test_an_odd_first_answer_is_reported_as_a_provider_error(
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as client:
         with pytest.raises(VTONProviderError):
-            await engine("ci-only-key", client=client).dress_model(tryon_request(garment), tmp_path / "out.png")
+            await engine("ci-only-key", client=client).dress_model(
+                tryon_request(garment), tmp_path / "out.png"
+            )
 
     assert calls == ["POST"]
 
@@ -179,7 +185,9 @@ async def test_a_broken_picture_is_reported_as_a_provider_error(
 
 
 @pytest.mark.parametrize("status", ["failed", "canceled"])
-async def test_a_failed_job_is_reported_as_a_provider_error(status: str, garment: Path, tmp_path: Path) -> None:
+async def test_a_failed_job_is_reported_as_a_provider_error(
+    status: str, garment: Path, tmp_path: Path
+) -> None:
     def answer(request: httpx.Request) -> httpx.Response:
         if request.method == "POST":
             return httpx.Response(201, json={"id": "abc"})
@@ -233,10 +241,8 @@ async def test_only_paid_calls_that_were_made_are_counted(
         )
         plan = parse_instruction("video", garment_case_override="full_dress")
         assert len({scene.avatar_id for scene in plan.scenes}) == 3
-        try:
+        with contextlib.suppress(VTONProviderError):
             await router.dress_model_poses(plan, garment, tmp_path)
-        except VTONProviderError:
-            pass
 
     assert budget.used == expected
 

@@ -36,7 +36,9 @@ SAMPLE_GARMENTS: dict[GarmentCaseId, SampleGarment] = {
     "full_dress": SampleGarment((156, 38, 82), (196, 72, 116), "rose maroon full maxi dress"),
     "upper_top": SampleGarment((42, 74, 152), (76, 110, 186), "royal blue embroidered kurti top"),
     "lower_bottom": SampleGarment((58, 62, 74), (82, 88, 102), "charcoal wide leg palazzo trouser"),
-    "nightwear_set": SampleGarment((118, 72, 146), (154, 104, 182), "lavender satin cozy nightwear pajama set"),
+    "nightwear_set": SampleGarment(
+        (118, 72, 146), (154, 104, 182), "lavender satin cozy nightwear pajama set"
+    ),
     "saree_ethnic": SampleGarment((176, 46, 52), (218, 168, 62), "crimson and gold festive ethnic saree"),
 }
 

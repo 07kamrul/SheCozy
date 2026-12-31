@@ -83,7 +83,9 @@ async def test_fashn_backend_with_mock_http(tmp_path: Path, all_dress_fixtures: 
         if request.url.path.endswith("/v1/run"):
             return httpx.Response(200, json={"id": "pred_123"})
         if request.url.path.endswith("/v1/status/pred_123"):
-            return httpx.Response(200, json={"status": "completed", "output": ["https://cdn.fashn.ai/out.png"]})
+            return httpx.Response(
+                200, json={"status": "completed", "output": ["https://cdn.fashn.ai/out.png"]}
+            )
         return httpx.Response(200, content=_dummy_png_bytes())
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
@@ -100,8 +102,12 @@ async def test_hf_backend_with_mock_http(tmp_path: Path, all_dress_fixtures: dic
     transport = httpx.MockTransport(lambda _request: httpx.Response(200, content=_dummy_png_bytes()))
 
     async with httpx.AsyncClient(transport=transport) as client:
-        backend = HuggingFaceVTONBackend("ci-fake-hf-token", "https://shecozy-vton.hf.space/api", client=client)
-        result = await backend.dress_model(tryon_request(all_dress_fixtures["full_dress"]), tmp_path / "out.png")
+        backend = HuggingFaceVTONBackend(
+            "ci-fake-hf-token", "https://shecozy-vton.hf.space/api", client=client
+        )
+        result = await backend.dress_model(
+            tryon_request(all_dress_fixtures["full_dress"]), tmp_path / "out.png"
+        )
 
     assert result.backend_used == "hf_space"
     assert result.output_path.exists()

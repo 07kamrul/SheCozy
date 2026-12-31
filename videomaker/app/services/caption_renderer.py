@@ -134,7 +134,9 @@ def _height(rows: list[_Row]) -> int:
     return sum(row.gap + row.style.line_height for row in rows)
 
 
-def layout_scene(width: int, height: int, *, focus_label: str, badge: str, title: str, subtitle: str) -> Layout:
+def layout_scene(
+    width: int, height: int, *, focus_label: str, badge: str, title: str, subtitle: str
+) -> Layout:
     """A small label at the top left and the caption card at the bottom left."""
     scale = min(width, height) / BASE_SIDE
     margin, inner = round(32 * scale), round(22 * scale)

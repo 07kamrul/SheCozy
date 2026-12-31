@@ -41,10 +41,10 @@ FONT_FILES: dict[Script, tuple[FontFile, ...]] = {
 
 # Bangla letters, the two sentence signs shared with Hindi, and the invisible joiners between letters.
 BENGALI_RUN = re.compile(r"[\u0980-\u09FF\u0964\u0965\u200C\u200D][\u0980-\u09FF\u0964\u0965\u200C\u200D\s]*")
-VIRAMA = "\u09CD"
-JOINERS = "\u200C\u200D"
+VIRAMA = "\u09cd"
+JOINERS = "\u200c\u200d"
 MISSING_FONT = "This server has no Bangla font, so Bangla captions show empty boxes."
-NO_SHAPING = "This server cannot join Bangla letters correctly (FriBiDi is missing), so captions may look wrong."
+NO_SHAPING = "This server cannot join Bangla letters (FriBiDi is missing), so Bangla captions look wrong."
 
 
 @lru_cache(maxsize=2)
@@ -70,8 +70,8 @@ def _load(script: Script, size: int) -> Font:
 
 def _has_a_font(letter: str) -> bool:
     """False for emoji and their invisible helpers, which no caption font can draw."""
-    is_symbol = letter > "\uFFFF" or "\u2600" <= letter <= "\u27BF"
-    return not is_symbol and not "\uFE00" <= letter <= "\uFE0F"
+    is_symbol = letter > "\uffff" or "\u2600" <= letter <= "\u27bf"
+    return not is_symbol and not "\ufe00" <= letter <= "\ufe0f"
 
 
 def clean_text(text: str) -> str:

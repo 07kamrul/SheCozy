@@ -1,4 +1,4 @@
-"""Starting: one process, a short message for a wrong setting, and a start-up check that never stops the service."""
+"""Starting: one process, a short message for a wrong setting, and a check that never stops the service."""
 
 from __future__ import annotations
 
@@ -86,7 +86,9 @@ def start_container(tmp_path: Path) -> Callable[..., tuple[subprocess.CompletedP
     programs.mkdir()
     for name in ("python", "ffmpeg", "ffprobe"):
         program = programs / name
-        program.write_text(PYTHON_STAND_IN if name == "python" else "#!/bin/sh\n", encoding="utf-8", newline="\n")
+        program.write_text(
+            PYTHON_STAND_IN if name == "python" else "#!/bin/sh\n", encoding="utf-8", newline="\n"
+        )
         program.chmod(0o755)
     script = tmp_path / "entrypoint.sh"
     script.write_text(
@@ -136,7 +138,9 @@ def test_the_service_does_not_wait_for_the_start_up_check(start_container: Calla
 
 
 @pytest.mark.parametrize("setting", ["VM_FFMPEG_BIN", "VM_FFPROBE_BIN"])
-def test_the_container_does_not_start_without_ffmpeg(start_container: Callable[..., Any], setting: str) -> None:
+def test_the_container_does_not_start_without_ffmpeg(
+    start_container: Callable[..., Any], setting: str
+) -> None:
     result, calls = start_container(**{setting: "no-such-program"})
 
     assert result.returncode == 1

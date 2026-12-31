@@ -1,4 +1,4 @@
-"""Uploaded pictures: checked from the header first, turned upright, made smaller, and never a server error."""
+"""Uploaded pictures: checked from the header first, turned upright, made smaller, never a server error."""
 
 from __future__ import annotations
 
@@ -73,7 +73,9 @@ def test_other_formats_are_refused(file_format: str) -> None:
         read_picture(encoded(photo(), file_format))
 
 
-@pytest.mark.parametrize("raw", [b"", b"hello", b"<svg xmlns='http://www.w3.org/2000/svg'/>", b"RIFF1234WEBPxxxx"])
+@pytest.mark.parametrize(
+    "raw", [b"", b"hello", b"<svg xmlns='http://www.w3.org/2000/svg'/>", b"RIFF1234WEBPxxxx"]
+)
 def test_files_that_are_no_picture_are_refused(raw: bytes) -> None:
     with pytest.raises(PictureError):
         read_picture(raw)
@@ -152,7 +154,9 @@ def test_a_bad_upload_gets_a_clear_answer_and_leaves_nothing_behind(
     settings = settings_for(tmp_path)
 
     response = client_for(settings).post(
-        GENERATE, files={"garment_image": (f"{name}.png", raw, "image/png")}, data={"garment_case": "full_dress"}
+        GENERATE,
+        files={"garment_image": (f"{name}.png", raw, "image/png")},
+        data={"garment_case": "full_dress"},
     )
 
     assert response.status_code == 400
@@ -183,6 +187,8 @@ def test_pictures_are_decoded_outside_the_event_loop(tmp_path: Path, monkeypatch
 
     monkeypatch.setattr(uploads, "read_picture", remember)
     client = client_for(settings_for(tmp_path))
-    client.post(GENERATE, files={"garment_image": ("a.png", b"x", "image/png")}, data={"garment_case": "full_dress"})
+    client.post(
+        GENERATE, files={"garment_image": ("a.png", b"x", "image/png")}, data={"garment_case": "full_dress"}
+    )
 
     assert on_event_loop == [False]

@@ -92,7 +92,9 @@ def test_an_own_photo_can_be_added_and_the_voice_can_be_tried(
     monkeypatch.setattr(verify_all_cases, "SAMPLE_GARMENTS", {})
     photo = all_dress_fixtures["saree_ethnic"]
 
-    exit_code = verify_all_cases.main(["--extra-image", str(photo), "--extra-case", "saree_ethnic", "--voice"])
+    exit_code = verify_all_cases.main(
+        ["--extra-image", str(photo), "--extra-case", "saree_ethnic", "--voice"]
+    )
 
     assert exit_code == 0
     assert renderer.garments == ["saree_ethnic"]
