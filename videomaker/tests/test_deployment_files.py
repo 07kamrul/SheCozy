@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 import yaml
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from app.config import BASE_DIR, Settings
 
@@ -106,6 +106,18 @@ def test_the_image_uses_pinned_versions_and_an_ordinary_user() -> None:
     start = next(index for index, line in enumerate(lines) if line.startswith("ENTRYPOINT"))
     assert any(line.startswith("USER ") for line in lines[:start])
     assert lines[start] == 'ENTRYPOINT ["/app/entrypoint.sh"]'
+
+
+def test_the_image_alone_does_not_start_without_a_password() -> None:
+    """Started without the compose file, it must not run in development mode."""
+    lines = instructions("Dockerfile")
+    last_stage = lines[max(index for index, line in enumerate(lines) if line.startswith("FROM ")) :]
+    fixed = " ".join(line for line in last_stage if line.startswith("ENV "))
+    settings = {name.lower(): value for name, value in re.findall(r"(VM_\w+)=(\S+)", fixed)}
+    assert settings["vm_host"] == "0.0.0.0"  # reachable from outside, so it needs the login
+
+    with pytest.raises(ValidationError, match="VM_STAFF_PASSWORD"):
+        Settings(_env_file=None, **{"vm_staff_password": "", **settings})
 
 
 def test_the_image_can_draw_bangla() -> None:

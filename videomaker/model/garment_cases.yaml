@@ -1,5 +1,16 @@
 version: 2
 
+# Ordinary expressions with a garment word in them. The word does not count there. A space may be missing in the
+# text, a "-" may not: in "a satin slip on a hanger" the slip is underwear. No expression that may also be about
+# underwear, such as "brief detail" (cotton brief detail) or "inner side" (ladies inner side view).
+harmless_phrases: [
+  top to bottom, top to toe, slip-on, easy to slip on, slip it on, slip into, non slip, anti slip, no slip,
+  teddy bear, teddy print, teddy fleece, teddy coat, teddy jacket, inner lining, inner pocket,
+  padded shoulder, padded jacket, padded coat, not see through, non see through,
+  স্লিপ অন, নন স্লিপ, অ্যান্টি স্লিপ, এন্টি স্লিপ, স্লিপ ওয়্যার, স্লিপ ওয়ার, টেডি বিয়ার, টেডি বেয়ার, টেডি প্রিন্ট, ইনার লাইনিং,
+]
+
+# Words are found with their endings (bras, brata, ব্রার), whether written apart, together or with a "-".
 cases:
   inner_bra:
     label_en: "Bra / Bralette / Everyday Comfort Bra"
@@ -9,19 +20,17 @@ cases:
     vton_category_fashn: "tops"
     vton_category_replicate: "upper_body"
     garment_prompt: "tasteful studio boutique display of women's everyday comfort bra, soft lighting"
-    keywords:
-      - "bra"
-      - "comfort bra"
-      - "bralette"
-      - "push up"
-      - "push-up"
-      - "wireless"
-      - "sports bra"
-      - "nursing bra"
-      - "padded"
-      - "ব্রা"
-      - "ব্রালেট"
-      - "brassiere"
+    keywords: [
+      # English, also misspelled
+      bra, bralette, bralet, bralett, brassiere, brassier, brasiere, brasier, brazier, comfort bra, sports bra,
+      sport bra, nursing bra, push up bra, push up, tube bra, tube top, bustier, bustiere, bandeau, padded,
+      wireless, wire free, under wire, under wired, cup less, nipple, boob tape,
+      # Bangla in English letters
+      bresiar, bresier, bresiyar, breshiar, brasiar, brasiyar, braziar, bodis, kachuli, kanchuli, bokkhobondhoni,
+      # Bangla
+      ব্রা, ব্র্যা, ব্রালেট, ব্রালেটস, ব্রেসিয়ার, ব্রেসিয়ের, ব্রেশিয়ার, ব্রেজিয়ার, ব্রাসিয়ার, ব্র্যাসিয়ার, বেসিয়ার, বক্ষবন্ধনী,
+      কাঁচুলি, কাচুলি, বডিস, পুশ আপ, প্যাডেড, ওয়্যারলেস, টিউব টপ, বাস্টিয়ার, বুস্টিয়ার, নিপল, বুব টেপ,
+    ]
     scenes:
       - key: full_showcase
         avatar_id: studio_front_full
@@ -80,26 +89,20 @@ cases:
     vton_category_fashn: "bottoms"
     vton_category_replicate: "lower_body"
     garment_prompt: "tasteful studio boutique display of women's seamless cotton brief, clean lighting"
-    keywords:
-      - "panty"
-      - "panties"
-      - "briefs"
-      - "panty brief"
-      - "cotton brief"
-      - "hipster"
-      - "bikini brief"
-      - "period panty"
-      - "seamless brief"
-      - "underwear"
-      - "প্যান্টি"
-      - "undies"
-      - "knickers"
-      - "thong"
-      - "bikini"
-      - "boyshort"
-      - "প্যান্টি ব্রিফ"
-      - "কটন ব্রিফ"
-      - "সিমলেস ব্রিফ"
+    keywords: [
+      # English, also misspelled. "brief" alone also means short, so it counts only in these combinations.
+      panty, panties, pantie, panti, pantee, pantey, pantty, penty, penties, penti, pentie, pentee, period panty,
+      briefs, panty brief, cotton brief, seamless brief, bikini brief, period brief, everyday brief, ladies brief,
+      womens brief, mens brief, brief for women, laser cut brief, hipster, under wear, under ware, under were,
+      undrwear, under pant, undershort, undie, undies, knicker, nicker, thong, g string, bikini, boy short, boxer,
+      bloomer, jock strap,
+      # Bangla in English letters
+      jangia, jangiya, janggia, jhangia, janghia, jaingga, chaddi, andar wear, ander wear, undar wear,
+      # Bangla
+      প্যান্টি, প্যান্টিস, প্যান্টিজ, প্যানটি, পেন্টি, পেন্টিস, পেন্টিজ, পেনটি, পান্টি, প্যান্টি ব্রিফ, কটন ব্রিফ, সিমলেস ব্রিফ, লেডিস ব্রিফ,
+      লেডিজ ব্রিফ, বক্সার, বকসার, জাঙ্গিয়া, জাঙিয়া, জাংগিয়া, জাইঙ্গা, জাইংগা, জাঙ্গা, থং, জি স্ট্রিং, বিকিনি, হিপস্টার,
+      নিকার, নিকারস, নিকার্স, চাড্ডি, আন্ডার প্যান্ট,
+    ]
     scenes:
       - key: full_showcase
         avatar_id: studio_front_full
@@ -158,25 +161,21 @@ cases:
     vton_category_fashn: "one-pieces"
     vton_category_replicate: "dresses"
     garment_prompt: "tasteful studio boutique display of matching women's innerwear set, soft lighting"
-    keywords:
-      - "lingerie"
-      - "innerwear"
-      - "inner garment"
-      - "inner garments"
-      - "inner"
-      - "bra set"
-      - "bra and panty"
-      - "undergarment"
-      - "undergarments"
-      - "ইনার"
-      - "ইনারওয়্যার"
-      - "লঞ্জারি"
-      - "negligee"
-      - "babydoll"
-      - "অন্তর্বাস"
-      - "আন্ডারওয়্যার"
-      - "আন্ডারগার্মেন্টস"
-      - "ব্রা সেট"
+    keywords: [
+      # English, also misspelled, and what shops write about things that are not meant to be seen in public
+      lingerie, lingere, lingeri, lingeree, lingery, lingarie, lingrie, langerie, longerie, linjerie, linjeri,
+      lonjeri, lanjeri, inner wear, inner garment, inner, innar, inar, bra set, bra and panty, bra panty, bra panti,
+      bra penty, bra penti, under garment, under garmet, negligee, neglige, baby doll, teddy, teddies, garter belt,
+      suspender belt, stockings, panty hose, intimate, honeymoon, see through, sexy nighty, net nighty, erotic,
+      transparent nighty, swim suit, swim wear, swimming costume, monokini,
+      # Bangla in English letters
+      ontorbas, antorbas, antarbas, andar garment, ander garment, undar garment,
+      # Bangla
+      অন্তর্বাস, অন্তবাস, অর্ন্তবাস, ইনার, ইনার ওয়্যার, ইনার ওয়ার, ইনার ওয়ের, আন্ডার ওয়্যার, আন্ডার ওয়ার, আন্ডার ওয়ের,
+      আন্ডার গার্মেন্ট, আন্ডার গার্মেন্টস, ভেতরের পোশাক, ভিতরের পোশাক, ব্রা সেট, ব্রা প্যান্টি, ব্রা পেন্টি, লঞ্জারি, লঞ্জেরি,
+      লনজারি, লনজেরি, লঁজারি, লিঞ্জারি, লিঞ্জেরি, লিনজারি, লিনজেরি, লিঙ্গেরি, লিংগেরি, ল্যাঞ্জারি, ল্যাঞ্জেরি, টেডি, বেবি ডল,
+      হানিমুন, সি থ্রু, নেট নাইটি, নেটের নাইটি, ট্রান্সপারেন্ট নাইটি, স্টকিংস, সুইম স্যুট, সুইম সুট, সুইমিং কস্টিউম,
+    ]
     scenes:
       - key: full_set
         avatar_id: studio_front_full
@@ -235,15 +234,15 @@ cases:
     vton_category_fashn: "one-pieces"
     vton_category_replicate: "dresses"
     garment_prompt: "tasteful studio boutique display of women's seamless shapewear bodysuit"
-    keywords:
-      - "shapewear"
-      - "tummy tucker"
-      - "corset"
-      - "bodysuit"
-      - "waist trainer"
-      - "shaper"
-      - "শেপওয়্যার"
-      - "টামি টাকার"
+    keywords: [
+      # English, also misspelled
+      shape wear, shape ware, shap wear, shaper, body shaper, body slimmer, body suit, body stocking, corset,
+      corsett, corselet, korset, girdle, tummy tucker, tummy tacker, tummy tuck, tummy trimmer, tummy control,
+      waist trainer, waist cincher, slimming belt, butt lifter, butt pad, hip pad,
+      # Bangla
+      শেপ ওয়্যার, শেপ ওয়ার, শেইপ ওয়্যার, শেইপ ওয়ার, শেপার, শেইপার, বডি শেপার, বডি শেইপার, টামি টাকার, টামি কন্ট্রোল,
+      টামি ট্রিমার, কর্সেট, করসেট, গার্ডল, বডি স্যুট, বডি সুট, ওয়েস্ট ট্রেইনার, ওয়েস্ট ট্রেনার, স্লিমিং বেল্ট, বাট লিফটার, হিপ প্যাড,
+    ]
     scenes:
       - key: full_contour
         avatar_id: studio_front_full
@@ -302,14 +301,16 @@ cases:
     vton_category_fashn: "tops"
     vton_category_replicate: "upper_body"
     garment_prompt: "tasteful studio boutique display of women's soft camisole slip, clean lighting"
-    keywords:
-      - "camisole"
-      - "chemise"
-      - "slip"
-      - "inner top"
-      - "tank inner"
-      - "ক্যামিসোল"
-      - "স্লিপ"
+    keywords: [
+      # English, also misspelled
+      camisole, camisol, cami, chemise, chemis, slip, inner top, tank inner, undershirt, undervest, underskirt,
+      petticoat, peticoat, inskirt,
+      # Bangla in English letters
+      semij, semiz, shemij, shemiz, shimij, petikot, sando genji, sando ganji, tape jama,
+      # Bangla. ছায়া is missing on purpose: it also means shade.
+      ক্যামিসোল, ক্যামিসল, কেমিসোল, ক্যামি, সেমিজ, শেমিজ, সিমিজ, শিমিজ, স্লিপ, পেটিকোট, পেটিকট, সায়া, শায়া, আন্ডার শার্ট,
+      আন্ডার স্কার্ট, স্যান্ডো গেঞ্জি, সেন্ডো গেঞ্জি, সেন্ডু গেঞ্জি, টেপ জামা,
+    ]
     scenes:
       - key: full_drape
         avatar_id: studio_front_full

@@ -93,7 +93,7 @@ h3 { margin: 18px 0 8px; font-size: 13px; }
 
 button, select, textarea { font-family: inherit; color: var(--text); }
 button { cursor: pointer; }
-a:focus-visible, button:focus-visible, select:focus-visible, textarea:focus-visible,
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
 .dropzone:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .pill {
@@ -121,6 +121,11 @@ button.pill:hover { border-color: var(--focus); }
 .preview { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; font-weight: 600; }
 .preview img { width: 76px; height: 96px; object-fit: cover; border-radius: 10px; border: 2px solid var(--border); }
 .preview span { overflow-wrap: anywhere; }
+
+.confirm { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: 14px; line-height: 1.5; }
+.confirm input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #7e22ce; }
+.confirm label { display: block; cursor: pointer; }
+.confirm .sub { margin: 4px 0 0; }
 
 .field { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
 textarea, select {

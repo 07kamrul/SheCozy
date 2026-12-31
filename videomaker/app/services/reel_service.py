@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import io
+import logging
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,11 +31,25 @@ from model.instruction_parser import (
     parse_instruction,
 )
 from model.quality_gate import evaluate_tryon_output
+from model.threads import in_thread
 from model.tryon_types import CallBudget, is_underwear
 from model.vton_engine import ENGINE_NAMES, HybridVTONRouter, TryOnResult, load_model_manifest
 
+logger = logging.getLogger("videomaker.reels")
+
 PREVIEW_MAX_SIDE = 420
 WITHOUT_MODEL = "Only your photo"
+
+
+class VideoTooSlowError(Exception):
+    """The time limit for one video has passed. The message may be shown to the user."""
+
+    def __init__(self, seconds: float) -> None:
+        minutes = round(seconds / 60)
+        super().__init__(
+            f"The video was not ready after {minutes} minute{'' if minutes == 1 else 's'}, "
+            "so it was stopped. Please try again later."
+        )
 
 
 @dataclass(frozen=True)
@@ -42,6 +57,7 @@ class ReelOptions:
     """What the user chose on the page."""
 
     instruction: str
+    photo_shows_only_clothes: bool = False  # confirmed: no underwear and no person
     garment_case: GarmentCaseId | Literal["auto"] = "auto"
     voice: VoiceOption | Literal["auto"] = "auto"
     aspect_ratio: AspectRatio = "9:16"
@@ -97,10 +113,23 @@ class ReelService:
         with self._limits.one_video():
             folder = self._folders.create()
             try:
-                return await self._make(folder, picture, options)
+                return await self._make_in_time(folder, picture, options)
             except BaseException:  # also when the request is cancelled
                 self._folders.discard(folder)
                 raise
+
+    async def _make_in_time(
+        self, folder: Path, picture: UploadFile, options: ReelOptions
+    ) -> GenerateReelResponse:
+        seconds = self._settings.vm_job_timeout_seconds
+        try:
+            async with asyncio.timeout(seconds) as limit:
+                return await self._make(folder, picture, options)
+        except TimeoutError as exc:
+            if not limit.expired():  # something else was too slow
+                raise
+            logger.warning("A video was stopped after %s seconds (VM_JOB_TIMEOUT_SECONDS)", seconds)
+            raise VideoTooSlowError(seconds) from exc
 
     async def _make(self, folder: Path, picture: UploadFile, options: ReelOptions) -> GenerateReelResponse:
         plan = parse_instruction(
@@ -111,12 +140,20 @@ class ReelService:
             quality=options.quality,
             speed=options.speed,
         )
+        confirmed = options.photo_shows_only_clothes
+        router = self._router_for(plan)
+        if router:  # so that an unconfirmed photo is refused before anything is stored, counted or paid
+            router.backend_for(plan, photo_shows_only_clothes=confirmed)
         work = folder / "work"
         work.mkdir()
         garment = work / "garment.png"
         await store_upload(picture, garment, max_mb=self._settings.vm_max_upload_mb)
         self._limits.reels.take()
-        dressed = await self._dress(plan, garment, work / "dressed")
+        dressed: dict[str, TryOnResult] = {}
+        if router:
+            dressed = await router.dress_model_poses(
+                plan, garment, work / "dressed", photo_shows_only_clothes=confirmed
+            )
         pictures = {avatar_id: result.output_path for avatar_id, result in dressed.items()}
         reel = await compose_reel(
             plan,
@@ -127,16 +164,16 @@ class ReelService:
             allow_voice=self._settings.vm_allow_network_tts,
         )
         on_display = is_underwear(plan.garment_case, plan.presentation_mode)
-        previews = await asyncio.to_thread(_build_previews, garment, dressed, on_display=on_display)
-        await asyncio.to_thread(shutil.rmtree, work)
+        previews = await in_thread(_build_previews, garment, dressed, on_display=on_display)
+        await in_thread(shutil.rmtree, work)
         return _describe(plan, dressed, previews, reel, self._folders.publish(folder, reel.path))
 
-    async def _dress(self, plan: ReelPlan, garment: Path, output_dir: Path) -> dict[str, TryOnResult]:
+    def _router_for(self, plan: ReelPlan) -> HybridVTONRouter | None:
+        """None when the video shows only the photo itself. Underwear always goes on the display card."""
         shows_garment_photo = not plan.require_model_wear
         if shows_garment_photo and not is_underwear(plan.garment_case, plan.presentation_mode):
-            return {}
-        router = build_router(self._settings, self._limits.paid_calls)
-        return await router.dress_model_poses(plan, garment, output_dir)
+            return None
+        return build_router(self._settings, self._limits.paid_calls)
 
 
 def _describe(

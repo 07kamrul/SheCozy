@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     vm_ffmpeg_bin: str = "ffmpeg"
     vm_ffprobe_bin: str = "ffprobe"
     vm_job_ttl_seconds: int = Field(default=900, ge=60, le=86400)
+    vm_job_timeout_seconds: int = Field(default=600, ge=60, le=3600)
     vm_allow_network_tts: bool = True
 
     @field_validator("vm_trusted_proxies")

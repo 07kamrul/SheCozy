@@ -9,17 +9,7 @@ import pytest
 
 from app.jobs import WorkFolders
 from app.main import create_app
-from tests.helpers import settings_for
-
-
-class Clock:
-    """A clock the test moves by hand."""
-
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
+from tests.helpers import Clock, settings_for
 
 
 def finished_video(folders: WorkFolders) -> tuple[str, Path]:

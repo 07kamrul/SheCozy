@@ -41,6 +41,17 @@
           <img id="photoImage" alt="Your garment photo" />
           <span id="photoName"></span>
         </div>
+        <div class="confirm" id="confirmPart" hidden>
+          <input type="checkbox" id="confirmInput" name="photo_shows_only_clothes" value="true"
+            autocomplete="off" aria-describedby="confirmHelp" />
+          <div>
+            <label for="confirmInput" id="confirmText">I confirm: this photo shows only clothes, no underwear and no person.</label>
+            <p class="sub" id="confirmHelp">
+              Photos of clothes are not sent without this. Underwear does not need it: choose its type below, and
+              the photo stays on this server.
+            </p>
+          </div>
+        </div>
       </section>
 
       <section class="panel" aria-labelledby="textTitle">

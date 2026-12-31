@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from app.services import service_info, tts_service
-from tests.helpers import client_for, settings_for
+from tests.helpers import PROVIDERS, client_for, settings_for
 
 
 @pytest.fixture(autouse=True)
@@ -29,31 +29,46 @@ def test_the_built_in_studio_keeps_the_photo_here(tmp_path: Path) -> None:
     assert "Your photo stays on this server." in status["text"]
 
 
-@pytest.mark.parametrize(
-    ("settings", "name"),
-    [
-        ({"vm_fashn_api_key": "ci-only"}, "FASHN AI"),
-        ({"vm_replicate_api_token": "ci-only"}, "Replicate"),
-        ({"vm_hf_token": "ci-only", "vm_hf_vton_url": "https://ci-only.hf.space/run"}, "Hugging Face"),
-    ],
-)
+@pytest.mark.parametrize("name", PROVIDERS)
 def test_an_outside_provider_is_named_and_the_page_says_that_photos_go_there(
-    tmp_path: Path, settings: dict[str, str], name: str
+    tmp_path: Path, name: str
 ) -> None:
-    status = status_of(tmp_path, **settings)
+    status = status_of(tmp_path, **PROVIDERS[name])
 
     assert status["engine"] == name
     assert status["pictures_leave_server"] is True
     assert f"makes the pictures of outer garments. Photos of them are sent to {name}" in status["text"]
-    assert "stays on this server" not in status["text"]
+    assert "Your photo stays on this server" not in status["text"]
+
+
+@pytest.mark.parametrize("name", PROVIDERS)
+def test_the_page_says_that_no_photo_is_sent_before_it_is_confirmed(tmp_path: Path, name: str) -> None:
+    text = status_of(tmp_path, **PROVIDERS[name])["text"]
+
+    assert "only after you have confirmed that they show only clothes: no underwear and no person" in text
+
+
+@pytest.mark.parametrize("settings", [{}, {"vm_vton_backend": "mock"}])
+def test_nothing_has_to_be_confirmed_when_photos_stay_here(tmp_path: Path, settings: dict[str, str]) -> None:
+    status = status_of(tmp_path, **settings)
+
+    assert status["pictures_leave_server"] is False
+    assert "confirm" not in status["text"]
 
 
 @pytest.mark.parametrize("settings", [{}, {"vm_fashn_api_key": "ci-only"}, {"vm_vton_backend": "mock"}])
 def test_the_rule_for_underwear_is_always_explained(tmp_path: Path, settings: dict[str, str]) -> None:
     text = status_of(tmp_path, **settings)["text"]
 
+    assert "Underwear that you choose as the type or name in your text" in text
     assert "display card" in text
     assert "never put on a person and never sent away" in text
+
+
+@pytest.mark.parametrize("settings", [{}, {"vm_fashn_api_key": "ci-only"}, {"vm_vton_backend": "mock"}])
+def test_the_page_says_what_the_server_cannot_know(tmp_path: Path, settings: dict[str, str]) -> None:
+    """The type and the text decide. Without them, underwear would be treated as clothes."""
+    assert "This server cannot see what a photo shows" in status_of(tmp_path, **settings)["text"]
 
 
 def test_the_page_says_that_the_spoken_text_goes_to_microsoft(

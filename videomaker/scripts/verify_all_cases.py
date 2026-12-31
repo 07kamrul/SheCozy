@@ -6,7 +6,8 @@ From the videomaker folder:
     python -m scripts.verify_all_cases --output test_outputs --extra-image photo.jpg --extra-case upper_top
 
 Nothing is kept without --output. The built-in studio is used unless --backend names another engine, so the
-check sends no picture away and costs nothing.
+check sends no picture away and costs nothing. An outside provider only gets photos of clothes, and only with
+--photo-shows-only-clothes.
 """
 
 from __future__ import annotations
@@ -56,15 +57,21 @@ class Result:
 
 
 async def _run(
-    check: Check, service: ReelService, folders: WorkFolders, quality: QualityPreset, output: Path | None
+    check: Check, service: ReelService, folders: WorkFolders, arguments: argparse.Namespace
 ) -> Result:
     """Make one video. A problem is returned and not raised, so that the other types are still checked."""
-    options = ReelOptions(INSTRUCTION, garment_case=check.garment_case, quality=quality, speed="fast")
+    options = ReelOptions(
+        INSTRUCTION,
+        photo_shows_only_clothes=arguments.photo_shows_only_clothes,
+        garment_case=check.garment_case,
+        quality=arguments.quality,
+        speed="fast",
+    )
     try:
         reel = await service.make_reel(UploadFile(io.BytesIO(check.picture), filename=check.name), options)
         video = folders.video(reel.job_id)
-        if output and video:
-            await asyncio.to_thread(shutil.copyfile, video, output / f"{check.name}.mp4")
+        if arguments.output and video:
+            await asyncio.to_thread(shutil.copyfile, video, arguments.output / f"{check.name}.mp4")
     except Exception as error:
         return Result(check.name, problem=f"{type(error).__name__}: {error}")
     reasons = [reason for preview in reel.dressed_previews for reason in preview.quality.reasons]
@@ -85,7 +92,7 @@ async def _run_all(checks: list[Check], arguments: argparse.Namespace) -> list[R
         folders = WorkFolders(Path(work), keep_seconds=ONE_DAY)
         service = ReelService(settings, folders, limits)
         for check in checks:
-            results.append(await _run(check, service, folders, arguments.quality, arguments.output))
+            results.append(await _run(check, service, folders, arguments))
             print(results[-1], flush=True)
     return results
 
@@ -93,6 +100,12 @@ async def _run_all(checks: list[Check], arguments: argparse.Namespace) -> list[R
 def _read_arguments(arguments: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Make one test video for every garment type.")
     parser.add_argument("--backend", default="local_studio_fit", choices=get_args(BackendChoice))
+    parser.add_argument(
+        "--photo-shows-only-clothes",
+        action="store_true",
+        help="confirm for all photos of clothes: no underwear and no person. "
+        "Without this, an outside provider gets no photo",
+    )
     parser.add_argument("--quality", default="720p", choices=get_args(QualityPreset))
     parser.add_argument("--voice", action="store_true", help="also try the online voice service")
     parser.add_argument("--output", type=Path, help="keep the videos and a report in this folder")

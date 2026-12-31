@@ -5,16 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.limits import LimitReached, SlidingWindow, UsageLimits
-
-
-class Clock:
-    """A clock the test moves by hand."""
-
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
+from tests.helpers import Clock
 
 
 def test_a_window_allows_its_limit_and_then_says_how_long_to_wait() -> None:

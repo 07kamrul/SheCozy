@@ -20,10 +20,9 @@ from model.vton_engine import (
     VTONBackend,
     VTONConfigurationError,
 )
-from tests.helpers import client_for, settings_for, tryon_request
+from tests.helpers import SPACE_URL, client_for, settings_for, tryon_request
 
 UNDERWEAR = [case.id for case in list_garment_cases() if case.id.startswith("inner_")]
-SPACE_URL = "https://ci-only.hf.space/run"
 
 
 class FakeInternet:
@@ -59,7 +58,9 @@ async def test_the_router_shows_underwear_on_the_local_display(
     )
     plan = parse_instruction("make a video", garment_case_override=case_id)
 
-    results = await router.dress_model_poses(plan, all_dress_fixtures[case_id], tmp_path)
+    results = await router.dress_model_poses(
+        plan, all_dress_fixtures[case_id], tmp_path, photo_shows_only_clothes=True
+    )
 
     assert {result.backend_used for result in results.values()} == {"local_studio_fit"}
     assert internet.requests == []
@@ -131,5 +132,6 @@ def test_nobody_can_upload_a_picture_of_a_person_to_dress(tmp_path: Path) -> Non
     form = schema["components"]["schemas"]["Body_generate_reel_api_v1_reels_generate_post"]
 
     assert set(form["properties"]) == {
-        "garment_image", "instruction", "garment_case", "voice", "aspect_ratio", "quality", "speed",
+        "garment_image", "photo_shows_only_clothes", "instruction", "garment_case", "voice", "aspect_ratio",
+        "quality", "speed",
     }  # fmt: skip

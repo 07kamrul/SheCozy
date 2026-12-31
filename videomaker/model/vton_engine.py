@@ -1,12 +1,12 @@
 """Chooses the try-on engine: the built-in studio or an outside provider.
 
-Underwear has no choice: it always goes to the built-in display card. The outside engines and the
-graphics-card engine also refuse it themselves (model/tryon_types.py).
+Underwear has no choice: it always goes to the built-in display card. Any other photo goes to an outside
+provider only when staff have confirmed that it shows only clothes: no underwear and no person. The outside
+engines also check both themselves (model/tryon_types.py).
 """
 
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
 
 import httpx
@@ -25,21 +25,28 @@ from model.local_backends import (
     LocalStudioFitBackend,
     cuda_available,
 )
+from model.threads import in_thread
 from model.tryon_types import (
+    CLOUD_ENGINES,
+    ENGINE_NAMES,
     MODEL_DIR,
     BackendName,
     BackendStatus,
     CallBudget,
     TryOnRequest,
     TryOnResult,
+    UnconfirmedPhotoError,
     VTONBackend,
     VTONConfigurationError,
     VTONProviderError,
     is_underwear,
     load_model_manifest,
+    refuse_unconfirmed_photo,
 )
 
 __all__ = [
+    "CLOUD_ENGINES",
+    "ENGINE_NAMES",
     "MODEL_DIR",
     "BackendStatus",
     "DeterministicTestVTONBackend",
@@ -51,6 +58,7 @@ __all__ = [
     "ReplicateVTONBackend",
     "TryOnRequest",
     "TryOnResult",
+    "UnconfirmedPhotoError",
     "VTONBackend",
     "VTONConfigurationError",
     "VTONProviderError",
@@ -58,17 +66,7 @@ __all__ = [
     "load_model_manifest",
 ]
 
-CLOUD_ENGINES: tuple[BackendName, ...] = ("fashn", "replicate", "hf_space")
 AUTO_ORDER: tuple[BackendName, ...] = (*CLOUD_ENGINES, "local_studio_fit")
-ENGINE_NAMES: dict[str, str] = {
-    "local_studio_fit": "Built-in studio",
-    "local_gpu": "Try-on model on this server",
-    "fashn": "FASHN AI",
-    "replicate": "Replicate",
-    "hf_space": "Hugging Face",
-    "mock": "Test mode",
-    "unconfigured": "Not set up",
-}
 GUIDANCE: dict[str, str] = {
     "local_studio_fit": "The built-in studio on this server makes the pictures.",
     "fashn": "FASHN AI makes the pictures of outer garments.",
@@ -159,19 +157,30 @@ class HybridVTONRouter:
             return DeterministicTestVTONBackend()
         raise VTONConfigurationError(self.status().guidance)
 
-    def backend_for(self, plan: ReelPlan) -> VTONBackend:
-        """Underwear always goes to the built-in display card, whatever is configured."""
+    def backend_for(self, plan: ReelPlan, *, photo_shows_only_clothes: bool = False) -> VTONBackend:
+        """The engine for this plan. Raises UnconfirmedPhotoError when staff must confirm the photo first.
+
+        Underwear always goes to the built-in display card, whatever is configured or confirmed.
+        """
         if is_underwear(plan.garment_case, plan.presentation_mode):
             return LocalStudioFitBackend()
-        return self.resolve_backend()
+        backend = self.resolve_backend()
+        if backend.name in CLOUD_ENGINES:
+            refuse_unconfirmed_photo(backend.name, photo_shows_only_clothes=photo_shows_only_clothes)
+        return backend
 
     async def dress_model_poses(
-        self, plan: ReelPlan, garment_path: Path, output_dir: Path
+        self,
+        plan: ReelPlan,
+        garment_path: Path,
+        output_dir: Path,
+        *,
+        photo_shows_only_clothes: bool = False,
     ) -> dict[str, TryOnResult]:
         """Make one picture for every different pose in the plan."""
-        backend = self.backend_for(plan)
-        await asyncio.to_thread(output_dir.mkdir, parents=True, exist_ok=True)
-        requests = _requests(plan, garment_path)
+        backend = self.backend_for(plan, photo_shows_only_clothes=photo_shows_only_clothes)
+        await in_thread(output_dir.mkdir, parents=True, exist_ok=True)
+        requests = _requests(plan, garment_path, photo_shows_only_clothes)
         budget = self._paid_calls if backend.is_paid else None
         if budget:
             budget.take(len(requests))
@@ -189,7 +198,7 @@ class HybridVTONRouter:
         return results
 
 
-def _requests(plan: ReelPlan, garment_path: Path) -> list[TryOnRequest]:
+def _requests(plan: ReelPlan, garment_path: Path, photo_shows_only_clothes: bool) -> list[TryOnRequest]:
     avatars = {avatar["id"]: avatar for avatar in load_model_manifest()["avatars"]}
     poses = dict.fromkeys(scene.avatar_id for scene in plan.scenes)
     return [
@@ -204,6 +213,7 @@ def _requests(plan: ReelPlan, garment_path: Path) -> list[TryOnRequest]:
             vton_category_fashn=plan.vton_category_fashn,
             vton_category_replicate=plan.vton_category_replicate,
             garment_prompt=plan.garment_prompt,
+            photo_shows_only_clothes=photo_shows_only_clothes,
         )
         for pose in poses
     ]

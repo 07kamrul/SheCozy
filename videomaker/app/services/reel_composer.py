@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -12,6 +11,7 @@ from app.services.caption_renderer import render_end_card_overlay, render_scene_
 from app.services.process import run_process
 from app.services.tts_service import MediaTools, Narrator, SceneAudio
 from model.instruction_parser import AspectRatio, QualityPreset, ReelPlan, ScenePlan
+from model.threads import in_thread
 
 RESOLUTION_MAP: dict[tuple[AspectRatio, QualityPreset], tuple[int, int]] = {
     ("9:16", "720p"): (720, 1280),
@@ -127,10 +127,10 @@ class _Studio:
             scene.script, name.with_suffix(".mp3"), min_seconds=scene.duration_sec
         )
         canvas = name.with_suffix(".png")
-        await asyncio.to_thread(_prepare_canvas, picture, scene.crop_box, self._size, canvas)
+        await in_thread(_prepare_canvas, picture, scene.crop_box, self._size, canvas)
         overlay = None
         if self._plan.show_captions:
-            overlay = await asyncio.to_thread(
+            overlay = await in_thread(
                 render_scene_overlay,
                 *self._size,
                 focus_label=scene.focus_label,
@@ -146,8 +146,8 @@ class _Studio:
 
     async def end_card(self, picture: Path) -> Path:
         canvas = self._work_dir / "end.png"
-        await asyncio.to_thread(_prepare_canvas, picture, (0.0, 0.0, 1.0, 1.0), self._size, canvas)
-        overlay = await asyncio.to_thread(
+        await in_thread(_prepare_canvas, picture, (0.0, 0.0, 1.0, 1.0), self._size, canvas)
+        overlay = await in_thread(
             render_end_card_overlay,
             *self._size,
             cta_text=self._plan.end_card_text,
@@ -175,7 +175,7 @@ async def compose_reel(
     allow_voice: bool,
 ) -> FinishedReel:
     """Render every scene and the closing card, and join them into one H.264/AAC file."""
-    await asyncio.to_thread(work_dir.mkdir, parents=True, exist_ok=True)
+    await in_thread(work_dir.mkdir, parents=True, exist_ok=True)
     narrator = Narrator(plan.voice_name, allowed=allow_voice, tools=tools)
     studio = _Studio(plan, work_dir, tools, narrator)
     clips: list[Path] = []

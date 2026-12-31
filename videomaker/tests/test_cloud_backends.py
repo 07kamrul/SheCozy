@@ -20,10 +20,9 @@ from model.vton_engine import (
     ReplicateVTONBackend,
     VTONProviderError,
 )
-from tests.helpers import tryon_request
+from tests.helpers import SPACE_URL, Budget, tryon_request
 
 Handler = Callable[[httpx.Request], httpx.Response]
-SPACE_URL = "https://ci-only.hf.space/run"
 
 
 def picture_bytes(size: tuple[int, int] = (512, 768)) -> bytes:
@@ -228,19 +227,6 @@ async def test_a_job_that_never_finishes_is_given_up(garment: Path, tmp_path: Pa
         await dress_with_replicate(answer, garment, tmp_path)
 
 
-class Budget:
-    """Remembers how many paid calls were reserved."""
-
-    def __init__(self) -> None:
-        self.used = 0
-
-    def take(self, count: int = 1) -> None:
-        self.used += count
-
-    def give_back(self, count: int) -> None:
-        self.used -= count
-
-
 @pytest.mark.parametrize(("broken_after", "expected"), [(99, 3), (0, 1), (1, 2)])
 async def test_only_paid_calls_that_were_made_are_counted(
     broken_after: int, expected: int, garment: Path, tmp_path: Path
@@ -265,7 +251,7 @@ async def test_only_paid_calls_that_were_made_are_counted(
         plan = parse_instruction("video", garment_case_override="full_dress")
         assert len({scene.avatar_id for scene in plan.scenes}) == 3
         with contextlib.suppress(VTONProviderError):
-            await router.dress_model_poses(plan, garment, tmp_path)
+            await router.dress_model_poses(plan, garment, tmp_path, photo_shows_only_clothes=True)
 
     assert budget.used == expected
 

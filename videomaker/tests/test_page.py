@@ -155,6 +155,17 @@ def test_every_field_has_a_label_and_can_be_reached_with_the_keyboard(page: Page
         assert "hidden" not in attributes
 
 
+def test_the_confirmation_is_an_ordinary_checkbox_that_nobody_ticks_for_the_user(page: Page) -> None:
+    box = page.fields["photo_shows_only_clothes"]
+    question = " ".join(text for tag, text in page.texts if tag == "label")
+
+    assert (box["type"], box["value"]) == ("checkbox", "true")
+    assert box["autocomplete"] == "off"  # or Firefox ticks it again after a reload
+    assert not {"checked", "disabled", "tabindex"} & box.keys()
+    assert box["aria-describedby"] in page.ids
+    assert CONFIRMATION in question
+
+
 def test_messages_are_read_out_by_screen_readers(page: Page) -> None:
     assert any(attributes.get("role") == "status" for _, attributes in page.elements)
 
@@ -179,6 +190,7 @@ def test_the_page_makes_no_untrue_promise(page: Page) -> None:
 REEL = {"voice": "bn_female", "voice_note": None, "scenes_without_voice": 0, "storyboard": [1, 2, 3, 4]}
 NO_ANSWER = {"voice_note": "The voice service did not answer."}
 PHOTO = {"type": "image/jpeg", "size": 2 * 1024 * 1024}
+CONFIRMATION = "I confirm: this photo shows only clothes, no underwear and no person."
 DETAILS = {**REEL, "garment_case_label": "Kurti", "engine": "Built-in studio", "end_card_text": "Order now"}
 
 
@@ -214,6 +226,7 @@ DETAILS = {**REEL, "garment_case_label": "Kurti", "engine": "Built-in studio", "
         ),
         ("describePictures", [{"presentation_mode": "boutique_mannequin"}], "Pictures on the display card"),
         ("describePictures", [{"presentation_mode": "studio_model"}], "Pictures on the studio model"),
+        ("describeConfirmation", ["FASHN AI"], f"{CONFIRMATION} It will be sent to FASHN AI."),
         ("describePhoto", [PHOTO, 10], ""),
         ("describePhoto", [None, 10], "Please choose a garment photo first."),
         ("describePhoto", [{**PHOTO, "type": "image/heic"}, 10], "Please choose a JPEG, PNG or WebP photo."),
@@ -261,7 +274,10 @@ def _run_script(program: str) -> str:
 FAKE_PAGE = """
 const elements = new Map();
 const element = (id) => ({
-  id, value: "", files: [], listeners: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} },
+  id, text: "", checked: false, hidden: true, textContent: "", files: [], listeners: {}, dataset: {},
+  get value() { return this.text; },
+  set value(text) { this.text = text; if (!text) this.files = []; }, // as a file input does
+  classList: { add() {}, remove() {}, toggle() {} },
   addEventListener(name, run) { this.listeners[name] = run; },
   replaceChildren() {}, append() {}, focus() {}, querySelector: () => null,
 });
@@ -323,3 +339,104 @@ byName("photoInput").listeners.change();
 console.log(byName("typeSelect").value);"""
 
     assert _run_script(program) == "full_dress"
+
+
+BUILT_IN = {
+    "ready": True,
+    "engine": "Built-in studio",
+    "pictures_leave_server": False,
+    "notes": [],
+    "max_upload_mb": 10,
+}
+FASHN = {**BUILT_IN, "engine": "FASHN AI", "pictures_leave_server": True}
+REPLICATE = {**FASHN, "engine": "Replicate"}
+# A server that answers every request for a video with a refusal. A status of null cannot be read.
+FAKE_SERVER = """
+const settle = () => new Promise((done) => setTimeout(done, 10));
+globalThis.FormData = class {};
+globalThis.fetch = async (address) => {
+  if (address !== "/api/v1/status") return { ok: false, status: 400, json: async () => ({ detail: "No." }) };
+  const status = statuses.length > 1 ? statuses.shift() : statuses[0];
+  return { ok: status !== null, status: 500, json: async () => status };
+};
+const photo = new File(["photo"], "dress.jpg", { type: "image/jpeg" });
+const sameName = new File(["another photo"], "dress.jpg", { type: "image/jpeg" });
+const tick = () => { byName("confirmInput").checked = true; };
+const choosePhoto = () => {
+  byName("photoInput").files = [photo];
+  byName("photoInput").listeners.change();
+};
+const makeVideo = async () => {
+  await byName("videoForm").listeners.submit({ preventDefault() {} });
+  await settle();
+};
+"""
+
+
+def confirmation_after(actions: str, *statuses: dict[str, Any] | None) -> dict[str, Any]:
+    """Opens the page, runs the actions and returns the state of the confirmation."""
+    program = f"""{FAKE_PAGE}
+const statuses = {json.dumps(statuses)};
+{FAKE_SERVER}
+await import({json.dumps((STATIC_DIR / "app.js").as_uri())});
+await settle();
+{actions}
+console.log(JSON.stringify({{
+  isAsked: !byName("confirmPart").hidden,
+  isTicked: byName("confirmInput").checked,
+  question: byName("confirmText").textContent,
+}}));"""
+    return json.loads(_run_script(program))
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+def test_the_page_asks_for_the_confirmation_only_when_photos_leave_the_server() -> None:
+    assert confirmation_after("", BUILT_IN)["isAsked"] is False
+
+    asked = confirmation_after("", FASHN)
+
+    assert asked["isAsked"] is True
+    assert asked["isTicked"] is False
+    assert asked["question"] == f"{CONFIRMATION} It will be sent to FASHN AI."
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+@pytest.mark.parametrize(
+    "action",
+    [
+        "choosePhoto();",
+        'byName("dropzone").listeners.drop({ preventDefault() {}, dataTransfer: { files: [photo] } });',
+        'byName("againButton").listeners.click();',
+        # Another file with the same name: Chrome only says "cancel", older browsers say nothing.
+        'byName("photoInput").files = [sameName]; byName("photoInput").listeners.cancel?.();',
+        'byName("photoInput").files = [sameName]; await makeVideo();',
+    ],
+)
+def test_a_confirmation_is_only_good_for_the_photo_it_was_given_for(action: str) -> None:
+    assert confirmation_after(f"choosePhoto(); tick(); {action}", FASHN)["isTicked"] is False
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+@pytest.mark.parametrize(
+    "action",
+    ["example.listeners.click();", "await makeVideo();", 'byName("photoInput").listeners.cancel?.();'],
+)
+def test_a_confirmation_stays_while_the_photo_stays(action: str) -> None:
+    """Also when the dialog is closed without a new choice."""
+    assert confirmation_after(f"choosePhoto(); tick(); {action}", FASHN)["isTicked"] is True
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+def test_a_page_that_could_not_read_the_status_asks_after_the_first_refusal() -> None:
+    assert confirmation_after("", None, FASHN)["isAsked"] is False
+
+    assert confirmation_after("choosePhoto(); await makeVideo();", None, FASHN)["isAsked"] is True
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+@pytest.mark.parametrize("later", [REPLICATE, BUILT_IN])
+def test_a_confirmation_does_not_count_for_another_provider(later: dict[str, Any]) -> None:
+    state = confirmation_after("choosePhoto(); tick(); await makeVideo();", FASHN, later)
+
+    assert state["isTicked"] is False
+    assert state["isAsked"] is later["pictures_leave_server"]

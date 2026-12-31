@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -12,51 +11,8 @@ import pytest
 
 from app.config import Settings
 from app.main import create_app
-from app.services import reel_service
-from app.services.reel_composer import FinishedReel
 from model.vton_engine import VTONProviderError
-from tests.helpers import client_for, settings_for
-
-GENERATE = "/api/v1/reels/generate"
-
-
-class FakeRenderer:
-    """Writes a tiny file instead of a video and remembers which files existed at that moment."""
-
-    def __init__(self) -> None:
-        self.calls = 0
-        self.files_while_rendering: list[str] = []
-        self.before_finish: Callable[[], Any] = lambda: None
-
-    async def __call__(self, plan: Any, pictures: Any, output: Path, **_options: Any) -> FinishedReel:
-        self.calls += 1
-        self.files_while_rendering = [path.name for path in output.parent.rglob("*") if path.is_file()]
-        waiting = self.before_finish()
-        if waiting is not None:
-            await waiting
-        output.write_bytes(b"video")
-        return FinishedReel(
-            path=output,
-            scene_seconds=[2.5] * len(plan.scenes),
-            voice_problem="No voice here.",
-            silent_scenes=4,
-        )
-
-
-@pytest.fixture
-def renderer(monkeypatch: pytest.MonkeyPatch) -> FakeRenderer:
-    fake = FakeRenderer()
-    monkeypatch.setattr(reel_service, "compose_reel", fake)
-    return fake
-
-
-@pytest.fixture
-def form(all_dress_fixtures: dict[str, Path]) -> dict[str, Any]:
-    picture = all_dress_fixtures["full_dress"].read_bytes()
-    return {
-        "files": {"garment_image": ("dress.png", picture, "image/png")},
-        "data": {"garment_case": "full_dress"},
-    }
+from tests.helpers import GENERATE, FakeProvider, FakeRenderer, client_for, settings_for
 
 
 def left_over_files(settings: Settings) -> list[str]:
@@ -192,39 +148,33 @@ def test_a_provider_that_does_not_answer_is_a_502(
     tmp_path: Path,
     renderer: FakeRenderer,
     form: dict[str, Any],
-    monkeypatch: pytest.MonkeyPatch,
+    provider: FakeProvider,
     problem: httpx.HTTPError,
 ) -> None:
-    async def fail(*_args: Any, **_kwargs: Any) -> httpx.Response:
+    def fail(_request: httpx.Request) -> None:
         raise problem
 
-    monkeypatch.setattr(httpx.AsyncClient, "request", fail)
-    monkeypatch.setattr("model.vton_engine.cuda_available", lambda: False)
-    settings = settings_for(tmp_path, vm_fashn_api_key="ci-only-key")
+    provider.before_answer = fail
+    form["data"]["photo_shows_only_clothes"] = "true"
 
-    response = client_for(settings).post(GENERATE, **form)
+    response = client_for(settings_for(tmp_path, vm_fashn_api_key="ci-only-key")).post(GENERATE, **form)
 
     assert response.status_code == 502
+    assert provider.orders == ["api.fashn.ai"]
     assert renderer.calls == 0
 
 
 def test_the_daily_limit_for_paid_calls_is_checked_before_the_first_call(
-    tmp_path: Path, renderer: FakeRenderer, form: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, renderer: FakeRenderer, form: dict[str, Any], provider: FakeProvider
 ) -> None:
-    calls: list[str] = []
-
-    async def remember(_self: Any, _method: str, url: str, **_options: Any) -> httpx.Response:
-        calls.append(url)
-        return httpx.Response(500)
-
-    monkeypatch.setattr(httpx.AsyncClient, "request", remember)
-    monkeypatch.setattr("model.vton_engine.cuda_available", lambda: False)
     settings = settings_for(tmp_path, vm_fashn_api_key="ci-only-key", vm_max_paid_calls_per_day=2)
+    form["data"]["photo_shows_only_clothes"] = "true"
 
     response = client_for(settings).post(GENERATE, **form)  # a dress needs three pictures
 
     assert response.status_code == 429
-    assert calls == []
+    assert "paid" in response.json()["detail"]
+    assert provider.requests == []
 
 
 def test_an_engine_that_is_not_set_up_is_a_503_with_the_missing_setting(
@@ -237,12 +187,8 @@ def test_an_engine_that_is_not_set_up_is_a_503_with_the_missing_setting(
 
 
 def test_underwear_never_reaches_a_provider_even_when_all_are_set_up(
-    tmp_path: Path, renderer: FakeRenderer, form: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, renderer: FakeRenderer, form: dict[str, Any], provider: FakeProvider
 ) -> None:
-    async def refuse(*_args: Any, **_kwargs: Any) -> httpx.Response:
-        pytest.fail("a request was sent")
-
-    monkeypatch.setattr(httpx.AsyncClient, "request", refuse)
     keys = {"vm_fashn_api_key": "ci-only", "vm_replicate_api_token": "ci-only", "vm_hf_token": "ci-only"}
     client = client_for(settings_for(tmp_path, **keys, vm_hf_vton_url="https://ci-only.hf.space/run"))
 
@@ -252,6 +198,7 @@ def test_underwear_never_reaches_a_provider_even_when_all_are_set_up(
         assert answer["garment_case"] == "inner_bra"
         assert answer["backend_used"] == "local_studio_fit"
         assert answer["presentation_mode"] == "boutique_mannequin"
+    assert provider.requests == []
 
 
 @pytest.mark.parametrize(

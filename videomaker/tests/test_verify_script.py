@@ -8,7 +8,6 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
 
 from app.config import BASE_DIR
@@ -16,7 +15,7 @@ from app.services import reel_service
 from app.services.reel_composer import FinishedReel
 from scripts import verify_all_cases
 from scripts.sample_garments import SAMPLE_GARMENTS
-from tests.helpers import settings_for
+from tests.helpers import FakeProvider, settings_for
 
 
 class Renderer:
@@ -49,20 +48,13 @@ def renderer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Renderer:
     return fake
 
 
-@pytest.fixture(autouse=True)
-def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def refuse(*_args: Any, **_kwargs: Any) -> httpx.Response:
-        pytest.fail("the check sent something away")
-
-    monkeypatch.setattr(httpx.AsyncClient, "request", refuse)
-
-
 def test_every_garment_type_is_checked_here_without_a_voice_and_nothing_is_kept(
-    tmp_path: Path, renderer: Renderer, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, renderer: Renderer, provider: FakeProvider, capsys: pytest.CaptureFixture[str]
 ) -> None:
     exit_code = verify_all_cases.main([])
 
     assert exit_code == 0
+    assert provider.requests == []
     assert renderer.garments == list(SAMPLE_GARMENTS)
     assert set(renderer.with_voice) == {False}
     assert "11 of 11 test videos are fine" in capsys.readouterr().out
@@ -99,6 +91,43 @@ def test_an_own_photo_can_be_added_and_the_voice_can_be_tried(
     assert exit_code == 0
     assert renderer.garments == ["saree_ethnic"]
     assert renderer.with_voice == [True]
+
+
+@pytest.mark.parametrize("backend", ["auto", "fashn"])
+def test_an_outside_provider_gets_no_photo_that_was_not_confirmed(
+    backend: str, renderer: Renderer, provider: FakeProvider, capsys: pytest.CaptureFixture[str]
+) -> None:
+    exit_code = verify_all_cases.main(["--backend", backend])
+
+    assert exit_code == 1
+    assert provider.requests == []
+    assert renderer.garments == [name for name in SAMPLE_GARMENTS if name.startswith("inner_")]
+    output = capsys.readouterr().out
+    assert "[FAILED] full_dress: UnconfirmedPhotoError: The photo would be sent to FASHN AI" in output
+
+
+def test_a_confirmed_photo_of_clothes_is_sent_to_the_provider(
+    renderer: Renderer, provider: FakeProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(verify_all_cases, "SAMPLE_GARMENTS", {"full_dress": SAMPLE_GARMENTS["full_dress"]})
+
+    verify_all_cases.main(["--backend", "fashn", "--photo-shows-only-clothes"])
+
+    assert renderer.garments == ["full_dress"]
+    assert provider.orders == ["api.fashn.ai"] * 3
+
+
+def test_the_check_never_sends_underwear_away(
+    renderer: Renderer, provider: FakeProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    underwear = {name: garment for name, garment in SAMPLE_GARMENTS.items() if name.startswith("inner_")}
+    monkeypatch.setattr(verify_all_cases, "SAMPLE_GARMENTS", underwear)
+
+    exit_code = verify_all_cases.main(["--backend", "fashn", "--photo-shows-only-clothes"])
+
+    assert exit_code == 0
+    assert renderer.garments == list(underwear)
+    assert provider.requests == []
 
 
 @pytest.mark.parametrize("package", ["app", "model", "scripts"])

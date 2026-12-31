@@ -19,6 +19,15 @@ export function describePhoto(photo, maxUploadMb) {
 }
 
 /**
+ * What staff confirm before their photo leaves this server, and who gets it.
+ * @param {string} engine
+ * @returns {string}
+ */
+export function describeConfirmation(engine) {
+  return `I confirm: this photo shows only clothes, no underwear and no person. It will be sent to ${engine}.`;
+}
+
+/**
  * Why there is no video.
  * @param {number} status
  * @param {{ detail?: unknown } | null} answer null when the server did not send JSON

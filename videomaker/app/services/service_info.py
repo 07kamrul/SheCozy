@@ -9,12 +9,15 @@ from app.schemas import StatusResponse
 from app.services.fonts import caption_problem
 from app.services.reel_service import build_router
 from app.services.tts_service import voice_problem
-from model.tryon_types import BackendStatus
-from model.vton_engine import CLOUD_ENGINES, ENGINE_NAMES
+from model.tryon_types import CLOUD_ENGINES, ENGINE_NAMES, BackendStatus
 
 UNDERWEAR = (
-    "Underwear: the photo is laid on a display card on this server. It is never put on a person and never "
-    "sent away. Please always choose the right garment type."
+    "Underwear that you choose as the type or name in your text is laid on a display card on this server. "
+    "It is never put on a person and never sent away."
+)
+NOT_SEEN = (
+    "This server cannot see what a photo shows. Underwear that has another type and is not named in your "
+    "text is treated as clothes, so please always choose the right type."
 )
 GARMENT_ONLY = "Use a photo of the garment only, without a person."
 SPOKEN_TEXT = "The text that is spoken is sent to Microsoft's online voice service."
@@ -24,7 +27,10 @@ NO_FFMPEG = "FFmpeg was not found on this server, so no video can be made."
 def _where_the_photo_goes(backend: BackendStatus) -> str:
     if backend.active_backend in CLOUD_ENGINES:
         name = ENGINE_NAMES[backend.active_backend]
-        return f"{backend.guidance} Photos of them are sent to {name}, which keeps them by its own rules."
+        return (
+            f"{backend.guidance} Photos of them are sent to {name}, which keeps them by its own rules, but "
+            "only after you have confirmed that they show only clothes: no underwear and no person."
+        )
     return f"{backend.guidance} Your photo stays on this server."
 
 
@@ -49,6 +55,7 @@ def describe_service(settings: Settings) -> StatusResponse:
         GARMENT_ONLY,
         _where_the_photo_goes(backend),
         UNDERWEAR,
+        NOT_SEEN,
         _voice(settings.vm_allow_network_tts),
         _how_long_it_is_kept(settings.vm_job_ttl_seconds),
         caption_problem(),

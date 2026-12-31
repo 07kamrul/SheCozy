@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile
 
 from model.pictures import PictureError, read_picture
+from model.threads import in_thread
 
 MIN_SIDE = 200
 MAX_STRETCH = 4
@@ -26,6 +26,6 @@ async def store_upload(upload: UploadFile, destination: Path, *, max_mb: int) ->
     if len(raw) > max_bytes:
         raise HTTPException(413, f"The picture is too big. It may have at most {max_mb} MB.")
     try:
-        await asyncio.to_thread(_check_and_store, raw, destination)
+        await in_thread(_check_and_store, raw, destination)
     except PictureError as exc:
         raise HTTPException(400, str(exc)) from exc

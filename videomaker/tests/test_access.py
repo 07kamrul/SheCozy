@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.main import create_app
 from tests.helpers import OTHER_COMPUTER, STAFF_PASSWORD, THIS_COMPUTER, client_for, login, settings_for
@@ -128,6 +129,59 @@ def test_a_forged_address_does_not_avoid_the_lock(tmp_path: Path) -> None:
     response = client.get("/", headers={**login("guess"), "X-Forwarded-For": f"192.0.2.1, {OTHER_COMPUTER}"})
 
     assert response.status_code == 429
+
+
+def through_the_proxy(address: str, password: str = STAFF_PASSWORD) -> dict[str, str]:
+    """The headers of a login that a proxy of ours has passed on for `address`."""
+    return {**login(password), "X-Forwarded-For": address}
+
+
+@pytest.mark.parametrize("sender", [THIS_COMPUTER, "10.0.5.9", "fd00::9"])
+def test_a_new_forged_address_for_every_guess_does_not_avoid_the_lock(tmp_path: Path, sender: str) -> None:
+    """Every private address counts as a proxy of ours, so a caller there can name any other address."""
+    client = client_for(with_password(tmp_path), address=sender)
+    answers = [
+        client.get("/", headers=through_the_proxy(f"198.51.100.{guess}", "guess")).status_code
+        for guess in range(1, 121)
+    ]
+
+    assert answers == [401] * 100 + [429] * 20
+    locked = client.get("/", headers=through_the_proxy("192.0.2.77"))
+    assert locked.status_code == 429
+    assert int(locked.headers["retry-after"]) > 0
+
+
+def test_the_two_ways_to_write_an_address_are_the_same_sender(tmp_path: Path) -> None:
+    app = create_app(settings_override=with_password(tmp_path))
+    clients = [
+        TestClient(app, base_url="http://localhost", client=(address, 50000))
+        for address in ("10.0.5.9", "::ffff:10.0.5.9")
+    ]
+    for guess in range(1, 101):
+        clients[guess % 2].get("/", headers=through_the_proxy(f"198.51.100.{guess}", "guess"))
+
+    for client in clients:
+        assert client.get("/", headers=through_the_proxy("192.0.2.77")).status_code == 429
+
+
+def test_strangers_cannot_lock_out_staff_who_have_logged_in_before(tmp_path: Path) -> None:
+    """All visitors from the internet share the proxy as their sender."""
+    client = client_for(with_password(tmp_path), address="172.18.0.2")
+    assert client.get("/", headers=through_the_proxy(OTHER_COMPUTER)).status_code == 200
+    for guess in range(1, 121):
+        client.get("/", headers=through_the_proxy(f"198.51.100.{guess}", "guess"))
+
+    assert client.get("/", headers=through_the_proxy("192.0.2.77")).status_code == 429
+    assert client.get("/", headers=through_the_proxy(OTHER_COMPUTER)).status_code == 200
+
+
+def test_an_address_of_staff_still_has_its_own_limit(tmp_path: Path) -> None:
+    client = client_for(with_password(tmp_path), address="172.18.0.2")
+    client.get("/", headers=through_the_proxy(OTHER_COMPUTER))
+    for _ in range(10):
+        assert client.get("/", headers=through_the_proxy(OTHER_COMPUTER, "guess")).status_code == 401
+
+    assert client.get("/", headers=through_the_proxy(OTHER_COMPUTER)).status_code == 429
 
 
 def test_asking_without_a_login_never_counts_as_a_wrong_login(tmp_path: Path) -> None:

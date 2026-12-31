@@ -47,6 +47,8 @@ def test_settings_do_not_show_secrets_when_printed(tmp_path: Path) -> None:
         {"vm_max_parallel_jobs": 0},
         {"vm_max_upload_mb": 0},
         {"vm_job_ttl_seconds": 5},
+        {"vm_job_timeout_seconds": 5},
+        {"vm_job_timeout_seconds": 86400},
     ],
 )
 def test_a_mistyped_setting_is_refused(tmp_path: Path, mistake: dict[str, object]) -> None:

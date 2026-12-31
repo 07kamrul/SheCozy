@@ -18,10 +18,24 @@ PresentationMode = Literal["boutique_mannequin", "studio_model"]
 BackendName = Literal[
     "local_studio_fit", "local_gpu", "fashn", "replicate", "hf_space", "mock", "unconfigured"
 ]
+CLOUD_ENGINES: tuple[BackendName, ...] = ("fashn", "replicate", "hf_space")
+ENGINE_NAMES: dict[str, str] = {
+    "local_studio_fit": "Built-in studio",
+    "local_gpu": "Try-on model on this server",
+    "fashn": "FASHN AI",
+    "replicate": "Replicate",
+    "hf_space": "Hugging Face",
+    "mock": "Test mode",
+    "unconfigured": "Not set up",
+}
 
 
 class VTONConfigurationError(RuntimeError):
     """The chosen engine cannot be used with these settings. The message may be shown to staff."""
+
+
+class UnconfirmedPhotoError(RuntimeError):
+    """The photo would leave this server, but staff have not confirmed what it shows. For staff to read."""
 
 
 class VTONProviderError(RuntimeError):
@@ -41,6 +55,7 @@ class TryOnRequest(BaseModel):
     vton_category_fashn: str
     vton_category_replicate: str
     garment_prompt: str
+    photo_shows_only_clothes: bool = False  # confirmed by staff: no underwear and no person
 
 
 class TryOnResult(BaseModel):
@@ -95,3 +110,12 @@ def refuse_underwear(req: TryOnRequest, engine: str) -> None:
     """Second barrier behind the router: underwear is never put on a person or sent away."""
     if is_underwear(req.garment_case, req.presentation_mode):
         raise VTONConfigurationError(f"{engine} must not be used for underwear.")
+
+
+def refuse_unconfirmed_photo(engine: str, *, photo_shows_only_clothes: bool) -> None:
+    """Only staff can see what a photo shows, so without their word it is not sent to an outside provider."""
+    if not photo_shows_only_clothes:
+        raise UnconfirmedPhotoError(
+            f"The photo would be sent to {ENGINE_NAMES[engine]}. "
+            "Please confirm first that it shows only clothes: no underwear and no person."
+        )

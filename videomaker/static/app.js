@@ -1,6 +1,7 @@
 // Sends the form and shows the answer. Words from the server are only ever set as text, never as HTML.
 
 import {
+  describeConfirmation,
   describeDetails,
   describePhoto,
   describePictures,
@@ -17,7 +18,9 @@ const dropzone = byId("dropzone");
 const makeButton = byId("makeButton");
 
 let maxUploadMb = Infinity; // until the server has named its limit
-let previewAddress = ""; // of the chosen photo, inside this browser only
+let shownPhoto; // the file in the preview
+let previewAddress = ""; // of that photo, inside this browser only
+let confirmation = ""; // the question that is asked now; empty when photos stay on the server
 
 function add(parent, tag, text = "", className = "") {
   const element = document.createElement(tag);
@@ -40,6 +43,8 @@ function say(text, isProblem = false) {
 
 function showPhoto() {
   const photo = photoInput.files[0];
+  shownPhoto = photo;
+  byId("confirmInput").checked = false; // it was given for another photo
   if (photo && previewAddress) forgetGarmentType();
   if (previewAddress) URL.revokeObjectURL(previewAddress);
   previewAddress = photo ? URL.createObjectURL(photo) : "";
@@ -48,6 +53,11 @@ function showPhoto() {
   byId("photoImage").src = previewAddress;
   byId("photoName").textContent = photo.name;
   say(describePhoto(photo, maxUploadMb), true);
+}
+
+/** Another file with the same name is no "change" for browsers: they report "cancel", or nothing at all. */
+function noticeAnotherPhoto() {
+  if (photoInput.files[0] !== shownPhoto) showPhoto();
 }
 
 function clearResult() {
@@ -118,6 +128,7 @@ function setBusy(isBusy) {
 
 async function makeVideo(event) {
   event.preventDefault();
+  noticeAnotherPhoto();
   const problem = describePhoto(photoInput.files[0], maxUploadMb);
   if (problem) {
     say(problem, true);
@@ -131,6 +142,7 @@ async function makeVideo(event) {
     say("Your video is ready.");
   } catch (error) {
     say(error.message, true);
+    showStatus(); // the server may have been changed since this page was opened
   } finally {
     setBusy(false);
   }
@@ -150,20 +162,34 @@ function startAgain() {
   photoInput.focus();
 }
 
-async function showStatus() {
+/** Asks what the photo shows, but only while photos leave this server. Another question needs a new answer. */
+function askForConfirmation(status) {
+  const question = status.pictures_leave_server ? describeConfirmation(status.engine) : "";
+  if (question !== confirmation) byId("confirmInput").checked = false;
+  confirmation = question;
+  byId("confirmPart").hidden = !question;
+  if (question) byId("confirmText").textContent = question;
+}
+
+function showEngine(text, isReady) {
   const engine = byId("engine");
+  engine.textContent = text;
+  engine.classList.toggle("ok", isReady);
+  engine.classList.toggle("warn", !isReady);
+}
+
+async function showStatus() {
   try {
     const response = await fetch("/api/v1/status");
     if (!response.ok) throw new Error(`The status answered ${response.status}`);
     const status = await response.json();
     maxUploadMb = status.max_upload_mb;
     byId("photoLimit").textContent = `At most ${maxUploadMb} MB.`;
-    engine.textContent = `Pictures: ${status.engine}`;
-    engine.classList.add(status.ready ? "ok" : "warn");
+    askForConfirmation(status);
+    showEngine(`Pictures: ${status.engine}`, status.ready);
     fill(byId("notes"), status.notes, (list, note) => add(list, "li", note));
   } catch {
-    engine.textContent = "The server does not answer";
-    engine.classList.add("warn");
+    showEngine("The server does not answer", false);
   }
 }
 
@@ -177,6 +203,7 @@ function takeDroppedPhoto(event) {
 
 form.addEventListener("submit", makeVideo);
 photoInput.addEventListener("change", showPhoto);
+photoInput.addEventListener("cancel", noticeAnotherPhoto);
 byId("againButton").addEventListener("click", startAgain);
 dropzone.addEventListener("dragover", (event) => {
   event.preventDefault();

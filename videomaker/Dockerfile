@@ -10,12 +10,13 @@ RUN pip install --no-cache-dir uv==0.14.0
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --extra voice --no-install-project
 
-# Second stage: the service.
+# Second stage: the service. In production mode it does not start without a staff password.
 FROM python:3.12-slim
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    VM_ENV=production \
     VM_HOST=0.0.0.0 \
     VM_PORT=8010
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import base64
 import hmac
-import logging
 from ipaddress import IPv4Address, IPv6Address, ip_address
 from urllib.parse import urlsplit
 
@@ -14,17 +13,12 @@ from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import Network, Settings
-from app.limits import SlidingWindow
-
-logger = logging.getLogger("videomaker.security")
+from app.login_lock import LoginLock
 
 HEALTH_PATH = "/api/v1/health"
 DOCS_PATHS = frozenset({"/docs", "/redoc"})  # these pages load their scripts from another site
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 LOCAL_NAMES = frozenset({"localhost", "127.0.0.1", "::1"})
-MAX_WRONG_LOGINS = 10
-LOCK_SECONDS = 15 * 60
-MAX_WATCHED_ADDRESSES = 10_000
 
 SAFETY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -103,7 +97,7 @@ class StaffAccessMiddleware:
         self._username = settings.vm_staff_username.encode()
         self._password = settings.vm_staff_password.get_secret_value().encode()
         self._trusted = settings.trusted_networks
-        self._wrong_logins: dict[str, SlidingWindow] = {}
+        self._lock = LoginLock()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -134,13 +128,14 @@ class StaffAccessMiddleware:
         if given is None:
             return _ask_for_login()
         address = client_ip(request, self._trusted)
-        watched = self._wrong_logins.get(address)
-        wait = watched.wait() if watched else 0
+        sender = client_ip(request, trusted=())  # without X-Forwarded-For: nobody can forge this one
+        wait = self._lock.wait(address, sender)
         if wait:
             return _refusal(429, "Too many wrong logins. Please try later.", {"Retry-After": str(wait)})
         if self._is_staff(given):
+            self._lock.remember_staff(address)
             return None
-        self._count_wrong_login(address)
+        self._lock.count_wrong_login(address, sender)
         return _ask_for_login()
 
     def _is_staff(self, header: str) -> bool:
@@ -154,16 +149,6 @@ class StaffAccessMiddleware:
         is_name_right = hmac.compare_digest(username, self._username)
         is_password_right = hmac.compare_digest(password, self._password)
         return scheme.lower() == "basic" and is_name_right and is_password_right
-
-    def _count_wrong_login(self, address: str) -> None:
-        if address not in self._wrong_logins:
-            if len(self._wrong_logins) >= MAX_WATCHED_ADDRESSES:
-                self._wrong_logins.pop(next(iter(self._wrong_logins)))
-            self._wrong_logins[address] = SlidingWindow(MAX_WRONG_LOGINS, seconds=LOCK_SECONDS, message="")
-        watched = self._wrong_logins[address]
-        watched.take()
-        if watched.wait():
-            logger.warning("Login locked for %s after %d wrong tries", address, MAX_WRONG_LOGINS)
 
 
 class SafetyHeadersMiddleware:

@@ -1,8 +1,8 @@
 """Outside try-on services: FASHN, Replicate and Hugging Face.
 
-They send the garment and the studio model's picture away, so underwear is refused before any request.
-Requests go only to the provider's own hosts over HTTPS, redirects are not followed, and every problem on
-the provider's side becomes a VTONProviderError.
+They send the garment and the studio model's picture away, so underwear, and any photo that staff have not
+confirmed, is refused before the first request. Requests go only to the provider's own hosts over HTTPS,
+redirects are not followed, and every problem on the provider's side becomes a VTONProviderError.
 """
 
 from __future__ import annotations
@@ -21,11 +21,13 @@ import httpx
 from PIL import Image
 
 from model.pictures import PictureError, read_picture
+from model.threads import in_thread
 from model.tryon_types import (
     TryOnRequest,
     TryOnResult,
     VTONProviderError,
     load_model_manifest,
+    refuse_unconfirmed_photo,
     refuse_underwear,
 )
 
@@ -93,6 +95,7 @@ class CloudBackend(ABC):
 
     async def dress_model(self, req: TryOnRequest, output_path: Path) -> TryOnResult:
         refuse_underwear(req, self.name)
+        refuse_unconfirmed_photo(self.name, photo_shows_only_clothes=req.photo_shows_only_clothes)
         try:
             if self._client is not None:
                 picture = await self._order(self._client, req)
@@ -101,7 +104,7 @@ class CloudBackend(ABC):
                     picture = await self._order(client, req)
         except httpx.HTTPError as exc:
             raise VTONProviderError(f"{self.name} could not be reached: {type(exc).__name__}") from exc
-        await asyncio.to_thread(_store_picture, picture, output_path)
+        await in_thread(_store_picture, picture, output_path)
         return TryOnResult(
             avatar_id=req.avatar_id,
             output_path=output_path,
@@ -172,8 +175,8 @@ class FashnVTONBackend(CloudBackend):
         payload = {
             "model_name": self._provider["model_name"],
             "inputs": {
-                "model_image": await asyncio.to_thread(_as_data_uri, req.avatar_path),
-                "garment_image": await asyncio.to_thread(_as_data_uri, req.garment_path),
+                "model_image": await in_thread(_as_data_uri, req.avatar_path),
+                "garment_image": await in_thread(_as_data_uri, req.garment_path),
                 "category": req.vton_category_fashn,
                 "mode": "quality",
             },
@@ -196,8 +199,8 @@ class ReplicateVTONBackend(CloudBackend):
         payload = {
             "version": self._provider["model_version"].split(":")[-1],
             "input": {
-                "human_img": await asyncio.to_thread(_as_data_uri, req.avatar_path),
-                "garm_img": await asyncio.to_thread(_as_data_uri, req.garment_path),
+                "human_img": await in_thread(_as_data_uri, req.avatar_path),
+                "garm_img": await in_thread(_as_data_uri, req.garment_path),
                 "garment_des": req.garment_prompt,
                 "category": req.vton_category_replicate,
                 "crop": False,
@@ -220,8 +223,8 @@ class HuggingFaceVTONBackend(CloudBackend):
     async def _order(self, client: httpx.AsyncClient, req: TryOnRequest) -> bytes:
         payload = {
             "inputs": {
-                "model_image": await asyncio.to_thread(_as_data_uri, req.avatar_path),
-                "garment_image": await asyncio.to_thread(_as_data_uri, req.garment_path),
+                "model_image": await in_thread(_as_data_uri, req.avatar_path),
+                "garment_image": await in_thread(_as_data_uri, req.garment_path),
                 "category": req.vton_category_local,
                 "prompt": req.garment_prompt,
             }

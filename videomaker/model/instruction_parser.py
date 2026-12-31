@@ -9,7 +9,7 @@ from typing import Any, Literal, Self
 import yaml
 from pydantic import BaseModel, Field, model_validator
 
-from model.keyword_matching import contains_any, contains_word, normalise
+from model.keyword_matching import contains_any, contains_word, find_words, normalise
 from model.script_text import split_script, take_script
 
 MODEL_DIR = Path(__file__).resolve().parent
@@ -48,7 +48,7 @@ UNNAMED_GARMENT = (
     "Please choose the type of garment from the list, or name it in your text, for example kurti."
 )
 UNDERWEAR_AS_CLOTHES = (
-    "Your text is about underwear, but another garment type is chosen in the list. "
+    "Your text is about underwear (“{word}”), but another garment type is chosen in the list. "
     "Please change the type or the text."
 )
 
@@ -115,12 +115,12 @@ class ReelPlan(BaseModel):
 
 
 @lru_cache(maxsize=1)
-def _load_cases_raw() -> dict[str, dict[str, Any]]:
+def _load_catalog() -> dict[str, Any]:
     with GARMENT_CASES_PATH.open("r", encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
-    if not isinstance(data, dict) or "cases" not in data:
+    if not isinstance(data, dict) or not {"cases", "harmless_phrases"} <= data.keys():
         raise ValueError("Invalid garment_cases.yaml structure")
-    return data["cases"]
+    return data
 
 
 def list_garment_cases() -> list[GarmentCase]:
@@ -128,30 +128,20 @@ def list_garment_cases() -> list[GarmentCase]:
     fields = GarmentCase.model_fields.keys() - {"id"}
     return [
         GarmentCase(id=case_id, **{name: value for name, value in config.items() if name in fields})  # type: ignore[arg-type]
-        for case_id, config in _load_cases_raw().items()
+        for case_id, config in _load_catalog()["cases"].items()
     ]
 
 
-def _names_underwear(instruction: str) -> bool:
-    text = normalise(instruction)
-    return any(
-        contains_any(text, *case.keywords) for case in list_garment_cases() if case.id.startswith("inner_")
-    )
-
-
-def _detect_garment_case(instruction: str) -> GarmentCaseId:
-    """The case whose words fit best. Any underwear word decides, because underwear is never shown worn."""
-    text = normalise(instruction).replace("top to bottom", " ").replace("top to toe", " ")
-    scores: dict[GarmentCaseId, int] = {}
-    for case in list_garment_cases():
-        found = [word for word in case.keywords if contains_word(text, word)]
-        if found:
-            scores[case.id] = sum(len(word) + 2 for word in found)
-    underwear = {case_id: score for case_id, score in scores.items() if case_id.startswith("inner_")}
-    candidates = underwear or scores
-    if not candidates:
-        raise UnclearInstructionError(UNNAMED_GARMENT)
-    return max(candidates, key=lambda case_id: candidates[case_id])
+def _find_garment_words(instruction: str) -> dict[GarmentCaseId, list[str]]:
+    """The garment words in the text, by type. Any underwear word hides the clothes: it always decides."""
+    cases = list_garment_cases()
+    known_words = [word for case in cases for word in case.keywords]
+    present = find_words(instruction, known_words, _load_catalog()["harmless_phrases"])
+    found = {
+        case.id: words for case in cases if (words := [word for word in case.keywords if word in present])
+    }
+    underwear = {case_id: words for case_id, words in found.items() if case_id.startswith("inner_")}
+    return underwear or found
 
 
 def _choose_garment_case(instruction: str, choice: GarmentCaseId | Literal["auto"]) -> GarmentCaseId:
@@ -159,10 +149,14 @@ def _choose_garment_case(instruction: str, choice: GarmentCaseId | Literal["auto
 
     Clothes may be sent to an outside provider, and the choice may be left over from the last video.
     """
+    found = _find_garment_words(instruction)
+    named = max(found, key=lambda case_id: sum(len(word) + 2 for word in found[case_id]), default=None)
     if choice == "auto":
-        return _detect_garment_case(instruction)
-    if not choice.startswith("inner_") and _names_underwear(instruction):
-        raise UnclearInstructionError(UNDERWEAR_AS_CLOTHES)
+        if named is None:
+            raise UnclearInstructionError(UNNAMED_GARMENT)
+        return named
+    if named and named.startswith("inner_") and not choice.startswith("inner_"):
+        raise UnclearInstructionError(UNDERWEAR_AS_CLOTHES.format(word=max(found[named], key=len)))
     return choice
 
 
@@ -249,5 +243,7 @@ def parse_instruction(
         speed=pace,
         show_captions=not contains_any(text, "no text", "no caption", "clean minimal"),
         end_card_text=END_CARD_TEXTS[language],
-        scenes=_plan_scenes(_load_cases_raw()[case.id]["scenes"], language, SCENE_SECONDS[pace], script),
+        scenes=_plan_scenes(
+            _load_catalog()["cases"][case.id]["scenes"], language, SCENE_SECONDS[pace], script
+        ),
     )

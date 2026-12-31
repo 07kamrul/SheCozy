@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import asyncio
 import importlib.util
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 from model.local_studio_fit import render_local_studio_frame
+from model.threads import in_thread
 from model.tryon_types import (
     Box,
     TryOnRequest,
@@ -47,7 +47,7 @@ class LocalStudioFitBackend:
     is_paid = False
 
     async def dress_model(self, req: TryOnRequest, output_path: Path) -> TryOnResult:
-        placed_box = await asyncio.to_thread(
+        placed_box = await in_thread(
             render_local_studio_frame,
             req.garment_path,
             req.avatar_path,
@@ -81,7 +81,7 @@ class LocalCatVTONBackend:
 
     async def dress_model(self, req: TryOnRequest, output_path: Path) -> TryOnResult:
         refuse_underwear(req, self.name)
-        await asyncio.to_thread(self._run, req, output_path)
+        await in_thread(self._run, req, output_path)
         return TryOnResult(
             avatar_id=req.avatar_id,
             output_path=output_path,
@@ -130,7 +130,7 @@ class DeterministicTestVTONBackend:
 
     async def dress_model(self, req: TryOnRequest, output_path: Path) -> TryOnResult:
         refuse_underwear(req, self.name)
-        await asyncio.to_thread(self._paste, req, output_path)
+        await in_thread(self._paste, req, output_path)
         return TryOnResult(
             avatar_id=req.avatar_id,
             output_path=output_path,
