@@ -178,6 +178,10 @@ class SettingOut(Schema):
     is_public: bool
 
 
+class StorefrontOut(BaseModel):
+    url: str
+
+
 class SettingIn(BaseModel):
     value: Any
     is_public: bool | None = None

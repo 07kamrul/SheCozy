@@ -10,11 +10,12 @@ from __future__ import annotations
 import asyncio
 import base64
 import io
+import json
 import re
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any
 
 import httpx
 from PIL import Image
@@ -31,6 +32,7 @@ from model.tryon_types import (
 TIMEOUT_SECONDS = 90.0
 POLL_SECONDS = 2.0
 MAX_POLLS = 60
+MAX_ANSWER_BYTES = 30 * 1024 * 1024  # a 1080p picture is a few MB
 FINISHED = frozenset({"completed", "succeeded"})
 FAILED = frozenset({"failed", "canceled", "aborted", "time_out"})
 JOB_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
@@ -54,6 +56,15 @@ def check_provider_url(url: object, hosts: Iterable[str], suffixes: Iterable[str
     return str(parsed)
 
 
+def is_hugging_face_url(url: str) -> bool:
+    provider = load_model_manifest()["cloud_providers"]["hf_space"]
+    try:
+        check_provider_url(url, provider["allowed_hosts"], provider["allowed_host_suffixes"])
+    except VTONProviderError:
+        return False
+    return True
+
+
 def _as_data_uri(path: Path) -> str:
     with Image.open(path) as image:
         buffer = io.BytesIO()
@@ -71,7 +82,7 @@ def _store_picture(raw: bytes, output_path: Path) -> None:
 class CloudBackend(ABC):
     """What all providers have in common. Subclasses only describe their own API."""
 
-    name: ClassVar[str]
+    name: str
     is_paid = True
 
     def __init__(self, key: str, *, client: httpx.AsyncClient | None, poll_seconds: float) -> None:
@@ -102,23 +113,26 @@ class CloudBackend(ABC):
     async def _order(self, client: httpx.AsyncClient, req: TryOnRequest) -> bytes:
         """Ask for the picture and return its bytes."""
 
-    async def _call(
-        self, client: httpx.AsyncClient, method: str, url: object, **options: Any
-    ) -> httpx.Response:
+    async def _call(self, client: httpx.AsyncClient, method: str, url: object, **options: Any) -> bytes:
         checked = check_provider_url(
             url, self._provider["allowed_hosts"], self._provider.get("allowed_host_suffixes", ())
         )
-        response = await client.request(method, checked, follow_redirects=False, **options)
-        if response.status_code >= 300:
-            raise VTONProviderError(f"{self.name} answered with status {response.status_code}")
-        return response
+        answer = bytearray()
+        async with client.stream(method, checked, follow_redirects=False, **options) as response:
+            if response.status_code >= 300:
+                raise VTONProviderError(f"{self.name} answered with status {response.status_code}")
+            async for part in response.aiter_bytes():
+                answer += part
+                if len(answer) > MAX_ANSWER_BYTES:
+                    raise VTONProviderError(f"{self.name} sent an answer that is too big")
+        return bytes(answer)
 
     async def _call_json(
         self, client: httpx.AsyncClient, method: str, url: str, **options: Any
     ) -> dict[str, Any]:
-        response = await self._call(client, method, url, headers=self._headers, **options)
+        raw = await self._call(client, method, url, headers=self._headers, **options)
         try:
-            answer = response.json()
+            answer = json.loads(raw)
         except ValueError as exc:
             raise VTONProviderError(f"{self.name} sent an answer that is not JSON") from exc
         if not isinstance(answer, dict):
@@ -137,7 +151,7 @@ class CloudBackend(ABC):
             if answer.get("status") in FINISHED:
                 output = answer.get("output")
                 url = output[0] if isinstance(output, list) and output else output
-                return (await self._call(client, "GET", url)).content  # without the key
+                return await self._call(client, "GET", url)  # without the key
             if answer.get("status") in FAILED:
                 raise VTONProviderError(f"{self.name}: the job has {answer['status']}")
             await asyncio.sleep(self._poll_seconds)
@@ -212,5 +226,4 @@ class HuggingFaceVTONBackend(CloudBackend):
                 "prompt": req.garment_prompt,
             }
         }
-        response = await self._call(client, "POST", self._endpoint_url, headers=self._headers, json=payload)
-        return response.content
+        return await self._call(client, "POST", self._endpoint_url, headers=self._headers, json=payload)

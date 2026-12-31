@@ -1,4 +1,4 @@
-"""Chooses the try-on engine: the built-in studio, a graphics card on this server, or an outside provider.
+"""Chooses the try-on engine: the built-in studio or an outside provider.
 
 Underwear has no choice: it always goes to the built-in display card. The outside engines and the
 graphics-card engine also refuse it themselves (model/tryon_types.py).
@@ -16,6 +16,7 @@ from model.cloud_backends import (
     HuggingFaceVTONBackend,
     ReplicateVTONBackend,
     check_provider_url,
+    is_hugging_face_url,
 )
 from model.instruction_parser import ReelPlan
 from model.local_backends import (
@@ -58,7 +59,7 @@ __all__ = [
 ]
 
 CLOUD_ENGINES: tuple[BackendName, ...] = ("fashn", "replicate", "hf_space")
-AUTO_ORDER: tuple[BackendName, ...] = ("local_gpu", *CLOUD_ENGINES, "local_studio_fit")
+AUTO_ORDER: tuple[BackendName, ...] = (*CLOUD_ENGINES, "local_studio_fit")
 ENGINE_NAMES: dict[str, str] = {
     "local_studio_fit": "Built-in studio",
     "local_gpu": "Try-on model on this server",
@@ -70,17 +71,16 @@ ENGINE_NAMES: dict[str, str] = {
 }
 GUIDANCE: dict[str, str] = {
     "local_studio_fit": "The built-in studio on this server makes the pictures.",
-    "local_gpu": "The try-on model on this server's graphics card makes the pictures.",
     "fashn": "FASHN AI makes the pictures of outer garments.",
     "replicate": "Replicate makes the pictures of outer garments.",
     "hf_space": "Hugging Face makes the pictures of outer garments.",
     "mock": "Test mode: pictures of outer garments are rough placeholders.",
 }
 MISSING: dict[str, str] = {
-    "local_gpu": "VM_VTON_BACKEND=local needs an NVIDIA graphics card, and this computer has none.",
+    "local_gpu": "VM_VTON_BACKEND=local is not ready: its model does not use the garment photo yet.",
     "fashn": "VM_VTON_BACKEND=fashn needs VM_FASHN_API_KEY.",
     "replicate": "VM_VTON_BACKEND=replicate needs VM_REPLICATE_API_TOKEN.",
-    "hf_space": "VM_VTON_BACKEND=hf_space needs VM_HF_TOKEN and VM_HF_VTON_URL.",
+    "hf_space": "VM_VTON_BACKEND=hf_space needs VM_HF_TOKEN and a Hugging Face address in VM_HF_VTON_URL.",
 }
 
 
@@ -110,21 +110,22 @@ class HybridVTONRouter:
         self._http_client = http_client
         self._paid_calls = paid_calls
 
-    def _usable(self) -> dict[str, bool]:
+    def _usable(self) -> dict[BackendName, bool]:
         return {
             "local_studio_fit": True,
             "mock": True,
-            "local_gpu": self._cuda,
+            "local_gpu": False,  # see LocalCatVTONBackend
             "fashn": bool(self._fashn_key),
             "replicate": bool(self._replicate_token),
-            "hf_space": bool(self._hf_token and self._hf_url),
+            "hf_space": bool(self._hf_token) and is_hugging_face_url(self._hf_url),
         }
 
     def active_backend(self) -> BackendName:
         """The engine for outer garments. A chosen engine that cannot be used is never replaced silently."""
         usable = self._usable()
-        order = AUTO_ORDER if self._preferred == "auto" else (self._preferred,)
-        return next((name for name in order if usable.get(name)), "unconfigured")  # type: ignore[return-value]
+        if self._preferred == "auto":
+            return next(name for name in AUTO_ORDER if usable[name])
+        return next((name for name in usable if name == self._preferred and usable[name]), "unconfigured")
 
     def status(self) -> BackendStatus:
         manifest = load_model_manifest()
@@ -136,7 +137,7 @@ class HybridVTONRouter:
             configured_cloud_providers=[name for name in CLOUD_ENGINES if usable[name]],
             model_id=manifest["model_id"],
             model_version=manifest["version"],
-            ready_for_photoreal_tryon=active in ("local_gpu", *CLOUD_ENGINES),
+            ready_for_photoreal_tryon=active in CLOUD_ENGINES,
             ready_for_local_generation=active != "unconfigured",
             guidance=GUIDANCE.get(active) or MISSING.get(self._preferred, "Unknown VM_VTON_BACKEND."),
         )

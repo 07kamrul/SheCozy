@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 from pathlib import Path
 
 import httpx
@@ -18,6 +19,7 @@ from model.vton_engine import (
     VTONConfigurationError,
     VTONProviderError,
     check_provider_url,
+    load_model_manifest,
 )
 from tests.helpers import tryon_request
 
@@ -32,12 +34,14 @@ def _dummy_png_bytes(color: tuple[int, int, int] = (20, 110, 125)) -> bytes:
 @pytest.mark.parametrize(
     ("settings", "expected"),
     [
-        # Local CUDA GPU takes priority in auto mode, then FASHN -> Replicate -> HF, then the built-in studio
-        ({"fashn_api_key": "test-key", "cuda_override": True}, "local_gpu"),
+        # FASHN -> Replicate -> HF, then the built-in studio. The graphics-card model is not ready.
+        ({"fashn_api_key": "test-key", "cuda_override": True}, "fashn"),
+        ({"cuda_override": True}, "local_studio_fit"),
         ({"fashn_api_key": "test-key", "replicate_api_token": "test-tok"}, "fashn"),
         ({"replicate_api_token": "test-tok"}, "replicate"),
         ({"hf_token": "hf-tok", "hf_vton_url": "https://demo-vton.hf.space/run"}, "hf_space"),
         ({"hf_token": "hf-tok"}, "local_studio_fit"),
+        ({"hf_token": "hf-tok", "hf_vton_url": "http://demo-vton.hf.space/run"}, "local_studio_fit"),
         ({}, "local_studio_fit"),
     ],
 )
@@ -52,7 +56,7 @@ def test_auto_mode_takes_the_first_engine_that_is_set_up(settings: dict, expecte
 @pytest.mark.parametrize(
     ("choice", "missing"),
     [
-        ("local", "NVIDIA"),
+        ("local", "garment photo"),
         ("fashn", "VM_FASHN_API_KEY"),
         ("replicate", "VM_REPLICATE_API_TOKEN"),
         ("hf_space", "VM_HF_TOKEN"),
@@ -65,6 +69,29 @@ def test_a_chosen_engine_that_is_not_set_up_is_an_error_and_not_replaced(choice:
     assert router.status().ready_for_local_generation is False
     with pytest.raises(VTONConfigurationError, match=missing):
         router.resolve_backend()
+
+
+def test_the_graphics_card_model_is_refused_even_with_a_graphics_card() -> None:
+    router = HybridVTONRouter(preferred_backend="local", cuda_override=True)
+
+    assert router.status().ready_for_photoreal_tryon is False
+    with pytest.raises(VTONConfigurationError, match="garment photo"):
+        router.resolve_backend()
+
+
+@pytest.mark.parametrize("url", ["http://demo.hf.space/run", "https://example.com/run", "demo.hf.space"])
+def test_a_wrong_hugging_face_address_is_reported_before_a_video_is_ordered(url: str) -> None:
+    status = HybridVTONRouter(preferred_backend="hf_space", hf_token="hf-tok", hf_vton_url=url).status()
+
+    assert status.active_backend == "unconfigured"
+    assert status.configured_cloud_providers == []
+    assert "VM_HF_VTON_URL" in status.guidance
+
+
+def test_the_model_weights_are_pinned_to_one_exact_version() -> None:
+    weights = load_model_manifest()["base_vton_weights"].values()
+
+    assert all(re.fullmatch(r"[0-9a-f]{40}", entry["revision"]) for entry in weights)
 
 
 def test_ssrf_url_allowlist_blocks_unapproved_hosts() -> None:

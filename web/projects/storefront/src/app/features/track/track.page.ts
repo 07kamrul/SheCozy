@@ -181,7 +181,10 @@ export class TrackPage {
       if (!order) return; // the shopper went on to another page
       this.result.set(order);
       // The address names the order now, so "Track order" in the menu and "back" lead to an empty form.
-      void this.router.navigate([], { queryParams: { code: order.code } });
+      // Not while another page is loading: that would call the shopper back.
+      if (!this.router.currentNavigation()) {
+        void this.router.navigate([], { queryParams: { code: order.code } });
+      }
       focusAfterRender(this.found, this.injector);
     } catch (err) {
       this.result.set(null);

@@ -8,14 +8,14 @@
     "primary_local": {
       "name": "CatVTON",
       "hf_repo": "zhengchong/CatVTON",
-      "revision": "main",
+      "revision": "2969fcf85fe62f2036605716f0b56f0b81d01d79",
       "min_vram_gb": 8,
       "supported_categories": ["upper_body", "lower_body", "overall"]
     },
     "secondary_local": {
       "name": "IDM-VTON",
       "hf_repo": "yisol/IDM-VTON",
-      "revision": "main",
+      "revision": "585a32e74aee241cbc0d0cc3ab21392ca58c916a",
       "min_vram_gb": 12,
       "supported_categories": ["upper_body", "lower_body", "dresses"]
     }

@@ -85,13 +85,13 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
             }
           </label>
         </div>
-        @if (editing() && areaId() === editing()?.area_id) {
+        @if (editing() && !isChangingArea()) {
           <p class="text-sm">
             The delivery area stays the same.
             <button
               type="button"
               class="min-h-8 font-bold text-brand-500 underline underline-offset-4"
-              (click)="areaId.set(null)"
+              (click)="changeArea()"
             >
               Change area
             </button>
@@ -130,7 +130,9 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
         >
         <div class="flex gap-2">
           <button class="btn-primary" [disabled]="busy()">Save address</button>
-          <button type="button" class="btn-quiet" (click)="reset()">Cancel</button>
+          <button type="button" class="btn-quiet" [disabled]="busy()" (click)="reset()">
+            Cancel
+          </button>
         </div>
       </form>
     }
@@ -172,7 +174,14 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
                   Set as default
                 </button>
               }
-              <button type="button" class="btn-quiet px-4 text-xs" (click)="edit(a)">Edit</button>
+              <button
+                type="button"
+                class="btn-quiet px-4 text-xs"
+                [disabled]="busy()"
+                (click)="edit(a)"
+              >
+                Edit
+              </button>
               <button
                 type="button"
                 class="btn px-4 text-xs text-error hover:bg-error-soft"
@@ -197,12 +206,17 @@ export class AddressesPage {
   private readonly injector = inject(Injector);
   private readonly addButton = viewChild<ElementRef<HTMLElement>>('addButton');
   private readonly formHeading = viewChild<ElementRef<HTMLElement>>('formHeading');
+  private readonly areaPicker = viewChild<AreaPickerComponent, ElementRef<HTMLElement>>(
+    AreaPickerComponent,
+    { read: ElementRef },
+  );
   protected readonly labels = LABELS;
   protected readonly addresses = rxResource({ stream: () => this.account.addresses() });
 
   protected readonly adding = signal(false);
   /** The saved address in the form, or null for a new one. */
   protected readonly editing = signal<Address | null>(null);
+  protected readonly isChangingArea = signal(false);
   protected readonly attempted = signal(false);
   protected readonly busy = signal(false);
   protected readonly label = signal<string>('Home');
@@ -235,6 +249,7 @@ export class AddressesPage {
   protected reset(): void {
     this.adding.set(false);
     this.editing.set(null);
+    this.isChangingArea.set(false);
     this.label.set('Home');
     this.attempted.set(false);
     this.name.set('');
@@ -244,6 +259,17 @@ export class AddressesPage {
     this.landmark.set('');
     this.isDefault.set(false);
     focusAfterRender(this.addButton, this.injector);
+  }
+
+  protected changeArea(): void {
+    this.isChangingArea.set(true);
+    this.areaId.set(null);
+    focusAfterRender(() => this.firstAreaChoice(), this.injector);
+  }
+
+  private firstAreaChoice(): ElementRef<HTMLElement> | undefined {
+    const choice = this.areaPicker()?.nativeElement.querySelector('select');
+    return choice ? new ElementRef<HTMLElement>(choice) : undefined;
   }
 
   protected async save(): Promise<void> {
@@ -271,6 +297,7 @@ export class AddressesPage {
 
   protected edit(address: Address): void {
     this.editing.set(address);
+    this.isChangingArea.set(false);
     this.openForm();
     this.attempted.set(false);
     this.label.set(address.label);

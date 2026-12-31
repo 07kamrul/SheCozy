@@ -58,7 +58,8 @@ def voice_problem(allowed: bool) -> str | None:
 
 async def probe_duration(media: Path, tools: MediaTools) -> float:
     """Length of a sound or video file in seconds."""
-    command = [tools.ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "json", media]
+    options = ("-v", "error", "-show_entries", "format=duration", "-of", "json")
+    command: list[str | Path] = [tools.ffprobe, *options, media]
     answer = json.loads(await run_process(command, timeout_seconds=PROBE_SECONDS))
     return float(answer["format"]["duration"])
 

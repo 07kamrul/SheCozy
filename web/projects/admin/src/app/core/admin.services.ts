@@ -18,6 +18,8 @@ import {
   AdminShipmentRow,
   AdminVariant,
   Attribute,
+  BulkBookResult,
+  BulkStatusResult,
   AttributeValue,
   CouponsReport,
   CouriersReport,
@@ -112,7 +114,7 @@ export class OrdersApi {
   bulkStatus(
     codes: string[],
     to: 'confirmed' | 'processing' | 'cancelled' | 'on_hold',
-  ): Observable<unknown> {
+  ): Observable<BulkStatusResult> {
     return this.api.post('/admin/orders/bulk/status', { codes, to });
   }
 
@@ -364,7 +366,7 @@ export class ShippingApi {
     return this.api.getPaged('/admin/shipments', { ...query, limit: PAGE_SIZE });
   }
 
-  bulkBook(codes: string[], courier: 'steadfast' | 'manual'): Observable<unknown> {
+  bulkBook(codes: string[], courier: 'steadfast' | 'manual'): Observable<BulkBookResult> {
     return this.api.post('/admin/shipments/bulk-book', { codes, courier });
   }
 

@@ -2,12 +2,12 @@
 
 from pathlib import Path
 
-import sentry_sdk
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import api_router, root_router
 from app.core.config import get_settings
+from app.core.error_tracking import start_error_tracking
 from app.core.errors import register_exception_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.media_files import MediaFiles
@@ -16,9 +16,7 @@ from app.core.media_files import MediaFiles
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(json_logs=settings.env in ("staging", "production"))
-    if settings.sentry_dsn:
-        sentry_sdk.init(dsn=settings.sentry_dsn, environment=settings.env, traces_sample_rate=0.1,
-                        send_default_pii=False)
+    start_error_tracking(settings)
 
     is_prod = settings.env == "production"
     app = FastAPI(

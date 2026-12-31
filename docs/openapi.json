@@ -8829,6 +8829,32 @@
     }
    }
   },
+  "/api/v1/admin/storefront": {
+   "get": {
+    "tags": [
+     "admin-content"
+    ],
+    "summary": "Admin Storefront",
+    "operationId": "admin_storefront_api_v1_admin_storefront_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponse_StorefrontOut_"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/admin/settings": {
    "get": {
     "tags": [
@@ -17027,6 +17053,47 @@
     },
     "type": "object",
     "title": "ApiResponse[StaffOut]"
+   },
+   "ApiResponse_StorefrontOut_": {
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "title": "Success",
+      "default": true
+     },
+     "data": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StorefrontOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ErrorBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "meta": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PageMeta"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "title": "ApiResponse[StorefrontOut]"
    },
    "ApiResponse_SuggestOut_": {
     "properties": {
@@ -28714,6 +28781,19 @@
      "is_low"
     ],
     "title": "StockRow"
+   },
+   "StorefrontOut": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url"
+    ],
+    "title": "StorefrontOut"
    },
    "SuggestOut": {
     "properties": {

@@ -380,6 +380,19 @@ export interface ReturnRequest {
   created_at: string;
 }
 
+/** Orders the server refused in a bulk action, each with the reason to show. */
+export type BulkFailures = Readonly<Record<string, string>>;
+
+export interface BulkStatusResult {
+  updated: string[];
+  failed: BulkFailures;
+}
+
+export interface BulkBookResult {
+  booked: string[];
+  failed: BulkFailures;
+}
+
 export type ReturnDecision = 'approved' | 'rejected' | 'received' | 'refunded' | 'completed';
 
 export interface AdminReview {

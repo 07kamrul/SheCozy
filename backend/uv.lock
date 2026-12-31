@@ -2590,10 +2590,12 @@ source = { virtual = "." }
 dependencies = [
     { name = "alembic" },
     { name = "argon2-cffi" },
+    { name = "beautifulsoup4" },
     { name = "celery" },
     { name = "email-validator" },
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "lxml" },
     { name = "nh3" },
     { name = "numpy" },
     { name = "pillow" },
@@ -2614,10 +2616,6 @@ imagesearch = [
     { name = "open-clip-torch" },
     { name = "torch" },
 ]
-scraper = [
-    { name = "beautifulsoup4" },
-    { name = "lxml" },
-]
 
 [package.dev-dependencies]
 dev = [
@@ -2632,12 +2630,12 @@ dev = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.14" },
     { name = "argon2-cffi", specifier = ">=23.1" },
-    { name = "beautifulsoup4", marker = "extra == 'scraper'", specifier = ">=4.12" },
+    { name = "beautifulsoup4", specifier = ">=4.12" },
     { name = "celery", specifier = ">=5.4" },
     { name = "email-validator", specifier = ">=2.2" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.28" },
-    { name = "lxml", marker = "extra == 'scraper'", specifier = ">=5.3" },
+    { name = "lxml", specifier = ">=5.3" },
     { name = "nh3", specifier = ">=0.2.19" },
     { name = "numpy", specifier = ">=2.1" },
     { name = "open-clip-torch", marker = "extra == 'imagesearch'", specifier = ">=2.29" },
@@ -2648,7 +2646,7 @@ requires-dist = [
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10" },
     { name = "python-multipart", specifier = ">=0.0.18" },
     { name = "redis", specifier = ">=5.2" },
-    { name = "sentry-sdk", specifier = ">=2.19" },
+    { name = "sentry-sdk", specifier = ">=3.1,<4" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" },
     { name = "structlog", specifier = ">=24.4" },
     { name = "torch", marker = "extra == 'imagesearch'", specifier = ">=2.5" },

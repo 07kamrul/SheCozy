@@ -161,7 +161,7 @@ class _Studio:
         clip_list = self._work_dir / "clips.txt"
         # Only the names, which are ours: FFmpeg looks for them next to the list.
         clip_list.write_text("".join(f"file '{clip.name}'\n" for clip in clips), encoding="utf-8")
-        command = [self._tools.ffmpeg, "-y", "-f", "concat", "-i", clip_list, *ENCODING]
+        command: list[str | Path] = [self._tools.ffmpeg, "-y", "-f", "concat", "-i", clip_list, *ENCODING]
         await run_process([*command, "-movflags", "+faststart", output], timeout_seconds=RENDER_SECONDS)
 
 

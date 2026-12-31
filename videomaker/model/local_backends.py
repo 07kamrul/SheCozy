@@ -66,7 +66,11 @@ class LocalStudioFitBackend:
 
 
 class LocalCatVTONBackend:
-    """CatVTON weights on this server's NVIDIA graphics card."""
+    """CatVTON weights on this server's NVIDIA graphics card.
+
+    Not ready, so the router never chooses it: the pipeline gets the garment photo, but no adapter that reads
+    it is loaded. The picture would show an invented garment instead of the one that is for sale.
+    """
 
     name = "local_gpu"
     is_paid = False

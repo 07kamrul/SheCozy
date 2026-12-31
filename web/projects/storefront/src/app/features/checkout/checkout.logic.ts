@@ -1,3 +1,4 @@
+import { ApiFailure } from '../../core/api';
 import { PaymentMethod } from '../../core/api.types';
 import { BD_PHONE_PATTERN } from '../../core/format';
 
@@ -75,12 +76,17 @@ export function isSafePaymentUrl(url: string): boolean {
   }
 }
 
+const ORDER_CODE = /^SC\d+$/;
+
 /**
  * Where a shopper goes on whose order is already placed: an earlier try placed it, but the answer got lost.
  * An order to be paid online was not paid then, so it leads to the page that offers the payment again.
  */
 export function placedOrderUrl(err: unknown, method: PaymentMethod): string | null {
-  return null;
+  if (!(err instanceof ApiFailure) || err.code !== 'ORDER_ALREADY_PLACED') return null;
+  const code = err.details['order_code'];
+  if (typeof code !== 'string' || !ORDER_CODE.test(code)) return null;
+  return method === 'cod' ? `/order/${code}/success` : `/payment/result?code=${code}&status=unknown`;
 }
 
 export function newIdempotencyKey(): string {

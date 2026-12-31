@@ -4,7 +4,6 @@ import {
   computed,
   effect,
   inject,
-  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
@@ -36,6 +35,7 @@ import {
   localPhone,
   newIdempotencyKey,
   normalizePhone,
+  placedOrderUrl,
   validateCheckout,
 } from './checkout.logic';
 import { OtpBoxComponent } from './otp-box';
@@ -122,17 +122,11 @@ export class CheckoutPage {
       this.orders.quote(params.area, params.method, params.phone, params.coupon),
   });
 
-  /** One key per distinct order payload, so retries after a network blip never double-order. */
-  private readonly idempotencyKey = linkedSignal({
-    source: () => [
-      this.areaId(),
-      this.method(),
-      this.normalizedPhone(),
-      this.addressLine(),
-      this.cart.cart()?.subtotal,
-    ],
-    computation: () => newIdempotencyKey(),
-  });
+  /**
+   * One key for every try on this page. When an answer gets lost, trying again must not order twice, not even
+   * with a corrected address: the server then names the order it already has.
+   */
+  private readonly idempotencyKey = newIdempotencyKey();
 
   constructor() {
     inject(Seo).set('Checkout');
@@ -272,7 +266,7 @@ export class CheckoutPage {
     this.placing.set(true);
     try {
       const result = await firstValueFrom(
-        this.orders.place(this.buildInput(), this.idempotencyKey()),
+        this.orders.place(this.buildInput(), this.idempotencyKey),
       );
       this.cart.reset();
       const action = result.payment_action;
@@ -289,6 +283,10 @@ export class CheckoutPage {
         await this.sendOtp();
       } else {
         this.toasts.error(errorMessage(err));
+        const placedUrl = placedOrderUrl(err, this.method());
+        if (!placedUrl) return;
+        this.cart.reset();
+        await this.router.navigateByUrl(placedUrl);
       }
     } finally {
       this.placing.set(false);

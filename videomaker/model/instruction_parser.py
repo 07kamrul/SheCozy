@@ -47,6 +47,10 @@ END_CARD_TEXTS: dict[Language, str] = {"bn": "অর্ডার করতে �
 UNNAMED_GARMENT = (
     "Please choose the type of garment from the list, or name it in your text, for example kurti."
 )
+UNDERWEAR_AS_CLOTHES = (
+    "Your text is about underwear, but another garment type is chosen in the list. "
+    "Please change the type or the text."
+)
 
 
 class UnclearInstructionError(ValueError):
@@ -128,6 +132,13 @@ def list_garment_cases() -> list[GarmentCase]:
     ]
 
 
+def _names_underwear(instruction: str) -> bool:
+    text = normalise(instruction)
+    return any(
+        contains_any(text, *case.keywords) for case in list_garment_cases() if case.id.startswith("inner_")
+    )
+
+
 def _detect_garment_case(instruction: str) -> GarmentCaseId:
     """The case whose words fit best. Any underwear word decides, because underwear is never shown worn."""
     text = normalise(instruction).replace("top to bottom", " ").replace("top to toe", " ")
@@ -141,6 +152,18 @@ def _detect_garment_case(instruction: str) -> GarmentCaseId:
     if not candidates:
         raise UnclearInstructionError(UNNAMED_GARMENT)
     return max(candidates, key=lambda case_id: candidates[case_id])
+
+
+def _choose_garment_case(instruction: str, choice: GarmentCaseId | Literal["auto"]) -> GarmentCaseId:
+    """A type chosen from the list wins over the text, except that underwear is never treated as clothes.
+
+    Clothes may be sent to an outside provider, and the choice may be left over from the last video.
+    """
+    if choice == "auto":
+        return _detect_garment_case(instruction)
+    if not choice.startswith("inner_") and _names_underwear(instruction):
+        raise UnclearInstructionError(UNDERWEAR_AS_CLOTHES)
+    return choice
 
 
 def _choose_voice(text: str, choice: str) -> tuple[Language, VoiceOption]:
@@ -202,9 +225,8 @@ def parse_instruction(
             f"The script is too long for a short video. It may have at most {MAX_SCRIPT_LENGTH} characters."
         )
     text = normalise(wishes)
-    chosen = garment_case_override
     # The script is included here: an underwear word anywhere must be seen.
-    case_id = _detect_garment_case(instruction) if chosen == "auto" else chosen
+    case_id = _choose_garment_case(instruction, garment_case_override)
     case = next(case for case in list_garment_cases() if case.id == case_id)
     language, voice = _choose_voice(text, voice_override)
     pace = _choose_speed(text, speed)

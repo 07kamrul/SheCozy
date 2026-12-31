@@ -7,11 +7,12 @@ import 'package:shecozy_app/core/api.dart';
 
 /// Response body for a fake route: `data` plus optional `meta`.
 class FakeReply {
-  const FakeReply(this.data, {this.meta, this.status = 200, this.error});
+  const FakeReply(this.data, {this.meta, this.status = 200, this.error, this.code = 'ERR'});
   final Object? data;
   final Map<String, Object?>? meta;
   final int status;
   final String? error;
+  final String code;
 }
 
 typedef FakeHandler = FakeReply Function(http.Request request);
@@ -37,7 +38,7 @@ class FakeServer {
     final body = {
       'success': reply.status < 400,
       'data': reply.data,
-      'error': reply.error == null ? null : {'code': 'ERR', 'message': reply.error, 'details': null},
+      'error': reply.error == null ? null : {'code': reply.code, 'message': reply.error, 'details': null},
       'meta': reply.meta,
     };
     return http.Response.bytes(utf8.encode(jsonEncode(body)), reply.status,

@@ -40,6 +40,7 @@ function say(text, isProblem = false) {
 
 function showPhoto() {
   const photo = photoInput.files[0];
+  if (photo && previewAddress) forgetGarmentType();
   if (previewAddress) URL.revokeObjectURL(previewAddress);
   previewAddress = photo ? URL.createObjectURL(photo) : "";
   byId("photoPreview").hidden = !photo;
@@ -135,8 +136,14 @@ async function makeVideo(event) {
   }
 }
 
+/** The next garment may be another type, and a chosen type wins over the text. */
+function forgetGarmentType() {
+  byId("typeSelect").value = "auto";
+}
+
 function startAgain() {
   photoInput.value = "";
+  forgetGarmentType();
   showPhoto();
   clearResult();
   say("");
@@ -180,6 +187,7 @@ dropzone.addEventListener("drop", takeDroppedPhoto);
 document.querySelectorAll("[data-example]").forEach((button) => {
   button.addEventListener("click", () => {
     byId("instructionInput").value = button.dataset.example;
+    forgetGarmentType();
   });
 });
 byId("themeButton").addEventListener("click", (event) => {

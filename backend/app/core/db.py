@@ -34,7 +34,13 @@ class TimestampMixin:
 
 
 _settings = get_settings()
-engine = create_async_engine(_settings.database_url, pool_pre_ping=True, pool_size=10, max_overflow=20)
+engine = create_async_engine(
+    _settings.database_url,
+    pool_pre_ping=True,
+    pool_size=10,
+    max_overflow=20,
+    hide_parameters=True,  # or logs and error reports would repeat phone numbers and addresses
+)
 SessionFactory = async_sessionmaker(engine, expire_on_commit=False, autoflush=False)
 
 

@@ -7,8 +7,9 @@ from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cached_response import cached_json
+from app.core.config import get_settings
 from app.core.crud import crud_router
-from app.core.deps import CurrentUser, DbSession, require_permissions
+from app.core.deps import CurrentUser, DbSession, get_current_staff, require_permissions
 from app.core.rate_limit import ip_limiter
 from app.core.responses import ApiResponse, PageParams, ok, paged
 from app.modules.content import affiliates, service
@@ -44,6 +45,7 @@ from app.modules.content.schemas import (
     PageUpdate,
     SettingIn,
     SettingOut,
+    StorefrontOut,
 )
 from app.modules.users.models import User
 
@@ -188,6 +190,11 @@ async def admin_delete_post(
 
 
 # --- Admin: settings & newsletter ---
+@admin_router.get("/storefront", response_model=ApiResponse[StorefrontOut])
+async def admin_storefront(_: User = Depends(get_current_staff)) -> dict:
+    return ok(StorefrontOut(url=get_settings().storefront_url.rstrip("/")))
+
+
 @admin_router.get("/settings", response_model=ApiResponse[list[SettingOut]])
 async def admin_list_settings(db: DbSession, _: User = Depends(require_permissions("settings.read"))) -> dict:
     return ok([SettingOut.model_validate(s) for s in await service.list_settings(db)])

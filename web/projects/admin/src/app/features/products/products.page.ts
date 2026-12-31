@@ -215,14 +215,19 @@ export class ProductsPage {
   protected readonly searchText = linkedSignal(() => this.q() ?? '');
   protected readonly status = signal('');
   protected readonly page = linkedSignal(() => (this.searchText(), this.status(), 1));
-  protected readonly selected = signal<ReadonlySet<number>>(new Set());
+  private readonly filters = computed(() => ({
+    q: this.searchText() || null,
+    status: this.status() || null,
+    page: this.page(),
+  }));
+  /** Only products that are on the screen can be ticked, so other filters start with none. */
+  protected readonly selected = linkedSignal<unknown, ReadonlySet<number>>({
+    source: this.filters,
+    computation: () => new Set(),
+  });
 
   protected readonly products = rxResource({
-    params: () => ({
-      q: this.searchText() || null,
-      status: this.status() || null,
-      page: this.page(),
-    }),
+    params: this.filters,
     stream: ({ params }) => this.api.products(params),
   });
 

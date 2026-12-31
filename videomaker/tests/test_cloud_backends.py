@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import io
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any
 
@@ -195,6 +195,29 @@ async def test_a_failed_job_is_reported_as_a_provider_error(
 
     with pytest.raises(VTONProviderError, match=status):
         await dress_with_replicate(answer, garment, tmp_path)
+
+
+async def test_a_huge_answer_is_cut_off(
+    garment: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("model.cloud_backends.MAX_ANSWER_BYTES", 1000)
+    received = 0
+
+    async def endless() -> AsyncIterator[bytes]:
+        nonlocal received
+        while True:
+            received += 400
+            yield b"x" * 400
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "replicate.delivery":
+            return httpx.Response(200, content=endless())
+        return replicate_answers("https://replicate.delivery/out.png")(request)
+
+    with pytest.raises(VTONProviderError, match="too big"):
+        await dress_with_replicate(answer, garment, tmp_path)
+
+    assert received <= 1200
 
 
 async def test_a_job_that_never_finishes_is_given_up(garment: Path, tmp_path: Path) -> None:

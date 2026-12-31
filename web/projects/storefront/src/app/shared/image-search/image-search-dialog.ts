@@ -157,6 +157,9 @@ export class ImageSearchDialogComponent {
   protected readonly crop = signal<Rect>({ x: 0, y: 0, w: 1, h: 1 });
   protected readonly results = signal<readonly ImageSearchHit[]>([]);
 
+  /** Goes up whenever the dialog starts over, so an answer that comes late is left out. */
+  private round = 0;
+
   @HostListener('document:paste', ['$event'])
   protected onPaste(event: ClipboardEvent): void {
     if (!this.store.open() || this.step() !== 'pick') return;
@@ -175,6 +178,7 @@ export class ImageSearchDialogComponent {
   }
 
   protected reset(): void {
+    this.round += 1;
     this.step.set('pick');
     this.canvas.set(null);
     this.results.set([]);
@@ -203,15 +207,18 @@ export class ImageSearchDialogComponent {
   protected async search(): Promise<void> {
     const source = this.canvas();
     if (!source || this.busy()) return;
+    const round = this.round;
     this.busy.set(true);
     try {
       const blob = await cropToJpeg(source, this.crop());
-      this.results.set(await this.store.search(blob));
+      const hits = await this.store.search(blob);
+      if (round !== this.round) return;
+      this.results.set(hits);
       this.step.set('results');
     } catch (err) {
-      this.toasts.error(imageSearchError(err));
+      if (round === this.round) this.toasts.error(imageSearchError(err));
     } finally {
-      this.busy.set(false);
+      if (round === this.round) this.busy.set(false);
     }
   }
 
@@ -221,16 +228,19 @@ export class ImageSearchDialogComponent {
       this.toasts.error(FILE_PROBLEMS[problem]);
       return;
     }
+    const round = this.round;
     this.busy.set(true);
     try {
       const canvas = await decodeToCanvas(file);
+      if (round !== this.round) return;
       this.canvas.set(canvas);
       this.crop.set(fullCrop({ w: canvas.width, h: canvas.height }));
       this.step.set('crop');
     } catch {
+      if (round !== this.round) return;
       this.toasts.error('We could not read that photo. Please try a different one.');
     } finally {
-      this.busy.set(false);
+      if (round === this.round) this.busy.set(false);
     }
   }
 }

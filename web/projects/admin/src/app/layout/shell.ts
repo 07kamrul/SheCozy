@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 
 import { SettingsStore } from '@shecozy/core/settings.store';
 import { AdminAuth } from '../core/admin-auth';
+import { StoreLink } from '../core/store-link';
 import { IconComponent } from '../shared/icon';
 import { filterNav, resolveQuickSearch, visibleNav } from './nav';
 
@@ -138,15 +139,17 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
             <span class="hidden text-xs font-semibold text-ink xl:inline-block">
               {{ auth.user()?.full_name || auth.user()?.email }}
             </span>
-            <a
-              href="http://localhost:4200"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-1 text-xs font-semibold text-brand-500 hover:underline sm:text-sm"
-            >
-              <span>View store</span>
-              <sca-icon name="external" [size]="13" />
-            </a>
+            @if (storeLink.home(); as store) {
+              <a
+                [href]="store"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 text-xs font-semibold text-brand-500 hover:underline sm:text-sm"
+              >
+                <span>View store</span>
+                <sca-icon name="external" [size]="13" />
+              </a>
+            }
             <button
               type="button"
               class="btn-outline px-3 py-1.5 text-xs font-semibold text-ink"
@@ -168,6 +171,7 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
 })
 export class ShellComponent {
   protected readonly auth = inject(AdminAuth);
+  protected readonly storeLink = inject(StoreLink);
   protected readonly brand = inject(SettingsStore).brand;
   private readonly router = inject(Router);
   protected readonly menuOpen = signal(false);

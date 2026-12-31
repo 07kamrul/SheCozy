@@ -28,15 +28,17 @@
       @if (canWrite()) {
         <div class="flex flex-wrap items-center gap-2">
           @if (!isNew()) {
-            <a
-              [href]="'http://localhost:4200/product/' + f.slug"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-outline py-1.5 text-xs text-ink sm:text-sm"
-            >
-              <span>View</span>
-              <sca-icon name="external" [size]="14" />
-            </a>
+            @if (storeLink.product(f.slug); as productUrl) {
+              <a
+                [href]="productUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-outline py-1.5 text-xs text-ink sm:text-sm"
+              >
+                <span>View</span>
+                <sca-icon name="external" [size]="14" />
+              </a>
+            }
             <button
               type="button"
               class="btn-outline border-error/40 py-1.5 text-xs text-error hover:bg-error-soft/50 sm:text-sm"

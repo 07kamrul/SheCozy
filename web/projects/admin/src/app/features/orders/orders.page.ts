@@ -13,9 +13,11 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { TakaPipe } from '@shecozy/core/format';
+import { Toasts } from '@shecozy/core/toasts';
 import { PaginationComponent } from '@shecozy/shared/pagination';
 import { AdminAuth } from '../../core/admin-auth';
 import { OrdersApi, PAGE_SIZE, ShippingApi } from '../../core/admin.services';
+import { BulkFailures } from '../../core/admin.types';
 import { IconComponent } from '../../shared/icon';
 import { RiskBadgeComponent, StatusBadgeComponent, actionRunner } from '../../shared/ui';
 import { ORDER_STATUS_TABS } from './orders.logic';
@@ -167,6 +169,27 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
       </div>
     }
 
+    @if (failures().length) {
+      <div
+        class="mb-4 rounded-card border border-error/30 bg-error-soft/40 px-4 py-3 text-sm text-[#93000a]"
+        role="alert"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <p class="font-bold">These orders were not changed:</p>
+          <button type="button" class="text-xs font-semibold underline" (click)="failures.set([])">
+            Dismiss
+          </button>
+        </div>
+        <ul class="mt-1.5 space-y-0.5">
+          @for (f of failures(); track f[0]) {
+            <li>
+              <b>{{ f[0] }}</b> — {{ f[1] }}
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
     <!-- Orders Table -->
     <div class="card overflow-hidden">
       <div class="overflow-x-auto">
@@ -281,6 +304,7 @@ export class OrdersPage {
   private readonly shipping = inject(ShippingApi);
   private readonly router = inject(Router);
   private readonly auth = inject(AdminAuth);
+  private readonly toasts = inject(Toasts);
   private readonly runner = actionRunner();
 
   // Filters live in the URL so links from the dashboard and browser back work.
@@ -299,19 +323,26 @@ export class OrdersPage {
   protected readonly canWrite = computed(() => this.auth.can('orders.write'));
   protected readonly draftQ = linkedSignal(() => this.q() ?? '');
   protected readonly pageNo = computed(() => Math.max(1, Number(this.page()) || 1));
-  protected readonly selected = signal<ReadonlySet<string>>(new Set());
+  private readonly filters = computed(() => ({
+    status: this.status() || null,
+    q: this.q() || null,
+    payment_method: this.payment_method() || null,
+    source: this.source() || null,
+    date_from: this.date_from() || null,
+    date_to: this.date_to() || null,
+    high_risk: this.high_risk() === 'true' ? true : null,
+    page: this.pageNo(),
+  }));
+  /** Only orders that are on the screen can be ticked, so other filters start with none. */
+  protected readonly selected = linkedSignal<unknown, ReadonlySet<string>>({
+    source: this.filters,
+    computation: () => new Set(),
+  });
+  /** Orders the last bulk action could not change, with the server's reasons. */
+  protected readonly failures = signal<readonly (readonly [string, string])[]>([]);
 
   protected readonly orders = rxResource({
-    params: () => ({
-      status: this.status() || null,
-      q: this.q() || null,
-      payment_method: this.payment_method() || null,
-      source: this.source() || null,
-      date_from: this.date_from() || null,
-      date_to: this.date_to() || null,
-      high_risk: this.high_risk() === 'true' ? true : null,
-      page: this.pageNo(),
-    }),
+    params: this.filters,
     stream: ({ params }) => this.ordersApi.list(params),
   });
 
@@ -335,7 +366,6 @@ export class OrdersPage {
   }
 
   protected setFilter(key: string, value: string | null): void {
-    this.selected.set(new Set());
     const reset = key === 'page' ? {} : { page: null };
     void this.router.navigate([], {
       queryParams: { [key]: value, ...reset },
@@ -365,18 +395,29 @@ export class OrdersPage {
   protected async bulk(action: BulkAction): Promise<void> {
     const codes = [...this.selected()];
     if (action === 'cancelled' && !confirm(`Cancel ${codes.length} order(s)?`)) return;
-    const ok = await this.runner.run(
-      () =>
-        firstValueFrom(
-          action === 'book'
-            ? this.shipping.bulkBook(codes, 'steadfast')
-            : this.ordersApi.bulkStatus(codes, action),
-        ),
-      'Bulk action applied',
-    );
-    if (ok) {
-      this.selected.set(new Set());
+    const filters = this.filters();
+    this.failures.set([]);
+    await this.runner.run(async () => {
+      const { failed } =
+        action === 'book'
+          ? await firstValueFrom(this.shipping.bulkBook(codes, 'steadfast'))
+          : await firstValueFrom(this.ordersApi.bulkStatus(codes, action));
+      this.report(codes.length, failed);
+      // After other filters were chosen, other orders are on the screen.
+      if (this.filters() === filters) this.selected.set(new Set(Object.keys(failed)));
       this.orders.reload();
+    });
+  }
+
+  private report(total: number, failed: BulkFailures): void {
+    const failures = Object.entries(failed);
+    this.failures.set(failures);
+    if (failures.length) {
+      this.toasts.error(
+        `${failures.length} of ${total} orders failed. The reasons are above the list.`,
+      );
+    } else {
+      this.toasts.success(`${total} order(s) updated`);
     }
   }
 }

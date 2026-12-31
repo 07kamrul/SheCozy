@@ -6,7 +6,10 @@ import 'package:shecozy_app/core/models.dart';
 import 'package:shecozy_app/features/account/location_picker.dart';
 import 'package:shecozy_app/features/cart/cart_bloc.dart';
 
-/// Guest COD checkout: name, phone, area + address → server cart → POST /orders.
+const _otpRequired = 'OTP_REQUIRED';
+const _alreadyPlaced = 'ORDER_ALREADY_PLACED';
+
+/// Guest COD checkout: name, phone, area + address → POST /orders with the items of the local cart.
 class CheckoutPage extends StatefulWidget {
   const CheckoutPage({super.key, required this.api});
   final ApiClient api;
@@ -31,21 +34,18 @@ class _CheckoutPageState extends State<CheckoutPage> {
     super.dispose();
   }
 
-  /// Creates a guest cart, fills it with the local lines, returns its token.
-  Future<String> _syncCart(List<CartLine> lines) async {
-    final cart = await widget.api.post('/cart') as Map<String, dynamic>;
-    final token = cart['token'] as String?;
-    if (token == null) throw ApiException('Could not create a cart session');
-    final h = {'X-Cart-Token': token};
-    for (final l in lines) {
-      await widget.api.post('/cart/items', body: {'variant_id': l.variantId, 'qty': l.qty}, headers: h);
-    }
-    return token;
-  }
+  Map<String, Object?> _orderFor(List<CartLine> lines) => {
+        'customer': {'name': _name.text.trim(), 'phone': _phone.text.trim()},
+        'address': {'area_id': _areaId, 'address_line': _address.text.trim()},
+        'payment_method': 'cod',
+        'items': [
+          for (final l in lines) {'variant_id': l.variantId, 'qty': l.qty},
+        ],
+      };
 
   Future<void> _placeOrder() async {
     if (!_formKey.currentState!.validate() || _areaId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Complete all fields')));
+      _say('Complete all fields');
       return;
     }
     final cart = context.read<CartBloc>();
@@ -53,40 +53,42 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (lines.isEmpty) return;
     setState(() => _placing = true);
     try {
-      final cartToken = await _syncCart(lines);
-      final payload = {
-        'customer': {'name': _name.text.trim(), 'phone': _phone.text.trim()},
-        'address': {'area_id': _areaId, 'address_line': _address.text.trim()},
-        'payment_method': 'cod',
-      };
-      var placed = false;
-      String? otpToken;
-      // The API requires phone OTP for new customers; verify once and retry.
-      for (var attempt = 0; attempt < 2 && !placed; attempt++) {
-        try {
-          await widget.api.post('/orders', body: {
-            ...payload,
-            'otp_token': ?otpToken,
-          }, headers: {'X-Cart-Token': cartToken});
-          placed = true;
-        } on ApiException catch (e) {
-          if (!e.message.toLowerCase().contains('otp') || otpToken != null) rethrow;
-          otpToken = await _verifyOtp();
-        }
-      }
+      final message = await _submit(_orderFor(lines), cart.orderKey);
       if (!mounted) return;
+      if (message == null) {
+        _say('Your order is not placed yet. Please verify your phone number.');
+        return;
+      }
       cart.add(const CartCleared());
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Order placed — we will call you to confirm')));
+      _say(message);
       Navigator.of(context).pushNamedAndRemoveUntil('/orders', (route) => route.isFirst);
     } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted) _say(e.message);
     } finally {
       if (mounted) setState(() => _placing = false);
     }
   }
+
+  /// Places the order and returns what to tell the shopper, or null when the phone was not verified.
+  Future<String?> _submit(Map<String, Object?> order, String key) async {
+    try {
+      await _post(order, key);
+    } on ApiException catch (e) {
+      if (e.code == _alreadyPlaced) return e.message;
+      if (e.code != _otpRequired) rethrow;
+      final otpToken = await _verifyOtp();
+      if (otpToken == null) return null;
+      await _post({...order, 'otp_token': otpToken}, key);
+    }
+    return 'Order placed — we will call you to confirm';
+  }
+
+  Future<void> _post(Map<String, Object?> order, String key) =>
+      widget.api.post('/orders', body: order, headers: {'Idempotency-Key': key});
+
+  void _say(String message) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
 
   /// Requests a checkout OTP and prompts for the 6-digit code.
   Future<String?> _verifyOtp() async {

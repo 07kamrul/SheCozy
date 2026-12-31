@@ -25,9 +25,15 @@ type RefundMethod = 'bkash' | 'sslcommerz' | 'cash';
 export const RETURN_NEXT: Readonly<Record<string, readonly ReturnDecision[]>> = {
   requested: ['approved', 'rejected'],
   approved: ['received', 'rejected'],
-  received: ['refunded', 'completed'],
+  received: ['refunded', 'rejected'],
   refunded: ['completed'],
 };
+
+const REFUND_METHODS: readonly { value: RefundMethod; label: string }[] = [
+  { value: 'bkash', label: 'bKash' },
+  { value: 'sslcommerz', label: 'SSLCommerz' },
+  { value: 'cash', label: 'Cash' },
+];
 
 const TABS = ['', 'requested', 'approved', 'received', 'refunded', 'completed', 'rejected'];
 
@@ -185,9 +191,11 @@ const TABS = ['', 'requested', 'approved', 'received', 'refunded', 'completed', 
             <label class="block">
               <span class="label">Refund method</span>
               <select class="input" (change)="refundMethod.set($any($event.target).value)">
-                <option value="bkash">bKash</option>
-                <option value="sslcommerz">SSLCommerz</option>
-                <option value="cash">Cash</option>
+                @for (m of refundMethods; track m.value) {
+                  <option [value]="m.value" [selected]="m.value === refundMethod()">
+                    {{ m.label }}
+                  </option>
+                }
               </select>
             </label>
           }
@@ -224,6 +232,7 @@ export class ReturnsPage {
 
   readonly status = input<string | undefined>();
   protected readonly tabs = TABS;
+  protected readonly refundMethods = REFUND_METHODS;
   protected readonly pageSize = PAGE_SIZE;
   protected readonly busy = this.runner.busy;
   protected readonly canWrite = computed(() => this.auth.can('returns.write'));
@@ -249,6 +258,7 @@ export class ReturnsPage {
 
   protected open(r: ReturnRequest): void {
     this.decision.set(this.next(r)[0]);
+    this.refundMethod.set('bkash');
     this.note.set('');
     this.active.set(r);
   }

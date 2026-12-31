@@ -331,6 +331,20 @@ describe('OneClickOrderPage', () => {
       expect(root().querySelector('sc-otp-box')).not.toBeNull();
     });
 
+    it('uses one key for every try, also after the phone changed', async () => {
+      orders.place.mockReturnValueOnce(throwError(() => new ApiFailure('NETWORK', 'No answer', 0)));
+      await ready();
+      await confirm();
+      await paste('Name: Mitu\nPhone: 01812345678');
+      await confirm();
+
+      const [first, second] = orders.place.mock.calls.map(([, key]) => key as string);
+      expect(orders.place).toHaveBeenCalledTimes(2);
+      expect(orders.place.mock.lastCall![0].customer.phone).toBe('+8801812345678');
+      expect(first).toBeTruthy();
+      expect(second).toBe(first);
+    });
+
     it('opens the order that an earlier try has already placed', async () => {
       const openUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
       const refused = new ApiFailure('ORDER_ALREADY_PLACED', 'Your order SC9 is placed.', 409, {

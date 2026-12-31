@@ -8,7 +8,7 @@ import unicodedata
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 from PIL import ImageDraw, ImageFont, features
 
@@ -16,7 +16,7 @@ logger = logging.getLogger("videomaker.fonts")
 
 Script = Literal["bengali", "latin"]
 Colour = tuple[int, int, int, int]
-Font = ImageFont.FreeTypeFont | ImageFont.ImageFont
+Font = ImageFont.FreeTypeFont
 
 
 @dataclass(frozen=True)
@@ -64,7 +64,7 @@ def _load(script: Script, size: int) -> Font:
     found = font_file(script)
     if found is None:
         logger.warning("No %s caption font was found; captions will miss letters", script)
-        return ImageFont.load_default(size)
+        return cast(Font, ImageFont.load_default(size))  # with a size it is never a bitmap font
     return ImageFont.truetype(str(found.path), size=size, index=found.index)
 
 

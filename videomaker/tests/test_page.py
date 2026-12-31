@@ -244,3 +244,82 @@ def test_the_page_finds_the_right_words(function: str, arguments: list[Any], exp
 
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == expected
+
+
+def _run_script(program: str) -> str:
+    result = subprocess.run(
+        [str(NODE), "--input-type=module", "-"],
+        input=program,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    return result.stdout.strip()
+
+
+FAKE_PAGE = """
+const elements = new Map();
+const element = (id) => ({
+  id, value: "", files: [], listeners: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} },
+  addEventListener(name, run) { this.listeners[name] = run; },
+  replaceChildren() {}, append() {}, focus() {}, querySelector: () => null,
+});
+const byName = (id) => {
+  if (!elements.has(id)) elements.set(id, element(id));
+  return elements.get(id);
+};
+const example = element("example");
+example.dataset.example = "Make a video of this lingerie set.";
+globalThis.document = {
+  getElementById: byName, createElement: element, querySelectorAll: () => [example],
+  documentElement: element("html"),
+};
+globalThis.fetch = async () => { throw new Error("offline"); };
+"""
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+@pytest.mark.parametrize(
+    "action",
+    [
+        'byName("againButton").listeners.click();',
+        "example.listeners.click();",
+        'byName("photoInput").listeners.change();',
+        'byName("dropzone").listeners.drop({ preventDefault() {}, dataTransfer: { files: [photo] } });',
+    ],
+)
+def test_a_garment_type_chosen_for_the_last_video_is_forgotten(action: str) -> None:
+    app = (STATIC_DIR / "app.js").as_uri()
+    program = f"""{FAKE_PAGE}
+await import({json.dumps(app)});
+const photo = new File(["photo"], "bra.jpg", {{ type: "image/jpeg" }});
+byName("photoInput").files = [photo];
+byName("photoInput").listeners.change();
+byName("typeSelect").value = "full_dress";
+{action}
+console.log(byName("typeSelect").value);"""
+
+    assert _run_script(program) == "auto"
+
+
+def test_the_readme_names_every_garment_type_and_commands_that_exist() -> None:
+    readme = (STATIC_DIR.parent / "README.md").read_text(encoding="utf-8")
+
+    assert all(case.id in readme for case in list_garment_cases())
+    assert "python -m app" in readme
+    assert "python -m scripts.verify_all_cases" in readme
+    assert "app.main:app" not in readme  # there is no such object, only create_app()
+
+
+@pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
+def test_a_garment_type_chosen_before_the_first_photo_is_kept() -> None:
+    app = (STATIC_DIR / "app.js").as_uri()
+    program = f"""{FAKE_PAGE}
+await import({json.dumps(app)});
+byName("typeSelect").value = "full_dress";
+byName("photoInput").files = [new File(["photo"], "dress.jpg", {{ type: "image/jpeg" }})];
+byName("photoInput").listeners.change();
+console.log(byName("typeSelect").value);"""
+
+    assert _run_script(program) == "full_dress"

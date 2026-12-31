@@ -1,17 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  WritableSignal,
   computed,
   inject,
   input,
   linkedSignal,
-  signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '@shecozy/core/api';
 import { TakaPipe } from '@shecozy/core/format';
@@ -57,17 +57,17 @@ export class OrderDetailPage {
   protected readonly canPay = computed(() => this.auth.can('payments.write'));
   protected readonly actions = computed(() => (this.o() ? nextStatuses(this.o()!.status) : []));
 
-  protected readonly pending = signal<OrderTransition | null>(null);
-  protected readonly note = signal('');
+  protected readonly pending = this.perOrder<OrderTransition | null>(null);
+  protected readonly note = this.perOrder('');
   protected readonly adminNote = linkedSignal(() => this.o()?.admin_note ?? '');
-  protected readonly courier = signal<'steadfast' | 'manual'>('steadfast');
-  protected readonly trackingCode = signal('');
-  protected readonly payMethod = signal('bkash');
-  protected readonly payAmount = signal('');
-  protected readonly payTxn = signal('');
-  protected readonly editingAddress = signal(false);
-  protected readonly editName = signal('');
-  protected readonly editAddressLine = signal('');
+  protected readonly courier = this.perOrder<'steadfast' | 'manual'>('steadfast');
+  protected readonly trackingCode = this.perOrder('');
+  protected readonly payMethod = this.perOrder('bkash');
+  protected readonly payAmount = this.perOrder('');
+  protected readonly payTxn = this.perOrder('');
+  protected readonly editingAddress = this.perOrder(false);
+  protected readonly editName = this.perOrder('');
+  protected readonly editAddressLine = this.perOrder('');
 
   protected readonly whatsappHref = computed(() => {
     const ord = this.o();
@@ -124,14 +124,29 @@ export class OrderDetailPage {
   }
 
   private async transition(to: OrderTransition, note: string | null): Promise<void> {
-    const ok = await this.runner.run(
-      () => firstValueFrom(this.api.transition(this.code(), to, note)),
+    await this.change(
+      (code) => this.api.transition(code, to, note),
       `Order ${this.labels[to].toLowerCase()}`,
+      () => this.pending.set(null),
     );
-    if (ok) {
-      this.pending.set(null);
-      this.order.reload();
-    }
+  }
+
+  /** Form state that starts over when the header search opens another order in this same page. */
+  private perOrder<T>(initial: T): WritableSignal<T> {
+    return linkedSignal({ source: this.code, computation: () => initial });
+  }
+
+  /** Changes this order, then closes the form and reloads, unless another order is open by then. */
+  private async change(
+    action: (code: string) => Observable<unknown>,
+    successMessage: string,
+    closeForm: () => void = () => undefined,
+  ): Promise<void> {
+    const code = this.code();
+    const ok = await this.runner.run(() => firstValueFrom(action(code)), successMessage);
+    if (!ok || this.code() !== code) return;
+    closeForm();
+    this.order.reload();
   }
 
   /** Thermal 4x6 discreet parcel label (SKU + qty only, no intimate product names). */
@@ -178,25 +193,16 @@ ul{margin:6px 0;padding-left:18px}</style></head><body><div class="box">
       this.toasts.error('Enter a valid name and address (min 5 characters).');
       return;
     }
-    const ok = await this.runner.run(
-      () => firstValueFrom(this.api.update(this.code(), { customer_name, address_line })),
+    await this.change(
+      (code) => this.api.update(code, { customer_name, address_line }),
       'Customer details updated',
+      () => this.editingAddress.set(false),
     );
-    if (ok) {
-      this.editingAddress.set(false);
-      this.order.reload();
-    }
   }
 
   protected async saveNote(): Promise<void> {
-    const ok = await this.runner.run(
-      () =>
-        firstValueFrom(
-          this.api.update(this.code(), { admin_note: this.adminNote().trim() || null }),
-        ),
-      'Note saved',
-    );
-    if (ok) this.order.reload();
+    const admin_note = this.adminNote().trim() || null;
+    await this.change((code) => this.api.update(code, { admin_note }), 'Note saved');
   }
 
   protected async book(): Promise<void> {
@@ -205,14 +211,11 @@ ul{margin:6px 0;padding-left:18px}</style></head><body><div class="box">
       this.toasts.error('Enter the tracking code for a manual shipment.');
       return;
     }
-    const ok = await this.runner.run(
-      () => firstValueFrom(this.api.book(this.code(), this.courier(), tracking)),
+    await this.change(
+      (code) => this.api.book(code, this.courier(), tracking),
       'Shipment booked',
+      () => this.trackingCode.set(''),
     );
-    if (ok) {
-      this.trackingCode.set('');
-      this.order.reload();
-    }
   }
 
   protected async addPayment(): Promise<void> {
@@ -221,17 +224,13 @@ ul{margin:6px 0;padding-left:18px}</style></head><body><div class="box">
       this.toasts.error('Enter a valid amount.');
       return;
     }
-    const ok = await this.runner.run(
-      () =>
-        firstValueFrom(
-          this.api.addPayment(this.code(), this.payMethod(), amount, this.payTxn().trim() || null),
-        ),
+    await this.change(
+      (code) => this.api.addPayment(code, this.payMethod(), amount, this.payTxn().trim() || null),
       'Payment recorded',
+      () => {
+        this.payAmount.set('');
+        this.payTxn.set('');
+      },
     );
-    if (ok) {
-      this.payAmount.set('');
-      this.payTxn.set('');
-      this.order.reload();
-    }
   }
 }

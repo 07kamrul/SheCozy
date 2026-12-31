@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:shecozy_app/core/idempotency.dart';
 import 'package:shecozy_app/core/models.dart';
 
 /// Events for [CartBloc].
@@ -55,8 +56,19 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   static const String _storageKey = 'cart_v1';
+  static const String _orderKeyKey = 'cart_order_key_v1';
   static const int maxQty = 10;
   final SharedPreferences _prefs;
+
+  /// The same for every try to order this bag, also after leaving the checkout or restarting the app: when an
+  /// answer gets lost, trying again must not order twice. Emptying the bag ends it.
+  String get orderKey {
+    final saved = _prefs.getString(_orderKeyKey);
+    if (saved != null) return saved;
+    final key = newIdempotencyKey();
+    unawaited(_prefs.setString(_orderKeyKey, key));
+    return key;
+  }
 
   void _restore() {
     final raw = _prefs.getString(_storageKey);
@@ -114,6 +126,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   void _onCleared(CartCleared event, Emitter<CartState> emit) {
+    unawaited(_prefs.remove(_orderKeyKey));
     emit(state.copyWith(lines: const []));
     _persist(const []);
   }

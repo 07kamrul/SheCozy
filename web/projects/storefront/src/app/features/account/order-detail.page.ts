@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   computed,
@@ -54,6 +55,7 @@ export class OrderDetailPage {
   private readonly toasts = inject(Toasts);
   private readonly view = inject(DOCUMENT).defaultView;
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly orderTitle = viewChild<ElementRef<HTMLElement>>('orderTitle');
   private readonly formTitle = viewChild<ElementRef<HTMLElement>>('formTitle');
   private readonly cancelButton = viewChild<ElementRef<HTMLElement>>('cancelButton');
@@ -134,6 +136,7 @@ export class OrderDetailPage {
 
   /** Both titles are at the top of the page. On a phone that is far from the buttons that lead there. */
   private goTo(title: () => ElementRef<HTMLElement> | undefined): void {
+    if (this.destroyRef.destroyed) return; // scrolling would move the page the shopper is on now
     focusAfterRender(title, this.injector, { preventScroll: true });
     this.view?.scrollTo({ top: 0, behavior: 'smooth' });
   }

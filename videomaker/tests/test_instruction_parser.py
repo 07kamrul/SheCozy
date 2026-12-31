@@ -149,7 +149,17 @@ def test_the_page_gets_a_clear_answer_for_an_unnamed_garment(tmp_path, all_dress
 
 
 def test_a_garment_chosen_from_the_list_wins_over_the_text() -> None:
-    assert parse_instruction("satin bra", garment_case_override="full_dress").garment_case == "full_dress"
+    assert parse_instruction("cotton kurti", garment_case_override="full_dress").garment_case == "full_dress"
+    assert parse_instruction("satin bra", garment_case_override="inner_shapewear").garment_case == (
+        "inner_shapewear"
+    )
+
+
+@pytest.mark.parametrize("text", ["satin bra", "এই ব্রা এর ভিডিও", 'a video. script: "Our softest bralette."'])
+def test_a_text_about_underwear_is_never_treated_as_clothes(text: str) -> None:
+    """Clothes may go to an outside provider and on a person, so a left-over choice must not decide."""
+    with pytest.raises(UnclearInstructionError, match="underwear"):
+        parse_instruction(text, garment_case_override="full_dress")
 
 
 def test_language_voice_and_custom_script_parsing() -> None:

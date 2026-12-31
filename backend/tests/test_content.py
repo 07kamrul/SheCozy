@@ -340,3 +340,15 @@ async def test_affiliate_code_is_unique_when_generated(db: AsyncSession) -> None
     assert len(codes) == 200
     assert all(c.startswith("SCAF") and len(c) == 10 and set(c[4:]) <= set(CODE_ALPHABET) for c in codes)
     assert (await db.execute(select(User))).first() is None
+
+
+async def test_admin_storefront_address_comes_from_the_settings_and_is_for_staff(
+    client: AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "storefront_url", "https://shop.example/")
+    assert (await client.get(f"{API}/admin/storefront")).status_code == 401
+    staff = await make_staff(db, [])
+
+    res = await client.get(f"{API}/admin/storefront", headers=headers_for(staff))
+
+    assert res.json()["data"] == {"url": "https://shop.example"}

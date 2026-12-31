@@ -22,7 +22,12 @@ describe('AddressesPage', () => {
     addresses: vi.fn(() => of([OFFICE])),
     updateAddress: vi.fn((): Observable<Address> => of(OFFICE)),
   };
-  const locations = { divisions: () => of([]), districts: () => of([]), areas: () => of([]) };
+  const place = (id: number) => [{ id, name_en: `Place ${id}`, name_bn: '' }];
+  const locations = {
+    divisions: () => of(place(1)),
+    districts: () => of(place(4)),
+    areas: () => of(place(9)),
+  };
   let fixture: ComponentFixture<AddressesPage>;
 
   beforeEach(async () => {
@@ -87,7 +92,56 @@ describe('AddressesPage', () => {
     expect(account.updateAddress).toHaveBeenCalledWith(2, expect.objectContaining({ area_id: 9 }));
   });
 
+  async function choose(list: number, id: number): Promise<void> {
+    const select = root().querySelectorAll('select')[list];
+    select.value = String(id);
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  }
+
+  it('keeps the choice of area open when the shopper picks the same area again', async () => {
+    await press('Edit');
+    await press('Change area');
+    await choose(0, 1);
+    await choose(1, 4);
+    await choose(2, 9);
+    expect(root().querySelector('sc-area-picker')).not.toBeNull();
+
+    await save();
+    expect(account.updateAddress).toHaveBeenCalledWith(2, expect.objectContaining({ area_id: 9 }));
+  });
+
+  it('starts with the saved area again when the next address is edited', async () => {
+    await press('Edit');
+    await press('Change area');
+    await press('Cancel');
+    await press('Edit');
+    expect(root().querySelector('sc-area-picker')).toBeNull();
+  });
+
+  it('lets no other form open while an address is being saved, as saving would close it', async () => {
+    const answer = new Subject<Address>();
+    account.updateAddress.mockReturnValueOnce(answer);
+    await press('Edit');
+    await save();
+    const isDisabled = (name: string): boolean =>
+      [...root().querySelectorAll('button')].find((b) => b.textContent?.trim() === name)!.disabled;
+    expect([isDisabled('Edit'), isDisabled('Cancel')]).toEqual([true, true]);
+
+    answer.next(OFFICE);
+    answer.complete();
+    await new Promise((done) => setTimeout(done));
+    await fixture.whenStable();
+    expect(isDisabled('Edit')).toBe(false);
+  });
+
   describe('keyboard focus', () => {
+    it('goes to the first choice when the area is changed', async () => {
+      await press('Edit');
+      await press('Change area');
+      expect(document.activeElement).toBe(root().querySelector('sc-area-picker select'));
+    });
+
     it('is on the page itself until something is opened', () => {
       expect(document.activeElement).toBe(document.body);
     });

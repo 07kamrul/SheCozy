@@ -14,6 +14,7 @@ import { firstValueFrom, map, of } from 'rxjs';
 import { errorMessage } from '@shecozy/core/api';
 import { Toasts } from '@shecozy/core/toasts';
 import { AdminAuth } from '../../core/admin-auth';
+import { StoreLink } from '../../core/store-link';
 import { AdminProduct, AdminVariant, ProductImageIn } from '../../core/admin.types';
 import { CatalogAdminApi } from '../../core/admin.services';
 import { IconComponent } from '../../shared/icon';
@@ -48,6 +49,7 @@ export class ProductEditPage {
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
   private readonly auth = inject(AdminAuth);
+  protected readonly storeLink = inject(StoreLink);
   private readonly runner = actionRunner();
 
   /** Route param: numeric id or "new". */

@@ -192,9 +192,8 @@
       <section class="card p-5">
         <div class="mb-3.5 flex flex-wrap items-center gap-2.5">
           <h2 class="text-base font-bold text-ink">Payments</h2>
-          <span class="badge bg-warning-soft text-[#92400e] uppercase">
-            {{ ord.payment_method }} · {{ ord.payment_status.replaceAll('_', ' ') }}
-          </span>
+          <span class="text-xs font-semibold uppercase text-muted">{{ ord.payment_method }}</span>
+          <sca-status [value]="ord.payment_status" />
         </div>
         @if (ord.payments.length) {
           <div class="mb-3 space-y-2">

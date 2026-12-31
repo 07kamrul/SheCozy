@@ -197,6 +197,18 @@ describe('CheckoutPage for a shopper with a saved address in Dhaka', () => {
     expect(emptyBag).toHaveBeenCalledOnce();
   });
 
+  it('uses one key for every try, also after the address changed, so nothing is ordered twice', async () => {
+    place.mockReturnValueOnce(throwError(() => new ApiFailure('NETWORK', 'No answer', 0)));
+    await confirm();
+    await paste('Name: Mitu\nPhone: 01812345678');
+    await confirm();
+
+    const [first, second] = place.mock.calls.map(([, key]) => key);
+    expect(place).toHaveBeenCalledTimes(2);
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
+  });
+
   it('keeps the bag when an order is refused for another reason', async () => {
     place.mockReturnValueOnce(throwError(() => new ApiFailure('OUT_OF_STOCK', 'Sold out', 409)));
     await confirm();

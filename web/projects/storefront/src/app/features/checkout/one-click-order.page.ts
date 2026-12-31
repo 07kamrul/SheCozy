@@ -3,7 +3,6 @@ import {
   Component,
   computed,
   inject,
-  linkedSignal,
   signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -31,6 +30,7 @@ import {
   localPhone,
   newIdempotencyKey,
   normalizePhone,
+  placedOrderUrl,
   validateCheckout,
 } from './checkout.logic';
 import { OtpBoxComponent } from './otp-box';
@@ -130,18 +130,11 @@ export class OneClickOrderPage {
       this.orders.quote(params.area, params.method, params.phone, params.coupon, params.items),
   });
 
-  private readonly idempotencyKey = linkedSignal({
-    source: () => [
-      this.areaId(),
-      this.method(),
-      this.normalizedPhone(),
-      this.addressLine(),
-      this.items()
-        .map((i) => `${i.variantId}:${i.qty}`)
-        .join(','),
-    ],
-    computation: () => newIdempotencyKey(),
-  });
+  /**
+   * One key for every try on this page. When an answer gets lost, trying again must not order twice, not even
+   * with a corrected address: the server then names the order it already has.
+   */
+  private readonly idempotencyKey = newIdempotencyKey();
 
   constructor() {
     inject(Seo).set(
@@ -281,7 +274,7 @@ export class OneClickOrderPage {
         affiliate_code: this.affiliateRef.code(),
         items: this.items().map((i) => ({ variant_id: i.variantId, qty: i.qty })),
       };
-      const result = await firstValueFrom(this.orders.place(payload, this.idempotencyKey()));
+      const result = await firstValueFrom(this.orders.place(payload, this.idempotencyKey));
       const action = result.payment_action;
       if (action?.type === 'redirect' && isSafePaymentUrl(action.url)) {
         window.location.assign(action.url);
@@ -296,6 +289,9 @@ export class OneClickOrderPage {
         await this.sendOtp();
       } else {
         this.toasts.error(errorMessage(err));
+        const placedUrl = placedOrderUrl(err, this.method());
+        if (!placedUrl) return;
+        await this.router.navigateByUrl(placedUrl);
       }
     } finally {
       this.placing.set(false);
