@@ -59,6 +59,7 @@ export class OrderDetailPage {
 
   protected readonly pending = this.perOrder<OrderTransition | null>(null);
   protected readonly note = this.perOrder('');
+  protected readonly isNotePublic = this.perOrder(false);
   protected readonly adminNote = linkedSignal(() => this.o()?.admin_note ?? '');
   protected readonly courier = this.perOrder<'steadfast' | 'manual'>('steadfast');
   protected readonly trackingCode = this.perOrder('');
@@ -107,6 +108,7 @@ export class OrderDetailPage {
   protected startTransition(to: OrderTransition): void {
     if (needsNote(to)) {
       this.note.set('');
+      this.isNotePublic.set(false);
       this.pending.set(to);
       return;
     }
@@ -125,7 +127,7 @@ export class OrderDetailPage {
 
   private async transition(to: OrderTransition, note: string | null): Promise<void> {
     await this.change(
-      (code) => this.api.transition(code, to, note),
+      (code) => this.api.transition(code, to, note, note !== null && this.isNotePublic()),
       `Order ${this.labels[to].toLowerCase()}`,
       () => this.pending.set(null),
     );
@@ -153,11 +155,8 @@ export class OrderDetailPage {
   protected printLabel(): void {
     const ord = this.o();
     if (!ord) return;
-    const paid = ord.payments
-      .filter((p) => p.status === 'paid')
-      .reduce((sum, p) => sum + Number(p.amount), 0);
-    const due = Math.max(0, Number(ord.grand_total) - paid).toFixed(2);
-    const collectLabel = Number(due) > 0 ? `COLLECT: Tk ${due}` : 'PREPAID — COLLECT NOTHING';
+    const collectLabel =
+      Number(ord.amount_due) > 0 ? `COLLECT: Tk ${ord.amount_due}` : 'PREPAID — COLLECT NOTHING';
     const esc = (s: string) =>
       s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
     const items = ord.items

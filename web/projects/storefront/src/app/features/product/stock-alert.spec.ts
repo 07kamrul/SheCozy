@@ -37,10 +37,18 @@ describe('StockAlertComponent', () => {
 
   it('asks for a message when the option is back', async () => {
     const fixture = await send(' 01712345678 ');
-    expect(stockAlert).toHaveBeenCalledWith('lace-bra', 5, '01712345678');
+    expect(stockAlert).toHaveBeenCalledWith('lace-bra', 5, '+8801712345678');
     expect(toasts.success).toHaveBeenCalled();
     expect((fixture.nativeElement as HTMLElement).querySelector('input')!.value).toBe('');
   });
+
+  it.each(['01712 345678', '01712-345678', '+880 1712 345678'])(
+    'accepts %s, as the checkout does',
+    async (phone) => {
+      await send(phone);
+      expect(stockAlert).toHaveBeenCalledWith('lace-bra', 5, '+8801712345678');
+    },
+  );
 
   it('says beside the field when the number is wrong', async () => {
     const fixture = await send('12345');

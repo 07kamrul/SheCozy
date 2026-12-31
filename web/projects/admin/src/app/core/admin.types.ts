@@ -76,6 +76,8 @@ export interface AdminStatusEvent {
   from_status: string | null;
   to_status: string;
   note: string | null;
+  /** Whether the customer reads the note as well. */
+  is_note_public: boolean;
   actor_type: string;
   created_at: string;
 }
@@ -137,6 +139,8 @@ export interface AdminOrder {
   discount_total: string;
   shipping_fee: string;
   grand_total: string;
+  /** What the courier still has to collect: the total less any advance. */
+  amount_due: string;
   coupon_code: string | null;
   customer_note: string | null;
   admin_note: string | null;
@@ -370,6 +374,8 @@ export interface ReturnRequest {
   status: string;
   description: string | null;
   resolution_note: string | null;
+  /** What was paid back or, while the request is open, what a refund would pay back now. */
+  refund_amount: string | null;
   items: {
     order_item_id: number;
     product_name: string;

@@ -65,6 +65,15 @@
           (input)="note.set($any($event.target).value)"
         />
       </label>
+      <label class="flex items-center gap-2 py-2.5 text-sm text-ink">
+        <input
+          type="checkbox"
+          class="h-4 w-4 rounded border-line accent-brand-500"
+          [checked]="isNotePublic()"
+          (change)="isNotePublic.set($any($event.target).checked)"
+        />
+        Show this reason to the customer
+      </label>
       <button type="submit" class="btn-primary" [disabled]="busy()">Confirm</button>
       <button type="button" class="btn-outline" (click)="pending.set(null)">Cancel</button>
     </form>
@@ -362,6 +371,9 @@
               <p class="mt-1 text-xs text-muted">{{ e.created_at | date: 'd MMM y, h:mm a' }}</p>
               @if (e.note) {
                 <p class="mt-1 text-xs font-medium text-ink">{{ e.note }}</p>
+                @if (e.is_note_public) {
+                  <p class="text-xs text-muted">Shown to the customer</p>
+                }
               }
             </li>
           }

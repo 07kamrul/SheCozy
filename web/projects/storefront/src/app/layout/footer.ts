@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { telLink } from '../core/brand';
 import { I18nStore } from '../core/i18n.store';
 import { MessageKey } from '../core/i18n/en';
-import { PAYMENT_METHODS } from '../core/payment-methods';
+import { PAYMENT_METHODS, PaymentMethodStore } from '../core/payment-methods';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent } from '../shared/icon';
@@ -141,7 +141,7 @@ const COLUMNS: readonly { title: MessageKey; links: readonly FooterLink[] }[] = 
           <div class="pt-3">
             <p class="mb-2">{{ 'footer.accept' | t }}</p>
             <ul class="flex flex-wrap gap-2 text-xs font-bold text-white">
-              @for (method of payments; track method.value) {
+              @for (method of payments(); track method.value) {
                 <li class="rounded-full border border-white/30 px-3 py-1.5">
                   {{ method.label | t }}
                 </li>
@@ -158,6 +158,7 @@ const COLUMNS: readonly { title: MessageKey; links: readonly FooterLink[] }[] = 
 })
 export class FooterComponent {
   private readonly store = inject(SettingsStore);
+  private readonly paymentMethods = inject(PaymentMethodStore);
   protected readonly i18n = inject(I18nStore);
   protected readonly brand = this.store.brand;
   protected readonly socials = computed(() => socialLinkList(this.store.settings().social_links));
@@ -165,7 +166,9 @@ export class FooterComponent {
   protected readonly year = new Date().getFullYear();
   protected readonly telLink = telLink;
   protected readonly columns = COLUMNS;
-  protected readonly payments = PAYMENT_METHODS;
+  protected readonly payments = computed(() =>
+    PAYMENT_METHODS.filter(({ value }) => this.paymentMethods.available().includes(value)),
+  );
   protected readonly contact =
     'inline-flex items-center gap-2 py-1.5 hover:text-white hover:underline';
   protected readonly app =

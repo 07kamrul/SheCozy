@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { parseRemittance } from '../shipments/shipments.page';
 import { groupPermissions } from '../staff/staff.page';
-import { parseSettingValue } from '../settings/settings.page';
 import {
   EMPTY_PRODUCT_FORM,
   ProductForm,
@@ -97,13 +96,6 @@ describe('groupPermissions', () => {
       { group: 'catalog', codes: ['catalog.write'] },
       { group: 'orders', codes: ['orders.write', 'orders.read'] },
     ]);
-  });
-});
-
-describe('parseSettingValue', () => {
-  it('parses JSON and flags invalid input', () => {
-    expect(parseSettingValue('{"a":1}')).toEqual({ ok: true, value: { a: 1 } });
-    expect(parseSettingValue('{bad')).toEqual({ ok: false });
   });
 });
 

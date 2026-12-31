@@ -31,6 +31,39 @@ describe('canRequestReturn', () => {
     expect(canRequestReturn(deliveredAt('2026-12-06T11:00:00Z'), now)).toBe(false);
   });
 
+  it('counts from the first delivery when a return was refused and the parcel sent back', () => {
+    const order = deliveredAt('2026-12-06T11:00:00Z');
+    const sentBack = [
+      {
+        from_status: 'delivered',
+        to_status: 'returned',
+        note: null,
+        created_at: '2026-12-08T10:00:00Z',
+      },
+      {
+        from_status: 'returned',
+        to_status: 'delivered',
+        note: null,
+        created_at: '2026-12-09T10:00:00Z',
+      },
+    ];
+    expect(canRequestReturn({ ...order, history: [...order.history, ...sentBack] }, now)).toBe(
+      false,
+    );
+  });
+
+  it('still allows the other pieces after one came back', () => {
+    const { history } = deliveredAt('2026-12-08T12:00:00Z');
+    expect(canRequestReturn({ status: 'returned', history }, now)).toBe(true);
+  });
+
+  it('rejects a parcel that came back without ever arriving', () => {
+    const history = [
+      { from_status: 'shipped', to_status: 'returned', note: null, created_at: now.toISOString() },
+    ];
+    expect(canRequestReturn({ status: 'returned', history }, now)).toBe(false);
+  });
+
   it('rejects undelivered orders', () => {
     expect(canRequestReturn({ status: 'shipped', history: [] }, now)).toBe(false);
   });

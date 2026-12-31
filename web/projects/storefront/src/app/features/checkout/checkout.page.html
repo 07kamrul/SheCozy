@@ -136,12 +136,12 @@
           }
         </div>
 
-        @if (otpStep()) {
-          <sc-otp-box [(code)]="otpCode" [debugCode]="otpDebug()" [busy]="placing()"
-                      (confirmed)="verifyOtpAndPlace()" (resend)="sendOtp()" />
+        @if (placement.otpStep()) {
+          <sc-otp-box [(code)]="placement.otpCode" [debugCode]="placement.otpDebug()" [busy]="placement.busy()"
+                      (confirmed)="verifyCodeAndPlace()" (resend)="resendCode()" />
         } @else {
-          <button class="btn-primary w-full" [disabled]="placing() || cart.busy()">
-            {{ placing() ? 'Placing order…' : method() === 'cod' ? 'Confirm order' : 'Continue to payment' }}
+          <button class="btn-primary w-full" [disabled]="placement.busy() || cart.busy()">
+            {{ placement.busy() ? 'Placing order…' : method() === 'cod' ? 'Confirm order' : 'Continue to payment' }}
           </button>
         }
         <p class="text-center text-xs text-muted">Plain, private packaging. Your details are never shared.</p>

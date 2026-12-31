@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 
 import { SettingsStore } from '@shecozy/core/settings.store';
 import { AdminAuth } from '../core/admin-auth';
+import { LOG_OUT } from '../core/guards';
 import { StoreLink } from '../core/store-link';
 import { IconComponent } from '../shared/icon';
 import { filterNav, resolveQuickSearch, visibleNav } from './nav';
@@ -202,8 +203,7 @@ export class ShellComponent {
     void this.router.navigate(target.commands, { queryParams: target.queryParams });
   }
 
-  protected async logout(): Promise<void> {
-    await this.auth.logout();
-    await this.router.navigateByUrl('/login');
+  protected logout(): void {
+    void this.router.navigateByUrl('/login', { info: LOG_OUT });
   }
 }

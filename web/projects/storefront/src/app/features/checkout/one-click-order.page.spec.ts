@@ -7,6 +7,7 @@ import { AffiliateRef } from '../../core/affiliate-ref';
 import { ApiFailure } from '../../core/api';
 import { ProductDetail, Quote } from '../../core/api.types';
 import { AuthStore } from '../../core/auth.store';
+import { CartStore } from '../../core/cart.store';
 import { CatalogService, LocationService, OrderService } from '../../core/services';
 import { Toasts } from '../../core/toasts';
 import { ImageSearchStore } from '../../shared/image-search/image-search.store';
@@ -79,7 +80,9 @@ function quoteFor(areaId: number, extra: Partial<Quote> = {}): Quote {
 }
 
 describe('OneClickOrderPage', () => {
-  const orders = { quote: vi.fn(), place: vi.fn() };
+  const orders = { quote: vi.fn(), place: vi.fn(), paymentMethods: () => of(['cod']) };
+  const bag = { reset: vi.fn(), load: vi.fn() };
+  let openPage: ReturnType<typeof vi.fn>;
   const auth = { user: () => null, requestOtp: vi.fn(), verifyCheckout: vi.fn() };
   const locations = {
     divisions: () => of(DIVISIONS),
@@ -93,19 +96,25 @@ describe('OneClickOrderPage', () => {
     vi.clearAllMocks();
     locations.areas.mockImplementation((district) => of(AREAS[district]));
     orders.quote.mockImplementation((areaId: number) => of(quoteFor(areaId)));
-    orders.place.mockReturnValue(of({ order: { code: 'SC1' }, payment_action: null }));
+    orders.place.mockReturnValue(
+      of({
+        order: { code: 'SC1', payment_method: 'cod', payment_status: 'unpaid' },
+        payment_action: null,
+      }),
+    );
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: OrderService, useValue: orders },
         { provide: AuthStore, useValue: auth },
+        { provide: CartStore, useValue: bag },
         { provide: LocationService, useValue: locations },
         { provide: AffiliateRef, useValue: { code: () => null } },
         { provide: CatalogService, useValue: { suggest: () => of({ products: [] }) } },
         { provide: ImageSearchStore, useValue: {} },
       ],
     });
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    openPage = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true) as never;
   });
 
   const root = (): HTMLElement => fixture.nativeElement as HTMLElement;
@@ -275,13 +284,11 @@ describe('OneClickOrderPage', () => {
       await chooseArea(1, 11, UTTARA.id);
     }
 
-    it('opens the confirmation of the new order', async () => {
+    it('opens the confirmation of the new order and leaves the bag as it is', async () => {
       await ready();
       await confirm();
-      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
-        ['/order', 'SC1', 'success'],
-        expect.anything(),
-      );
+      expect(openPage.mock.lastCall![0]).toBe('/order/SC1/success');
+      expect(bag.reset).not.toHaveBeenCalled();
     });
 
     it('asks for a product first', async () => {
@@ -346,14 +353,16 @@ describe('OneClickOrderPage', () => {
     });
 
     it('opens the order that an earlier try has already placed', async () => {
-      const openUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
       const refused = new ApiFailure('ORDER_ALREADY_PLACED', 'Your order SC9 is placed.', 409, {
         order_code: 'SC9',
+        status: 'pending',
+        payment_method: 'cod',
+        payment_status: 'unpaid',
       });
       orders.place.mockReturnValue(throwError(() => refused));
       await ready();
       await confirm();
-      expect(openUrl).toHaveBeenCalledWith('/order/SC9/success');
+      expect(openPage).toHaveBeenCalledWith('/order/SC9/success');
       expect(lastToast()).toBe('Your order SC9 is placed.');
     });
   });

@@ -36,7 +36,8 @@ import { TPipe } from '../../core/t.pipe';
       </div>
       <button
         type="button"
-        class="min-h-8 text-xs font-bold text-brand-500 underline underline-offset-4"
+        class="min-h-8 text-xs font-bold text-brand-500 underline underline-offset-4 disabled:opacity-50"
+        [disabled]="busy()"
         (click)="resend.emit()"
       >
         {{ 'otp.resend' | t }}

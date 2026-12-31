@@ -2,8 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -12,28 +12,14 @@ import { firstValueFrom } from 'rxjs';
 import { Toasts } from '@shecozy/core/toasts';
 import { AdminAuth } from '../../core/admin-auth';
 import { SettingsApi } from '../../core/admin.services';
+import { Setting } from '../../core/admin.types';
 import { IconComponent } from '../../shared/icon';
 import { actionRunner } from '../../shared/ui';
 import { IntegrationsSection } from './integrations.section';
 import { StoreSetupSection } from './store-setup.section';
+import { SettingDraft, draftsAfterReload, parseSettingValue } from './unsaved-edits';
 
-interface SettingDraft {
-  key: string;
-  text: string;
-  is_public: boolean;
-  isNew: boolean;
-}
-
-export const SETTING_KEY_PATTERN = /^[a-z][a-z0-9_.]{1,63}$/;
-
-/** Parses the editor text as JSON. */
-export function parseSettingValue(text: string): { ok: true; value: unknown } | { ok: false } {
-  try {
-    return { ok: true, value: JSON.parse(text) };
-  } catch {
-    return { ok: false };
-  }
-}
+const SETTING_KEY_PATTERN = /^[a-z][a-z0-9_.]{1,63}$/;
 
 @Component({
   selector: 'sca-settings-page',
@@ -64,14 +50,14 @@ export function parseSettingValue(text: string): { ok: true; value: unknown } | 
       </div>
     }
 
-    @if (settings.hasValue()) {
+    @if (known(); as list) {
       <sca-store-setup-section
-        [settings]="settings.value()"
+        [settings]="list"
         [canWrite]="canWrite()"
         (saved)="settings.reload()"
       />
       <sca-integrations-section
-        [settings]="settings.value()"
+        [settings]="list"
         [canWrite]="canWrite()"
         (saved)="settings.reload()"
       />
@@ -148,23 +134,20 @@ export class SettingsPage {
   protected readonly busy = this.runner.busy;
   protected readonly canWrite = computed(() => this.auth.can('settings.write'));
   protected readonly settings = rxResource({ stream: () => this.api.list() });
-  protected readonly drafts = signal<readonly SettingDraft[]>([]);
+  /** The settings as last read. When reading them again fails, these and all unsaved edits stay. */
+  protected readonly known = linkedSignal<
+    readonly Setting[] | undefined,
+    readonly Setting[] | undefined
+  >({
+    source: () => (this.settings.hasValue() ? this.settings.value() : undefined),
+    computation: (list, previous) => list ?? previous?.value,
+  });
+  protected readonly drafts = linkedSignal<readonly Setting[], readonly SettingDraft[]>({
+    source: () => this.known() ?? [],
+    computation: (now, previous) =>
+      draftsAfterReload(now, previous?.source ?? [], previous?.value ?? []),
+  });
   protected readonly rawOpen = signal(false);
-
-  constructor() {
-    effect(() => {
-      const list = this.settings.value();
-      if (list)
-        this.drafts.set(
-          list.map((s) => ({
-            key: s.key,
-            text: JSON.stringify(s.value, null, 2),
-            is_public: s.is_public,
-            isNew: false,
-          })),
-        );
-    });
-  }
 
   protected add(): void {
     this.rawOpen.set(true);
@@ -191,6 +174,8 @@ export class SettingsPage {
       () => firstValueFrom(this.api.save(key, parsed.value, d.is_public)),
       `Saved ${key}`,
     );
-    if (ok) this.patch(index, { key, isNew: false });
+    if (!ok) return;
+    this.patch(index, { key });
+    this.settings.reload(); // the cards above edit the same settings
   }
 }

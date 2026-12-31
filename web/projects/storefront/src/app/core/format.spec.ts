@@ -26,6 +26,13 @@ describe('formatTaka', () => {
     expect(formatTaka(0)).toBe('৳0');
     expect([formatTaka(null), formatTaka(''), formatTaka('soon')]).toEqual(['', '', '']);
   });
+
+  it('writes the paisa of an exact amount, when it has any', () => {
+    expect(formatTaka('616.67')).toBe('৳617');
+    expect(formatTaka('616.67', 'exact')).toBe('৳616.67');
+    expect(formatTaka('1250.50', 'exact')).toBe('৳1,250.50');
+    expect(formatTaka('910.00', 'exact')).toBe('৳910');
+  });
 });
 
 describe('paymentLabel', () => {

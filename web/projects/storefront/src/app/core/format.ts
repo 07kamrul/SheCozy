@@ -1,18 +1,30 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
 const TAKA = new Intl.NumberFormat('en-BD', { maximumFractionDigits: 0 });
+const TAKA_AND_PAISA = new Intl.NumberFormat('en-BD', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Whole taka, or `exact` with the paisa of an amount that has some. */
+export type TakaPrecision = 'whole' | 'exact';
 
 /** "1250.00" → "৳1,250" */
-export function formatTaka(value: string | number | null | undefined): string {
+export function formatTaka(
+  value: string | number | null | undefined,
+  precision: TakaPrecision = 'whole',
+): string {
   if (value === null || value === undefined || value === '') return '';
   const n = typeof value === 'number' ? value : Number(value);
-  return Number.isFinite(n) ? `৳${TAKA.format(n)}` : '';
+  if (!Number.isFinite(n)) return '';
+  const format = precision === 'exact' && !Number.isInteger(n) ? TAKA_AND_PAISA : TAKA;
+  return `৳${format.format(n)}`;
 }
 
 @Pipe({ name: 'taka' })
 export class TakaPipe implements PipeTransform {
-  transform(value: string | number | null | undefined): string {
-    return formatTaka(value);
+  transform(value: string | number | null | undefined, precision?: TakaPrecision): string {
+    return formatTaka(value, precision);
   }
 }
 

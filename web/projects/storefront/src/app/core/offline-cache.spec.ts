@@ -41,6 +41,7 @@ describe('service worker', () => {
     '/me/affiliate',
     '/cart',
     '/checkout/quote',
+    '/checkout/payment-methods',
     '/orders/track?code=SC100123&phone=%2B8801712345678',
     '/auth/refresh',
     '/payments/SC100123/initiate',

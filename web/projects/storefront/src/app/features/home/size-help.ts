@@ -29,7 +29,7 @@ import { IconComponent } from '../../shared/icon';
       <div class="flex flex-wrap justify-center gap-3">
         <a routerLink="/page/size-guide" class="btn-outline">{{ 'footer.sizeGuide' | t }}</a>
         @if (whatsapp(); as href) {
-          <a [href]="href" target="_blank" rel="noopener" class="btn-whatsapp">
+          <a [href]="href" target="_blank" rel="noopener noreferrer" class="btn-whatsapp">
             <sc-icon name="whatsapp" />{{ 'sizeHelp.ask' | t }}
           </a>
         }

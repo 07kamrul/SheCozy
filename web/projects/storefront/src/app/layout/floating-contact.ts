@@ -33,7 +33,7 @@ const ROUND =
           <a
             [href]="href"
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
             [class]="round + ' bg-[#0866c6]'"
             [attr.aria-label]="'contact.messenger' | t"
           >
@@ -44,7 +44,7 @@ const ROUND =
           <a
             [href]="href"
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
             [class]="round + ' bg-whatsapp' + (page.hasOrderButton() ? ' max-lg:hidden' : '')"
             [attr.aria-label]="'contact.whatsapp' | t"
           >

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
 import { CatalogService } from '../../core/services';
+import { Toasts } from '../../core/toasts';
 import { ImageSearchStore } from '../../shared/image-search/image-search.store';
 import { FoundProduct, ProductFinderComponent } from './product-finder';
 
@@ -41,5 +42,73 @@ describe('ProductFinderComponent', () => {
     vi.useRealTimers();
     expect(suggest).toHaveBeenCalledWith('lace');
     expect(found.map((item) => item.variantId)).toEqual([5]);
+  });
+
+  describe('with a photo', () => {
+    const search = vi.fn(async (_photo: Blob) => [{ ...hit, score: 1 }]);
+    const drawn = { width: 0, height: 0 };
+
+    beforeEach(() => {
+      search.mockClear();
+      // The test browser cannot draw.
+      const pen = { drawImage: vi.fn() } as unknown as CanvasRenderingContext2D;
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(pen as never);
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+        this: HTMLCanvasElement,
+        done,
+        type,
+      ) {
+        Object.assign(drawn, { width: this.width, height: this.height });
+        done(new Blob(['small'], { type }));
+      });
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: CatalogService, useValue: { suggest: vi.fn() } },
+          { provide: ImageSearchStore, useValue: { search } },
+        ],
+      });
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    async function upload(photo: File): Promise<HTMLElement> {
+      const fixture = TestBed.createComponent(ProductFinderComponent);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const input = root.querySelector<HTMLInputElement>('input[type=file]')!;
+      Object.defineProperty(input, 'files', { value: [photo] });
+      input.dispatchEvent(new Event('change'));
+      await new Promise((done) => setTimeout(done));
+      await fixture.whenStable();
+      return root;
+    }
+
+    it('shrinks what a phone takes, which is more than the server accepts', async () => {
+      const bitmap = { width: 4000, height: 3000, close: vi.fn() };
+      vi.stubGlobal('createImageBitmap', async () => bitmap);
+      const photo = new File([new Uint8Array(5 * 1024 * 1024)], 'bra.jpg', { type: 'image/jpeg' });
+
+      const root = await upload(photo);
+
+      expect(search).toHaveBeenCalledOnce();
+      expect(search.mock.calls[0][0].size).toBe('small'.length);
+      expect(search.mock.calls[0][0].type).toBe('image/jpeg');
+      expect(drawn).toEqual({ width: 1280, height: 960 });
+      expect(root.textContent).toContain('Lace Bra');
+    });
+
+    it('says so when the file is not a photo that the browser can read', async () => {
+      vi.stubGlobal('createImageBitmap', () => Promise.reject(new Error('InvalidStateError')));
+      const error = vi.spyOn(TestBed.inject(Toasts), 'error');
+
+      await upload(new File(['text'], 'list.jpg', { type: 'image/jpeg' }));
+
+      expect(search).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalledWith(
+        'We could not read that photo. Please try a different one.',
+      );
+    });
   });
 });

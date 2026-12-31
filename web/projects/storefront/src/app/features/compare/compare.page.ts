@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { NgOptimizedImage } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 
 import { ProductDetail } from '../../core/api.types';
 import { CompareStore } from '../../core/compare.store';
@@ -149,12 +149,16 @@ export class ComparePage {
     params: () => (this.compare.ids().length ? this.compare.ids() : undefined),
     stream: ({ params }) =>
       this.catalog.products({ ids: params, limit: params.length }).pipe(
-        switchMap((page) =>
-          forkJoin(
-            page.items.map((card) =>
-              this.catalog.product(card.slug).pipe(catchError(() => of(null))),
-            ),
-          ),
+        map((page) => page.items),
+        tap((cards) => this.compare.keepOnly(cards.map((card) => card.id))),
+        switchMap((cards) =>
+          cards.length
+            ? forkJoin(
+                cards.map((card) =>
+                  this.catalog.product(card.slug).pipe(catchError(() => of(null))),
+                ),
+              )
+            : of([]),
         ),
         map((list) => list.filter((p): p is ProductDetail => p !== null)),
       ),

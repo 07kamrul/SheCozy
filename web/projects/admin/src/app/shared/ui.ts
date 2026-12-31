@@ -18,6 +18,7 @@ const TONE: Record<string, string> = {
   cancelled: 'bg-surface-container text-muted',
   // payments / generic
   paid: 'bg-success-soft text-[#166534]',
+  succeeded: 'bg-success-soft text-[#166534]',
   unpaid: 'bg-warning-soft text-[#92400e]',
   refunded: 'bg-surface-container text-muted',
   failed: 'bg-error-soft text-[#93000a]',

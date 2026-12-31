@@ -30,6 +30,7 @@ import {
   storeSetupFromSettings,
   validateStore,
 } from './store-setup.logic';
+import { withEdits } from './unsaved-edits';
 
 interface TextField {
   key: keyof Brand;
@@ -286,7 +287,11 @@ export class StoreSetupSection {
   protected readonly busy = this.runner.busy;
   private readonly raw = computed(() => rawStoreSetup(this.settings()));
   private readonly original = computed(() => storeSetupFromSettings(this.settings()));
-  protected readonly form = linkedSignal<StoreSetupForm>(() => this.original());
+  protected readonly form = linkedSignal<StoreSetupForm, StoreSetupForm>({
+    source: this.original,
+    computation: (now, previous) =>
+      previous ? withEdits(now, previous.source, previous.value) : now,
+  });
   protected readonly groups = GROUPS;
   protected readonly images = IMAGES;
   protected readonly colors = COLORS;

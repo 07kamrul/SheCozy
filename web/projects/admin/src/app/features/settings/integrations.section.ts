@@ -20,6 +20,7 @@ import {
   integrationsFromSettings,
   validateIntegrations,
 } from './integrations.logic';
+import { withEdits } from './unsaved-edits';
 
 type Group = 'app_links' | 'social_links' | 'social_login';
 type Scalar = 'whatsapp_number' | 'messenger_page_id' | 'ga4_measurement_id' | 'meta_pixel_id';
@@ -240,7 +241,11 @@ export class IntegrationsSection {
   protected readonly features = FEATURES;
   protected readonly busy = this.runner.busy;
   private readonly original = computed(() => integrationsFromSettings(this.settings()));
-  protected readonly form = linkedSignal<IntegrationsForm>(() => this.original());
+  protected readonly form = linkedSignal<IntegrationsForm, IntegrationsForm>({
+    source: this.original,
+    computation: (now, previous) =>
+      previous ? withEdits(now, previous.source, previous.value) : now,
+  });
   protected readonly errors = computed(() => validateIntegrations(this.form()));
   protected readonly dirty = computed(
     () => changedIntegrationSettings(this.original(), this.form()).length > 0,

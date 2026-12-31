@@ -1,6 +1,6 @@
 import { Route, Routes } from '@angular/router';
 
-import { askBeforeLeaving, hasRoutePermission, staffOnly } from './core/guards';
+import { askBeforeLeaving, hasRoutePermission, logOutOrHome, staffOnly } from './core/guards';
 import { RESOURCES } from './shared/resource/resources';
 
 /** Lazy feature route gated by an API permission (the API enforces it too). */
@@ -19,7 +19,11 @@ const resourceRoutes: Routes = RESOURCES.map((cfg) => ({
 }));
 
 export const routes: Routes = [
-  { path: 'login', loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage) },
+  {
+    path: 'login',
+    canActivate: [logOutOrHome],
+    loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
+  },
   {
     path: '',
     loadComponent: () => import('./layout/shell').then((m) => m.ShellComponent),

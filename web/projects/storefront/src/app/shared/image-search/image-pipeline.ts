@@ -1,4 +1,11 @@
-import { JPEG_QUALITY, MAX_DIMENSION, MAX_UPLOAD_BYTES, Rect, fitWithin } from './image-math';
+import {
+  JPEG_QUALITY,
+  MAX_DIMENSION,
+  MAX_UPLOAD_BYTES,
+  Rect,
+  fitWithin,
+  fullCrop,
+} from './image-math';
 
 const RETRY_QUALITIES = [JPEG_QUALITY, 0.7, 0.55, 0.4] as const;
 
@@ -42,4 +49,10 @@ export async function cropToJpeg(source: HTMLCanvasElement, crop: Rect): Promise
     blob = await toJpeg(out, quality);
   }
   return blob;
+}
+
+/** A whole photo made small enough for the server, which refuses what most phones take. */
+export async function shrinkToJpeg(file: Blob): Promise<Blob> {
+  const canvas = await decodeToCanvas(file);
+  return cropToJpeg(canvas, fullCrop({ w: canvas.width, h: canvas.height }));
 }

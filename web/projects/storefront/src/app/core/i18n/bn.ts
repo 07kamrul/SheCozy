@@ -2,7 +2,7 @@ import { MessageKey } from './en';
 
 /** Bangla catalog. Every English key must be present (enforced by the type). */
 export const BN: Readonly<Record<MessageKey, string>> = {
-  'banner.promo': 'গোপনীয় সাধারণ বক্সে ডেলিভারি · ক্যাশ অন ডেলিভারি ও বিকাশ · ৩ দিনের মধ্যে এক্সচেঞ্জ',
+  'banner.promo': 'গোপনীয় সাধারণ বক্সে ডেলিভারি · {pay} · ৩ দিনের মধ্যে এক্সচেঞ্জ',
   'banner.label': 'ঘোষণা',
   'banner.dismiss': 'ঘোষণা বন্ধ করুন',
   'topbar.track': 'অর্ডার ট্র্যাক করুন',

@@ -48,7 +48,10 @@ describe('CheckoutPage', () => {
         { provide: AccountService, useValue: {} },
         { provide: AffiliateRef, useValue: { code: () => null } },
         { provide: Analytics, useValue: { track: vi.fn() } },
-        { provide: OrderService, useValue: { quote: () => of(QUOTE) } },
+        {
+          provide: OrderService,
+          useValue: { quote: () => of(QUOTE), paymentMethods: () => of(['cod']) },
+        },
         {
           provide: LocationService,
           useValue: {
@@ -97,10 +100,14 @@ describe('CheckoutPage for a shopper with a saved address in Dhaka', () => {
     landmark: 'Near the mosque',
     is_default: true,
   };
-  const PLACED = { order: { code: 'SC100001' }, payment_action: null };
-  const place = vi.fn(
-    (_input: PlaceOrderInput, _key: string): Observable<typeof PLACED> => of(PLACED),
+  const PLACED = {
+    order: { code: 'SC100001', payment_method: 'cod', payment_status: 'unpaid' },
+    payment_action: null,
+  };
+  const place = vi.fn((_input: PlaceOrderInput, _key: string): Observable<typeof PLACED> =>
+    of(PLACED),
   );
+  let openPage: ReturnType<typeof vi.fn>;
   const emptyBag = vi.fn();
   let fixture: ComponentFixture<CheckoutPage>;
 
@@ -118,7 +125,10 @@ describe('CheckoutPage for a shopper with a saved address in Dhaka', () => {
         { provide: AccountService, useValue: { addresses: () => of([HOME]) } },
         { provide: AffiliateRef, useValue: { code: () => null } },
         { provide: Analytics, useValue: { track: vi.fn() } },
-        { provide: OrderService, useValue: { quote: () => of(QUOTE), place } },
+        {
+          provide: OrderService,
+          useValue: { quote: () => of(QUOTE), place, paymentMethods: () => of(['cod', 'bkash']) },
+        },
         {
           provide: LocationService,
           useValue: {
@@ -130,7 +140,7 @@ describe('CheckoutPage for a shopper with a saved address in Dhaka', () => {
         },
       ],
     });
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    openPage = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true) as never;
     fixture = TestBed.createComponent(CheckoutPage);
     await fixture.whenStable();
   });
@@ -186,14 +196,23 @@ describe('CheckoutPage for a shopper with a saved address in Dhaka', () => {
     });
   });
 
-  it('opens the order that an earlier try has already placed, and empties the bag', async () => {
-    const openUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+  it('opens the confirmation of the new order and empties the bag', async () => {
+    await confirm();
+    expect(openPage.mock.lastCall![0]).toBe('/order/SC100001/success');
+    expect(emptyBag).toHaveBeenCalledOnce();
+  });
+
+  it('leads to the payment of a bKash order whose answer got lost, though cash is chosen now', async () => {
     const refused = new ApiFailure('ORDER_ALREADY_PLACED', 'Already placed', 409, {
       order_code: 'SC100004',
+      status: 'pending',
+      payment_method: 'bkash',
+      payment_status: 'pending',
     });
     place.mockReturnValueOnce(throwError(() => refused));
     await confirm();
-    expect(openUrl).toHaveBeenCalledWith('/order/SC100004/success');
+    expect(place.mock.lastCall![0].payment_method).toBe('cod');
+    expect(openPage.mock.lastCall![0]).toBe('/payment/result?code=SC100004&status=unknown');
     expect(emptyBag).toHaveBeenCalledOnce();
   });
 
@@ -212,7 +231,7 @@ describe('CheckoutPage for a shopper with a saved address in Dhaka', () => {
   it('keeps the bag when an order is refused for another reason', async () => {
     place.mockReturnValueOnce(throwError(() => new ApiFailure('OUT_OF_STOCK', 'Sold out', 409)));
     await confirm();
-    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+    expect(openPage).not.toHaveBeenCalled();
     expect(emptyBag).not.toHaveBeenCalled();
   });
 });

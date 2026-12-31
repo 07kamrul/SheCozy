@@ -37,7 +37,7 @@ import { IconComponent } from '../../shared/icon';
         <a
           [href]="href"
           target="_blank"
-          rel="noopener"
+          rel="noopener noreferrer"
           class="btn-whatsapp h-12 min-w-0 flex-1 gap-2 px-2 py-0 text-[13px] leading-tight"
         >
           <sc-icon name="whatsapp" class="size-6" />

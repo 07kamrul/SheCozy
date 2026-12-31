@@ -1,10 +1,23 @@
 import { isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PLATFORM_ID,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 
+import { I18nStore } from '../core/i18n.store';
+import { PaymentMethodStore } from '../core/payment-methods';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent } from '../shared/icon';
 
 const DISMISS_KEY = 'sc_top_banner_dismissed';
+const PROMISED = [
+  { value: 'cod', label: 'pay.cod' },
+  { value: 'bkash', label: 'pay.bkash' },
+] as const;
 
 /** Dismissible announcement strip on plum, above the header. */
 @Component({
@@ -19,7 +32,7 @@ const DISMISS_KEY = 'sc_top_banner_dismissed';
         [attr.aria-label]="'banner.label' | t"
       >
         <div class="container-sc flex min-h-9 items-center justify-center pr-12 text-center">
-          <p class="py-2 text-xs font-bold">{{ 'banner.promo' | t }}</p>
+          <p class="py-2 text-xs font-bold">{{ 'banner.promo' | t: { pay: pay() } }}</p>
         </div>
         <button
           type="button"
@@ -35,7 +48,15 @@ const DISMISS_KEY = 'sc_top_banner_dismissed';
 })
 export class TopBannerComponent {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly i18n = inject(I18nStore);
+  private readonly paymentMethods = inject(PaymentMethodStore);
   protected readonly dismissed = signal(this.readDismissed());
+  /** Names bKash only while the checkout takes it. */
+  protected readonly pay = computed(() => {
+    const available = this.paymentMethods.available();
+    const promised = PROMISED.filter(({ value }) => available.includes(value));
+    return this.i18n.list(promised.map(({ label }) => this.i18n.t(label)));
+  });
 
   protected dismiss(): void {
     this.dismissed.set(true);

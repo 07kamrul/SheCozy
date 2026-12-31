@@ -28,7 +28,13 @@ import { CatalogService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { IconComponent } from '../../shared/icon';
-import { ImageSearchStore, imageSearchError } from '../../shared/image-search/image-search.store';
+import { validateImageFile } from '../../shared/image-search/image-math';
+import { shrinkToJpeg } from '../../shared/image-search/image-pipeline';
+import {
+  ImageSearchStore,
+  PHOTO_PROBLEMS,
+  imageSearchError,
+} from '../../shared/image-search/image-search.store';
 import { OptionChoice, OptionPickerComponent } from '../../shared/option-picker';
 import { Selection, initialSelection, matchVariant } from '../product/variant-picker';
 
@@ -224,9 +230,19 @@ export class ProductFinderComponent {
     await this.searchByPhoto(photo);
   }
 
-  private async searchByPhoto(photo: Blob): Promise<void> {
+  private async searchByPhoto(file: Blob): Promise<void> {
+    const problem = validateImageFile(file);
+    if (problem) {
+      this.toasts.error(PHOTO_PROBLEMS[problem]);
+      return;
+    }
     this.searching.set(true);
     try {
+      const photo = await shrinkToJpeg(file).catch(() => null);
+      if (!photo) {
+        this.toasts.error(PHOTO_PROBLEMS.unreadable);
+        return;
+      }
       const hits = await this.imageSearch.search(photo);
       this.hits.set(hits);
       if (hits.length === 0) this.toasts.info('No visually matching products found.');

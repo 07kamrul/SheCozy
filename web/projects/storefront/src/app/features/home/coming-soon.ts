@@ -19,7 +19,7 @@ import { IconComponent } from '../../shared/icon';
       <p class="mx-auto mt-3 max-w-lg text-muted">{{ 'coming.text' | t }}</p>
       <sc-newsletter-form class="mx-auto mt-6 block max-w-md" />
       @if (whatsapp(); as href) {
-        <a [href]="href" target="_blank" rel="noopener" class="btn-whatsapp mt-4">
+        <a [href]="href" target="_blank" rel="noopener noreferrer" class="btn-whatsapp mt-4">
           <sc-icon name="whatsapp" />{{ 'contact.whatsapp' | t }}
         </a>
       }

@@ -26,7 +26,7 @@ export function bannerLink(url: string | null, router: Router): BannerLink {
   template: `
     <ng-template #picture><ng-content /></ng-template>
     @if (link().external; as url) {
-      <a [href]="url" target="_blank" rel="noopener" class="block size-full">
+      <a [href]="url" target="_blank" rel="noopener noreferrer" class="block size-full">
         <ng-container [ngTemplateOutlet]="picture" />
       </a>
     } @else {

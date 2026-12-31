@@ -192,6 +192,11 @@ export class OrderService {
     });
   }
 
+  /** Ways to pay that work now: a payment service that is not set up is left out. */
+  paymentMethods(): Observable<PaymentMethod[]> {
+    return this.api.get('/checkout/payment-methods');
+  }
+
   place(input: PlaceOrderInput, idempotencyKey: string): Observable<PlaceOrderResult> {
     return this.api.post('/orders', input, { 'Idempotency-Key': idempotencyKey });
   }
@@ -223,8 +228,10 @@ export class OrderService {
     return this.api.post(`/me/orders/${encodeURIComponent(code)}/returns`, input);
   }
 
-  switchToCod(code: string, phone: string): Observable<unknown> {
-    return this.api.post(`/payments/${encodeURIComponent(code)}/cod`, { phone });
+  /** A large order needs the token of `AuthStore.verifyCheckout`; without it the answer is OTP_REQUIRED. */
+  switchToCod(code: string, phone: string, otpToken: string | null): Observable<unknown> {
+    const body = { phone, otp_token: otpToken };
+    return this.api.post(`/payments/${encodeURIComponent(code)}/cod`, body);
   }
 }
 

@@ -35,7 +35,7 @@ import { IconComponent } from '../../shared/icon';
       <a
         [href]="facebook()"
         target="_blank"
-        rel="noopener"
+        rel="noopener noreferrer"
         class="icon-btn"
         [attr.aria-label]="'share.facebook' | t"
       >
@@ -44,7 +44,7 @@ import { IconComponent } from '../../shared/icon';
       <a
         [href]="whatsapp()"
         target="_blank"
-        rel="noopener"
+        rel="noopener noreferrer"
         class="icon-btn"
         [attr.aria-label]="'share.whatsapp' | t"
       >

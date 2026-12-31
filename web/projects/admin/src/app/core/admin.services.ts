@@ -107,8 +107,17 @@ export class OrdersApi {
     return this.api.get(`/admin/orders/${encodeURIComponent(code)}`);
   }
 
-  transition(code: string, to: OrderTransition, note: string | null): Observable<AdminOrder> {
-    return this.api.post(`/admin/orders/${encodeURIComponent(code)}/status`, { to, note });
+  transition(
+    code: string,
+    to: OrderTransition,
+    note: string | null,
+    isNotePublic: boolean,
+  ): Observable<AdminOrder> {
+    return this.api.post(`/admin/orders/${encodeURIComponent(code)}/status`, {
+      to,
+      note,
+      is_note_public: isNotePublic,
+    });
   }
 
   bulkStatus(

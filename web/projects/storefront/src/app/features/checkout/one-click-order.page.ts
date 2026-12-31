@@ -1,23 +1,15 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { RouterLink } from '@angular/router';
 
 import { AffiliateRef } from '../../core/affiliate-ref';
-import { ApiFailure, errorMessage } from '../../core/api';
 import { Area, PaymentMethod } from '../../core/api.types';
 import { AuthStore } from '../../core/auth.store';
 import { DeliveryStore } from '../../core/delivery.store';
 import { TakaPipe } from '../../core/format';
 import { I18nStore } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
-import { LocationService, OrderService, PlaceOrderInput } from '../../core/services';
+import { LocationService, OrderService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { AreaPickerComponent } from '../../shared/area-picker';
@@ -25,14 +17,8 @@ import { IconComponent } from '../../shared/icon';
 import { OrderTotalsComponent } from '../../shared/order-totals';
 import { QtyStepperComponent } from '../../shared/qty-stepper';
 import { AutofillBoxComponent } from './autofill-box';
-import {
-  isSafePaymentUrl,
-  localPhone,
-  newIdempotencyKey,
-  normalizePhone,
-  placedOrderUrl,
-  validateCheckout,
-} from './checkout.logic';
+import { localPhone, normalizePhone, validateCheckout } from './checkout.logic';
+import { OrderDraft, OrderPlacement } from './order-placement';
 import { OtpBoxComponent } from './otp-box';
 import { PaymentOptionsComponent, choiceBox } from './payment-options';
 import { FoundProduct, ProductFinderComponent } from './product-finder';
@@ -60,6 +46,7 @@ const ZONES = [
     TakaPipe,
     TPipe,
   ],
+  providers: [OrderPlacement],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './one-click-order.page.html',
 })
@@ -69,9 +56,9 @@ export class OneClickOrderPage {
   private readonly orders = inject(OrderService);
   private readonly auth = inject(AuthStore);
   private readonly affiliateRef = inject(AffiliateRef);
-  private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
   private readonly i18n = inject(I18nStore);
+  protected readonly placement = inject(OrderPlacement);
 
   protected readonly zones = ZONES;
   protected readonly box = choiceBox;
@@ -93,11 +80,6 @@ export class OneClickOrderPage {
   protected readonly appliedCoupon = signal<string | null>(null);
 
   protected readonly attempted = signal(false);
-  protected readonly placing = signal(false);
-  protected readonly otpStep = signal(false);
-  protected readonly otpCode = signal('');
-  protected readonly otpDebug = signal<string | null>(null);
-  private readonly otpToken = signal<string | null>(null);
 
   /** An area of each zone: enough for the delivery charge until the exact one is chosen. */
   private readonly quickAreas = signal<Readonly<Record<string, number | null>>>({});
@@ -129,12 +111,6 @@ export class OneClickOrderPage {
     stream: ({ params }) =>
       this.orders.quote(params.area, params.method, params.phone, params.coupon, params.items),
   });
-
-  /**
-   * One key for every try on this page. When an answer gets lost, trying again must not order twice, not even
-   * with a corrected address: the server then names the order it already has.
-   */
-  private readonly idempotencyKey = newIdempotencyKey();
 
   constructor() {
     inject(Seo).set(
@@ -205,96 +181,52 @@ export class OneClickOrderPage {
   }
 
   protected async submitOrder(): Promise<void> {
+    if (!this.isComplete()) return;
+    const needsCode = this.quote.hasValue() && this.quote.value().requires_otp;
+    await this.placement.confirm(this.draft(), needsCode);
+  }
+
+  protected async verifyCodeAndPlace(): Promise<void> {
+    if (this.isComplete()) await this.placement.verifyAndPlace(this.draft());
+  }
+
+  protected resendCode(): void {
+    const phone = this.normalizedPhone();
+    if (phone) void this.placement.resendCode(phone);
+  }
+
+  /** Says what is missing when the order cannot be placed yet. */
+  private isComplete(): boolean {
     this.attempted.set(true);
     if (this.items().length === 0) {
       this.toasts.error('Please select at least one product.');
-      return;
+      return false;
     }
     if (Object.keys(this.errors()).length > 0) {
       this.toasts.error('Please fill in your name, mobile number, address and delivery area.');
-      return;
+      return false;
     }
-    const q = this.quote.hasValue() ? this.quote.value() : null;
-    if (q?.requires_otp && !this.otpToken()) {
-      await this.sendOtp();
-      return;
-    }
-    await this.place();
+    return true;
   }
 
-  protected async sendOtp(): Promise<void> {
-    const phone = this.normalizedPhone();
-    if (!phone) return;
-    try {
-      const res = await firstValueFrom(this.auth.requestOtp(phone, 'checkout'));
-      this.otpDebug.set(res.debug_code);
-      this.otpStep.set(true);
-      this.toasts.success('We sent a verification code to your phone.');
-    } catch (err) {
-      this.toasts.error(errorMessage(err));
-    }
-  }
-
-  protected async verifyOtpAndPlace(): Promise<void> {
-    const phone = this.normalizedPhone();
-    const code = this.otpCode().trim();
-    if (!phone || !/^\d{4,8}$/.test(code)) {
-      this.toasts.error('Enter the verification code sent by SMS.');
-      return;
-    }
-    try {
-      const res = await firstValueFrom(this.auth.verifyCheckout(phone, code));
-      this.otpToken.set(res.otp_token);
-      this.otpStep.set(false);
-      await this.place();
-    } catch (err) {
-      this.toasts.error(errorMessage(err));
-    }
-  }
-
-  private async place(): Promise<void> {
-    if (this.placing()) return;
-    this.placing.set(true);
-    try {
-      const payload: PlaceOrderInput = {
-        customer: {
-          name: this.name().trim(),
-          phone: this.normalizedPhone()!,
-          email: null,
-        },
-        address: {
-          area_id: this.areaId()!,
-          address_line: this.addressLine().trim(),
-          landmark: null,
-        },
-        payment_method: this.method(),
-        note: this.note().trim() || null,
-        coupon_code: this.appliedCoupon(),
-        otp_token: this.otpToken(),
-        affiliate_code: this.affiliateRef.code(),
-        items: this.items().map((i) => ({ variant_id: i.variantId, qty: i.qty })),
-      };
-      const result = await firstValueFrom(this.orders.place(payload, this.idempotencyKey));
-      const action = result.payment_action;
-      if (action?.type === 'redirect' && isSafePaymentUrl(action.url)) {
-        window.location.assign(action.url);
-        return;
-      }
-      await this.router.navigate(['/order', result.order.code, 'success'], {
-        state: { order: result.order },
-      });
-    } catch (err) {
-      if (err instanceof ApiFailure && err.code === 'OTP_REQUIRED') {
-        this.otpToken.set(null);
-        await this.sendOtp();
-      } else {
-        this.toasts.error(errorMessage(err));
-        const placedUrl = placedOrderUrl(err, this.method());
-        if (!placedUrl) return;
-        await this.router.navigateByUrl(placedUrl);
-      }
-    } finally {
-      this.placing.set(false);
-    }
+  /** Only for a complete order. */
+  private draft(): OrderDraft {
+    return {
+      customer: {
+        name: this.name().trim(),
+        phone: this.normalizedPhone()!,
+        email: null,
+      },
+      address: {
+        area_id: this.areaId()!,
+        address_line: this.addressLine().trim(),
+        landmark: null,
+      },
+      payment_method: this.method(),
+      note: this.note().trim() || null,
+      coupon_code: this.appliedCoupon(),
+      affiliate_code: this.affiliateRef.code(),
+      items: this.items().map((i) => ({ variant_id: i.variantId, qty: i.qty })),
+    };
   }
 }

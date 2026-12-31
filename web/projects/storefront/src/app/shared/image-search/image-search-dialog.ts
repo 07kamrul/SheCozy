@@ -9,14 +9,14 @@ import { IconComponent } from '../icon';
 import { CropCanvasComponent } from './crop-canvas';
 import { Rect, fullCrop, validateImageFile } from './image-math';
 import { cropToJpeg, decodeToCanvas } from './image-pipeline';
-import { ImageSearchHit, ImageSearchStore, imageSearchError } from './image-search.store';
+import {
+  ImageSearchHit,
+  ImageSearchStore,
+  PHOTO_PROBLEMS,
+  imageSearchError,
+} from './image-search.store';
 
 type Step = 'pick' | 'crop' | 'results';
-
-const FILE_PROBLEMS = {
-  type: 'Please choose a JPEG, PNG or WebP photo.',
-  size: 'That photo is too large. Please choose one under 20 MB.',
-} as const;
 
 @Component({
   selector: 'sc-image-search-dialog',
@@ -225,7 +225,7 @@ export class ImageSearchDialogComponent {
   private async load(file: File): Promise<void> {
     const problem = validateImageFile(file);
     if (problem) {
-      this.toasts.error(FILE_PROBLEMS[problem]);
+      this.toasts.error(PHOTO_PROBLEMS[problem]);
       return;
     }
     const round = this.round;
@@ -238,7 +238,7 @@ export class ImageSearchDialogComponent {
       this.step.set('crop');
     } catch {
       if (round !== this.round) return;
-      this.toasts.error('We could not read that photo. Please try a different one.');
+      this.toasts.error(PHOTO_PROBLEMS.unreadable);
     } finally {
       if (round === this.round) this.busy.set(false);
     }

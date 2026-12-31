@@ -6,7 +6,8 @@ import {
   localPhone,
   newIdempotencyKey,
   normalizePhone,
-  placedOrderUrl,
+  placedOrderIn,
+  placedOrderPage,
   validateCheckout,
 } from './checkout.logic';
 
@@ -67,23 +68,44 @@ describe('isSafePaymentUrl', () => {
   });
 });
 
-describe('placedOrderUrl', () => {
-  const refused = new ApiFailure('ORDER_ALREADY_PLACED', 'Already placed', 409, {
-    order_code: 'SC100004',
-  });
-
+describe('placedOrderPage', () => {
   it.each([
-    ['cod', '/order/SC100004/success'],
-    ['bkash', '/payment/result?code=SC100004&status=unknown'],
-    ['sslcommerz', '/payment/result?code=SC100004&status=unknown'],
-  ] as const)('leads from an order that was already placed with %s to %s', (method, url) => {
-    expect(placedOrderUrl(refused, method)).toBe(url);
+    ['cod', 'unpaid', '/order/SC100004/success'],
+    ['bkash', 'paid', '/order/SC100004/success'],
+    ['bkash', 'pending', '/payment/result?code=SC100004&status=unknown'],
+    ['sslcommerz', 'failed', '/payment/result?code=SC100004&status=unknown'],
+    ['bkash', 'partially_paid', '/payment/result?code=SC100004&status=unknown'],
+  ])('leads from an order with %s that is %s to %s', (payment_method, payment_status, page) => {
+    const order = { code: 'SC100004', status: 'pending', payment_method, payment_status };
+    expect(placedOrderPage(order)).toBe(page);
+  });
+});
+
+describe('placedOrderIn', () => {
+  const refusal = (details: Record<string, unknown>) =>
+    new ApiFailure('ORDER_ALREADY_PLACED', 'Already placed', 409, details);
+
+  it('reads the saved order', () => {
+    const details = {
+      order_code: 'SC100004',
+      status: 'pending',
+      payment_method: 'bkash',
+      payment_status: 'failed',
+    };
+    expect(placedOrderIn(refusal(details))).toEqual({
+      code: 'SC100004',
+      status: 'pending',
+      payment_method: 'bkash',
+      payment_status: 'failed',
+    });
   });
 
-  it('is empty for every other problem', () => {
-    expect(placedOrderUrl(new ApiFailure('OUT_OF_STOCK', 'Sold out', 409), 'cod')).toBeNull();
-    expect(placedOrderUrl(new Error('offline'), 'cod')).toBeNull();
-  });
+  it.each([{}, { variant_ids: [5] }, { order_code: 7 }, { order_code: '../admin' }])(
+    'finds none in %j',
+    (details) => {
+      expect(placedOrderIn(refusal(details))).toBeNull();
+    },
+  );
 });
 
 describe('newIdempotencyKey', () => {

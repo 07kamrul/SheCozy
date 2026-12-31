@@ -1,13 +1,16 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { Api, errorMessage } from './api';
+import { Api, ApiFailure, errorMessage } from './api';
 import { Analytics } from './analytics.service';
 import { itemFromLine } from './analytics-events';
 import { Cart } from './api.types';
 import { CART_TOKEN_KEY } from './interceptors';
 import { BrowserStorage } from './storage';
 import { Toasts } from './toasts';
+
+/** Answers to a cart token that the server cannot read, as opposed to one that it cannot look up right now. */
+const REFUSED_TOKEN: readonly number[] = [400, 404, 422];
 
 /** Server-backed cart; the guest cart token is kept in localStorage. */
 @Injectable({ providedIn: 'root' })
@@ -30,10 +33,9 @@ export class CartStore {
     if (!this.storage.get(CART_TOKEN_KEY)) return;
     try {
       this.apply(await firstValueFrom(this.api.get<Cart>('/cart')));
-    } catch {
-      // Stale/foreign token: start fresh next time an item is added.
-      this.storage.remove(CART_TOKEN_KEY);
-      this._cart.set(null);
+    } catch (err) {
+      // After any other problem, e.g. without a connection, the bag is still there next time.
+      if (err instanceof ApiFailure && REFUSED_TOKEN.includes(err.status)) this.reset();
     }
   }
 

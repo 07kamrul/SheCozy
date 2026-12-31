@@ -12,6 +12,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import { TakaPipe } from '@shecozy/core/format';
 import { PaginationComponent } from '@shecozy/shared/pagination';
 import { AdminAuth } from '../../core/admin-auth';
 import { AfterSalesApi, PAGE_SIZE } from '../../core/admin.services';
@@ -21,13 +22,24 @@ import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
 
 type RefundMethod = 'bkash' | 'sslcommerz' | 'cash';
 
-/** Allowed next decisions per return status (mirrors backend returns workflow). */
-export const RETURN_NEXT: Readonly<Record<string, readonly ReturnDecision[]>> = {
+const RETURN_NEXT: Readonly<Record<string, readonly ReturnDecision[]>> = {
   requested: ['approved', 'rejected'],
   approved: ['received', 'rejected'],
   received: ['refunded', 'rejected'],
   refunded: ['completed'],
 };
+
+/** What staff can decide next, the usual decision first. The server checks the same rules. */
+export function nextDecisions(
+  { status, type }: Pick<ReturnRequest, 'status' | 'type'>,
+  canRefund: boolean,
+): readonly ReturnDecision[] {
+  const steps = RETURN_NEXT[status] ?? [];
+  // The customer of an exchange gets another piece instead of money.
+  const all: readonly ReturnDecision[] =
+    type === 'exchange' && status === 'received' ? ['completed', ...steps] : steps;
+  return canRefund ? all : all.filter((step) => step !== 'refunded');
+}
 
 const REFUND_METHODS: readonly { value: RefundMethod; label: string }[] = [
   { value: 'bkash', label: 'bKash' },
@@ -39,7 +51,14 @@ const TABS = ['', 'requested', 'approved', 'received', 'refunded', 'completed', 
 
 @Component({
   selector: 'sca-returns-page',
-  imports: [RouterLink, DatePipe, PaginationComponent, StatusBadgeComponent, IconComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    PaginationComponent,
+    StatusBadgeComponent,
+    IconComponent,
+    TakaPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'active.set(null)',
@@ -111,7 +130,14 @@ const TABS = ['', 'requested', 'approved', 'received', 'refunded', 'completed', 
                 </td>
                 <td class="td-sc text-center tabular-nums">{{ itemCount(r) }}</td>
                 <td class="td-sc text-muted">{{ r.created_at | date: 'd MMM y' }}</td>
-                <td class="td-sc"><sca-status [value]="r.status" /></td>
+                <td class="td-sc">
+                  <sca-status [value]="r.status" />
+                  @if (isRefunded(r)) {
+                    <p class="mt-1 text-xs tabular-nums text-muted">
+                      {{ r.refund_amount | taka: 'exact' }} paid back
+                    </p>
+                  }
+                </td>
                 <td class="td-sc text-right">
                   @if (canWrite() && next(r).length) {
                     <button
@@ -129,7 +155,9 @@ const TABS = ['', 'requested', 'approved', 'received', 'refunded', 'completed', 
             } @empty {
               @if (!returns.isLoading()) {
                 <tr>
-                  <td class="td-sc py-12 text-center text-muted" colspan="8">No return requests.</td>
+                  <td class="td-sc py-12 text-center text-muted" colspan="8">
+                    No return requests.
+                  </td>
                 </tr>
               }
             }
@@ -188,6 +216,11 @@ const TABS = ['', 'requested', 'approved', 'received', 'refunded', 'completed', 
             </select>
           </label>
           @if (decision() === 'refunded') {
+            <p class="text-sm text-ink">
+              Pay back
+              <strong class="tabular-nums">{{ r.refund_amount | taka: 'exact' }}</strong>: what the
+              customer paid for these items after any coupon, without the delivery fee.
+            </p>
             <label class="block">
               <span class="label">Refund method</span>
               <select class="input" (change)="refundMethod.set($any($event.target).value)">
@@ -200,11 +233,11 @@ const TABS = ['', 'requested', 'approved', 'received', 'refunded', 'completed', 
             </label>
           }
           <label class="block">
-            <span class="label">Note {{ decision() === 'rejected' ? '*' : '' }}</span>
+            <span class="label">Note for the customer {{ decision() === 'rejected' ? '*' : '' }}</span>
             <textarea
               class="input min-h-20"
               maxlength="500"
-              placeholder="Staff decision note…"
+              placeholder="The customer reads this as our reply…"
               [value]="note()"
               (input)="note.set($any($event.target).value)"
             ></textarea>
@@ -249,7 +282,11 @@ export class ReturnsPage {
   protected readonly note = signal('');
 
   protected next(r: ReturnRequest): readonly ReturnDecision[] {
-    return RETURN_NEXT[r.status] ?? [];
+    return nextDecisions(r, this.auth.can('returns.refund'));
+  }
+
+  protected isRefunded(r: ReturnRequest): boolean {
+    return r.refund_amount !== null && ['refunded', 'completed'].includes(r.status);
   }
 
   protected itemCount(r: ReturnRequest): number {

@@ -113,10 +113,6 @@ export class LoginPage {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  constructor() {
-    if (this.auth.isLoggedIn()) void this.router.navigateByUrl('/');
-  }
-
   protected async submit(): Promise<void> {
     const identifier = this.identifier().trim();
     if (!identifier || !this.password()) {

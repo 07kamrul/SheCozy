@@ -46,6 +46,16 @@ describe('deferred parts of a page', () => {
     expect(rest).toBe('<b>{{ a }}</b>  @placeholder { d }');
   });
 
+  it.each(['sc-cart-drawer', 'sc-quick-add-dialog', 'sc-image-search-dialog'])(
+    'hold the %s, which no first page needs',
+    (popUp) => {
+      const app = templates().find(({ path }) => path === 'app.ts')!;
+      const { deferred, rest } = split(app.html);
+      expect(deferred).toContain(`<${popUp} />`);
+      expect(rest).not.toContain(popUp);
+    },
+  );
+
   // What only a @defer block uses is loaded later, with an import of its own. For one pipe of Angular that is
   // the whole library, and it ends up in the first load of every page. Using it outside the block too avoids that.
   it('are not the only users of a pipe or directive from Angular', () => {

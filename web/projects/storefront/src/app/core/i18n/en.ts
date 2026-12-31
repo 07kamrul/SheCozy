@@ -6,8 +6,7 @@
  */
 export const EN = {
   // Announcement bar
-  'banner.promo':
-    'Plain, private packaging · Cash on delivery & bKash · 3-day exchange across Bangladesh',
+  'banner.promo': 'Plain, private packaging · {pay} · 3-day exchange across Bangladesh',
   'banner.label': 'Announcement',
   'banner.dismiss': 'Dismiss announcement',
   // Top strip / header

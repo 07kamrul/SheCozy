@@ -129,7 +129,7 @@
         {{ 'product.buyNow' | t }}
       </button>
       @if (whatsapp(); as href) {
-        <a [href]="href" target="_blank" rel="noopener" class="btn-whatsapp h-12 px-3">
+        <a [href]="href" target="_blank" rel="noopener noreferrer" class="btn-whatsapp h-12 px-3">
           <sc-icon name="whatsapp" class="size-6" />{{ 'order.whatsapp' | t }}
         </a>
       }

@@ -44,6 +44,14 @@ describe('CompareStore', () => {
     store.toggle(9);
     expect(store.ids()).toEqual([7, 8, 9]);
   });
+
+  it('forgets products the shop no longer has', () => {
+    const store = TestBed.inject(CompareStore);
+    [1, 2, 3].forEach((id) => store.toggle(id));
+    store.keepOnly([3, 1]);
+    expect(store.ids()).toEqual([1, 3]);
+    expect(JSON.parse(localStorage.getItem(COMPARE_KEY)!)).toEqual([1, 3]);
+  });
 });
 
 describe('RecentlyViewedStore', () => {

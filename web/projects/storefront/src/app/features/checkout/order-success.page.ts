@@ -15,7 +15,6 @@ import { Analytics } from '../../core/analytics.service';
 import { purchaseFromOrder } from '../../core/analytics-events';
 import { Order } from '../../core/api.types';
 import { AuthStore } from '../../core/auth.store';
-import { CartStore } from '../../core/cart.store';
 import { OrderStatusPipe, TakaPipe, paymentLabel } from '../../core/format';
 import { Seo } from '../../core/seo';
 import { OrderService } from '../../core/services';
@@ -119,8 +118,6 @@ export class OrderSuccessPage {
 
   constructor() {
     inject(Seo).set('Order confirmed');
-    // A gateway redirect lands here in a fresh page load; make sure the old cart is gone.
-    inject(CartStore).reset();
     const analytics = inject(Analytics);
     effect(() => {
       const o = this.order();

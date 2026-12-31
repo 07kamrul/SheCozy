@@ -194,17 +194,20 @@
             }
           </div>
 
-          @if (otpStep()) {
+          @if (placement.otpStep()) {
             <sc-otp-box
-              [(code)]="otpCode"
-              [debugCode]="otpDebug()"
-              [busy]="placing()"
-              (confirmed)="verifyOtpAndPlace()"
-              (resend)="sendOtp()"
+              [(code)]="placement.otpCode"
+              [debugCode]="placement.otpDebug()"
+              [busy]="placement.busy()"
+              (confirmed)="verifyCodeAndPlace()"
+              (resend)="resendCode()"
             />
           } @else {
-            <button class="btn-primary w-full" [disabled]="placing() || items().length === 0">
-              {{ placing() ? 'Placing order…' : ('oneClick.confirmOrder' | t) }}
+            <button
+              class="btn-primary w-full"
+              [disabled]="placement.busy() || items().length === 0"
+            >
+              {{ placement.busy() ? 'Placing order…' : ('oneClick.confirmOrder' | t) }}
             </button>
           }
           <p class="text-center text-xs text-muted">{{ 'promise.packagingText' | t }}</p>

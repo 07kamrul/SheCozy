@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
-import { BD_PHONE_PATTERN } from '../../core/format';
 import { I18nStore } from '../../core/i18n.store';
 import { CatalogService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { IconComponent } from '../../shared/icon';
+import { normalizePhone } from '../checkout/checkout.logic';
 
 /** Leave a number and get an SMS when a sold-out option is back. */
 @Component({
@@ -57,9 +57,9 @@ export class StockAlertComponent {
 
   protected async send(event: Event): Promise<void> {
     event.preventDefault();
-    const phone = this.phone().trim();
-    this.isWrong.set(!BD_PHONE_PATTERN.test(phone));
-    if (this.isWrong()) return;
+    const phone = normalizePhone(this.phone());
+    this.isWrong.set(!phone);
+    if (!phone) return;
     this.isSending.set(true);
     try {
       await firstValueFrom(this.catalog.stockAlert(this.slug(), this.variantId(), phone));

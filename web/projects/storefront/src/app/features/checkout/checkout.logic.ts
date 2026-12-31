@@ -1,5 +1,5 @@
 import { ApiFailure } from '../../core/api';
-import { PaymentMethod } from '../../core/api.types';
+import { Order, PaymentMethod } from '../../core/api.types';
 import { BD_PHONE_PATTERN } from '../../core/format';
 
 export interface PaymentOption {
@@ -78,15 +78,34 @@ export function isSafePaymentUrl(url: string): boolean {
 
 const ORDER_CODE = /^SC\d+$/;
 
+export type PlacedOrder = Pick<Order, 'code' | 'status' | 'payment_status'> & {
+  payment_method: string;
+};
+
 /**
- * Where a shopper goes on whose order is already placed: an earlier try placed it, but the answer got lost.
- * An order to be paid online was not paid then, so it leads to the page that offers the payment again.
+ * The order that the server has although it refused or failed this request. For example, an earlier try placed
+ * it and the answer got lost, or the payment service is down. Null when nothing was ordered.
  */
-export function placedOrderUrl(err: unknown, method: PaymentMethod): string | null {
-  if (!(err instanceof ApiFailure) || err.code !== 'ORDER_ALREADY_PLACED') return null;
-  const code = err.details['order_code'];
+export function placedOrderIn(refusal: ApiFailure): PlacedOrder | null {
+  const { order_code: code, status, payment_method, payment_status } = refusal.details;
   if (typeof code !== 'string' || !ORDER_CODE.test(code)) return null;
-  return method === 'cod' ? `/order/${code}/success` : `/payment/result?code=${code}&status=unknown`;
+  return {
+    code,
+    status: String(status),
+    payment_method: String(payment_method),
+    payment_status: String(payment_status),
+  };
+}
+
+/**
+ * The page that follows a placed order. How the saved order is paid decides, not what is chosen on the page now:
+ * an order that still has to be paid online leads to the page for that, or it would expire unnoticed.
+ */
+export function placedOrderPage(order: PlacedOrder): string {
+  const isSettled = order.payment_method === 'cod' || order.payment_status === 'paid';
+  return isSettled
+    ? `/order/${order.code}/success`
+    : `/payment/result?code=${order.code}&status=unknown`;
 }
 
 export function newIdempotencyKey(): string {

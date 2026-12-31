@@ -69,12 +69,10 @@ export class AdminAuth {
     return this.refreshing;
   }
 
+  /** Fails, and stays signed in, when the server does not answer: the refresh cookie would still work. */
   async logout(): Promise<void> {
-    try {
-      await firstValueFrom(this.api.post('/auth/logout', {}));
-    } finally {
-      this.clear();
-    }
+    await firstValueFrom(this.api.post('/auth/logout', {}));
+    this.clear();
   }
 
   /** /admin/auth/me carries the permission list (with "*" for super admins). */

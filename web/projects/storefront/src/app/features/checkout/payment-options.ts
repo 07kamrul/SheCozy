@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
 
 import { PaymentMethod } from '../../core/api.types';
+import { PaymentMethodStore } from '../../core/payment-methods';
 import { PAYMENT_OPTIONS } from './checkout.logic';
 
 /** Look of a radio button in a box: blush with a strong edge when it is the chosen one. */
@@ -13,14 +14,14 @@ export function choiceBox(isChosen: boolean): string {
   );
 }
 
-/** Ways to pay, one to choose. */
+/** The ways to pay that work now, one to choose. */
 @Component({
   selector: 'sc-payment-options',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
     <div class="space-y-2" role="radiogroup" aria-label="Payment method">
-      @for (option of options; track option.value) {
+      @for (option of options(); track option.value) {
         <label [class]="box(method() === option.value)">
           <input
             type="radio"
@@ -40,7 +41,15 @@ export function choiceBox(isChosen: boolean): string {
   `,
 })
 export class PaymentOptionsComponent {
+  private readonly store = inject(PaymentMethodStore);
+
   readonly method = model.required<PaymentMethod>();
-  protected readonly options = PAYMENT_OPTIONS;
+  protected readonly options = computed(() =>
+    PAYMENT_OPTIONS.filter(({ value }) => this.store.available().includes(value)),
+  );
   protected readonly box = choiceBox;
+
+  constructor() {
+    this.store.retryIfFailed();
+  }
 }

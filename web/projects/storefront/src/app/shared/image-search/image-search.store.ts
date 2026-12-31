@@ -12,6 +12,13 @@ export interface ImageSearchHit {
   score: number;
 }
 
+/** Friendly text for photos that cannot be searched with. */
+export const PHOTO_PROBLEMS = {
+  type: 'Please choose a JPEG, PNG or WebP photo.',
+  size: 'That photo is too large. Please choose one under 20 MB.',
+  unreadable: 'We could not read that photo. Please try a different one.',
+} as const;
+
 /** Friendly text for the failures the image-search endpoint can return. */
 export function imageSearchError(err: unknown): string {
   const status = err instanceof ApiFailure ? err.status : 0;

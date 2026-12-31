@@ -7,7 +7,8 @@ import { PaginationComponent } from '@shecozy/shared/pagination';
 import { PAGE_SIZE, PaymentsAdminApi } from '../../core/admin.services';
 import { StatusBadgeComponent } from '../../shared/ui';
 
-const STATUSES = ['', 'pending', 'paid', 'failed', 'refunded'] as const;
+/** The states of a payment on the server (payments/service.py). */
+const STATUSES = ['', 'initiated', 'succeeded', 'failed', 'cancelled'] as const;
 const METHODS = ['', 'cod', 'bkash', 'sslcommerz', 'nagad', 'cash', 'bank', 'cod_remittance'] as const;
 
 @Component({

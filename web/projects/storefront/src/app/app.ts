@@ -16,6 +16,7 @@ import { ImageSearchStore } from './shared/image-search/image-search.store';
 import { ConsentBannerComponent } from './layout/consent-banner';
 import { InstallPromptComponent } from './layout/install-prompt';
 import { AffiliateRef } from './core/affiliate-ref';
+import { CartStore } from './core/cart.store';
 import { TPipe } from './core/t.pipe';
 
 @Component({
@@ -49,10 +50,14 @@ import { TPipe } from './core/t.pipe';
       <router-outlet />
     </main>
     <sc-footer />
-    <sc-cart-drawer />
     <sc-floating-contact />
     <sc-bottom-nav />
     <!-- Their code comes once the page is ready, so that the first page opens sooner. -->
+    @defer (when cart.drawerOpen(); prefetch on idle) {
+      <sc-cart-drawer />
+    } @error {
+      <sc-load-failed />
+    }
     @defer (when quickAdd.product(); prefetch on idle) {
       <sc-quick-add-dialog />
     } @error {
@@ -69,6 +74,7 @@ import { TPipe } from './core/t.pipe';
   `,
 })
 export class App {
+  protected readonly cart = inject(CartStore);
   protected readonly quickAdd = inject(QuickAddStore);
   protected readonly imageSearch = inject(ImageSearchStore);
 
