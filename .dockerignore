@@ -1,18 +1,12 @@
-.git
-.github
-docs
-mobile
+# The images built from here (web/Dockerfile, web/Dockerfile.admin) only need web/.
+# The backend and videomaker images are built from their own folders, with their own .dockerignore.
+*
+!web
 **/node_modules
 **/dist
 **/.angular
-**/.venv
-**/__pycache__
-**/.pytest_cache
-**/.ruff_cache
 **/coverage
-*.log
-.env
-.env.*
-!.env.example
-backend/datastored
-**/backups
+**/*.log
+**/.env
+**/.env.*
+!**/.env.example

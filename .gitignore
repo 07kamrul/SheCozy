@@ -24,3 +24,6 @@ videomaker/tmp/
 videomaker/test_outputs/
 
 
+
+# Finder leftovers
+.DS_Store

@@ -1,0 +1,43 @@
+name: web
+
+on:
+  push: {paths: ["web/**", "backend/app/modules/orders/admin_router.py", ".dockerignore", ".github/workflows/web.yml"]}
+  pull_request: {paths: ["web/**", "backend/app/modules/orders/admin_router.py", ".dockerignore", ".github/workflows/web.yml"]}
+
+permissions: {contents: read}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: {fail-fast: false, matrix: {app: [storefront, admin]}}
+    defaults: {run: {working-directory: web}}
+    env: {NG_CLI_ANALYTICS: "false"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: npm ci --no-audit --no-fund
+      - run: npx ng build ${{ matrix.app }}
+      - run: npx ng test ${{ matrix.app }} --watch=false
+
+  # The real nginx with the real settings: a browser must get the security headers on every kind of answer.
+  admin-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f web/Dockerfile.admin -t shecozy-admin .
+      - run: docker run -d --name admin --add-host api:127.0.0.1 -p 127.0.0.1:8081:80 shecozy-admin
+      - name: Check the security headers of a page and of an error
+        run: |
+          timeout 30 sh -c 'until curl -sf -o /dev/null http://127.0.0.1:8081/; do sleep 1; done'
+          for path in /orders /api/v1/nothing-answers; do
+            headers="$(curl -s -o /dev/null -D - "http://127.0.0.1:8081$path")"
+            echo "$headers"
+            for name in Content-Security-Policy X-Content-Type-Options X-Frame-Options Referrer-Policy X-Robots-Tag; do
+              echo "$headers" | grep -qi "^$name:" || { echo "$path: $name is missing"; exit 1; }
+            done
+          done
+      - if: always()
+        run: docker logs admin | tail -50
