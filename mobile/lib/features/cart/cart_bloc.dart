@@ -28,8 +28,17 @@ class CartLineRemoved extends CartEvent {
   final int variantId;
 }
 
-class CartCleared extends CartEvent {
-  const CartCleared();
+/// These pieces are ordered, so they leave the bag. What was added since stays, for a next order.
+class CartOrdered extends CartEvent {
+  const CartOrdered(this.pieces);
+
+  /// How many of each variant.
+  final Map<int, int> pieces;
+}
+
+/// The order of this bag was cancelled or sent meanwhile, so trying again makes a new order.
+class CartOrderOver extends CartEvent {
+  const CartOrderOver();
 }
 
 /// Immutable cart state.
@@ -51,7 +60,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     on<CartItemAdded>(_onAdded);
     on<CartQtyChanged>(_onQtyChanged);
     on<CartLineRemoved>(_onRemoved);
-    on<CartCleared>(_onCleared);
+    on<CartOrdered>(_onOrdered);
+    on<CartOrderOver>(_onOrderOver);
     _restore();
   }
 
@@ -61,7 +71,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   final SharedPreferences _prefs;
 
   /// The same for every try to order this bag, also after leaving the checkout or restarting the app: when an
-  /// answer gets lost, trying again must not order twice. Emptying the bag ends it.
+  /// answer gets lost, trying again must not order twice. It ends once the server says what became of the order.
   String get orderKey {
     final saved = _prefs.getString(_orderKeyKey);
     if (saved != null) return saved;
@@ -125,9 +135,17 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     _persist(lines);
   }
 
-  void _onCleared(CartCleared event, Emitter<CartState> emit) {
+  void _onOrdered(CartOrdered event, Emitter<CartState> emit) {
     unawaited(_prefs.remove(_orderKeyKey));
-    emit(state.copyWith(lines: const []));
-    _persist(const []);
+    final lines = [
+      for (final l in state.lines)
+        if (l.qty > (event.pieces[l.variantId] ?? 0)) l.copyWith(qty: l.qty - (event.pieces[l.variantId] ?? 0)),
+    ];
+    emit(state.copyWith(lines: lines));
+    _persist(lines);
+  }
+
+  void _onOrderOver(CartOrderOver event, Emitter<CartState> emit) {
+    unawaited(_prefs.remove(_orderKeyKey));
   }
 }

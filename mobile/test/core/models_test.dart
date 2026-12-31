@@ -128,6 +128,19 @@ void main() {
       expect(delivered.canRequestReturn, isTrue);
     });
 
+    test('the other pieces can still be returned after one came back, but not a parcel that never arrived', () {
+      OrderDetail returned(List<String> steps) => OrderDetail.fromJson({
+            'code': 'SC4',
+            'status': 'returned',
+            'grand_total': '10',
+            'history': [
+              for (final step in steps) {'to_status': step},
+            ],
+          });
+      expect(returned(['shipped', 'delivered', 'returned']).canRequestReturn, isTrue);
+      expect(returned(['shipped', 'delivery_failed', 'returned']).canRequestReturn, isFalse);
+    });
+
     test('ReturnRequest serialises to the API body', () {
       const r = ReturnRequest(type: ReturnType.exchange, reason: ReturnReason.wrongSize, lines: {5: 1});
       expect(r.toJson(), {

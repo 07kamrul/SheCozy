@@ -15,10 +15,13 @@ const Duration kRequestTimeout = Duration(seconds: 20);
 
 /// Error thrown for any non-2xx, malformed envelope or network failure.
 class ApiException implements Exception {
-  ApiException(this.message, {this.statusCode, this.code});
+  ApiException(this.message, {this.statusCode, this.code, this.details = const {}});
   final String message;
   final int? statusCode;
   final String? code;
+
+  /// What the server adds to some errors, such as the order it already has.
+  final Map<String, dynamic> details;
 
   bool get isUnauthorized => statusCode == 401;
 
@@ -188,6 +191,7 @@ class ApiClient {
     final access = await tokens.access();
     return {
       'Accept': 'application/json',
+      'X-Client': 'app', // the shop sees which orders come from the app
       if (json) 'Content-Type': 'application/json',
       if (access != null) 'Authorization': 'Bearer $access',
     };
@@ -223,8 +227,9 @@ class ApiClient {
     } on FormatException {
       throw ApiException('Unexpected response (${res.statusCode})', statusCode: res.statusCode);
     }
-    final errorCode = switch (envelope['error']) {
-      {'code': final String c} => c,
+    final error = _asMap(envelope['error']);
+    final errorCode = switch (error['code']) {
+      final String c => c,
       _ => null,
     };
     if (res.statusCode >= 400) {
@@ -233,6 +238,7 @@ class ApiClient {
         _errorMessage(envelope) ?? 'Request failed (${res.statusCode})',
         statusCode: res.statusCode,
         code: errorCode,
+        details: _asMap(error['details']),
       );
     }
     if (envelope['success'] != true) {

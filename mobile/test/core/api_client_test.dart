@@ -98,6 +98,32 @@ void main() {
       expect(contentType, startsWith('multipart/form-data'));
     });
 
+    test('tells the server that the app is asking, and passes on the details of an error', () async {
+      // Arrange
+      String? sentBy;
+      final client = MockClient((req) async {
+        sentBy = req.headers['X-Client'];
+        return jsonResponse({
+          'success': false,
+          'data': null,
+          'error': {
+            'code': 'ORDER_ALREADY_PLACED',
+            'message': 'Already placed',
+            'details': {'order_code': 'SC100004'},
+          },
+          'meta': null,
+        }, 409);
+      });
+      final api = ApiClient(client: client, baseUrl: 'http://x');
+
+      // Act + Assert
+      await expectLater(
+        api.post('/orders', body: const <String, Object?>{}),
+        throwsA(isA<ApiException>().having((e) => e.details['order_code'], 'order code', 'SC100004')),
+      );
+      expect(sentBy, 'app');
+    });
+
     test('maps network failures to a friendly ApiException', () async {
       // Arrange
       final client = MockClient((_) async => throw http.ClientException('socket closed'));

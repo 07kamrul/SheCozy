@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -14,6 +14,20 @@ import '../helpers/fake_api.dart';
 import '../helpers/test_app.dart';
 
 const _otpRequired = FakeReply(null, status: 403, error: 'Please verify your phone number', code: 'OTP_REQUIRED');
+
+/// The server has the order of a lost answer, with the two pieces that were in the bag then.
+const _alreadyPlaced = FakeReply(
+  null,
+  status: 409,
+  error: 'Your order SC100004 has already been placed.',
+  code: 'ORDER_ALREADY_PLACED',
+  details: {
+    'order_code': 'SC100004',
+    'items': [
+      {'variant_id': 7, 'qty': 2},
+    ],
+  },
+);
 
 List<Map<String, Object?>> _place(int id, String name) => [
       {'id': id, 'name_en': name, 'name_bn': name},
@@ -106,11 +120,7 @@ void main() {
 
   testWidgets('keeps the key when the address changed after a lost answer, and shows the order it placed',
       (tester) async {
-    const placed = 'Your order SC100004 has already been placed.';
-    final server = _server([
-      null,
-      const FakeReply(null, status: 409, error: placed, code: 'ORDER_ALREADY_PLACED'),
-    ]);
+    final server = _server([null, _alreadyPlaced]);
     final cart = await _openCheckout(tester, server);
     await _press(tester, 'Place COD order');
     await tester.enterText(find.widgetWithText(TextFormField, 'Address'), 'House 5, Road 7');
@@ -118,9 +128,53 @@ void main() {
 
     expect(_keys(server).toSet(), hasLength(1));
     expect(cart.state.lines, isEmpty);
-    expect(find.text(placed), findsOneWidget);
+    expect(find.text(_alreadyPlaced.error!), findsOneWidget);
     expect(find.text('route:/orders'), findsOneWidget);
   });
+
+  testWidgets('keeps what was added after the lost answer, because only the first pieces were ordered',
+      (tester) async {
+    final server = _server([null, _alreadyPlaced]);
+    final cart = await _openCheckout(tester, server);
+    await _press(tester, 'Place COD order');
+    final key = cart.orderKey;
+    cart
+      ..add(const CartQtyChanged(7, 3))
+      ..add(const CartItemAdded(CartLine(variantId: 8, title: 'Slip', price: '900.00', qty: 1)));
+    await settle(tester);
+
+    await _press(tester, 'Place COD order');
+
+    expect({for (final l in cart.state.lines) l.variantId: l.qty}, {7: 1, 8: 1});
+    expect(cart.orderKey, isNot(key));
+    expect(find.text('${_alreadyPlaced.error} What you added later is still in your bag.'), findsOneWidget);
+    expect(find.text('route:/orders'), findsOneWidget);
+  });
+
+  // Weeks may lie between the two tries: the key is kept until the server says what became of the order.
+  for (final code in ['ORDER_CANCELLED', 'ORDER_ALREADY_SENT']) {
+    testWidgets('orders again under a new key when the server says $code', (tester) async {
+      const refused = 'About your order SC100004. Please order again.';
+      final server = _server([
+        null,
+        FakeReply(null, status: 409, error: refused, code: code),
+        ok({}),
+      ]);
+      final cart = await _openCheckout(tester, server);
+      await _press(tester, 'Place COD order');
+      await _press(tester, 'Place COD order');
+      expect(find.text(refused), findsOneWidget);
+      expect(cart.state.lines, hasLength(1));
+
+      await _press(tester, 'Place COD order');
+
+      final [first, second, third] = _keys(server);
+      expect(second, first);
+      expect(third, isNot(first));
+      expect(cart.state.lines, isEmpty);
+      expect(find.text('route:/orders'), findsOneWidget);
+    });
+  }
 
   testWidgets('verifies the phone when the server asks, and places the order with the same key', (tester) async {
     final server = _server([_otpRequired, ok({})]);

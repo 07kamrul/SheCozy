@@ -1,13 +1,20 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:shecozy_app/core/api.dart';
+import 'package:shecozy_app/core/json.dart';
 import 'package:shecozy_app/core/models.dart';
 import 'package:shecozy_app/features/account/location_picker.dart';
 import 'package:shecozy_app/features/cart/cart_bloc.dart';
 
 const _otpRequired = 'OTP_REQUIRED';
 const _alreadyPlaced = 'ORDER_ALREADY_PLACED';
+
+/// The order of this key is over, so ordering the same again is a new order.
+const _orderOver = {'ORDER_CANCELLED', 'ORDER_ALREADY_SENT'};
+
+/// An order the server has: what to tell the shopper, and how many pieces of each variant are in it.
+typedef _Placed = ({String message, Map<int, int> pieces});
 
 /// Guest COD checkout: name, phone, area + address → POST /orders with the items of the local cart.
 class CheckoutPage extends StatefulWidget {
@@ -53,35 +60,46 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (lines.isEmpty) return;
     setState(() => _placing = true);
     try {
-      final message = await _submit(_orderFor(lines), cart.orderKey);
+      final placed = await _submit(lines, cart.orderKey);
       if (!mounted) return;
-      if (message == null) {
+      if (placed == null) {
         _say('Your order is not placed yet. Please verify your phone number.');
         return;
       }
-      cart.add(const CartCleared());
-      _say(message);
+      final isMoreInBag = lines.any((l) => l.qty > (placed.pieces[l.variantId] ?? 0));
+      cart.add(CartOrdered(placed.pieces));
+      _say(isMoreInBag ? '${placed.message} What you added later is still in your bag.' : placed.message);
       Navigator.of(context).pushNamedAndRemoveUntil('/orders', (route) => route.isFirst);
     } on ApiException catch (e) {
+      if (_orderOver.contains(e.code)) cart.add(const CartOrderOver());
       if (mounted) _say(e.message);
     } finally {
       if (mounted) setState(() => _placing = false);
     }
   }
 
-  /// Places the order and returns what to tell the shopper, or null when the phone was not verified.
-  Future<String?> _submit(Map<String, Object?> order, String key) async {
+  /// Places the order, or returns null when the phone was not verified. An earlier try whose answer got lost may
+  /// have placed one already, with what was in the bag then.
+  Future<_Placed?> _submit(List<CartLine> lines, String key) async {
+    final order = _orderFor(lines);
     try {
       await _post(order, key);
     } on ApiException catch (e) {
-      if (e.code == _alreadyPlaced) return e.message;
+      if (e.code == _alreadyPlaced) return (message: e.message, pieces: _piecesIn(e.details));
       if (e.code != _otpRequired) rethrow;
       final otpToken = await _verifyOtp();
       if (otpToken == null) return null;
       await _post({...order, 'otp_token': otpToken}, key);
     }
-    return 'Order placed — we will call you to confirm';
+    return (
+      message: 'Order placed — we will call you to confirm',
+      pieces: {for (final l in lines) l.variantId: l.qty},
+    );
   }
+
+  static Map<int, int> _piecesIn(Json order) => Map.fromEntries(
+        jList(order['items'], (item) => MapEntry(jInt(item, 'variant_id'), jInt(item, 'qty'))),
+      );
 
   Future<void> _post(Map<String, Object?> order, String key) =>
       widget.api.post('/orders', body: order, headers: {'Idempotency-Key': key});

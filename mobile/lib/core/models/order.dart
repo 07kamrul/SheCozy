@@ -141,7 +141,10 @@ class OrderDetail extends Equatable {
   final List<Shipment> shipments;
 
   bool get canCancel => kCustomerCancellable.contains(status) && paymentStatus != 'paid';
-  bool get canRequestReturn => status == 'delivered';
+  /// An order is "returned" as soon as one piece came back; the others can still follow. A parcel that never
+  /// arrived is "returned" too, but has nothing to send back. The server checks the time limit.
+  bool get canRequestReturn =>
+      status == 'delivered' || (status == 'returned' && history.any((e) => e.toStatus == 'delivered'));
 
   factory OrderDetail.fromJson(Json j) => OrderDetail(
         code: jStr(j, 'code'),
