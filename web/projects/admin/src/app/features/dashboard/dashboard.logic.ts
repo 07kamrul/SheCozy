@@ -1,4 +1,5 @@
 import { formatTaka } from '@shecozy/core/format';
+import { Kpi } from '../../core/admin.types';
 
 export interface Bar {
   label: string;
@@ -42,17 +43,16 @@ export function buildBars(
 
 const MONEY_HINTS = ['revenue', 'total', 'sales', 'aov', 'value', 'amount', 'profit', 'cogs'];
 
-/** "booked_total" → {label: "Booked total", value: "৳12,300"}; counts stay plain. */
-export function formatKpi(
-  key: string,
-  raw: string | number,
-): { key: string; label: string; value: string } {
+const NO_VALUE = '—';
+
+/** "booked_total" → {label: "Booked total", value: "৳12,300"}; counts stay plain, rates arrive as percentages. */
+export function formatKpi(key: string, kpi: Kpi): { key: string; label: string; value: string } {
   const label = key.charAt(0).toUpperCase() + key.slice(1).replaceAll('_', ' ');
-  const isRate = key.includes('rate') || key.includes('pct');
-  const isMoney = !isRate && MONEY_HINTS.some((h) => key.includes(h));
-  const n = Number(raw);
-  let value = String(raw);
-  if (isMoney) value = formatTaka(raw);
-  else if (isRate && Number.isFinite(n)) value = `${(n <= 1 ? n * 100 : n).toFixed(1)}%`;
-  return { key, label, value };
+  return { key, label, value: formatKpiValue(key, kpi.value) };
+}
+
+function formatKpiValue(key: string, value: Kpi['value']): string {
+  if (value === null) return NO_VALUE;
+  if (key.includes('rate') || key.includes('pct')) return `${Number(value).toFixed(1)}%`;
+  return MONEY_HINTS.some((hint) => key.includes(hint)) ? formatTaka(value) : String(value);
 }

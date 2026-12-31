@@ -65,8 +65,10 @@ void main() {
           {'id': 3, 'type': 'mystery', 'config': {}},
         ],
       });
-      expect(home.banners.single.imageUrl, 'm.jpg');
+      expect(home.banners.single.imageUrl, 'd.jpg');
+      expect(home.banners.single.phoneImageUrl, 'm.jpg');
       expect(home.sideBanners.single.imageUrl, 's.jpg');
+      expect(home.sideBanners.single.phoneImageUrl, isNull);
       expect(home.sections.map((s) => s.type), [HomeSectionType.flashDeal, HomeSectionType.moreToLove]);
       expect(home.sections.first.endsAt, isNotNull);
     });

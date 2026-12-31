@@ -13,7 +13,16 @@ import 'package:shecozy_app/features/catalog/product_list_page.dart';
 
 const Duration kBannerAutoplay = Duration(seconds: 5);
 const int kDefaultSectionLimit = 10;
-const double kBannerAspect = 16 / 9;
+
+/// Shape of the wide banner artwork (1920×600 hero, 1280×400 side banner).
+const double kWideBannerAspect = 16 / 5;
+const double kPhoneBannerAspect = 1;
+
+/// From this width on, banners use the wide artwork and sit side by side.
+const double kWideLayoutWidth = 640;
+
+String bannerImage(HomeBanner banner, {required bool usePhoneArt}) =>
+    usePhoneArt ? banner.phoneImageUrl ?? banner.imageUrl : banner.imageUrl;
 
 /// Auto-advancing hero carousel with page dots.
 class BannerCarousel extends StatefulWidget {
@@ -51,13 +60,17 @@ class _BannerCarouselState extends State<BannerCarousel> {
     super.dispose();
   }
 
+  /// All or none: a wide picture cropped to a square between square ones would lose its text.
+  bool get _hasPhoneArt => widget.banners.every((b) => b.phoneImageUrl != null);
+
   @override
   Widget build(BuildContext context) {
     if (widget.banners.isEmpty) return const SizedBox.shrink();
+    final usePhoneArt = _hasPhoneArt && MediaQuery.sizeOf(context).width < kWideLayoutWidth;
     return Column(
       children: [
         AspectRatio(
-          aspectRatio: kBannerAspect,
+          aspectRatio: usePhoneArt ? kPhoneBannerAspect : kWideBannerAspect,
           child: PageView.builder(
             controller: _controller,
             itemCount: widget.banners.length,
@@ -66,7 +79,10 @@ class _BannerCarouselState extends State<BannerCarousel> {
               final b = widget.banners[i];
               return GestureDetector(
                 onTap: () => openLink(context, b.linkUrl),
-                child: Semantics(label: b.title ?? 'Banner', child: NetImage(b.imageUrl, icon: Icons.image_outlined)),
+                child: Semantics(
+                  label: b.title ?? 'Banner',
+                  child: NetImage(bannerImage(b, usePhoneArt: usePhoneArt), icon: Icons.image_outlined),
+                ),
               );
             },
           ),
@@ -95,33 +111,40 @@ class _BannerCarouselState extends State<BannerCarousel> {
   }
 }
 
-/// Two-up promotional banners under the hero.
+/// Up to two promotional banners under the hero: stacked on phones, side by side on wider screens.
 class SideBanners extends StatelessWidget {
   const SideBanners({super.key, required this.banners});
   final List<HomeBanner> banners;
 
+  static const int _maxBanners = 2;
+  static const double _gap = 8;
+
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-        child: Row(
-          children: [
-            for (final b in banners.take(2))
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: AspectRatio(
-                      aspectRatio: 2,
-                      child: GestureDetector(
-                        onTap: () => openLink(context, b.linkUrl),
-                        child: NetImage(b.imageUrl, icon: Icons.image_outlined),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
+  Widget build(BuildContext context) {
+    final isWide = MediaQuery.sizeOf(context).width >= kWideLayoutWidth;
+    final tiles = [for (final b in banners.take(_maxBanners)) _SideBanner(banner: b)];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: isWide
+          ? Row(spacing: _gap, children: [for (final tile in tiles) Expanded(child: tile)])
+          : Column(spacing: _gap, children: tiles),
+    );
+  }
+}
+
+class _SideBanner extends StatelessWidget {
+  const _SideBanner({required this.banner});
+  final HomeBanner banner;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: AspectRatio(
+          aspectRatio: kWideBannerAspect,
+          child: GestureDetector(
+            onTap: () => openLink(context, banner.linkUrl),
+            child: NetImage(banner.imageUrl, icon: Icons.image_outlined),
+          ),
         ),
       );
 }

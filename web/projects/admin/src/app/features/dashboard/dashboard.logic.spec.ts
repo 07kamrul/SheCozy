@@ -28,13 +28,23 @@ describe('buildBars', () => {
 });
 
 describe('formatKpi', () => {
-  it('formats money, rates and counts', () => {
-    expect(formatKpi('revenue', '12300.00')).toEqual({
+  const kpi = (value: string | number | null) => ({ value, previous: null, change_pct: null });
+
+  it('formats money and counts', () => {
+    expect(formatKpi('revenue', kpi('12300.00'))).toEqual({
       key: 'revenue',
       label: 'Revenue',
       value: '৳12,300',
     });
-    expect(formatKpi('cancel_rate', 0.125).value).toBe('12.5%');
-    expect(formatKpi('orders', 7)).toEqual({ key: 'orders', label: 'Orders', value: '7' });
+    expect(formatKpi('orders', kpi(7))).toEqual({ key: 'orders', label: 'Orders', value: '7' });
+  });
+
+  it('shows rates as the percentages the API sends, also below one percent', () => {
+    expect(formatKpi('delivered_rate', kpi(66.7)).value).toBe('66.7%');
+    expect(formatKpi('refusal_rate', kpi(0.8)).value).toBe('0.8%');
+  });
+
+  it('shows a dash when there is nothing to measure yet', () => {
+    expect(formatKpi('delivered_rate', kpi(null)).value).toBe('—');
   });
 });

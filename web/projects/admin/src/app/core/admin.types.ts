@@ -18,10 +18,17 @@ export interface StaffTokenPair {
 
 export type DashboardRange = 'today' | '7d' | '30d';
 
+export interface Kpi {
+  /** Null when there is nothing to measure, such as a rate without shipments. */
+  value: string | number | null;
+  previous: string | number | null;
+  change_pct: number | null;
+}
+
 export interface DashboardSummary {
   range: DashboardRange;
   period: { date_from: string; date_to: string };
-  kpis: Record<string, string | number>;
+  kpis: Record<string, Kpi>;
   sales_series: { date: string; orders: number; booked_total: string; revenue: string }[];
   orders_by_status: Record<string, number>;
   top_products: { product_id: number; product_name: string; units: number; revenue: string }[];

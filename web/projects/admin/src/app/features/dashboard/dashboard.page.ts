@@ -204,7 +204,7 @@ export class DashboardPage {
 
   protected readonly kpis = computed(() =>
     this.summary.hasValue()
-      ? Object.entries(this.summary.value().kpis).map(([key, v]) => formatKpi(key, v))
+      ? Object.entries(this.summary.value().kpis).map(([key, kpi]) => formatKpi(key, kpi))
       : [],
   );
 

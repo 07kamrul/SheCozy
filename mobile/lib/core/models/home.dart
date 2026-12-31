@@ -3,22 +3,27 @@ import 'package:equatable/equatable.dart';
 import 'package:shecozy_app/core/json.dart';
 
 class HomeBanner extends Equatable {
-  const HomeBanner({required this.id, required this.imageUrl, this.title, this.linkUrl});
+  const HomeBanner({required this.id, required this.imageUrl, this.phoneImageUrl, this.title, this.linkUrl});
   final int id;
+
+  /// Wide artwork (16:5).
   final String imageUrl;
+
+  /// Square artwork for phones, when the shop has added one.
+  final String? phoneImageUrl;
   final String? title;
   final String? linkUrl;
 
-  /// Mobile artwork is preferred, desktop is the fallback.
   factory HomeBanner.fromJson(Json j) => HomeBanner(
         id: jInt(j, 'id'),
-        imageUrl: jStrOrNull(j, 'image_mobile') ?? jStr(j, 'image_desktop', jStr(j, 'image_url')),
+        imageUrl: jStr(j, 'image_desktop', jStr(j, 'image_url')),
+        phoneImageUrl: jStrOrNull(j, 'image_mobile'),
         title: jStrOrNull(j, 'title'),
         linkUrl: jStrOrNull(j, 'link_url'),
       );
 
   @override
-  List<Object?> get props => [id, imageUrl, title, linkUrl];
+  List<Object?> get props => [id, imageUrl, phoneImageUrl, title, linkUrl];
 }
 
 enum HomeSectionType {
