@@ -12,7 +12,7 @@ export interface OptionChoice {
 }
 
 const PILL =
-  'inline-flex h-11 min-w-12 items-center justify-center rounded-full border px-4 text-sm font-semibold transition';
+  'inline-flex h-11 min-w-13 items-center justify-center gap-2 border px-4 text-xs font-bold transition';
 
 /** Buttons for size, colour and any other option of a product. Sold-out ones can be chosen for a stock alert. */
 @Component({
@@ -23,55 +23,39 @@ const PILL =
   template: `
     @for (option of options(); track option.id) {
       <fieldset>
-        <legend class="mb-2.5 text-sm font-semibold">
+        <legend class="mb-2 text-base font-bold text-ink">
           {{ i18n.pick(option.name_en, option.name_bn) }}:
-          <span class="font-normal text-muted">{{ chosenName(option) }}</span>
+          <span class="text-muted">{{ chosenName(option) }}</span>
         </legend>
         <div class="flex flex-wrap gap-2">
           @for (value of option.values; track value.id) {
             @let on = selection()[option.id] === value.id;
             @let available = isAvailable(option.id, value.id);
             @let label = available ? name(value) : ('option.soldOut' | t: { name: name(value) });
-            @if (value.color_hex && option.display === 'swatch') {
-              <button
-                type="button"
-                class="relative flex size-11 items-center justify-center rounded-full border-2 transition"
-                [class]="on ? 'border-brand-500' : 'border-transparent hover:border-brand-200'"
-                [attr.aria-label]="label"
-                [attr.aria-pressed]="on"
-                [title]="label"
-                (click)="chosen.emit({ attributeId: option.id, valueId: value.id })"
-              >
+            <button
+              type="button"
+              [class]="
+                pill +
+                (value.color_hex ? ' rounded-full' : ' rounded-sm') +
+                (on
+                  ? ' border-brand-500 bg-brand-100 text-ink ring-1 ring-brand-500'
+                  : available
+                    ? ' border-line bg-white hover:border-brand-500 hover:text-brand-600'
+                    : ' border-dashed border-field bg-transparent text-muted') +
+                (available ? '' : ' line-through')
+              "
+              [attr.aria-label]="label"
+              [attr.aria-pressed]="on"
+              (click)="chosen.emit({ attributeId: option.id, valueId: value.id })"
+            >
+              @if (value.color_hex) {
                 <span
-                  class="relative size-8 overflow-hidden rounded-full border border-field"
+                  class="size-4 shrink-0 rounded-full border border-field"
                   [style.background-color]="value.color_hex"
-                >
-                  @if (!available) {
-                    <span
-                      class="absolute inset-x-[-15%] top-1/2 h-0.5 -rotate-45 bg-white ring-1 ring-ink"
-                    ></span>
-                  }
-                </span>
-              </button>
-            } @else {
-              <button
-                type="button"
-                [class]="
-                  pill +
-                  (on
-                    ? ' border-brand-500 bg-brand-500 text-white'
-                    : available
-                      ? ' border-field bg-white hover:border-brand-500 hover:text-brand-600'
-                      : ' border-dashed border-field bg-transparent text-muted') +
-                  (available ? '' : ' line-through')
-                "
-                [attr.aria-label]="label"
-                [attr.aria-pressed]="on"
-                (click)="chosen.emit({ attributeId: option.id, valueId: value.id })"
-              >
-                {{ name(value) }}
-              </button>
-            }
+                ></span>
+              }
+              {{ name(value) }}
+            </button>
           }
         </div>
       </fieldset>

@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 
 import { errorMessage } from '@shecozy/core/api';
 import { AdminAuth } from '../../core/admin-auth';
+import { IconComponent } from '../../shared/icon';
 
 /** Same-origin admin paths only (blocks //evil.com style open redirects). */
 export function safeAdminReturn(raw: string | null | undefined): string {
@@ -19,44 +20,85 @@ export function safeAdminReturn(raw: string | null | undefined): string {
 
 @Component({
   selector: 'sca-login-page',
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex min-h-screen items-center justify-center bg-gray-50 p-4">
+    <div class="flex min-h-screen flex-col items-center justify-center bg-cream px-4 py-10">
       <form
-        class="card w-full max-w-sm space-y-4 p-6 shadow-sm"
+        class="card w-full max-w-[420px] space-y-5 rounded-2xl p-7 shadow-[0_8px_30px_rgba(56,33,44,0.06)] sm:p-8"
         novalidate
         (submit)="$event.preventDefault(); submit()"
       >
         <div class="text-center">
-          <p class="text-2xl font-bold"><span class="text-brand-500">She</span>Cozy</p>
-          <p class="text-sm text-muted">Staff sign in</p>
+          <div class="inline-flex items-center justify-center gap-2">
+            <span class="text-2xl font-bold tracking-tight text-brand-500">SheCozy</span>
+            <span class="rounded-md bg-sidebar px-2.5 py-0.5 text-xs font-bold text-white">
+              Admin
+            </span>
+          </div>
+          <h1 class="mt-3 text-xl font-bold text-ink">Staff sign in</h1>
+          <p class="mt-1.5 text-xs leading-relaxed text-muted sm:text-sm">
+            Enter your store credentials to access orders, inventory, and reports.
+          </p>
         </div>
-        <label class="block">
-          <span class="label">Email or phone</span>
-          <input
-            class="input"
-            autocomplete="username"
-            [value]="identifier()"
-            (input)="identifier.set($any($event.target).value)"
-          />
-        </label>
-        <label class="block">
-          <span class="label">Password</span>
-          <input
-            class="input"
-            type="password"
-            autocomplete="current-password"
-            [value]="password()"
-            (input)="password.set($any($event.target).value)"
-          />
-        </label>
+
+        <div class="space-y-4">
+          <label class="block">
+            <span class="label">Email or phone</span>
+            <input
+              class="input py-2.5"
+              autocomplete="username"
+              placeholder="owner@shecozy.bd"
+              [value]="identifier()"
+              (input)="identifier.set($any($event.target).value)"
+            />
+          </label>
+
+          <label class="block">
+            <span class="label">Password</span>
+            <div class="relative">
+              <input
+                class="input py-2.5 pr-10"
+                [type]="showPassword() ? 'text' : 'password'"
+                autocomplete="current-password"
+                placeholder="••••••••"
+                [value]="password()"
+                (input)="password.set($any($event.target).value)"
+              />
+              <button
+                type="button"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted transition hover:text-ink"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                [attr.aria-pressed]="showPassword()"
+                (click)="showPassword.set(!showPassword())"
+              >
+                <sca-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="17" />
+              </button>
+            </div>
+          </label>
+        </div>
+
         @if (error()) {
-          <p class="field-error" role="alert">{{ error() }}</p>
+          <div
+            class="flex items-start gap-2 rounded-lg border border-error/25 bg-error-soft/60 px-3 py-2.5 text-xs font-medium text-[#93000a]"
+            role="alert"
+          >
+            <sca-icon name="alert" [size]="15" class="mt-0.5 shrink-0" />
+            <span>{{ error() }}</span>
+          </div>
         }
-        <button class="btn-primary w-full py-3" [disabled]="busy()">
-          {{ busy() ? 'Signing in…' : 'Sign in' }}
+
+        <button class="btn-primary w-full py-3 text-sm" [disabled]="busy()">
+          <span>{{ busy() ? 'Signing in…' : 'Sign in' }}</span>
+          @if (!busy()) {
+            <sca-icon name="arrow-right" [size]="16" />
+          }
         </button>
       </form>
+
+      <p class="mt-5 text-center text-xs text-muted">
+        Protected store operations portal · SheCozy Bangladesh
+      </p>
     </div>
   `,
 })
@@ -67,6 +109,7 @@ export class LoginPage {
   readonly returnUrl = input<string | undefined>();
   protected readonly identifier = signal('');
   protected readonly password = signal('');
+  protected readonly showPassword = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 

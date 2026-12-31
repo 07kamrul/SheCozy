@@ -1,7 +1,6 @@
 import { Route, Routes } from '@angular/router';
 
 import { askBeforeLeaving, hasRoutePermission, staffOnly } from './core/guards';
-import { ShellComponent } from './layout/shell';
 import { RESOURCES } from './shared/resource/resources';
 
 /** Lazy feature route gated by an API permission (the API enforces it too). */
@@ -23,7 +22,7 @@ export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage) },
   {
     path: '',
-    component: ShellComponent,
+    loadComponent: () => import('./layout/shell').then((m) => m.ShellComponent),
     canMatch: [staffOnly],
     children: [
       // Landing page is unguarded so a permission redirect to '/' can never loop.

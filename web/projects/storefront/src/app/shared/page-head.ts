@@ -19,7 +19,7 @@ export interface Crumb {
   template: `
     <nav [attr.aria-label]="'crumbs.label' | t">
       <ol
-        class="no-scrollbar -mx-4 flex items-center gap-1 overflow-x-auto whitespace-nowrap px-4 text-[13px] text-gray-600 sm:mx-0 sm:px-0"
+        class="no-scrollbar -mx-4 flex items-center gap-1 overflow-x-auto whitespace-nowrap px-4 text-xs text-muted sm:mx-0 sm:px-0"
       >
         <li>
           <a routerLink="/" class="block py-1.5 hover:text-brand-600">{{ 'nav.home' | t }}</a>
@@ -32,7 +32,7 @@ export interface Crumb {
             }}</a>
           </li>
         }
-        <li class="flex items-center gap-1 text-ink">
+        <li class="flex items-center gap-1 font-bold text-plum">
           <sc-icon name="chevron-right" class="size-3.5" />
           <span aria-current="page">{{ current() }}</span>
         </li>
@@ -46,7 +46,7 @@ export class BreadcrumbComponent {
 }
 
 /**
- * Top of an inner page: the way here, the title and a line of text on a blush band with a lace edge. Content goes
+ * Top of an inner page: the way here, the title and a line of text on a blush band. Content goes
  * below the text, and an element marked `aside` to the right.
  */
 @Component({
@@ -54,21 +54,20 @@ export class BreadcrumbComponent {
   imports: [BreadcrumbComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class:
-      'lace-below block bg-brand-100 [--lace-hole:var(--color-cream)] [--lace-size:1.25rem] [--lace:var(--color-brand-100)] sm:[--lace-size:1.75rem]',
+    class: 'block border-b border-line bg-brand-100',
   },
   template: `
     <div
-      class="container-sc grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 pt-2.5 pb-5 sm:gap-x-10 sm:pt-4 sm:pb-8"
+      class="container-sc grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 py-5 sm:gap-x-10 sm:py-8"
       [class.max-w-3xl]="narrow()"
     >
       <div>
         <sc-breadcrumb [trail]="trail()" [current]="title()" />
-        <h1 class="mt-1.5 text-[32px] leading-[1.1] wrap-break-word sm:mt-3 sm:text-5xl">
+        <h1 class="page-title mt-1 wrap-break-word">
           {{ title() }}
         </h1>
         @if (text(); as line) {
-          <p class="mt-1.5 max-w-2xl text-[15px] text-gray-600 sm:mt-3">{{ line }}</p>
+          <p class="mt-1 max-w-2xl text-sm text-muted">{{ line }}</p>
         }
       </div>
       <!-- Beside the title; on a computer also beside the content below it. -->

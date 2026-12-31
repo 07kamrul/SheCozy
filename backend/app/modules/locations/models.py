@@ -5,6 +5,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, IdMixin
 
+# Every district has this one besides its listed areas, so nobody has to pick an area that is not theirs.
+OTHER_AREA = "Other area"
+OTHER_AREA_BN = "অন্য এলাকা"
+
 
 class ShippingZone(IdMixin, Base):
     __tablename__ = "shipping_zones"

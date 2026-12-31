@@ -12,12 +12,12 @@ import { momentTiles } from './home-sections';
 /** Backgrounds of tiles without a photo, one after the other. */
 const SHADES = [
   'bg-brand-100 text-ink',
-  'bg-ink text-brand-50',
+  'bg-plum text-brand-50',
   'bg-gray-200 text-ink',
   'bg-brand-200 text-ink',
   'bg-white text-ink',
 ] as const;
-const PHOTO = 'bg-ink text-white';
+const PHOTO = 'bg-plum text-white';
 const MAX_COLUMNS = 6;
 
 /** "Shop by Moment": links with a photo or drawing, chosen by the admin in the settings of the section. */
@@ -33,16 +33,16 @@ const MAX_COLUMNS = 6;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown().length) {
-      <section class="container-sc mt-14 sm:mt-20" [attr.aria-label]="title()">
+      <section class="container-sc mt-12" [attr.aria-label]="title()">
         <sc-section-head [title]="title()" />
         <div
-          class="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-[repeat(var(--columns),minmax(0,1fr))]"
+          class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[repeat(var(--columns),minmax(0,1fr))]"
           [style.--columns]="columns()"
         >
           @for (tile of shown(); track tile.category + tile.title_en) {
             <a
               [routerLink]="['/category', tile.category]"
-              class="group relative flex flex-col justify-end overflow-hidden rounded-2xl p-4 sm:p-5 lg:aspect-[4/5]"
+              class="group relative flex flex-col justify-end overflow-hidden rounded-lg p-4 sm:p-5 lg:aspect-[4/5]"
               [class]="tile.look"
             >
               @if (tile.image_url; as photo) {
@@ -54,7 +54,7 @@ const MAX_COLUMNS = 6;
                   class="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
                 />
                 <span
-                  class="absolute inset-0 bg-linear-to-t from-ink/85 via-ink/25 to-transparent"
+                  class="absolute inset-0 bg-linear-to-t from-plum/85 via-plum/25 to-transparent"
                 ></span>
               } @else {
                 <sc-icon
@@ -67,7 +67,9 @@ const MAX_COLUMNS = 6;
                 />
               }
               <span class="relative flex items-end justify-between gap-2">
-                <span class="font-serif text-xl leading-tight sm:text-2xl">{{ tile.title }}</span>
+                <span class="font-serif text-xl font-semibold leading-tight sm:text-2xl">{{
+                  tile.title
+                }}</span>
                 <sc-icon
                   name="arrow-right"
                   class="mb-0.5 size-5 transition-transform group-hover:translate-x-1"

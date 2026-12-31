@@ -7,7 +7,7 @@ from decimal import Decimal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
-from app.modules.locations.models import Area, District, Division, ShippingZone
+from app.modules.locations.models import OTHER_AREA, Area, District, Division, ShippingZone
 
 BASE_WEIGHT_GRAMS = 1000
 ZERO = Decimal("0")
@@ -29,9 +29,9 @@ async def resolve_area(db: AsyncSession, area_id: int) -> AreaInfo:
     division = await db.get(Division, district.division_id) if district else None
     if zone is None or district is None or division is None:
         raise AppError("Delivery is not available for this area", code="AREA_NOT_SERVICED")
-    return AreaInfo(
-        area=area, zone=zone, address_suffix=f"{area.name_en}, {district.name_en}, {division.name_en}"
-    )
+    # "Other area" would tell the courier nothing. The typed address has the exact place.
+    places = [place.name_en for place in (area, district, division) if place.name_en != OTHER_AREA]
+    return AreaInfo(area=area, zone=zone, address_suffix=", ".join(places))
 
 
 def delivery_fee(

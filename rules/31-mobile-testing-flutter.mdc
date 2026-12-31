@@ -1,0 +1,25 @@
+---
+description: "Flutter unit, BLoC/Cubit, and widget testing rules for SheCozy mobile."
+globs: ["mobile/test/**/*.dart"]
+alwaysApply: false
+---
+
+# Mobile Testing Rules (`mobile/test/`)
+
+## 1. Framework & Structure
+- Use `flutter_test` and keep tests organized to mirror `mobile/lib/`:
+  - `mobile/test/core/` — model serialization, formatters, validators, API helpers.
+  - `mobile/test/data/` — repository behavior with fake/mock `http.Client`.
+  - `mobile/test/features/` — BLoC/Cubit and feature page tests (following `cart_bloc_test.dart`).
+  - `mobile/test/widgets/` & `mobile/test/widget_test.dart` — reusable widget and smoke tests.
+  - `mobile/test/helpers/` — shared test fixtures, fake repositories, and pump helpers.
+
+## 2. Testing Best Practices
+- **Deterministic & Offline**: Never hit live APIs or real device storage in unit/widget tests. Inject fake repositories, mock `http.Client`, and `SharedPreferences.setMockInitialValues({})`.
+- **BLoC & Cubit Testing**:
+  - Verify initial state, emitted state sequences on events/method calls, error recovery states, and optimistic update rollbacks.
+  - Always `await bloc.close()` in `tearDown` to prevent leaked streams.
+- **Widget Testing**:
+  - Wrap widgets under test with `MaterialApp` and required `BlocProvider` / `RepositoryProvider` dependencies via shared helpers in `test/helpers/`.
+  - Use `tester.pumpAndSettle()` (or bounded `tester.pump(duration)` when testing loading spinners/animations) and assert visible text, semantics, and tap interactions.
+- **Quality Gate**: Ensure `flutter test` and `flutter analyze` both pass with zero warnings before committing.

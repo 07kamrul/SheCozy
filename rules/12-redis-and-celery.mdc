@@ -1,0 +1,23 @@
+---
+description: "Redis caching, rate limiting, idempotency, and Celery 5 background worker rules for SheCozy."
+globs: ["backend/app/workers/**/*.py", "backend/app/core/cache*.py", "backend/app/core/response_cache.py", "backend/app/core/rate_limit.py", "backend/app/core/tasks.py"]
+alwaysApply: false
+---
+
+# Redis & Celery Background Worker Rules
+
+## 1. Redis Best Practices
+- **Never Block Redis**: Never call `KEYS *`, `FLUSHALL`, or unbounded `SMEMBERS`/`HGETALL` on large collections in application code. Use incremental `SCAN` / `HSCAN` / `SSCAN` with bounded `count` when iterating keys.
+- **Namespaced Keys**: Use consistent colon-delimited key prefixes (e.g., `sc:cache:<entity>:<id>`, `sc:ratelimit:<scope>:<key>`, `sc:idempotency:<key>`).
+- **Mandatory TTLs**: Every cached entry, rate-limit window, OTP, and idempotency record MUST set an explicit TTL (`ex=` / `px=`) to prevent unbounded memory growth.
+- **Graceful Degradation**: Handle Redis connection errors cleanly in non-critical read caches (`backend/app/core/cache.py`, `backend/app/core/response_cache.py`) without crashing storefront reads; log failures via `structlog`.
+- **Cache Invalidation**: Invalidate affected storefront cache keys on admin mutations (product publish/update, banner/content changes, pricing/promotion updates).
+
+## 2. Celery 5 Worker Rules (`backend/app/workers/`)
+- **Serializable Payloads Only**: Pass primitive IDs (UUIDs/ints/strings) and small JSON-serializable dicts to Celery tasks — never SQLAlchemy ORM instances or large binary blobs.
+- **Idempotent Tasks**: Design every task to be safely retried without duplicating side effects (emails, SMS, stock releases, courier bookings, webhook handling).
+- **Timeouts & Retries**:
+  - Set explicit soft/hard time limits on long-running tasks (media processing, catalog sync, reports, external API calls).
+  - Use bounded exponential backoff retries (`autoretry_for`, `retry_backoff=True`, `max_retries`) for transient network/provider errors; do not retry deterministic validation errors.
+- **Database Sessions in Workers**: Open and close a fresh database session per task execution; never share sessions across tasks or threads.
+- **Observability**: Log task start, completion, and failure context with `structlog` (task name, entity ID, attempt number) and let unhandled failures report to Sentry.

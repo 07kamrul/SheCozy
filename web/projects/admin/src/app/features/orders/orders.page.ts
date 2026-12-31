@@ -16,212 +16,258 @@ import { TakaPipe } from '@shecozy/core/format';
 import { PaginationComponent } from '@shecozy/shared/pagination';
 import { AdminAuth } from '../../core/admin-auth';
 import { OrdersApi, PAGE_SIZE, ShippingApi } from '../../core/admin.services';
-import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
-import { ORDER_STATUS_TABS, riskTone } from './orders.logic';
+import { IconComponent } from '../../shared/icon';
+import { RiskBadgeComponent, StatusBadgeComponent, actionRunner } from '../../shared/ui';
+import { ORDER_STATUS_TABS } from './orders.logic';
 
 type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
 
 @Component({
   selector: 'sca-orders-page',
-  imports: [RouterLink, DatePipe, TakaPipe, PaginationComponent, StatusBadgeComponent],
+  imports: [
+    RouterLink,
+    DatePipe,
+    TakaPipe,
+    PaginationComponent,
+    StatusBadgeComponent,
+    RiskBadgeComponent,
+    IconComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <h1 class="text-xl font-bold">Orders</h1>
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl font-bold tracking-tight text-ink">Orders</h1>
         @if (canWrite()) {
-          <a routerLink="/orders/new" class="btn-primary py-1.5 text-sm">+ New order (POS)</a>
+          <a routerLink="/orders/new" class="btn-primary py-1.5 text-xs sm:text-sm">
+            <sca-icon name="plus" [size]="15" />
+            <span>New order (POS)</span>
+          </a>
         }
       </div>
-      <form class="flex flex-wrap items-center gap-2" (submit)="$event.preventDefault(); applySearch()">
-        <input
-          class="input w-48"
-          type="search"
-          placeholder="Code, phone or name"
-          aria-label="Search orders"
-          [value]="draftQ()"
-          (input)="draftQ.set($any($event.target).value)"
-        />
-        <select
-          class="input w-36"
-          aria-label="Order source"
-          (change)="setFilter('source', $any($event.target).value)"
-        >
-          <option value="">All sources</option>
-          @for (s of ['web', 'app', 'admin_phone', 'whatsapp', 'facebook']; track s) {
-            <option [value]="s" [selected]="source() === s">{{ s.replaceAll('_', ' ') }}</option>
-          }
-        </select>
-        <select
-          class="input w-36"
-          aria-label="Payment method"
-          (change)="setFilter('payment_method', $any($event.target).value)"
-        >
-          <option value="">All payments</option>
-          @for (m of ['cod', 'bkash', 'sslcommerz']; track m) {
-            <option [value]="m" [selected]="payment_method() === m">{{ m.toUpperCase() }}</option>
-          }
-        </select>
-        <input
-          class="input w-36"
-          type="date"
-          aria-label="From date"
-          [value]="date_from() ?? ''"
-          (change)="setFilter('date_from', $any($event.target).value || null)"
-        />
-        <input
-          class="input w-36"
-          type="date"
-          aria-label="To date"
-          [value]="date_to() ?? ''"
-          (change)="setFilter('date_to', $any($event.target).value || null)"
-        />
-        <label class="flex items-center gap-1 text-sm"
-          ><input
-            type="checkbox"
-            class="accent-brand-500"
-            [checked]="high_risk() === 'true'"
-            (change)="setFilter('high_risk', $any($event.target).checked ? 'true' : null)"
-          />
-          High risk</label
-        >
-        <button class="btn-dark">Search</button>
-      </form>
     </div>
 
-    <div class="mb-3 flex gap-1 overflow-x-auto border-b border-line">
+    <!-- Stitch Filter Card -->
+    <form class="filter-bar" (submit)="$event.preventDefault(); applySearch()">
+      <input
+        class="input min-w-48 flex-1 sm:max-w-xs"
+        type="search"
+        placeholder="Code, phone or name"
+        aria-label="Search orders"
+        [value]="draftQ()"
+        (input)="draftQ.set($any($event.target).value)"
+      />
+      <select
+        class="input w-full sm:w-36"
+        aria-label="Order source"
+        (change)="setFilter('source', $any($event.target).value || null)"
+      >
+        <option value="">All sources</option>
+        @for (s of ['web', 'app', 'admin_phone', 'whatsapp', 'facebook']; track s) {
+          <option [value]="s" [selected]="source() === s">{{ s.replaceAll('_', ' ') }}</option>
+        }
+      </select>
+      <select
+        class="input w-full sm:w-36"
+        aria-label="Payment method"
+        (change)="setFilter('payment_method', $any($event.target).value || null)"
+      >
+        <option value="">All payments</option>
+        @for (m of ['cod', 'bkash', 'sslcommerz']; track m) {
+          <option [value]="m" [selected]="payment_method() === m">{{ m.toUpperCase() }}</option>
+        }
+      </select>
+      <input
+        class="input w-full sm:w-36"
+        type="date"
+        aria-label="From date"
+        [value]="date_from() ?? ''"
+        (change)="setFilter('date_from', $any($event.target).value || null)"
+      />
+      <input
+        class="input w-full sm:w-36"
+        type="date"
+        aria-label="To date"
+        [value]="date_to() ?? ''"
+        (change)="setFilter('date_to', $any($event.target).value || null)"
+      />
+      <label class="inline-flex cursor-pointer items-center gap-2 px-1 text-xs font-medium text-ink sm:text-sm">
+        <input
+          type="checkbox"
+          class="h-4 w-4 rounded border-line accent-brand-500"
+          [checked]="high_risk() === 'true'"
+          (change)="setFilter('high_risk', $any($event.target).checked ? 'true' : null)"
+        />
+        <span>High risk only</span>
+      </label>
+      <button type="submit" class="btn-dark ml-auto px-5">Search</button>
+    </form>
+
+    <!-- Status Tabs -->
+    <div class="mb-4 flex gap-1 overflow-x-auto border-b border-line/80">
       @for (t of tabs; track t.value) {
         <button
-          class="-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold"
-          [class]="
-            (status() ?? '') === t.value
-              ? 'border-brand-500 text-brand-600'
-              : 'border-transparent text-muted hover:text-ink'
-          "
+          type="button"
+          class="admin-tab"
+          [class.admin-tab-active]="(status() ?? '') === t.value"
           (click)="setFilter('status', t.value || null)"
         >
           <span>{{ t.label }}</span>
           @if (statusCount(t.value); as count) {
-            <span class="rounded-full bg-gray-100 px-1.5 py-0.5 text-[11px] text-ink">{{ count }}</span>
+            <span
+              class="rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
+              [class]="
+                (status() ?? '') === t.value
+                  ? 'bg-brand-100 text-brand-500'
+                  : 'bg-surface-container text-muted'
+              "
+            >
+              {{ count }}
+            </span>
           }
         </button>
       }
     </div>
 
+    <!-- Bulk Actions Toolbar -->
     @if (selected().size > 0 && canWrite()) {
-      <div class="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-brand-50 p-2 text-sm">
-        <b>{{ selected().size }} selected</b>
-        <button class="btn-outline py-1" [disabled]="busy()" (click)="bulk('confirmed')">
-          Confirm
-        </button>
-        <button class="btn-outline py-1" [disabled]="busy()" (click)="bulk('processing')">
-          Start packing
-        </button>
-        <button class="btn-outline py-1" [disabled]="busy()" (click)="bulk('book')">
-          Book courier (Steadfast)
-        </button>
-        <button class="btn-outline py-1" [disabled]="busy()" (click)="bulk('on_hold')">Hold</button>
+      <div
+        class="mb-4 flex flex-wrap items-center gap-2 rounded-card border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm"
+      >
+        <span class="font-bold text-brand-500">{{ selected().size }} selected</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" class="btn-outline py-1 text-xs" [disabled]="busy()" (click)="bulk('confirmed')">
+            Confirm
+          </button>
+          <button type="button" class="btn-outline py-1 text-xs" [disabled]="busy()" (click)="bulk('processing')">
+            Start packing
+          </button>
+          <button type="button" class="btn-outline py-1 text-xs" [disabled]="busy()" (click)="bulk('book')">
+            Book courier (Steadfast)
+          </button>
+          <button type="button" class="btn-outline py-1 text-xs" [disabled]="busy()" (click)="bulk('on_hold')">
+            Hold
+          </button>
+          <button
+            type="button"
+            class="btn-outline border-error/40 py-1 text-xs text-error hover:bg-error-soft/50"
+            [disabled]="busy()"
+            (click)="bulk('cancelled')"
+          >
+            Cancel
+          </button>
+        </div>
         <button
-          class="btn-outline border-red-300 py-1 text-red-600"
-          [disabled]="busy()"
-          (click)="bulk('cancelled')"
+          type="button"
+          class="ml-auto text-xs font-semibold text-muted underline hover:text-ink"
+          (click)="selected.set(emptySet())"
         >
-          Cancel
-        </button>
-        <button class="ml-auto text-muted underline" (click)="selected.set(emptySet())">
           Clear
         </button>
       </div>
     }
 
-    <div class="card overflow-x-auto">
-      <table class="w-full">
-        <thead>
-          <tr>
-            <th class="th-sc w-8">
-              <input
-                type="checkbox"
-                aria-label="Select all"
-                class="accent-brand-500"
-                [checked]="allSelected()"
-                (change)="toggleAll($any($event.target).checked)"
-              />
-            </th>
-            <th class="th-sc">Order</th>
-            <th class="th-sc">Customer</th>
-            <th class="th-sc">Items</th>
-            <th class="th-sc text-right">Total</th>
-            <th class="th-sc">Payment</th>
-            <th class="th-sc">Status</th>
-            <th class="th-sc">Risk</th>
-            <th class="th-sc">Courier</th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (orders.isLoading() && !orders.hasValue()) {
-            @for (i of [1, 2, 3, 4, 5]; track i) {
-              <tr>
-                <td class="td-sc" colspan="9"><div class="skeleton h-5"></div></td>
-              </tr>
-            }
-          }
-          @for (o of orders.value()?.items ?? []; track o.code) {
-            <tr class="hover:bg-gray-50">
-              <td class="td-sc">
+    <!-- Orders Table -->
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
+            <tr>
+              <th class="th-sc w-10">
                 <input
                   type="checkbox"
-                  class="accent-brand-500"
-                  [attr.aria-label]="'Select ' + o.code"
-                  [checked]="selected().has(o.code)"
-                  (change)="toggle(o.code)"
+                  aria-label="Select all"
+                  class="h-4 w-4 rounded border-line accent-brand-500"
+                  [checked]="allSelected()"
+                  (change)="toggleAll($any($event.target).checked)"
                 />
-              </td>
-              <td class="td-sc">
-                <a
-                  [routerLink]="['/orders', o.code]"
-                  class="font-semibold text-brand-600 hover:underline"
-                  >{{ o.code }}</a
-                >
-                <p class="text-xs text-muted">
-                  {{ o.created_at | date: 'd MMM, h:mm a' }} · {{ o.source }}
-                </p>
-              </td>
-              <td class="td-sc">
-                {{ o.customer_name }}
-                <p class="text-xs text-muted">{{ o.phone }}</p>
-              </td>
-              <td class="td-sc">{{ o.item_count }}</td>
-              <td class="td-sc text-right font-semibold">{{ o.grand_total | taka }}</td>
-              <td class="td-sc">
-                <span class="uppercase">{{ o.payment_method }}</span
-                ><br /><sca-status [value]="o.payment_status" />
-              </td>
-              <td class="td-sc"><sca-status [value]="o.status" /></td>
-              <td class="td-sc">
-                <span class="badge" [class]="tone(o.risk_score)">{{ o.risk_score }}</span>
-              </td>
-              <td class="td-sc capitalize">{{ o.courier ?? '—' }}</td>
+              </th>
+              <th class="th-sc">Order</th>
+              <th class="th-sc">Customer</th>
+              <th class="th-sc text-center">Items</th>
+              <th class="th-sc text-right">Total</th>
+              <th class="th-sc">Payment</th>
+              <th class="th-sc">Status</th>
+              <th class="th-sc text-center">Risk</th>
+              <th class="th-sc">Courier</th>
             </tr>
-          } @empty {
-            @if (!orders.isLoading()) {
-              <tr>
-                <td class="td-sc py-8 text-center text-muted" colspan="9">
-                  No orders match these filters.
-                </td>
-              </tr>
+          </thead>
+          <tbody>
+            @if (orders.isLoading() && !orders.hasValue()) {
+              @for (i of [1, 2, 3, 4, 5]; track i) {
+                <tr>
+                  <td class="td-sc" colspan="9"><div class="skeleton h-8"></div></td>
+                </tr>
+              }
             }
-          }
-        </tbody>
-      </table>
+            @for (o of orders.value()?.items ?? []; track o.code) {
+              <tr
+                class="transition hover:bg-surface-low/65"
+                [class.bg-brand-50/40]="selected().has(o.code)"
+              >
+                <td class="td-sc">
+                  <input
+                    type="checkbox"
+                    class="h-4 w-4 rounded border-line accent-brand-500"
+                    [attr.aria-label]="'Select ' + o.code"
+                    [checked]="selected().has(o.code)"
+                    (change)="toggle(o.code)"
+                  />
+                </td>
+                <td class="td-sc">
+                  <a
+                    [routerLink]="['/orders', o.code]"
+                    class="font-bold text-brand-500 hover:underline"
+                  >
+                    {{ o.code }}
+                  </a>
+                  <p class="mt-0.5 text-xs text-muted">
+                    {{ o.created_at | date: 'd MMM, h:mm a' }} · {{ o.source }}
+                  </p>
+                </td>
+                <td class="td-sc">
+                  <p class="font-semibold text-ink">{{ o.customer_name }}</p>
+                  <p class="mt-0.5 font-mono text-xs text-muted">{{ o.phone }}</p>
+                </td>
+                <td class="td-sc text-center tabular-nums">{{ o.item_count }}</td>
+                <td class="td-sc text-right font-bold tabular-nums">{{ o.grand_total | taka }}</td>
+                <td class="td-sc">
+                  <div class="flex flex-col items-start gap-1">
+                    <span class="text-xs font-bold uppercase tracking-wide text-ink">
+                      {{ o.payment_method }}
+                    </span>
+                    <sca-status [value]="o.payment_status" />
+                  </div>
+                </td>
+                <td class="td-sc"><sca-status [value]="o.status" /></td>
+                <td class="td-sc text-center">
+                  <sca-risk [score]="o.risk_score" />
+                </td>
+                <td class="td-sc capitalize text-muted">{{ o.courier ?? '—' }}</td>
+              </tr>
+            } @empty {
+              @if (!orders.isLoading()) {
+                <tr>
+                  <td class="td-sc py-12 text-center text-muted" colspan="9">
+                    No orders match these filters.
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
+
     @if (orders.error()) {
-      <p class="field-error mt-2">
-        Could not load orders. <button class="underline" (click)="orders.reload()">Retry</button>
+      <p class="field-error mt-3">
+        Could not load orders.
+        <button type="button" class="underline" (click)="orders.reload()">Retry</button>
       </p>
     }
     @if (orders.hasValue()) {
       <sc-pagination
-        class="mt-4 block"
+        class="mt-5 block"
         [page]="pageNo()"
         [total]="orders.value().meta.total"
         [limit]="pageSize"
@@ -286,10 +332,6 @@ export class OrdersPage {
 
   protected emptySet(): ReadonlySet<string> {
     return new Set();
-  }
-
-  protected tone(score: number): string {
-    return riskTone(score);
   }
 
   protected setFilter(key: string, value: string | null): void {

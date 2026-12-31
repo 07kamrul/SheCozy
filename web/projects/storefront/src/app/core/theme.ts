@@ -43,7 +43,7 @@ export function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-/** Every colour of the site, worked out from the five in the store profile. styles.css holds the defaults. */
+/** Every colour of the site, worked out from the six in the store profile. styles.css holds the defaults. */
 export function themeTokens(brand: BrandColors): Readonly<Record<string, string>> {
   const {
     color_page: page,
@@ -51,6 +51,7 @@ export function themeTokens(brand: BrandColors): Readonly<Record<string, string>
     color_accent: accent,
     color_button: button,
     color_text: text,
+    color_dark: dark,
   } = brand;
   return {
     '--color-cream': page,
@@ -60,12 +61,13 @@ export function themeTokens(brand: BrandColors): Readonly<Record<string, string>
     '--color-brand-300': mix(soft, accent, 0.5),
     '--color-brand-400': accent,
     '--color-brand-500': button,
-    '--color-brand-600': mix(button, BLACK, 0.08),
+    '--color-brand-600': mix(button, BLACK, 0.2),
     '--color-brand-700': mix(button, text, 0.35),
     '--color-brand-800': mix(button, text, 0.7),
     '--color-ink': text,
+    '--color-plum': dark,
     '--color-muted': mix(text, WHITE, 0.22),
-    '--color-line': mix(soft, page, 0.35),
+    '--color-line': mix(mix(soft, accent, 0.15), text, 0.12),
     '--color-field': mix(text, WHITE, 0.45),
     '--color-gray-50': mix(page, text, 0.03),
     '--color-gray-100': mix(page, text, 0.06),
@@ -87,6 +89,9 @@ export function contrastProblems(brand: BrandColors): string[] {
   const soft = brand.color_soft;
   const checks: readonly [string, string, string, number][] = [
     ['White text on buttons', WHITE, brand.color_button, AA_TEXT],
+    ['White text on the footer', WHITE, brand.color_dark, AA_TEXT],
+    ['Headings on the page', brand.color_dark, page, AA_TEXT],
+    ['Headings on soft panels', brand.color_dark, soft, AA_TEXT],
     ['Text on the page', brand.color_text, page, AA_TEXT],
     ['Text on soft panels', brand.color_text, soft, AA_TEXT],
     ['Small grey text on the page', token['--color-muted'], page, AA_TEXT],

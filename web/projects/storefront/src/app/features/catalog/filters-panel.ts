@@ -41,8 +41,8 @@ const LONG = 16;
 const FOLDED = 12;
 const LABELS = { size: 'filter.size', color: 'filter.color' } as const;
 const CHIP =
-  'inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition';
-const LINK = 'py-1 text-sm font-semibold text-brand-600 underline underline-offset-4';
+  'inline-flex h-10 items-center gap-1.5 rounded border px-3 text-xs font-bold transition';
+const LINK = 'py-1 text-sm font-bold text-brand-500 underline underline-offset-4';
 
 /** Presentational facet panel: emits the next selection; the page writes it to the URL. */
 @Component({
@@ -50,14 +50,14 @@ const LINK = 'py-1 text-sm font-semibold text-brand-600 underline underline-offs
   imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="space-y-7">
+    <div class="space-y-6 divide-y divide-line [&>*:not(:last-child)]:pb-6">
       @if (activeCount() > 0) {
         <button type="button" [class]="link" (click)="clear.emit()">
           {{ 'filter.clear' | t: { count: activeCount() } }}
         </button>
       }
 
-      <label class="flex min-h-10 cursor-pointer items-center gap-3 text-[15px]">
+      <label class="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
         <input
           type="checkbox"
           class="size-5 accent-brand-500"
@@ -69,7 +69,7 @@ const LINK = 'py-1 text-sm font-semibold text-brand-600 underline underline-offs
 
       @for (group of groups(); track group.code) {
         <fieldset>
-          <legend class="mb-3 font-serif text-xl">{{ group.label | t }}</legend>
+          <legend class="mb-3 text-base font-bold text-plum">{{ group.label | t }}</legend>
           <div class="flex flex-wrap gap-2">
             @for (v of group.shown; track v.value) {
               @let on = isOn(group.code, v.value);
@@ -110,9 +110,9 @@ const LINK = 'py-1 text-sm font-semibold text-brand-600 underline underline-offs
 
       @if (facets()?.brands?.length) {
         <fieldset>
-          <legend class="mb-2 font-serif text-xl">{{ 'filter.brand' | t }}</legend>
+          <legend class="mb-2 text-base font-bold text-plum">{{ 'filter.brand' | t }}</legend>
           @for (b of facets()!.brands!; track b.slug) {
-            <label class="flex min-h-10 cursor-pointer items-center gap-3 text-[15px]">
+            <label class="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
               <input
                 type="checkbox"
                 class="size-5 accent-brand-500"
@@ -127,7 +127,7 @@ const LINK = 'py-1 text-sm font-semibold text-brand-600 underline underline-offs
       }
 
       <fieldset>
-        <legend class="mb-2 font-serif text-xl">{{ 'filter.price' | t }}</legend>
+        <legend class="mb-2 text-base font-bold text-plum">{{ 'filter.price' | t }}</legend>
         @if (priceRange(); as range) {
           <p class="mb-2.5 text-sm text-muted">{{ range }}</p>
         }

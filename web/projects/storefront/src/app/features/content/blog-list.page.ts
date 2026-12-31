@@ -10,7 +10,7 @@ import { PageData, onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
-import { PageHeadComponent } from '../../shared/page-head';
+import { IconComponent } from '../../shared/icon';
 import { PaginationComponent } from '../../shared/pagination';
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-views';
@@ -22,7 +22,7 @@ const PAGE_SIZE = 12;
   imports: [
     RouterLink,
     DatePipe,
-    PageHeadComponent,
+    IconComponent,
     PaginationComponent,
     EmptyStateComponent,
     ErrorStateComponent,
@@ -30,24 +30,28 @@ const PAGE_SIZE = 12;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sc-page-head [title]="'blog.title' | t" [text]="'blog.about' | t">
+    <div class="container-sc flex flex-wrap items-end justify-between gap-4 pt-6 lg:pt-8">
+      <div>
+        <h1 class="page-title">{{ 'blog.title' | t }}</h1>
+        <p class="mt-1 text-muted">{{ 'blog.about' | t }}</p>
+      </div>
       <form
-        class="mt-4 flex w-full max-w-md gap-2"
+        class="flex w-full max-w-md gap-2"
         role="search"
         (submit)="search($event, searchBox.value)"
       >
         <input
           #searchBox
           type="search"
-          class="input min-w-0 flex-1"
+          class="input min-w-0 flex-1 rounded-full"
           [attr.aria-label]="'blog.searchPlaceholder' | t"
           [placeholder]="'blog.searchPlaceholder' | t"
           [value]="activeQuery() ?? ''"
         />
         <button type="submit" class="btn-primary shrink-0">{{ 'blog.search' | t }}</button>
       </form>
-    </sc-page-head>
-    <div class="container-sc pt-8 sm:pt-12">
+    </div>
+    <div class="container-sc pt-6">
       @if (categories().length) {
         <div
           class="no-scrollbar -mx-4 mb-7 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
@@ -72,9 +76,9 @@ const PAGE_SIZE = 12;
       @if (posts.error()) {
         <sc-error [message]="'blog.failed' | t" (retry)="posts.reload()" />
       } @else if (!posts.hasValue()) {
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           @for (i of [1, 2, 3]; track i) {
-            <div class="skeleton h-72 rounded-2xl"></div>
+            <div class="skeleton h-96 rounded-card"></div>
           }
         </div>
       } @else if (posts.value().items.length === 0) {
@@ -84,11 +88,11 @@ const PAGE_SIZE = 12;
           [text]="(activeCategory() || activeQuery() ? 'blog.noneMatch' : 'blog.noneYet') | t"
         />
       } @else {
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           @for (p of posts.value().items; track p.id) {
             <a
               [routerLink]="['/blog', p.slug]"
-              class="card group overflow-hidden transition duration-300 hover:-translate-y-0.5 hover:shadow-md"
+              class="card group flex flex-col overflow-hidden transition hover:shadow-md"
             >
               <img
                 [src]="p.cover_url || placeholder"
@@ -96,18 +100,24 @@ const PAGE_SIZE = 12;
                 class="aspect-video w-full bg-brand-50 object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 loading="lazy"
               />
-              <div class="relative bg-white p-5">
+              <div class="relative flex flex-1 flex-col bg-white p-5 sm:p-6">
                 @if (p.published_at) {
-                  <p class="text-xs text-muted">{{ p.published_at | date: 'd MMM y' }}</p>
+                  <p class="text-xs font-bold text-brand-500">
+                    {{ p.published_at | date: 'd MMM y' }}
+                  </p>
                 }
                 <h2
-                  class="mt-1 line-clamp-2 font-serif text-xl leading-snug group-hover:text-brand-600"
+                  class="mt-1 line-clamp-2 font-sans text-xl leading-snug font-bold group-hover:text-brand-600"
                 >
                   {{ p.title }}
                 </h2>
                 @if (p.excerpt) {
-                  <p class="mt-1 line-clamp-3 text-sm text-gray-600">{{ p.excerpt }}</p>
+                  <p class="mt-2 line-clamp-3 text-sm text-muted">{{ p.excerpt }}</p>
                 }
+                <span
+                  class="mt-auto inline-flex items-center gap-1 pt-4 text-xs font-bold text-brand-500"
+                  >{{ 'blog.read' | t }} <sc-icon name="arrow-right" class="size-3.5"
+                /></span>
               </div>
             </a>
           }

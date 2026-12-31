@@ -26,7 +26,7 @@ export class QuickAddStore {
   /** Card currently fetching product detail (spinner on its button). */
   readonly loadingId = this._loadingId.asReadonly();
 
-  async start(card: ProductCard): Promise<void> {
+  async start(card: Pick<ProductCard, 'id' | 'slug'>): Promise<void> {
     if (this._loadingId() !== null) return;
     this._loadingId.set(card.id);
     try {

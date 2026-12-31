@@ -28,9 +28,16 @@ import { facebookLogin, loadFacebook, renderGoogleButton } from './social-sdk';
       <div class="mt-6">
         <p class="mb-3 text-center text-xs uppercase text-muted">or continue with</p>
         <div class="space-y-3">
-          @if (googleId()) { <div #google class="flex min-h-10 justify-center"></div> }
+          @if (googleId()) {
+            <div #google class="flex min-h-10 justify-center"></div>
+          }
           @if (facebookId()) {
-            <button type="button" class="btn w-full bg-[#1877f2] py-2.5 text-white hover:opacity-90" [disabled]="busy()" (click)="facebook()">
+            <button
+              type="button"
+              class="btn w-full bg-[#1877f2] text-white hover:opacity-90"
+              [disabled]="busy()"
+              (click)="facebook()"
+            >
               Continue with Facebook
             </button>
           }
@@ -62,7 +69,9 @@ export class SocialButtonsComponent {
       const host = this.googleHost()?.nativeElement;
       const id = this.googleId();
       if (!host || !id) return;
-      renderGoogleButton(host, id, (token) => void this.submit('google', token)).catch(() => this.disabled.set(true));
+      renderGoogleButton(host, id, (token) => void this.submit('google', token)).catch(() =>
+        this.disabled.set(true),
+      );
     });
     effect(() => {
       const id = this.facebookId();
@@ -87,7 +96,8 @@ export class SocialButtonsComponent {
       await firstValueFrom(this.auth.loginWithSocial({ provider, token }));
       this.signedIn.emit();
     } catch (err) {
-      if (err instanceof ApiFailure && err.code === 'SOCIAL_LOGIN_DISABLED') this.disabled.set(true);
+      if (err instanceof ApiFailure && err.code === 'SOCIAL_LOGIN_DISABLED')
+        this.disabled.set(true);
       else this.toasts.error(errorMessage(err));
     }
   }

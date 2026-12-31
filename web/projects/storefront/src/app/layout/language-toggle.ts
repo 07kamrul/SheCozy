@@ -30,7 +30,7 @@ const LANGUAGES: readonly Language[] = [
     @if (compact()) {
       <button
         type="button"
-        class="inline-flex h-11 items-center rounded-full px-2.5 font-bangla-label text-sm font-semibold transition hover:bg-brand-50 hover:text-brand-600"
+        class="inline-flex h-11 items-center rounded-full px-2.5 font-bangla-label text-xs font-semibold text-plum transition hover:border-brand-500 hover:text-brand-600 lg:border lg:border-line lg:px-3.5"
         [lang]="other().code"
         (click)="i18n.set(other().code)"
       >

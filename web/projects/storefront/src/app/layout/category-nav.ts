@@ -7,38 +7,63 @@ import { TPipe } from '../core/t.pipe';
 import { IconComponent } from '../shared/icon';
 
 /** How many categories fit in the bar at the lg and xl widths. The others are listed under "More". */
-const FIT_LG = 4;
-const FIT_XL = 6;
+const FIT_LG = 2;
+const FIT_XL = 4;
 
 const PANEL =
-  'invisible absolute top-full z-50 min-w-56 rounded-xl border border-line bg-white p-2 opacity-0 shadow-lg transition duration-200 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100';
-const PANEL_LINK = 'block rounded-md px-3 py-2 transition hover:bg-brand-50 hover:text-brand-600';
+  'invisible absolute top-full z-50 min-w-56 rounded-md border border-line bg-white p-2 opacity-0 shadow-lg transition duration-200 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100';
+const PANEL_LINK =
+  'block rounded px-3 py-2 text-sm transition hover:bg-brand-50 hover:text-brand-600';
 
-/** Desktop navigation: what is new, the categories with their types, the blog and the quick order form. */
+/** Desktop navigation: home, everything, what is new, what sells best, the categories with their types, the blog and the quick order form. */
 @Component({
   selector: 'sc-category-nav',
   imports: [IconComponent, RouterLink, RouterLinkActive, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav [attr.aria-label]="'nav.categories' | t">
-      <ul
-        class="container-sc flex items-center justify-center gap-7 pb-1.5 text-[15px] font-medium"
-      >
+      <ul class="flex items-center justify-center gap-3 border-t border-line py-1 xl:gap-5">
         <li>
-          <a routerLink="/shop" [queryParams]="{ sort: 'newest' }" class="nav-link">{{
-            'header.newIn' | t
-          }}</a>
+          <a
+            routerLink="/"
+            routerLinkActive="nav-link-active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="nav-link"
+            >{{ 'nav.home' | t }}</a
+          >
         </li>
         <li>
-          <a routerLink="/shop" [queryParams]="{ sort: 'best_selling' }" class="nav-link">{{
-            'header.bestSellers' | t
-          }}</a>
+          <a
+            routerLink="/shop"
+            routerLinkActive="nav-link-active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="nav-link"
+            >{{ 'header.shopAll' | t }}</a
+          >
+        </li>
+        <li>
+          <a
+            routerLink="/shop"
+            [queryParams]="{ sort: 'newest' }"
+            routerLinkActive="nav-link-active"
+            class="nav-link"
+            >{{ 'header.newIn' | t }}</a
+          >
+        </li>
+        <li>
+          <a
+            routerLink="/shop"
+            [queryParams]="{ sort: 'best_selling' }"
+            routerLinkActive="nav-link-active"
+            class="nav-link"
+            >{{ 'header.bestSellers' | t }}</a
+          >
         </li>
         @for (category of inBar(); track category.id; let i = $index) {
           <li class="group relative" [class]="i < fitLg ? '' : 'hidden xl:block'">
             <a
               [routerLink]="['/category', category.slug]"
-              routerLinkActive="text-brand-600"
+              routerLinkActive="nav-link-active"
               class="nav-link"
             >
               {{ name(category) }}
@@ -83,7 +108,7 @@ const PANEL_LINK = 'block rounded-md px-3 py-2 transition hover:bg-brand-50 hove
           </li>
         }
         <li>
-          <a routerLink="/blog" routerLinkActive="text-brand-600" class="nav-link">{{
+          <a routerLink="/blog" routerLinkActive="nav-link-active" class="nav-link">{{
             'header.blog' | t
           }}</a>
         </li>
@@ -91,9 +116,9 @@ const PANEL_LINK = 'block rounded-md px-3 py-2 transition hover:bg-brand-50 hove
           <a
             routerLink="/one-click-order"
             routerLinkActive="bg-brand-100"
-            class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-brand-500 px-4 py-1.5 text-sm font-semibold text-brand-600 transition hover:bg-brand-100"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line px-4 py-2 text-xs font-bold text-plum transition hover:bg-brand-100"
           >
-            <sc-icon name="zap" class="size-4" />{{ 'header.oneClickOrder' | t }}
+            <sc-icon name="zap" class="size-4 text-brand-500" />{{ 'header.oneClickOrder' | t }}
           </a>
         </li>
       </ul>

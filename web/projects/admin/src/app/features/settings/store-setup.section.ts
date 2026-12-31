@@ -10,7 +10,13 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { Brand, BrandColors, DEFAULT_BRAND, brandFromSettings, withStoreName } from '@shecozy/core/brand';
+import {
+  Brand,
+  BrandColors,
+  DEFAULT_BRAND,
+  brandFromSettings,
+  withStoreName,
+} from '@shecozy/core/brand';
 import { contrastProblems, themeTokens } from '@shecozy/core/theme';
 import { SettingsApi } from '../../core/admin.services';
 import { Setting } from '../../core/admin.types';
@@ -34,7 +40,7 @@ interface TextField {
 
 const GROUPS: readonly { title: string; fields: readonly TextField[] }[] = [
   {
-    title: 'Name',
+    title: 'Identity',
     fields: [
       { key: 'name_en', label: 'Store name (EN)' },
       { key: 'name_bn', label: 'Store name (BN)' },
@@ -59,10 +65,22 @@ const GROUPS: readonly { title: string; fields: readonly TextField[] }[] = [
   },
 ];
 
-const IMAGES: readonly { key: 'logo_url' | 'favicon_url' | 'share_image_url'; label: string; hint: string }[] = [
-  { key: 'logo_url', label: 'Logo', hint: 'Wide PNG with a transparent background, at least 80 px high.' },
+const IMAGES: readonly {
+  key: 'logo_url' | 'favicon_url' | 'share_image_url';
+  label: string;
+  hint: string;
+}[] = [
+  {
+    key: 'logo_url',
+    label: 'Logo',
+    hint: 'Wide PNG with a transparent background, at least 80 px high.',
+  },
   { key: 'favicon_url', label: 'Browser tab icon', hint: 'Square PNG, at least 96 × 96 px.' },
-  { key: 'share_image_url', label: 'Link preview image', hint: '1200 × 630 px, shown when someone shares your site.' },
+  {
+    key: 'share_image_url',
+    label: 'Link preview image',
+    hint: '1200 × 630 px, shown when someone shares your site.',
+  },
 ];
 
 const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[] = [
@@ -70,7 +88,8 @@ const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[]
   { key: 'color_soft', label: 'Soft panels and strips', hint: 'Light, dark text goes on it' },
   { key: 'color_accent', label: 'Icons and accents', hint: 'Medium' },
   { key: 'color_button', label: 'Buttons and links', hint: 'Dark enough for white text' },
-  { key: 'color_text', label: 'Text and footer', hint: 'Very dark' },
+  { key: 'color_text', label: 'Text', hint: 'Very dark' },
+  { key: 'color_dark', label: 'Headings and footer', hint: 'Dark enough for white text' },
 ];
 
 /** Structured editor for the shop's identity and its return/packaging policies. */
@@ -79,20 +98,21 @@ const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[]
   imports: [ColorInputComponent, ImageInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card mb-6 space-y-5 p-4">
-      <div>
-        <h2 class="font-bold">Store profile &amp; policies</h2>
-        <p class="text-sm text-muted">
-          The name, contacts, logo, colours and search texts used across the website, text messages and packing
-          slips.
-          Leave a field blank to use the grey default.
+    <section class="card mb-5 space-y-6 p-6">
+      <div class="border-b border-line/60 pb-4">
+        <h2 class="text-base font-bold text-ink">Store profile &amp; policies</h2>
+        <p class="mt-0.5 text-sm text-muted">
+          Bilingual identity, contact details, logo, website colours, and checkout/return rules.
+          Leave any field blank to use the default.
         </p>
       </div>
 
       @for (group of groups; track group.title) {
         <fieldset class="space-y-3">
-          <legend class="text-sm font-semibold">{{ group.title }}</legend>
-          <div class="grid gap-3 sm:grid-cols-2">
+          <legend class="text-xs font-bold uppercase tracking-wider text-muted">
+            {{ group.title }}
+          </legend>
+          <div class="grid gap-4 sm:grid-cols-2">
             @for (f of group.fields; track f.key) {
               <label class="block">
                 <span class="label">{{ f.label }}</span>
@@ -113,8 +133,11 @@ const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[]
           </div>
         </fieldset>
       }
-      <fieldset class="space-y-3">
-        <legend class="text-sm font-semibold">Logo and images</legend>
+
+      <fieldset class="space-y-3 border-t border-line/60 pt-5">
+        <legend class="text-xs font-bold uppercase tracking-wider text-muted">
+          Logo and images
+        </legend>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           @for (f of images; track f.key) {
             <sca-image-input
@@ -130,8 +153,10 @@ const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[]
         </div>
       </fieldset>
 
-      <fieldset class="space-y-3">
-        <legend class="text-sm font-semibold">Colours of the website</legend>
+      <fieldset class="space-y-3 border-t border-line/60 pt-5">
+        <legend class="text-xs font-bold uppercase tracking-wider text-muted">
+          Website theme colours
+        </legend>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           @for (f of colors; track f.key) {
             <sca-color-input
@@ -145,28 +170,42 @@ const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[]
             />
           }
           <div
-            class="space-y-2 rounded-lg border border-line p-3 text-sm"
+            class="overflow-hidden rounded-xl border border-line text-sm shadow-xs"
             role="img"
             aria-label="Preview of the colours"
             [style.background]="preview()['--color-cream']"
             [style.color]="preview()['--color-ink']"
           >
-            <p class="font-serif text-lg" [style.color]="preview()['--color-brand-400']">New arrivals</p>
-            <p class="rounded px-2 py-1" [style.background]="preview()['--color-brand-100']">
-              Soft panel with a
-              <span class="underline" [style.color]="preview()['--color-brand-600']">link</span>
-            </p>
-            <span
-              class="inline-block rounded-full px-3 py-1 font-semibold text-white"
-              [style.background]="preview()['--color-brand-500']"
-              >Add to bag</span
+            <div
+              class="flex items-center justify-between px-3.5 py-2 text-xs font-bold text-white"
+              [style.background]="preview()['--color-plum']"
             >
+              <span>{{ form().store.name_en || defaults().name_en }}</span>
+              <span class="opacity-80">New Arrivals</span>
+            </div>
+            <div class="space-y-2 p-3.5">
+              <p class="rounded-lg px-2.5 py-1.5 text-xs" [style.background]="preview()['--color-brand-100']">
+                Soft panel with a
+                <span class="font-semibold underline" [style.color]="preview()['--color-brand-600']">
+                  link
+                </span>
+              </p>
+              <span
+                class="inline-block rounded-lg px-3 py-1 text-xs font-bold text-white"
+                [style.background]="preview()['--color-brand-500']"
+              >
+                Shop now
+              </span>
+            </div>
           </div>
         </div>
         @if (colorProblems().length) {
-          <div class="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="status">
-            <p class="font-semibold">Hard to read for some customers:</p>
-            <ul class="ml-5 list-disc">
+          <div
+            class="rounded-xl border border-amber-300 bg-warning-soft/75 p-3.5 text-sm text-[#92400e]"
+            role="status"
+          >
+            <p class="font-bold">Hard to read for some customers:</p>
+            <ul class="mt-1 ml-5 list-disc text-xs sm:text-sm">
               @for (problem of colorProblems(); track problem) {
                 <li>{{ problem }}</li>
               }
@@ -175,11 +214,13 @@ const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[]
         }
       </fieldset>
 
-      <div class="border-t border-line pt-4">
+      <div class="border-t border-line/60 pt-5">
         <fieldset class="space-y-3">
-          <legend class="text-sm font-semibold">Return &amp; packaging policy</legend>
-          <div class="flex flex-wrap items-center gap-4">
-            <label class="block w-36">
+          <legend class="text-xs font-bold uppercase tracking-wider text-muted">
+            Return &amp; packaging policy
+          </legend>
+          <div class="flex flex-wrap items-center gap-5">
+            <label class="block w-40">
               <span class="label">Return window (days)</span>
               <input
                 class="input"
@@ -191,40 +232,46 @@ const COLORS: readonly { key: keyof BrandColors; label: string; hint: string }[]
                 (input)="patchPolicies('return_days', +$any($event.target).value)"
               />
             </label>
-            <label class="mt-4 flex items-center gap-2 text-sm">
+            <label class="mt-4 inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
               <input
                 type="checkbox"
-                class="accent-brand-500"
+                class="h-4 w-4 rounded border-line accent-brand-500"
                 [disabled]="!canWrite()"
                 [checked]="form().policies.discreet_packaging"
                 (change)="patchPolicies('discreet_packaging', $any($event.target).checked)"
               />
-              Discreet packaging
+              <span>Discreet packaging</span>
             </label>
-            <label class="mt-4 flex items-center gap-2 text-sm">
+            <label class="mt-4 inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
               <input
                 type="checkbox"
-                class="accent-brand-500"
+                class="h-4 w-4 rounded border-line accent-brand-500"
                 [disabled]="!canWrite()"
                 [checked]="form().policies.panties_non_returnable"
                 (change)="patchPolicies('panties_non_returnable', $any($event.target).checked)"
               />
-              Panties non-returnable
+              <span>Panties non-returnable</span>
             </label>
           </div>
         </fieldset>
       </div>
 
-      <p class="text-xs text-muted">
-        Free-delivery thresholds are set per zone under Shipping zones; the COD OTP threshold is
-        server configuration.
-      </p>
-
-      @if (canWrite()) {
-        <button class="btn-primary py-1.5" [disabled]="busy() || uploads() > 0 || !dirty() || hasErrors()" (click)="save()">
-          {{ busy() ? 'Saving…' : 'Save store settings' }}
-        </button>
-      }
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-4">
+        <p class="text-xs text-muted">
+          Free-delivery thresholds are set per zone under Shipping zones; the COD OTP threshold is
+          server configuration.
+        </p>
+        @if (canWrite()) {
+          <button
+            type="button"
+            class="btn-primary py-2"
+            [disabled]="busy() || uploads() > 0 || !dirty() || hasErrors()"
+            (click)="save()"
+          >
+            {{ busy() ? 'Saving…' : 'Save store settings' }}
+          </button>
+        }
+      </div>
     </section>
   `,
 })

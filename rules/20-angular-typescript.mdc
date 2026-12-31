@@ -1,0 +1,38 @@
+---
+description: "Angular 22 standalone components, Signals, RxJS, strict TypeScript 6, SSR, PWA, and dual-app rules for SheCozy web."
+globs: ["web/projects/**/*.ts", "web/projects/**/*.html"]
+alwaysApply: false
+---
+
+# Angular 22 & TypeScript Rules (`web/`)
+
+You are an expert Angular 22 and TypeScript 6 engineer working on SheCozy's multi-project Angular CLI workspace (`web/projects/storefront` and `web/projects/admin`).
+
+## 1. Workspace & Selector Conventions
+- **Dual Applications**:
+  - `web/projects/storefront/`: Public SSR + PWA storefront — component selector prefix MUST be `sc-`.
+  - `web/projects/admin/`: Staff SPA dashboard — component selector prefix MUST be `sca-`.
+- **Strict Separation**: Never import admin-only code into `storefront` or vice versa. Keep feature code under `src/app/features/`, core singletons/interceptors/guards under `src/app/core/`, layout under `src/app/layout/`, and reusable dumb UI under `src/app/shared/`.
+- **Naming**: `kebab-case` for file names and selectors; `PascalCase` for classes, components, services, and interfaces; `camelCase` for variables, signals, properties, and methods.
+
+## 2. Modern Angular Architecture
+- **Standalone Only**: Author all components, directives, and pipes as standalone (no `NgModule`).
+- **Signals First**: Use Angular Signals (`signal`, `computed`, `effect`, `input`, `output`, `model`) for local and feature reactive state. Use `ChangeDetectionStrategy.OnPush` on components.
+- **Control Flow Syntax**: Prefer modern built-in template control flow (`@if`, `@for` with `track`, `@switch`, `@defer`) over legacy `*ngIf` / `*ngFor` directives.
+- **Dependency Injection**: Prefer `inject()` over constructor parameter injection in new components, guards, interceptors, and services.
+- **RxJS Interop**: Use RxJS for HTTP streams, debounced search, and complex async flows; bridge to templates cleanly using `toSignal()` or `async` pipe, and use `takeUntilDestroyed()` for manual subscriptions.
+- **Typed Forms**: Use strongly typed Reactive Forms (`FormGroup`, `FormControl`, `NonNullableFormBuilder`).
+
+## 3. Strict TypeScript 6 Standards
+- Never use `any`; use explicit interfaces, generics, or `unknown` with type guards.
+- Prefer `interface` for object shapes and `type` unions / `as const` objects over TypeScript `enum`.
+- Default to `const` (and `readonly` on immutable properties); use `let` only when reassignment is required; never use `var`.
+
+## 4. SSR, PWA & Performance (`storefront`)
+- **SSR Safety (`@angular/ssr` + Express 5)**: Never access `window`, `document`, `localStorage`, `sessionStorage`, or DOM timers unconditionally during component construction or `ngOnInit`. Guard browser-only logic with `isPlatformBrowser(inject(PLATFORM_ID))` or `afterNextRender()`.
+- **SEO**: Set page title, meta tags, canonical URLs, Open Graph tags, and JSON-LD during SSR so catalog, product, and content pages are crawlable.
+- **PWA (`ngsw-config.json`)**: Never cache authenticated user, cart, or checkout API responses offline.
+- **Performance & Budgets**:
+  - Use `NgOptimizedImage` with `priority` on above-the-fold LCP images and explicit width/height to avoid CLS.
+  - Use `@defer` for heavy below-the-fold sections (reviews, recommendations, secondary drawers).
+  - Respect `angular.json` production budgets: initial bundle `< 500kB` warn / `1MB` error; component styles `< 4kB` warn / `8kB` error.

@@ -8,6 +8,7 @@ import { CartStore } from '../../core/cart.store';
 import { Seo } from '../../core/seo';
 import { SettingsStore } from '../../core/settings.store';
 import { Toasts } from '../../core/toasts';
+import { StoreLogoComponent } from '../../layout/store-logo';
 import { normalizePhone } from '../checkout/checkout.logic';
 import { PasswordPanelComponent } from './password-panel';
 import { safeReturnUrl } from './return-url';
@@ -15,24 +16,23 @@ import { SocialButtonsComponent } from './social-buttons';
 
 @Component({
   selector: 'sc-login-page',
-  imports: [PasswordPanelComponent, SocialButtonsComponent],
+  imports: [StoreLogoComponent, PasswordPanelComponent, SocialButtonsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-sc flex justify-center py-10">
-      <div class="card w-full max-w-md p-6">
-        <h1 class="text-2xl sm:text-3xl">Log in or sign up</h1>
-        <div class="mt-3 flex rounded-md bg-brand-50 p-1 text-sm font-semibold" role="tablist">
-          <button type="button" role="tab" class="flex-1 rounded px-3 py-1.5" [attr.aria-selected]="!usePassword()"
-                  [class]="!usePassword() ? 'bg-white text-brand-600 shadow' : 'text-muted'" (click)="usePassword.set(false)">One-time code</button>
-          <button type="button" role="tab" class="flex-1 rounded px-3 py-1.5" [attr.aria-selected]="usePassword()"
-                  [class]="usePassword() ? 'bg-white text-brand-600 shadow' : 'text-muted'" (click)="usePassword.set(true)">Use password instead</button>
-        </div>
+    <div
+      class="flex min-h-[80vh] items-center justify-center bg-linear-to-br from-brand-100 via-brand-50 to-brand-100 px-4 py-12 sm:py-20"
+    >
+      <div class="card w-full max-w-[26rem] p-6 shadow-md sm:p-8">
+        <sc-store-logo class="justify-center" />
+        <h1 class="mt-5 text-center text-2xl">Log in or sign up</h1>
 
         @if (usePassword()) {
           <sc-password-panel (signedIn)="finish()" />
         } @else if (step() === 'phone') {
-          <p class="mt-4 text-sm text-muted">We'll text you a one-time code. No password needed.</p>
-          <form class="mt-6 space-y-4" (submit)="$event.preventDefault(); sendCode()">
+          <p class="mt-2 text-center text-sm text-muted">
+            We'll text you a one-time code. No password needed.
+          </p>
+          <form class="mt-5 space-y-4" (submit)="$event.preventDefault(); sendCode()">
             <label class="block">
               <span class="label">Mobile number</span>
               <input
@@ -46,17 +46,17 @@ import { SocialButtonsComponent } from './social-buttons';
                 (input)="phone.set($any($event.target).value)"
               />
             </label>
-            <button class="btn-primary w-full py-3" [disabled]="busy()">
+            <button class="btn-primary w-full" [disabled]="busy()">
               {{ busy() ? 'Sending…' : 'Send code' }}
             </button>
           </form>
         } @else {
-          <form class="mt-6 space-y-4" (submit)="$event.preventDefault(); verify()">
+          <form class="mt-5 space-y-4" (submit)="$event.preventDefault(); verify()">
             <p class="text-sm">
               Code sent to <b>{{ phone() }}</b>
               <button
                 type="button"
-                class="ml-2 text-brand-600 underline"
+                class="ml-2 font-bold text-brand-500 underline"
                 (click)="step.set('phone')"
               >
                 Change
@@ -86,12 +86,12 @@ import { SocialButtonsComponent } from './social-buttons';
                 (input)="fullName.set($any($event.target).value)"
               />
             </label>
-            <button class="btn-primary w-full py-3" [disabled]="busy()">
+            <button class="btn-primary w-full" [disabled]="busy()">
               {{ busy() ? 'Verifying…' : 'Continue' }}
             </button>
             <button
               type="button"
-              class="w-full text-sm font-semibold text-muted hover:text-brand-600"
+              class="w-full text-sm font-bold text-muted hover:text-brand-600"
               [disabled]="busy()"
               (click)="sendCode()"
             >
@@ -99,6 +99,13 @@ import { SocialButtonsComponent } from './social-buttons';
             </button>
           </form>
         }
+        <button
+          type="button"
+          class="btn-outline mt-6 w-full"
+          (click)="usePassword.set(!usePassword())"
+        >
+          {{ usePassword() ? 'Use a one-time SMS code instead' : 'Use password instead' }}
+        </button>
         <sc-social-buttons (signedIn)="finish()" />
         <p class="mt-6 text-center text-xs text-muted">
           By continuing you agree to our terms and privacy policy. Your number is never shared.

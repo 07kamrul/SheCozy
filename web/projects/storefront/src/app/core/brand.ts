@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-/** Five colours as #rrggbb. theme.ts works out all others from them. */
+/** Six colours as #rrggbb. theme.ts works out all others from them. */
 export interface BrandColors {
   color_page: string;
   /** Soft panels and strips. */
@@ -10,6 +10,8 @@ export interface BrandColors {
   /** Buttons, and links in a slightly darker shade. */
   color_button: string;
   color_text: string;
+  /** Headings, the announcement strip and the footer. */
+  color_dark: string;
 }
 
 /** The shop's identity. An admin edits every field under Settings > Store profile (the "store" setting). */
@@ -46,20 +48,23 @@ export const DEFAULT_BRAND: Brand = {
   logo_url: '',
   favicon_url: '',
   share_image_url: '',
-  color_page: '#fff8f3',
-  color_soft: '#f6d5dc',
-  color_accent: '#c2556f',
-  color_button: '#a8405a',
-  color_text: '#3f2a3a',
+  color_page: '#ffffff',
+  color_soft: '#fceef1',
+  color_accent: '#9d2f5c',
+  color_button: '#9d2f5c',
+  color_text: '#2b2028',
+  color_dark: '#3f1d38',
   seo_title: '{store} | Bras, nightwear & loungewear in Bangladesh',
   seo_description:
     'Soft bras, panties, nightwear and shapewear from {store}, sent in a plain box anywhere in Bangladesh. Pay when it arrives.',
 };
 
 /** Our own drawings in public/brand. Static files are cached for a year, so a changed one needs a new name. */
-export const BUILT_IN_MARK = '/brand/mark.svg';
+export const BUILT_IN_MARK = '/brand/mark.v2.svg';
 export const BUILT_IN_LOGO = '/brand/icon-512.png';
 export const BUILT_IN_SHARE_IMAGE = '/brand/share.png';
+/** Folded cotton beside a plain box: the home page without banners, and the app page. */
+export const BUILT_IN_HERO = '/brand/hero-comfort.v1.webp';
 export const PLACEHOLDER_IMAGE = '/brand/no-photo.svg';
 
 /** Number that older versions saved by default. Nobody answers it. */
@@ -71,6 +76,7 @@ export const BRAND_COLOR_FIELDS = [
   'color_accent',
   'color_button',
   'color_text',
+  'color_dark',
 ] as const satisfies readonly (keyof BrandColors)[];
 const IMAGE_URL = /^(?:\/(?!\/)|https:\/\/)\S+$/i;
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;

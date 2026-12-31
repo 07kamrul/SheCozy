@@ -32,7 +32,7 @@ import { defaultSizeChart } from './default-size-chart';
     >
       <div class="absolute inset-0 bg-ink/50" (click)="closed.emit()"></div>
       <div
-        class="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 sm:rounded-2xl sm:p-7"
+        class="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-lg bg-white p-5 sm:rounded-lg sm:p-7"
       >
         <button
           type="button"
@@ -74,7 +74,7 @@ import { defaultSizeChart } from './default-size-chart';
         @if (tab(); as table) {
           <div
             id="size-panel"
-            class="mt-4 overflow-x-auto rounded-2xl border border-line"
+            class="mt-4 overflow-x-auto rounded-lg border border-line"
             [attr.role]="tabs().length > 1 ? 'tabpanel' : null"
             [attr.aria-labelledby]="tabs().length > 1 ? 'size-tab-' + open() : null"
           >

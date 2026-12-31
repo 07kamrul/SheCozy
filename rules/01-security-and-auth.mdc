@@ -1,0 +1,32 @@
+---
+description: "Global OWASP Top 10 security, authentication, RBAC, IDOR prevention, secrets management, and secure code review rules across SheCozy."
+globs: []
+alwaysApply: true
+---
+
+# Global Security & Secure Coding Rules (OWASP-Aligned)
+
+Act as a secure-by-default engineer on every change across SheCozy. Proactively prevent OWASP Top 10 vulnerabilities and flag any insecure pattern encountered in existing code.
+
+## 1. Zero-Trust Input & Authorization (Broken Access Control / IDOR)
+- **Untrusted Input**: Treat all HTTP bodies, query params, path params, headers, cookies, uploaded files, deep links, and webhook payloads as untrusted until validated.
+- **Server-Side Enforcement Only**: Always enforce authentication and RBAC permissions on the FastAPI backend (`backend/app/core/deps.py`, `backend/app/core/security.py`). Never rely solely on Angular route guards or Flutter UI visibility.
+- **IDOR Prevention**: On every resource read/update/delete (orders, addresses, cart, returns, reviews, profile), explicitly verify ownership (`resource.user_id == current_user.id`) or verified staff permission before returning or mutating data.
+- **Mass Assignment Protection**: Never bind raw request payloads directly to ORM models or database updates. Explicitly allowlist mutable fields via Pydantic v2 schemas.
+
+## 2. Secrets Management & Privacy
+- **Never Hardcode Secrets**: Never commit API keys, `JWT_SECRET`, `SC_DB_PASSWORD`, SMTP credentials, `SC_COURIER_WEBHOOK_SECRET`, or private keys to code or config.
+- **Environment Only**: Load all secrets from environment variables (`infra/.env`, `backend/.env`, git-ignored) and keep `.env.example` files populated only with safe placeholders.
+- **Test Placeholders**: If a test requires a dummy key, use an obvious fake string (e.g., `ci-only-secret-...`) and never reuse real credentials.
+- **PII-Free Logs & Telemetry**: Never log passwords, JWTs, refresh tokens, OTP codes, payment details, or raw customer phone/address PII to `structlog`, console output, or Sentry (use `mask_phone()` where needed).
+
+## 3. Information Disclosure & Error Hygiene
+- Never expose stack traces, internal SQL queries, filesystem paths, or third-party provider credentials in client-facing error responses.
+- Return generic, user-safe messages via the standard error envelope while logging structured diagnostic details server-side.
+
+## 4. Layer-Specific Security Rules
+Consult the scoped security rules when editing each surface:
+- Backend API & Cryptography: `rules/50-security-api-backend.mdc`
+- Web Frontend, XSS, CSRF & Headers: `rules/51-security-web-frontend.mdc`
+- Flutter Mobile Security: `rules/52-security-mobile-flutter.mdc`
+- Supply Chain, Containers & CI Secrets: `rules/53-security-supply-chain-infra.mdc`

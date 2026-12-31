@@ -16,6 +16,7 @@ import { AreaPickerComponent } from '@shecozy/shared/area-picker';
 import { normalizeDigits, parseOrderText } from '@shecozy/shared/smart-autofill';
 import { CatalogAdminApi, OrdersApi } from '../../core/admin.services';
 import { AdminOrderSource, AdminProduct, AdminVariant } from '../../core/admin.types';
+import { IconComponent } from '../../shared/icon';
 import { actionRunner } from '../../shared/ui';
 
 interface PosLine {
@@ -52,25 +53,32 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
  */
 @Component({
   selector: 'sca-order-create-page',
-  imports: [RouterLink, TakaPipe, AreaPickerComponent],
+  imports: [RouterLink, TakaPipe, AreaPickerComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <a routerLink="/orders" class="text-sm font-semibold text-muted hover:text-brand-600"
-          >← Orders</a
-        >
-        <h1 class="mt-1 text-xl font-bold">Create Order (POS / Phone / WhatsApp)</h1>
-      </div>
+    <div class="mb-5">
+      <a
+        routerLink="/orders"
+        class="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-brand-500"
+      >
+        <sca-icon name="arrow-left" [size]="14" />
+        <span>Orders</span>
+      </a>
+      <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-ink">
+        Create Order (POS / Phone / WhatsApp)
+      </h1>
     </div>
 
-    <div class="grid gap-5 lg:grid-cols-[1fr_380px]">
+    <div class="grid gap-5 lg:grid-cols-[1fr_360px]">
       <!-- Left: Product Picker + Customer/Address -->
       <div class="space-y-5">
-        <!-- Product Search & Variant Selector -->
-        <section class="card p-4">
-          <h2 class="mb-3 font-bold">1. Add Products</h2>
-          <form class="flex gap-2" (submit)="$event.preventDefault(); searchTerm.set(searchDraft().trim())">
+        <!-- 1. Add Products -->
+        <section class="card p-5">
+          <h2 class="mb-3.5 text-base font-bold text-ink">1. Add Products</h2>
+          <form
+            class="flex gap-2.5"
+            (submit)="$event.preventDefault(); searchTerm.set(searchDraft().trim())"
+          >
             <input
               type="search"
               class="input flex-1"
@@ -79,31 +87,41 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
               [value]="searchDraft()"
               (input)="searchDraft.set($any($event.target).value)"
             />
-            <button type="submit" class="btn-dark">Search</button>
+            <button type="submit" class="btn-dark px-5">Search</button>
           </form>
 
           @if (searchResults.hasValue() && searchResults.value().items.length) {
-            <ul class="mt-3 max-h-56 divide-y divide-line overflow-auto rounded-lg border border-line">
+            <ul class="mt-4 max-h-64 divide-y divide-line/60 overflow-auto rounded-xl border border-line/70">
               @for (p of searchResults.value().items; track p.id) {
-                <li class="flex items-center justify-between gap-3 p-2.5 text-sm hover:bg-gray-50">
-                  <div class="flex min-w-0 items-center gap-2.5">
+                <li class="flex items-center justify-between gap-3 px-3.5 py-3 text-sm transition hover:bg-surface-low/70">
+                  <div class="flex min-w-0 items-center gap-3">
                     @if (p.image_url) {
-                      <img [src]="p.image_url" alt="" class="h-10 w-10 rounded object-cover" />
+                      <img
+                        [src]="p.image_url"
+                        [alt]="p.name_en"
+                        class="h-11 w-11 shrink-0 rounded-lg border border-line/50 object-cover"
+                      />
+                    } @else {
+                      <div
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-100/70 text-brand-500"
+                      >
+                        <sca-icon name="products" [size]="18" />
+                      </div>
                     }
                     <div class="min-w-0">
-                      <p class="truncate font-semibold">{{ p.name_en }}</p>
-                      <p class="text-xs text-muted">
+                      <p class="truncate font-semibold text-ink">{{ p.name_en }}</p>
+                      <p class="mt-0.5 text-xs text-muted">
                         {{ p.price_min | taka }} · Stock: {{ p.total_stock }}
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    class="btn-outline shrink-0 py-1 text-xs"
+                    class="btn-outline shrink-0 py-1.5 text-xs"
                     [disabled]="loadingProductId() === p.id"
                     (click)="inspectProduct(p.id)"
                   >
-                    {{ loadingProductId() === p.id ? 'Loading…' : 'Select variant' }}
+                    {{ loadingProductId() === p.id ? 'Loading…' : '+ Add' }}
                   </button>
                 </li>
               }
@@ -113,31 +131,33 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
           }
 
           @if (selectedProduct(); as prod) {
-            <div class="mt-3 rounded-lg border border-brand-200 bg-brand-50/50 p-3">
-              <div class="mb-2 flex items-center justify-between">
-                <p class="text-sm font-bold">{{ prod.name_en }}</p>
+            <div class="mt-4 rounded-xl border border-brand-200 bg-brand-50/70 p-4">
+              <div class="mb-2.5 flex items-center justify-between">
+                <p class="text-sm font-bold text-ink">{{ prod.name_en }}</p>
                 <button
                   type="button"
-                  class="text-lg leading-none text-muted hover:text-ink"
+                  class="rounded-md p-1 text-muted hover:bg-white hover:text-ink"
                   aria-label="Close variants"
                   (click)="selectedProduct.set(null)"
                 >
-                  ×
+                  <sca-icon name="close" [size]="16" />
                 </button>
               </div>
               <div class="grid gap-2 sm:grid-cols-2">
                 @for (v of prod.variants; track v.id) {
                   <button
                     type="button"
-                    class="flex items-center justify-between rounded-md border bg-white px-3 py-2 text-left text-xs transition hover:border-brand-500 disabled:opacity-50"
+                    class="flex items-center justify-between rounded-lg border border-line/80 bg-white px-3 py-2.5 text-left text-xs transition hover:border-brand-500 hover:bg-brand-50/40 disabled:opacity-50"
                     [disabled]="!v.is_active || v.available <= 0"
                     (click)="addVariant(prod, v)"
                   >
                     <span>
                       <b class="block text-ink">{{ v.label || v.sku }}</b>
-                      <span class="font-mono text-[11px] text-muted">{{ v.sku }} · Stock {{ v.available }}</span>
+                      <span class="font-mono text-[11px] text-muted">
+                        {{ v.sku }} · Stock {{ v.available }}
+                      </span>
                     </span>
-                    <span class="font-bold text-brand-600">+ {{ v.price | taka }}</span>
+                    <span class="font-bold text-brand-500">+ {{ v.price | taka }}</span>
                   </button>
                 }
               </div>
@@ -145,26 +165,27 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
           }
         </section>
 
-        <!-- Smart Auto-Fill + Customer Details -->
-        <section class="card space-y-4 p-4">
-          <h2 class="font-bold">2. Customer &amp; Delivery</h2>
+        <!-- 2. Customer & Delivery -->
+        <section class="card space-y-4 p-5">
+          <h2 class="text-base font-bold text-ink">2. Customer &amp; Delivery</h2>
 
-          <div class="rounded-lg border border-dashed border-brand-300 bg-brand-50/40 p-3">
+          <div class="rounded-xl border border-dashed border-brand-300 bg-brand-50/60 p-4">
             <label class="block">
-              <span class="mb-1.5 block text-xs font-bold text-brand-700">
-                ⚡ Smart Auto-Fill — Paste WhatsApp / Messenger message
+              <span class="mb-2 inline-flex items-center gap-1.5 text-xs font-bold text-brand-500">
+                <sca-icon name="spark" [size]="14" />
+                <span>Smart Auto-Fill — Paste WhatsApp / Messenger message</span>
               </span>
               <textarea
-                class="input min-h-16 bg-white text-xs"
+                class="input min-h-20 bg-white text-xs"
                 placeholder="e.g. Sumaiya Akter, 01711223344, House 10, Road 5, Uttara, Dhaka"
                 [value]="autofillDraft()"
                 (input)="autofillDraft.set($any($event.target).value)"
               ></textarea>
             </label>
-            <div class="mt-2 flex justify-end">
+            <div class="mt-2.5 flex justify-end">
               <button
                 type="button"
-                class="btn-primary py-1 text-xs"
+                class="btn-primary py-1.5 text-xs"
                 [disabled]="!autofillDraft().trim()"
                 (click)="applyAutofill()"
               >
@@ -173,7 +194,7 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
             </div>
           </div>
 
-          <div class="grid gap-3 sm:grid-cols-3">
+          <div class="grid gap-3.5 sm:grid-cols-3">
             <label class="block">
               <span class="label">Order source *</span>
               <select
@@ -191,6 +212,7 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
               <input
                 class="input"
                 maxlength="120"
+                placeholder="Full name"
                 [value]="name()"
                 (input)="name.set($any($event.target).value)"
               />
@@ -210,7 +232,7 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
 
           <sc-area-picker [(areaId)]="areaId" [invalid]="attempted()" />
 
-          <div class="grid gap-3 sm:grid-cols-2">
+          <div class="grid gap-3.5 sm:grid-cols-2">
             <label class="block">
               <span class="label">Full address *</span>
               <input
@@ -226,13 +248,14 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
               <input
                 class="input"
                 maxlength="120"
+                placeholder="Near mosque, school, or market"
                 [value]="landmark()"
                 (input)="landmark.set($any($event.target).value)"
               />
             </label>
           </div>
 
-          <div class="grid gap-3 sm:grid-cols-2">
+          <div class="grid gap-3.5 sm:grid-cols-2">
             <label class="block">
               <span class="label">Payment method</span>
               <select
@@ -250,6 +273,7 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
               <input
                 class="input uppercase"
                 maxlength="40"
+                placeholder="e.g. COZY100"
                 [value]="couponCode()"
                 (input)="couponCode.set($any($event.target).value)"
               />
@@ -270,32 +294,34 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
       </div>
 
       <!-- Right: Selected Items & Totals -->
-      <aside class="card h-fit space-y-4 p-4 lg:sticky lg:top-20">
-        <h2 class="font-bold">Order Items ({{ totalQty() }})</h2>
+      <aside class="card h-fit space-y-4 p-5 lg:sticky lg:top-20">
+        <h2 class="text-base font-bold text-ink">Order Items ({{ totalQty() }})</h2>
         @if (lines().length === 0) {
-          <p class="rounded-lg bg-gray-50 p-6 text-center text-sm text-muted">
+          <p class="rounded-xl bg-surface-low p-6 text-center text-xs text-muted">
             Search and add products on the left.
           </p>
         } @else {
-          <ul class="max-h-72 divide-y divide-line overflow-auto text-sm">
+          <ul class="max-h-72 divide-y divide-line/60 overflow-auto text-sm">
             @for (line of lines(); track line.variantId) {
-              <li class="flex items-start justify-between gap-2 py-2.5">
+              <li class="flex items-start justify-between gap-2 py-3">
                 <div class="min-w-0 flex-1">
-                  <p class="truncate font-semibold">{{ line.productName }}</p>
+                  <p class="truncate font-semibold text-ink">{{ line.productName }}</p>
                   <p class="text-xs text-muted">{{ line.variantLabel }} · {{ line.sku }}</p>
-                  <div class="mt-1 inline-flex items-center gap-1">
+                  <div class="mt-2 inline-flex items-center gap-1">
                     <button
                       type="button"
-                      class="h-6 w-6 rounded border border-line text-xs font-bold"
+                      class="flex h-6 w-6 items-center justify-center rounded-md border border-line text-xs font-bold hover:bg-surface-low"
                       aria-label="Decrease quantity"
                       (click)="changeQty(line.variantId, -1)"
                     >
                       −
                     </button>
-                    <span class="min-w-6 text-center text-xs font-semibold">{{ line.qty }}</span>
+                    <span class="min-w-6 text-center text-xs font-bold tabular-nums">
+                      {{ line.qty }}
+                    </span>
                     <button
                       type="button"
-                      class="h-6 w-6 rounded border border-line text-xs font-bold"
+                      class="flex h-6 w-6 items-center justify-center rounded-md border border-line text-xs font-bold hover:bg-surface-low"
                       aria-label="Increase quantity"
                       (click)="changeQty(line.variantId, 1)"
                     >
@@ -303,7 +329,7 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
                     </button>
                     <button
                       type="button"
-                      class="ml-1 h-6 w-6 rounded border border-line text-xs text-red-600"
+                      class="ml-1.5 flex h-6 w-6 items-center justify-center rounded-md border border-line text-xs text-error hover:bg-error-soft/50"
                       aria-label="Remove item"
                       (click)="removeLine(line.variantId)"
                     >
@@ -311,42 +337,52 @@ const SOURCES: readonly { value: AdminOrderSource; label: string }[] = [
                     </button>
                   </div>
                 </div>
-                <span class="shrink-0 font-semibold">{{ line.price * line.qty | taka }}</span>
+                <span class="shrink-0 font-bold tabular-nums">
+                  {{ line.price * line.qty | taka }}
+                </span>
               </li>
             }
           </ul>
         }
 
-        <dl class="space-y-1.5 border-t border-line pt-3 text-sm">
+        <dl class="space-y-2 border-t border-line/70 pt-3.5 text-sm">
           @if (quote.hasValue()) {
             @let q = quote.value();
-            <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ q.subtotal | taka }}</dd></div>
+            <div class="flex justify-between">
+              <dt class="text-muted">Subtotal</dt>
+              <dd class="font-semibold tabular-nums">{{ q.subtotal | taka }}</dd>
+            </div>
             @if (+q.discount_total > 0) {
-              <div class="flex justify-between text-green-700">
+              <div class="flex justify-between text-success">
                 <dt>Discount</dt>
-                <dd>−{{ q.discount_total | taka }}</dd>
+                <dd class="font-semibold tabular-nums">−{{ q.discount_total | taka }}</dd>
               </div>
             }
             <div class="flex justify-between">
-              <dt>Delivery ({{ q.zone }})</dt>
-              <dd>{{ +q.shipping_fee === 0 ? 'Free' : (q.shipping_fee | taka) }}</dd>
+              <dt class="text-muted">Delivery ({{ q.zone }})</dt>
+              <dd class="font-semibold tabular-nums">
+                {{ +q.shipping_fee === 0 ? 'Free' : (q.shipping_fee | taka) }}
+              </dd>
             </div>
-            <div class="flex justify-between border-t border-line pt-2 text-base font-bold">
+            <div class="flex justify-between border-t border-line/70 pt-2.5 text-base font-bold">
               <dt>Total</dt>
-              <dd class="text-brand-600">{{ q.grand_total | taka }}</dd>
+              <dd class="tabular-nums text-brand-500">{{ q.grand_total | taka }}</dd>
             </div>
             @if (q.coupon_error) {
               <p class="field-error">{{ q.coupon_error }}</p>
             }
           } @else {
-            <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ subtotal() | taka }}</dd></div>
+            <div class="flex justify-between font-semibold">
+              <dt class="text-muted">Subtotal</dt>
+              <dd class="tabular-nums">{{ subtotal() | taka }}</dd>
+            </div>
             <p class="text-xs text-muted">Choose a delivery area to calculate shipping.</p>
           }
         </dl>
 
         <button
           type="button"
-          class="btn-primary w-full py-2.5 text-base"
+          class="btn-primary w-full py-3 text-sm"
           [disabled]="busy() || lines().length === 0"
           (click)="submit()"
         >
@@ -502,7 +538,11 @@ export class OrderCreatePage {
       const order = await firstValueFrom(
         this.orders.create({
           customer: { name, phone },
-          address: { area_id: areaId, address_line: addressLine, landmark: this.landmark().trim() || null },
+          address: {
+            area_id: areaId,
+            address_line: addressLine,
+            landmark: this.landmark().trim() || null,
+          },
           items: this.lines().map((l) => ({ variant_id: l.variantId, qty: l.qty })),
           payment_method: this.paymentMethod(),
           coupon_code: this.couponCode().trim().toUpperCase() || null,

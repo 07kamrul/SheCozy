@@ -33,12 +33,16 @@ const PAGE_SIZE = 24;
       <sc-not-found-page />
     } @else {
       <sc-page-head [title]="title()" />
-      <div class="container-sc pt-8 sm:pt-12">
+      <div class="container-sc pt-6 sm:pt-8">
         @if (data.error()) {
           <sc-error [message]="errorText()" (retry)="data.reload()" />
         } @else {
           @if (collection()?.banner_url; as banner) {
-            <img [src]="banner" alt="" class="mb-8 aspect-[16/5] w-full rounded-2xl object-cover" />
+            <img
+              [src]="banner"
+              alt=""
+              class="mb-8 aspect-[16/5] w-full rounded-xl border border-line object-cover"
+            />
           }
           @if (data.hasValue() && !collection()?.products?.length) {
             <sc-empty [title]="'collection.empty' | t" ctaLink="/shop" />

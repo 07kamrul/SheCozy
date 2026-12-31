@@ -16,6 +16,7 @@ import { PaginationComponent } from '@shecozy/shared/pagination';
 import { AdminAuth } from '../../core/admin-auth';
 import { AfterSalesApi, PAGE_SIZE } from '../../core/admin.services';
 import { ReturnDecision, ReturnRequest } from '../../core/admin.types';
+import { IconComponent } from '../../shared/icon';
 import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
 
 type RefundMethod = 'bkash' | 'sslcommerz' | 'cash';
@@ -32,84 +33,114 @@ const TABS = ['', 'requested', 'approved', 'received', 'refunded', 'completed', 
 
 @Component({
   selector: 'sca-returns-page',
-  imports: [RouterLink, DatePipe, PaginationComponent, StatusBadgeComponent],
+  imports: [RouterLink, DatePipe, PaginationComponent, StatusBadgeComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'active.set(null)',
+  },
   template: `
-    <h1 class="mb-4 text-xl font-bold">Returns &amp; exchanges</h1>
-    <div class="mb-3 flex flex-wrap gap-1">
+    <h1 class="mb-4 text-2xl font-bold tracking-tight text-ink">Returns &amp; exchanges</h1>
+
+    <!-- Stitch Filter Pill Strip -->
+    <div class="mb-4 flex flex-wrap gap-2">
       @for (t of tabs; track t) {
         <button
-          class="rounded-full px-3 py-1 text-sm capitalize"
-          [class]="tab() === t ? 'bg-ink text-white' : 'bg-white border border-line'"
+          type="button"
+          class="rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition"
+          [class]="
+            tab() === t
+              ? 'bg-sidebar text-white shadow-xs'
+              : 'border border-line bg-white text-ink hover:border-brand-300 hover:bg-brand-50'
+          "
+          [attr.aria-pressed]="tab() === t"
           (click)="tab.set(t)"
         >
           {{ t || 'All' }}
         </button>
       }
     </div>
-    <div class="card overflow-x-auto">
-      <table class="w-full">
-        <thead>
-          <tr>
-            <th class="th-sc">Return</th>
-            <th class="th-sc">Order</th>
-            <th class="th-sc">Type</th>
-            <th class="th-sc">Reason</th>
-            <th class="th-sc">Items</th>
-            <th class="th-sc">Requested</th>
-            <th class="th-sc">Status</th>
-            <th class="th-sc"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of returns.value()?.items ?? []; track r.code) {
+
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
             <tr>
-              <td class="td-sc font-mono text-xs">{{ r.code }}</td>
-              <td class="td-sc">
-                <a
-                  [routerLink]="['/orders', r.order_code]"
-                  class="font-semibold text-brand-600 hover:underline"
-                  >{{ r.order_code }}</a
-                >
-              </td>
-              <td class="td-sc capitalize">{{ r.type }}</td>
-              <td class="td-sc">
-                {{ r.reason.replaceAll('_', ' ') }}
-                @if (r.description) {
-                  <div class="max-w-xs truncate text-xs text-muted" [title]="r.description">
-                    {{ r.description }}
-                  </div>
-                }
-              </td>
-              <td class="td-sc">{{ itemCount(r) }}</td>
-              <td class="td-sc">{{ r.created_at | date: 'd MMM y' }}</td>
-              <td class="td-sc"><sca-status [value]="r.status" /></td>
-              <td class="td-sc text-right">
-                @if (canWrite() && next(r).length) {
-                  <button class="font-semibold text-brand-600 hover:underline" (click)="open(r)">
-                    Decide
-                  </button>
-                }
-              </td>
+              <th class="th-sc">Return</th>
+              <th class="th-sc">Order</th>
+              <th class="th-sc">Type</th>
+              <th class="th-sc">Reason</th>
+              <th class="th-sc text-center">Items</th>
+              <th class="th-sc">Requested</th>
+              <th class="th-sc">Status</th>
+              <th class="th-sc text-right">Action</th>
             </tr>
-          } @empty {
-            <tr>
-              <td class="td-sc py-8 text-center text-muted" colspan="8">
-                {{ returns.isLoading() ? 'Loading…' : 'No return requests.' }}
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @if (returns.isLoading() && !returns.hasValue()) {
+              @for (i of [1, 2, 3, 4]; track i) {
+                <tr>
+                  <td class="td-sc" colspan="8"><div class="skeleton h-7"></div></td>
+                </tr>
+              }
+            }
+            @for (r of returns.value()?.items ?? []; track r.code) {
+              <tr class="transition hover:bg-surface-low/65">
+                <td class="td-sc font-mono text-xs font-semibold text-ink">{{ r.code }}</td>
+                <td class="td-sc">
+                  <a
+                    [routerLink]="['/orders', r.order_code]"
+                    class="font-bold text-brand-500 hover:underline"
+                  >
+                    {{ r.order_code }}
+                  </a>
+                </td>
+                <td class="td-sc capitalize text-ink">{{ r.type }}</td>
+                <td class="td-sc">
+                  <p class="font-semibold text-ink">{{ r.reason.replaceAll('_', ' ') }}</p>
+                  @if (r.description) {
+                    <p class="mt-0.5 max-w-xs truncate text-xs text-muted" [title]="r.description">
+                      {{ r.description }}
+                    </p>
+                  }
+                </td>
+                <td class="td-sc text-center tabular-nums">{{ itemCount(r) }}</td>
+                <td class="td-sc text-muted">{{ r.created_at | date: 'd MMM y' }}</td>
+                <td class="td-sc"><sca-status [value]="r.status" /></td>
+                <td class="td-sc text-right">
+                  @if (canWrite() && next(r).length) {
+                    <button
+                      type="button"
+                      class="text-xs font-bold text-brand-500 hover:underline"
+                      (click)="open(r)"
+                    >
+                      Decide
+                    </button>
+                  } @else {
+                    <span class="text-muted">—</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              @if (!returns.isLoading()) {
+                <tr>
+                  <td class="td-sc py-12 text-center text-muted" colspan="8">No return requests.</td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
+
     @if (returns.error()) {
-      <p class="field-error mt-2">
-        Could not load returns. <button class="underline" (click)="returns.reload()">Retry</button>
+      <p class="field-error mt-3">
+        Could not load returns.
+        <button type="button" class="underline" (click)="returns.reload()">Retry</button>
       </p>
     }
     @if (returns.hasValue()) {
       <sc-pagination
-        class="mt-4 block"
+        class="mt-5 block"
         [page]="page()"
         [total]="returns.value().meta.total"
         [limit]="pageSize"
@@ -119,48 +150,61 @@ const TABS = ['', 'requested', 'approved', 'received', 'refunded', 'completed', 
 
     @if (active(); as r) {
       <div
-        class="fixed inset-0 z-40 flex items-center justify-center bg-black/30 p-4"
+        class="fixed inset-0 z-40 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
         (click)="active.set(null)"
       >
         <div
-          class="card w-full max-w-md space-y-3 p-5"
+          class="card w-full max-w-md space-y-4 rounded-2xl p-6 shadow-xl"
           role="dialog"
           aria-modal="true"
+          [attr.aria-label]="'Decide return ' + r.code"
           (click)="$event.stopPropagation()"
         >
-          <h2 class="font-bold">{{ r.code }} · {{ r.order_code }}</h2>
-          <label class="block"
-            ><span class="label">Decision</span>
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-ink">{{ r.code }} · {{ r.order_code }}</h2>
+            <button
+              type="button"
+              class="rounded-md p-1 text-muted hover:bg-surface-low hover:text-ink"
+              aria-label="Close dialog"
+              (click)="active.set(null)"
+            >
+              <sca-icon name="close" [size]="18" />
+            </button>
+          </div>
+          <label class="block">
+            <span class="label">Decision</span>
             <select class="input" (change)="decision.set($any($event.target).value)">
               @for (d of next(r); track d) {
                 <option [value]="d" [selected]="d === decision()" class="capitalize">
                   {{ d }}
                 </option>
               }
-            </select></label
-          >
+            </select>
+          </label>
           @if (decision() === 'refunded') {
-            <label class="block"
-              ><span class="label">Refund method</span>
+            <label class="block">
+              <span class="label">Refund method</span>
               <select class="input" (change)="refundMethod.set($any($event.target).value)">
                 <option value="bkash">bKash</option>
                 <option value="sslcommerz">SSLCommerz</option>
                 <option value="cash">Cash</option>
-              </select></label
-            >
+              </select>
+            </label>
           }
-          <label class="block"
-            ><span class="label">Note {{ decision() === 'rejected' ? '*' : '' }}</span>
+          <label class="block">
+            <span class="label">Note {{ decision() === 'rejected' ? '*' : '' }}</span>
             <textarea
-              class="input min-h-16"
+              class="input min-h-20"
               maxlength="500"
+              placeholder="Staff decision note…"
               [value]="note()"
               (input)="note.set($any($event.target).value)"
             ></textarea>
           </label>
-          <div class="flex justify-end gap-2">
-            <button class="btn-outline" (click)="active.set(null)">Cancel</button>
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" class="btn-outline" (click)="active.set(null)">Cancel</button>
             <button
+              type="button"
               class="btn-primary"
               [disabled]="busy() || (decision() === 'rejected' && !note().trim())"
               (click)="decide(r)"

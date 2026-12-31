@@ -26,21 +26,37 @@ import { AccountService, OrderService, PlaceOrderInput } from '../../core/servic
 import { Toasts } from '../../core/toasts';
 import { AreaPickerComponent } from '../../shared/area-picker';
 import { IconComponent } from '../../shared/icon';
+import { OrderTotalsComponent } from '../../shared/order-totals';
+import { QtyStepperComponent } from '../../shared/qty-stepper';
 import { EmptyStateComponent } from '../../shared/state-views';
+import { AutofillBoxComponent } from './autofill-box';
 import {
   CheckoutErrors,
-  PAYMENT_OPTIONS,
   isSafePaymentUrl,
   localPhone,
   newIdempotencyKey,
   normalizePhone,
   validateCheckout,
 } from './checkout.logic';
+import { OtpBoxComponent } from './otp-box';
+import { PaymentOptionsComponent, choiceBox } from './payment-options';
 import { parseOrderText } from './smart-autofill';
 
 @Component({
   selector: 'sc-checkout-page',
-  imports: [RouterLink, TakaPipe, AreaPickerComponent, EmptyStateComponent, IconComponent, TPipe],
+  imports: [
+    AreaPickerComponent,
+    AutofillBoxComponent,
+    EmptyStateComponent,
+    IconComponent,
+    OrderTotalsComponent,
+    OtpBoxComponent,
+    PaymentOptionsComponent,
+    QtyStepperComponent,
+    RouterLink,
+    TakaPipe,
+    TPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './checkout.page.html',
 })
@@ -51,7 +67,7 @@ export class CheckoutPage {
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
   protected readonly cart = inject(CartStore);
-  protected readonly paymentOptions = PAYMENT_OPTIONS;
+  protected readonly box = choiceBox;
   protected readonly isLoggedIn = this.auth.isLoggedIn;
 
   protected readonly name = signal(this.auth.user()?.full_name ?? '');
@@ -63,7 +79,6 @@ export class CheckoutPage {
   protected readonly note = signal('');
   protected readonly method = signal<PaymentMethod>('cod');
   protected readonly savedAddressId = signal<number | null>(null);
-  protected readonly autofillText = signal('');
   protected readonly couponDraft = signal('');
 
   protected readonly attempted = signal(false);
@@ -128,7 +143,11 @@ export class CheckoutPage {
       if (checkoutTracked || !c || c.items.length === 0) return;
       checkoutTracked = true;
       untracked(() =>
-        analytics.track({ type: 'begin_checkout', items: itemsFromCart(c), value: Number(c.subtotal) || 0 }),
+        analytics.track({
+          type: 'begin_checkout',
+          items: itemsFromCart(c),
+          value: Number(c.subtotal) || 0,
+        }),
       );
     });
     // Prefill from the default saved address once it arrives.
@@ -161,7 +180,11 @@ export class CheckoutPage {
     const parsed = parseOrderText(raw);
     if (parsed.name) this.name.set(parsed.name);
     if (parsed.phone) this.phone.set(parsed.phone);
-    if (parsed.address) this.addressLine.set(parsed.address);
+    if (parsed.address) {
+      // The area and landmark of a saved address do not belong to the pasted one.
+      if (this.savedAddressId() !== null) this.useNewAddress();
+      this.addressLine.set(parsed.address);
+    }
     if (parsed.name || parsed.phone || parsed.address) {
       this.toasts.success('Address details auto-filled!');
     }
@@ -176,11 +199,6 @@ export class CheckoutPage {
 
   protected removeCoupon(): void {
     void this.cart.removeCoupon();
-  }
-
-  protected changeLineQty(itemId: number, nextQty: number): void {
-    if (nextQty <= 0) void this.cart.remove(itemId);
-    else void this.cart.setQty(itemId, nextQty);
   }
 
   protected async placeOrder(): Promise<void> {

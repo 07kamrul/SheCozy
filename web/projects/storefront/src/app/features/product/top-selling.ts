@@ -26,7 +26,7 @@ export function topSellingExcluding(
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (products.isLoading() || items().length) {
-      <section class="card p-5" aria-labelledby="top-selling-heading">
+      <section class="card-soft p-5" aria-labelledby="top-selling-heading">
         <h2 id="top-selling-heading" class="mb-4 text-xl">{{ 'header.bestSellers' | t }}</h2>
         <ul class="space-y-4">
           @if (products.isLoading()) {
@@ -46,16 +46,14 @@ export function topSellingExcluding(
                   <img
                     [src]="p.image_url || placeholder"
                     alt=""
-                    class="h-20 w-15 shrink-0 rounded-lg bg-brand-50 object-cover"
+                    class="h-20 w-15 shrink-0 rounded-md bg-brand-50 object-cover"
                     loading="lazy"
                   />
                   <span class="min-w-0 text-sm">
                     <span class="line-clamp-2 transition group-hover:text-brand-600">{{
                       i18n.pick(p.name_en, p.name_bn)
                     }}</span>
-                    <span class="mt-0.5 block font-semibold text-brand-600">{{
-                      p.price | taka
-                    }}</span>
+                    <span class="mt-0.5 block font-bold text-brand-600">{{ p.price | taka }}</span>
                   </span>
                 </a>
               </li>

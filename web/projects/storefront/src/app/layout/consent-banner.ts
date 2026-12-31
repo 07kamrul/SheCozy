@@ -11,7 +11,7 @@ import { TPipe } from '../core/t.pipe';
   template: `
     @if (consent.needsChoice()) {
       <div
-        class="fixed inset-x-3 bottom-20 z-[55] mx-auto max-w-xl rounded-2xl border border-line bg-white p-5 shadow-xl lg:bottom-4"
+        class="fixed inset-x-3 bottom-20 z-[55] mx-auto max-w-xl rounded-lg border border-line bg-white p-5 shadow-xl lg:bottom-4"
         role="dialog"
         [attr.aria-label]="'consent.label' | t"
       >

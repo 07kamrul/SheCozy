@@ -27375,6 +27375,14 @@
       "type": "integer",
       "title": "Order Item Id"
      },
+     "product_name": {
+      "type": "string",
+      "title": "Product Name"
+     },
+     "variant_label": {
+      "type": "string",
+      "title": "Variant Label"
+     },
      "qty": {
       "type": "integer",
       "title": "Qty"
@@ -27405,6 +27413,8 @@
     "type": "object",
     "required": [
      "order_item_id",
+     "product_name",
+     "variant_label",
      "qty",
      "condition",
      "exchange_variant_id"

@@ -25,13 +25,20 @@ const MAX_STARS = 5;
   imports: [RouterLink, DatePipe, PaginationComponent, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-xl font-bold">Reviews</h1>
-      <div class="flex gap-1">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-ink">Reviews</h1>
+        <p class="mt-0.5 text-sm text-muted">
+          Moderate verified buyer reviews and post store replies.
+        </p>
+      </div>
+      <div class="inline-flex rounded-full border border-line bg-white p-1 shadow-xs" role="group">
         @for (t of tabs; track t) {
           <button
-            class="rounded-full px-3 py-1 text-sm capitalize"
-            [class]="tab() === t ? 'bg-ink text-white' : 'bg-white border border-line'"
+            type="button"
+            class="rounded-full px-3.5 py-1 text-xs font-semibold capitalize transition"
+            [class]="tab() === t ? 'bg-sidebar text-white' : 'text-muted hover:text-ink'"
+            [attr.aria-pressed]="tab() === t"
             (click)="tab.set(t)"
           >
             {{ t || 'All' }}
@@ -39,56 +46,77 @@ const MAX_STARS = 5;
         }
       </div>
     </div>
-    <div class="space-y-3">
+
+    <div class="space-y-3.5">
       @for (r of reviews.value()?.items ?? []; track r.id) {
-        <article class="card p-4">
+        <article class="card p-5">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p class="text-amber-500" [attr.aria-label]="r.rating + ' of 5 stars'">
+              <p class="text-base tracking-tight text-amber-500" [attr.aria-label]="r.rating + ' of 5 stars'">
                 {{ stars(r.rating) }}
               </p>
-              <p class="font-semibold">{{ r.title }}</p>
-              <p class="text-xs text-muted">
-                {{ r.author_name ?? 'Customer' }} · {{ r.created_at | date: 'd MMM y' }}
+              <p class="mt-1 font-bold text-ink">{{ r.title }}</p>
+              <p class="mt-0.5 text-xs text-muted">
+                <span class="font-medium text-ink">{{ r.author_name ?? 'Customer' }}</span>
+                · {{ r.created_at | date: 'd MMM y' }}
                 @if (r.is_verified_purchase) {
-                  · <span class="text-green-700">Verified purchase</span>
+                  · <span class="font-semibold text-success">Verified purchase</span>
                 }
                 ·
                 <a
                   [routerLink]="['/products', r.product_id]"
-                  class="text-brand-600 hover:underline"
-                  >{{ r.product_name ?? 'Product #' + r.product_id }}</a
+                  class="font-semibold text-brand-500 hover:underline"
                 >
+                  {{ r.product_name ?? 'Product #' + r.product_id }}
+                </a>
               </p>
             </div>
             <sca-status [value]="r.status" />
           </div>
+
           @if (r.body) {
-            <p class="mt-2 whitespace-pre-line text-sm">{{ r.body }}</p>
+            <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink">{{ r.body }}</p>
           }
           @if (r.reply && replyFor() !== r.id) {
-            <p class="mt-2 rounded bg-brand-50 p-2 text-sm"><b>Our reply:</b> {{ r.reply }}</p>
+            <div class="mt-3 rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-2.5 text-sm">
+              <span class="font-bold text-brand-500">Our reply:</span> {{ r.reply }}
+            </div>
           }
+
           @if (canWrite()) {
             @if (replyFor() === r.id) {
-              <div class="mt-2 space-y-2">
+              <div class="mt-3 space-y-2.5">
                 <textarea
-                  class="input min-h-16"
+                  class="input min-h-20"
                   maxlength="1000"
+                  placeholder="Write a helpful store response…"
                   [value]="replyText()"
                   (input)="replyText.set($any($event.target).value)"
                 ></textarea>
                 <div class="flex gap-2">
-                  <button class="btn-primary py-1" [disabled]="busy()" (click)="saveReply(r)">
-                    Save reply</button
-                  ><button class="btn-outline py-1" (click)="replyFor.set(null)">Cancel</button>
+                  <button
+                    type="button"
+                    class="btn-primary py-1.5 text-xs"
+                    [disabled]="busy()"
+                    (click)="saveReply(r)"
+                  >
+                    Save reply
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-outline py-1.5 text-xs"
+                    (click)="replyFor.set(null)"
+                  >
+                    Cancel
+                  </button>
                 </div>
               </div>
             } @else {
-              <div class="mt-3 flex flex-wrap gap-2 text-sm">
+              <div class="mt-4 flex flex-wrap gap-2">
                 @if (r.status !== 'published') {
                   <button
-                    class="btn-outline py-1"
+                    type="button"
+                    class="btn-outline py-1.5 text-xs text-ink"
                     [disabled]="busy()"
                     (click)="setStatus(r, 'published')"
                   >
@@ -97,14 +125,19 @@ const MAX_STARS = 5;
                 }
                 @if (r.status !== 'rejected') {
                   <button
-                    class="btn-outline py-1 text-red-600"
+                    type="button"
+                    class="btn-outline border-error/40 py-1.5 text-xs text-error hover:bg-error-soft/50"
                     [disabled]="busy()"
                     (click)="setStatus(r, 'rejected')"
                   >
                     Reject
                   </button>
                 }
-                <button class="btn-outline py-1" (click)="startReply(r)">
+                <button
+                  type="button"
+                  class="btn-outline py-1.5 text-xs text-ink"
+                  (click)="startReply(r)"
+                >
                   {{ r.reply ? 'Edit reply' : 'Reply' }}
                 </button>
               </div>
@@ -112,19 +145,21 @@ const MAX_STARS = 5;
           }
         </article>
       } @empty {
-        <p class="card p-8 text-center text-sm text-muted">
+        <div class="card py-12 text-center text-sm text-muted">
           {{ reviews.isLoading() ? 'Loading…' : 'No reviews here.' }}
-        </p>
+        </div>
       }
     </div>
+
     @if (reviews.error()) {
-      <p class="field-error mt-2">
-        Could not load reviews. <button class="underline" (click)="reviews.reload()">Retry</button>
+      <p class="field-error mt-3">
+        Could not load reviews.
+        <button type="button" class="underline" (click)="reviews.reload()">Retry</button>
       </p>
     }
     @if (reviews.hasValue()) {
       <sc-pagination
-        class="mt-4 block"
+        class="mt-5 block"
         [page]="page()"
         [total]="reviews.value().meta.total"
         [limit]="pageSize"

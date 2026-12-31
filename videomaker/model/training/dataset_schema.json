@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SheCozy DressReel LoRA Fine-Tuning Dataset Record",
+  "type": "object",
+  "required": ["garment_image", "model_wearing_image", "garment_case", "caption"],
+  "properties": {
+    "garment_image": {
+      "type": "string",
+      "description": "Relative path to flat-lay or hanger garment photo."
+    },
+    "model_wearing_image": {
+      "type": "string",
+      "description": "Relative path to studio photo of model wearing the exact garment."
+    },
+    "garment_case": {
+      "type": "string",
+      "enum": [
+        "two_piece_coord",
+        "full_dress",
+        "upper_top",
+        "lower_bottom",
+        "nightwear_set",
+        "saree_ethnic"
+      ]
+    },
+    "caption": {
+      "type": "string",
+      "description": "Concise English garment description for conditioning."
+    }
+  }
+}

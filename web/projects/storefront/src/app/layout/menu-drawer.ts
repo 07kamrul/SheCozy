@@ -45,7 +45,7 @@ const ROW = 'flex min-h-11 items-center gap-3 rounded-md px-2 hover:bg-brand-50'
     >
       <div class="absolute inset-0 bg-ink/50" (click)="closed.emit()"></div>
       <aside
-        class="absolute inset-y-0 left-0 flex w-80 max-w-[86vw] flex-col overflow-y-auto overscroll-contain rounded-r-2xl bg-cream shadow-xl"
+        class="absolute inset-y-0 left-0 flex w-80 max-w-[86vw] flex-col overflow-y-auto overscroll-contain rounded-r-lg bg-cream shadow-xl"
       >
         <div class="flex items-center justify-between gap-2 py-3 pl-5 pr-2">
           <sc-store-logo />

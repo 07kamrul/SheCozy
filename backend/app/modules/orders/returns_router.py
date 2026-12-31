@@ -1,5 +1,6 @@
 """Customer and admin endpoints for returns/exchanges."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
@@ -12,7 +13,7 @@ from app.core.deps import CurrentUser, DbSession, require_permissions
 from app.core.errors import Forbidden, NotFound
 from app.core.responses import ApiResponse, PageParams, Schema, ok, paged
 from app.modules.orders import returns_service
-from app.modules.orders.models import Order, Refund, ReturnRequest
+from app.modules.orders.models import Order, OrderItem, Refund, ReturnItem, ReturnRequest
 from app.modules.orders.service import get_by_code
 from app.modules.users.models import User
 
@@ -36,6 +37,8 @@ class ReturnRequestIn(BaseModel):
 
 class ReturnItemOut(Schema):
     order_item_id: int
+    product_name: str
+    variant_label: str
     qty: int
     condition: str | None
     exchange_variant_id: int | None
@@ -68,8 +71,31 @@ class RefundOut(Schema):
     created_at: datetime
 
 
-def _out(req: ReturnRequest, order_code: str) -> ReturnRequestOut:
-    return ReturnRequestOut.model_validate({**req.__dict__, "order_code": order_code})
+async def _out(db: DbSession, requests: Sequence[ReturnRequest]) -> list[ReturnRequestOut]:
+    """Adds the order codes and the names of the items, with one query each for all requests."""
+    codes_stmt = select(Order.id, Order.code).where(Order.id.in_({r.order_id for r in requests}))
+    codes = {row.id: row.code for row in await db.execute(codes_stmt)}
+    items_stmt = select(OrderItem.id, OrderItem.product_name, OrderItem.variant_label).where(
+        OrderItem.id.in_({i.order_item_id for r in requests for i in r.items})
+    )
+    bought = {row.id: row for row in await db.execute(items_stmt)}
+
+    def item_out(item: ReturnItem) -> ReturnItemOut:
+        return ReturnItemOut(
+            order_item_id=item.order_item_id,
+            product_name=bought[item.order_item_id].product_name,
+            variant_label=bought[item.order_item_id].variant_label,
+            qty=item.qty,
+            condition=item.condition,
+            exchange_variant_id=item.exchange_variant_id,
+        )
+
+    return [
+        ReturnRequestOut.model_validate(
+            {**r.__dict__, "order_code": codes[r.order_id], "items": [item_out(i) for i in r.items]}
+        )
+        for r in requests
+    ]
 
 
 async def _request_by_code(db: DbSession, code: str) -> ReturnRequest:
@@ -77,11 +103,6 @@ async def _request_by_code(db: DbSession, code: str) -> ReturnRequest:
     if req is None:
         raise NotFound("Return request not found")
     return req
-
-
-async def _order_code(db: DbSession, order_id: int) -> str:
-    order = await db.get(Order, order_id)
-    return order.code if order else "?"
 
 
 @router.post("/me/orders/{code}/returns", response_model=ApiResponse[ReturnRequestOut], status_code=201)
@@ -99,7 +120,7 @@ async def request_return(code: str, body: ReturnRequestIn, db: DbSession, user: 
         evidence_urls=body.evidence_urls,
         lines=[line.model_dump() for line in body.lines],
     )
-    return ok(_out(req, order.code))
+    return ok((await _out(db, [req]))[0])
 
 
 @router.get("/me/returns", response_model=ApiResponse[list[ReturnRequestOut]])
@@ -107,8 +128,7 @@ async def my_returns(db: DbSession, user: CurrentUser, page: PageParams = Depend
     stmt = select(ReturnRequest).where(ReturnRequest.user_id == user.id).order_by(ReturnRequest.id.desc())
     total = len(list((await db.execute(stmt)).scalars()))
     rows = (await db.execute(stmt.offset(page.offset).limit(page.limit))).scalars().all()
-    data = [_out(r, await _order_code(db, r.order_id)) for r in rows]
-    return paged(data, page, total)
+    return paged(await _out(db, rows), page, total)
 
 
 @admin_router.get("", response_model=ApiResponse[list[ReturnRequestOut]])
@@ -123,8 +143,7 @@ async def list_requests(
         stmt = stmt.where(ReturnRequest.status == status)
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = (await db.execute(stmt.offset(page.offset).limit(page.limit))).scalars().all()
-    data = [_out(r, await _order_code(db, r.order_id)) for r in rows]
-    return paged(data, page, total)
+    return paged(await _out(db, rows), page, total)
 
 
 @admin_router.get("/refunds", response_model=ApiResponse[list[RefundOut]])
@@ -144,7 +163,7 @@ async def get_request(
     code: str, db: DbSession, _: User = Depends(require_permissions("returns.read"))
 ) -> dict:
     req = await _request_by_code(db, code)
-    return ok(_out(req, await _order_code(db, req.order_id)))
+    return ok((await _out(db, [req]))[0])
 
 
 @admin_router.post("/{code}/decision", response_model=ApiResponse[ReturnRequestOut])
@@ -162,4 +181,4 @@ async def decide(
     ):
         raise Forbidden("Refunding requires the returns.refund permission")
     req = await returns_service.transition(db, req, body.to, user.id, body.note, body.refund_method)
-    return ok(_out(req, await _order_code(db, req.order_id)))
+    return ok((await _out(db, [req]))[0])

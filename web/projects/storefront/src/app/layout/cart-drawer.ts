@@ -33,7 +33,7 @@ import { QtyStepperComponent } from '../shared/qty-stepper';
       >
         <div class="absolute inset-0 bg-ink/50" (click)="close()"></div>
         <aside
-          class="absolute inset-y-0 right-0 flex w-[26rem] max-w-[92vw] flex-col rounded-l-2xl bg-white shadow-xl"
+          class="absolute inset-y-0 right-0 flex w-[26rem] max-w-[92vw] flex-col rounded-l-lg bg-white shadow-xl"
         >
           <div class="flex items-center justify-between py-3 pl-5 pr-2">
             <h2 class="text-2xl">{{ 'cart.title' | t }} ({{ store.count() }})</h2>
@@ -80,7 +80,7 @@ import { QtyStepperComponent } from '../shared/qty-stepper';
                     >
                     <span class="text-xs text-muted">{{ line.variant_label }}</span>
                     @if (line.warning) {
-                      <span class="text-xs font-semibold text-amber-800">{{ line.warning }}</span>
+                      <span class="text-xs font-semibold text-warning">{{ line.warning }}</span>
                     }
                     <div class="mt-auto flex items-center justify-between gap-2 pt-2">
                       <sc-qty-stepper
@@ -111,7 +111,7 @@ import { QtyStepperComponent } from '../shared/qty-stepper';
                 }}</span>
               </div>
               @if (+c.discount > 0) {
-                <div class="flex justify-between text-green-800">
+                <div class="flex justify-between text-success">
                   <span>{{ 'cart.discount' | t }}</span><span>−{{ c.discount | taka }}</span>
                 </div>
               }

@@ -31,7 +31,7 @@ const PAGE_SIZE = 5;
   template: `
     <section class="mt-8 max-w-2xl" aria-labelledby="qa-heading">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="qa-heading" class="text-2xl sm:text-3xl">{{ 'qa.title' | t }}</h2>
+        <h2 id="qa-heading" class="text-2xl">{{ 'qa.title' | t }}</h2>
         @if (!formOpen()) {
           <button type="button" class="btn-outline" (click)="formOpen.set(true)">
             {{ 'qa.ask' | t }}
@@ -40,7 +40,7 @@ const PAGE_SIZE = 5;
       </div>
 
       @if (submitted()) {
-        <p class="mb-4 rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-800" role="status">
+        <p class="mb-4 rounded-lg bg-success-soft px-4 py-3 text-sm text-success" role="status">
           {{ 'qa.sent' | t }}
         </p>
       }
@@ -100,10 +100,10 @@ const PAGE_SIZE = 5;
           </button>
         </p>
       } @else {
-        <ul class="divide-y divide-line">
+        <ul class="space-y-4">
           @for (q of items(); track q.id) {
-            <li class="py-4 first:pt-0">
-              <p class="font-semibold">{{ q.question }}</p>
+            <li class="card p-4">
+              <p class="font-bold">{{ q.question }}</p>
               <p class="mt-0.5 text-[13px] text-muted">
                 {{ q.author_name }}
                 @if (q.created_at) {
@@ -111,7 +111,7 @@ const PAGE_SIZE = 5;
                 }
               </p>
               @if (q.answer) {
-                <p class="mt-2.5 rounded-xl bg-brand-50 px-4 py-3 text-[15px] leading-relaxed">
+                <p class="mt-2.5 rounded-md bg-brand-100 px-4 py-3 text-[15px] leading-relaxed">
                   {{ q.answer }}
                 </p>
               }

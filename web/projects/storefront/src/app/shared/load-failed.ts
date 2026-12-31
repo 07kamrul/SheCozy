@@ -11,7 +11,7 @@ import { TPipe } from '../core/t.pipe';
   // Above the cookie and install cards, which sit in the same place.
   template: `
     <div
-      class="fixed inset-x-3 bottom-20 z-[56] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-line bg-white p-5 shadow-xl lg:bottom-4"
+      class="fixed inset-x-3 bottom-20 z-[56] mx-auto flex max-w-md items-center justify-between gap-3 rounded-lg border border-line bg-white p-5 shadow-xl lg:bottom-4"
       role="alert"
     >
       <p class="text-sm">{{ 'common.loadFailed' | t }}</p>

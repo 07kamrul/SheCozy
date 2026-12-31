@@ -11,11 +11,11 @@ import { IconComponent } from '../../shared/icon';
   selector: 'sc-coming-soon',
   imports: [IconComponent, NewsletterFormComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'container-sc mt-14 block sm:mt-20' },
+  host: { class: 'container-sc mt-12 block' },
   template: `
-    <section class="rounded-2xl border border-line bg-white px-5 py-10 text-center sm:py-14">
+    <section class="card-soft px-5 py-10 text-center sm:py-14">
       <sc-icon name="sparkles" class="size-9 text-brand-400" />
-      <h2 class="mt-3 text-[26px] leading-tight sm:text-4xl">{{ 'coming.title' | t }}</h2>
+      <h2 class="mt-3 text-3xl">{{ 'coming.title' | t }}</h2>
       <p class="mx-auto mt-3 max-w-lg text-muted">{{ 'coming.text' | t }}</p>
       <sc-newsletter-form class="mx-auto mt-6 block max-w-md" />
       @if (whatsapp(); as href) {

@@ -1,0 +1,23 @@
+---
+description: "Vitest 5, Angular TestBed, jsdom, mocking, and coverage rules for SheCozy web unit tests."
+globs: ["web/projects/**/*.spec.ts", "web/projects/**/test-setup.ts"]
+alwaysApply: false
+---
+
+# Web Frontend Testing Rules (Vitest 5 & Angular)
+
+## 1. Runner & Setup
+- **Framework**: Vitest 5 (`vitest`, `@vitest/coverage-v8`, `jsdom`) invoked via Angular CLI's `@angular/build:unit-test` builder (`npm test` / `ng test storefront` / `ng test admin`).
+- **Colocation**: Place unit test files directly beside the file under test using the `.spec.ts` suffix (e.g., `cart.service.spec.ts`, `seo-proxy.spec.ts`).
+- **Test Setup**: Respect `web/projects/storefront/test-setup.ts` for shared environment initialization.
+
+## 2. Writing Reliable Angular + Vitest Tests
+- **AAA Pattern**: Structure tests with clear **Arrange**, **Act**, and **Assert** phases and descriptive `describe`/`it` blocks.
+- **Signals & Standalone Components**:
+  - Import standalone components directly in `TestBed.configureTestingModule({ imports: [MyComponent], providers: [...] })`.
+  - Trigger signal updates and call `fixture.detectChanges()` (or `TestBed.flushEffects()`) before asserting rendered DOM or derived `computed()` values.
+- **Mocking & HTTP**:
+  - Use `vi.fn()`, `vi.spyOn()`, and `vi.mock()` for spies and mocks, and restore mocks cleanly (`vi.restoreAllMocks()`) in `afterEach`.
+  - Use Angular's `provideHttpClient()` + `provideHttpClientTesting()` + `HttpTestingController` to verify API requests, headers, auth refresh, and error handling without real network calls.
+- **SSR & Browser Guards**: Explicitly test browser-only guards (`PLATFORM_ID` set to `'server'` vs `'browser'`) on SSR-sensitive storefront services and components (like `seo-proxy.spec.ts`).
+- **Coverage Priorities**: Prioritize tests for cart/checkout logic, auth/permission guards, HTTP interceptors, price/currency formatting, form validators, and SSR/SEO utilities.

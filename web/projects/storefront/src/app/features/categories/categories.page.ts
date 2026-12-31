@@ -13,7 +13,7 @@ import { PageHeadComponent } from '../../shared/page-head';
 import { SectionHeadComponent } from '../../shared/section-head';
 import { ErrorStateComponent } from '../../shared/state-views';
 
-const GRID = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-6';
+const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6';
 
 /** S9: every top-level category with its types. The ones without types come together at the end. */
 @Component({
@@ -29,13 +29,13 @@ const GRID = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-5 sm:gap-
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-head [title]="'home.allCategories' | t" [text]="'categories.about' | t" />
-    <div class="container-sc space-y-12 pt-10 sm:space-y-16 sm:pt-16">
+    <div class="container-sc space-y-12 pt-8 sm:pt-12">
       @if (tree.error()) {
         <sc-error [message]="'categories.failed' | t" (retry)="tree.reload()" />
       } @else if (!tree.hasValue()) {
         <div [class]="grid" aria-hidden="true">
           @for (i of skeletons; track i) {
-            <div class="skeleton aspect-[4/5]"></div>
+            <div class="skeleton aspect-square rounded-lg"></div>
           }
         </div>
       } @else {
@@ -51,10 +51,13 @@ const GRID = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 sm:gap-x-5 sm:gap-
             <ul [class]="grid">
               @for (c of group.items; track c.id) {
                 <li>
-                  <a [routerLink]="['/category', c.slug]" class="group block text-center">
-                    <sc-category-arch [category]="c" class="bg-brand-50" />
+                  <a
+                    [routerLink]="['/category', c.slug]"
+                    class="card-soft group flex h-full flex-col items-center gap-3 p-4 text-center transition hover:border-brand-500"
+                  >
+                    <sc-category-arch [category]="c" class="w-20 bg-cream" />
                     <span
-                      class="mt-2.5 block text-[13px] font-medium leading-tight transition-colors group-hover:text-brand-600 sm:text-[15px]"
+                      class="text-sm font-bold leading-tight text-plum group-hover:text-brand-600 sm:text-base"
                       >{{ name(c) }}</span
                     >
                   </a>

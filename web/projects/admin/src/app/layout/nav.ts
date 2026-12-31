@@ -1,9 +1,11 @@
+import { IconName } from '../shared/icon';
 import { RESOURCES } from '../shared/resource/resources';
 
 export interface NavItem {
   label: string;
   path: string;
   permission: string;
+  icon: IconName;
 }
 
 export interface NavGroup {
@@ -11,42 +13,78 @@ export interface NavGroup {
   items: NavItem[];
 }
 
+const RESOURCE_ICONS: Readonly<Record<string, IconName>> = {
+  blocklist: 'blocklist',
+  categories: 'categories',
+  brands: 'brands',
+  'size-charts': 'size-charts',
+  suppliers: 'suppliers',
+  coupons: 'coupons',
+  campaigns: 'campaigns',
+  banners: 'banners',
+  'home-sections': 'home-sections',
+  pages: 'pages',
+  'blog-posts': 'blog',
+  'blog-categories': 'categories',
+  faqs: 'faqs',
+  expenses: 'expenses',
+  'shipping-zones': 'shipping-zones',
+};
+
 const res = (key: string, label?: string): NavItem => {
   const cfg = RESOURCES.find((r) => r.key === key);
   if (!cfg) throw new Error(`Unknown resource ${key}`);
-  return { label: label ?? cfg.title, path: `/r/${key}`, permission: cfg.readPermission };
+  return {
+    label: label ?? cfg.title,
+    path: `/r/${key}`,
+    permission: cfg.readPermission,
+    icon: RESOURCE_ICONS[key] ?? 'pages',
+  };
 };
 
 export const NAV: readonly NavGroup[] = [
-  { label: 'Overview', items: [{ label: 'Dashboard', path: '/', permission: 'dashboard.read' }] },
+  {
+    label: 'Overview',
+    items: [{ label: 'Dashboard', path: '/', permission: 'dashboard.read', icon: 'dashboard' }],
+  },
   {
     label: 'Sales',
     items: [
-      { label: 'Orders', path: '/orders', permission: 'orders.read' },
-      { label: 'Create order (POS)', path: '/orders/new', permission: 'orders.write' },
-      { label: 'Shipments', path: '/shipments', permission: 'shipping.read' },
-      { label: 'Payments', path: '/payments', permission: 'payments.read' },
-      { label: 'Returns', path: '/returns', permission: 'returns.read' },
-      { label: 'Customers', path: '/customers', permission: 'customers.read' },
+      { label: 'Orders', path: '/orders', permission: 'orders.read', icon: 'orders' },
+      { label: 'Create order (POS)', path: '/orders/new', permission: 'orders.write', icon: 'pos' },
+      { label: 'Shipments', path: '/shipments', permission: 'shipping.read', icon: 'shipments' },
+      { label: 'Payments', path: '/payments', permission: 'payments.read', icon: 'payments' },
+      { label: 'Returns', path: '/returns', permission: 'returns.read', icon: 'returns' },
+      { label: 'Customers', path: '/customers', permission: 'customers.read', icon: 'customers' },
       res('blocklist'),
     ],
   },
   {
     label: 'Catalog',
     items: [
-      { label: 'Products', path: '/products', permission: 'products.read' },
+      { label: 'Products', path: '/products', permission: 'products.read', icon: 'products' },
       res('categories'),
       res('brands'),
       res('size-charts'),
-      { label: 'Attributes & values', path: '/attributes', permission: 'products.read' },
-      { label: 'Inventory', path: '/inventory', permission: 'inventory.read' },
-      { label: 'Reviews', path: '/reviews', permission: 'reviews.moderate' },
+      {
+        label: 'Attributes & values',
+        path: '/attributes',
+        permission: 'products.read',
+        icon: 'attributes',
+      },
+      { label: 'Inventory', path: '/inventory', permission: 'inventory.read', icon: 'inventory' },
+      { label: 'Reviews', path: '/reviews', permission: 'reviews.moderate', icon: 'reviews' },
     ],
   },
   {
     label: 'Purchasing',
     items: [
-      { label: 'Purchase orders', path: '/purchase-orders', permission: 'purchasing.read' },
+      {
+        label: 'Purchase orders',
+        path: '/purchase-orders',
+        permission: 'purchasing.read',
+        icon: 'purchase-orders',
+      },
       res('suppliers'),
     ],
   },
@@ -57,10 +95,30 @@ export const NAV: readonly NavGroup[] = [
   {
     label: 'Engagement',
     items: [
-      { label: 'Product Q&A', path: '/questions', permission: 'reviews.moderate' },
-      { label: 'Notifications', path: '/notifications', permission: 'notifications.send' },
-      { label: 'Newsletter', path: '/newsletter', permission: 'marketing.read' },
-      { label: 'Affiliates', path: '/affiliates', permission: 'marketing.read' },
+      {
+        label: 'Product Q&A',
+        path: '/questions',
+        permission: 'reviews.moderate',
+        icon: 'questions',
+      },
+      {
+        label: 'Notifications',
+        path: '/notifications',
+        permission: 'notifications.send',
+        icon: 'notifications',
+      },
+      {
+        label: 'Newsletter',
+        path: '/newsletter',
+        permission: 'marketing.read',
+        icon: 'newsletter',
+      },
+      {
+        label: 'Affiliates',
+        path: '/affiliates',
+        permission: 'marketing.read',
+        icon: 'affiliates',
+      },
     ],
   },
   {
@@ -69,21 +127,34 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     label: 'Finance',
-    items: [{ label: 'Reports & P&L', path: '/reports', permission: 'reports.read' }, res('expenses')],
+    items: [
+      { label: 'Reports & P&L', path: '/reports', permission: 'reports.read', icon: 'reports' },
+      res('expenses'),
+    ],
   },
   {
     label: 'Settings',
     items: [
-      { label: 'Staff & roles', path: '/staff', permission: 'users.read' },
+      { label: 'Staff & roles', path: '/staff', permission: 'users.read', icon: 'staff' },
       res('shipping-zones'),
-      { label: 'Store settings', path: '/settings', permission: 'settings.read' },
+      {
+        label: 'Store settings',
+        path: '/settings',
+        permission: 'settings.read',
+        icon: 'settings',
+      },
     ],
   },
   {
     label: 'System',
     items: [
-      { label: 'Audit log', path: '/audit-log', permission: 'audit.read' },
-      { label: 'Search index', path: '/search-index', permission: 'products.write' },
+      { label: 'Audit log', path: '/audit-log', permission: 'audit.read', icon: 'audit' },
+      {
+        label: 'Search index',
+        path: '/search-index',
+        permission: 'products.write',
+        icon: 'search-index',
+      },
     ],
   },
 ];

@@ -330,6 +330,11 @@ export interface Place {
   name_bn: string;
 }
 
+/** An area that parcels are sent to. Its zone sets the delivery charge. */
+export interface Area extends Place {
+  shipping_zone_id: number;
+}
+
 export interface Address {
   id: number;
   label: string;
@@ -464,9 +469,9 @@ export interface AffiliateInfo {
 }
 
 export interface ReturnRequestItem {
-  product_name?: string | null;
-  variant_label?: string | null;
-  qty?: number;
+  product_name: string;
+  variant_label: string;
+  qty: number;
 }
 
 export interface ReturnRequestSummary {

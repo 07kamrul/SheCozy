@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { firstValueFrom } from 'rxjs';
 
 import { NotificationsAdminApi } from '../../core/engagement.services';
+import { IconComponent } from '../../shared/icon';
 import { actionRunner } from '../../shared/ui';
 import {
   AUDIENCES,
@@ -20,25 +21,41 @@ import {
 
 @Component({
   selector: 'sca-broadcast-page',
+  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="mb-1 text-xl font-bold">Send notification</h1>
-    <p class="mb-4 text-sm text-muted">
-      Broadcast an in-app message and/or push notification to a customer segment.
-    </p>
+    <div class="mb-5">
+      <h1 class="text-2xl font-bold tracking-tight text-ink">Send notification</h1>
+      <p class="mt-0.5 text-sm text-muted">
+        Broadcast a discreet in-app message and/or push notification to a customer segment.
+      </p>
+    </div>
+
     @if (sentTo() !== null) {
-      <div class="card mb-4 border-green-200 bg-green-50 p-4 text-sm text-green-800" role="status">
-        Sent to <b>{{ sentTo() }}</b> recipient{{ sentTo() === 1 ? '' : 's' }}.
-        <button class="ml-2 underline" (click)="reset()">Compose another</button>
+      <div
+        class="card mb-5 flex items-center justify-between gap-3 border-success/30 bg-success-soft/60 px-5 py-3.5 text-sm text-[#166534]"
+        role="status"
+      >
+        <div class="flex items-center gap-2">
+          <sca-icon name="check" [size]="17" />
+          <span>
+            Sent to <b>{{ sentTo() }}</b> recipient{{ sentTo() === 1 ? '' : 's' }}.
+          </span>
+        </div>
+        <button type="button" class="btn-outline py-1 text-xs" (click)="reset()">
+          Compose another
+        </button>
       </div>
     }
-    <div class="grid gap-4 lg:grid-cols-[1fr_22rem]">
-      <form class="card space-y-4 p-4" (submit)="$event.preventDefault(); review()">
+
+    <div class="grid gap-5 lg:grid-cols-[1fr_24rem]">
+      <form class="card space-y-4 p-5" (submit)="$event.preventDefault(); review()">
         <label class="block">
           <span class="label">Title ({{ form().title.length }}/{{ titleMax }})</span>
           <input
             class="input"
             [attr.maxlength]="titleMax"
+            placeholder="e.g. New comfort arrivals are here"
             [value]="form().title"
             (input)="set('title', $any($event.target).value)"
           />
@@ -46,11 +63,13 @@ import {
             <span class="field-error">{{ errors().title }}</span>
           }
         </label>
+
         <label class="block">
           <span class="label">Message ({{ form().body.length }}/{{ bodyMax }})</span>
           <textarea
-            class="input min-h-24"
+            class="input min-h-28"
             [attr.maxlength]="bodyMax"
+            placeholder="Keep messages helpful and discreet…"
             [value]="form().body"
             (input)="set('body', $any($event.target).value)"
           ></textarea>
@@ -58,6 +77,7 @@ import {
             <span class="field-error">{{ errors().body }}</span>
           }
         </label>
+
         <label class="block">
           <span class="label">Link (optional)</span>
           <input
@@ -70,26 +90,30 @@ import {
             <span class="field-error">{{ errors().link_url }}</span>
           }
         </label>
-        <fieldset>
+
+        <fieldset class="space-y-2">
           <legend class="label">Audience</legend>
-          @for (a of audiences; track a.value) {
-            <label class="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="audience"
-                class="accent-brand-500"
-                [checked]="form().audience === a.value"
-                (change)="setAudience(a.value)"
-              />
-              {{ a.label }}
-            </label>
-          }
+          <div class="space-y-1.5">
+            @for (a of audiences; track a.value) {
+              <label class="flex cursor-pointer items-center gap-2 text-sm text-ink">
+                <input
+                  type="radio"
+                  name="audience"
+                  class="accent-brand-500"
+                  [checked]="form().audience === a.value"
+                  (change)="setAudience(a.value)"
+                />
+                <span>{{ a.label }}</span>
+              </label>
+            }
+          </div>
         </fieldset>
+
         @if (form().audience === 'user_ids') {
           <label class="block">
             <span class="label">User IDs ({{ userIdCount() }})</span>
             <textarea
-              class="input min-h-20 font-mono text-sm"
+              class="input min-h-20 font-mono text-xs"
               placeholder="12, 34, 56 — commas, spaces or new lines"
               [value]="form().user_ids_text"
               (input)="set('user_ids_text', $any($event.target).value)"
@@ -99,53 +123,74 @@ import {
             }
           </label>
         }
-        <fieldset>
+
+        <fieldset class="space-y-2">
           <legend class="label">Channels</legend>
-          @for (c of channels; track c.value) {
-            <label class="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                class="accent-brand-500"
-                [checked]="form().channels.includes(c.value)"
-                (change)="setChannel(c.value, $any($event.target).checked)"
-              />
-              {{ c.label }}
-            </label>
-          }
+          <div class="flex flex-wrap gap-4">
+            @for (c of channels; track c.value) {
+              <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-line accent-brand-500"
+                  [checked]="form().channels.includes(c.value)"
+                  (change)="setChannel(c.value, $any($event.target).checked)"
+                />
+                <span>{{ c.label }}</span>
+              </label>
+            }
+          </div>
           @if (errors().channels) {
             <span class="field-error">{{ errors().channels }}</span>
           }
         </fieldset>
+
         @if (confirming()) {
-          <div class="rounded border border-amber-300 bg-amber-50 p-3 text-sm" role="alertdialog">
-            <p class="mb-2">
+          <div
+            class="rounded-xl border border-amber-300 bg-warning-soft/75 p-4 text-sm text-[#92400e]"
+            role="alertdialog"
+          >
+            <p class="mb-3">
               Send <b>“{{ form().title.trim() }}”</b> to <b>{{ audienceLabel() }}</b> via
               {{ channelLabel() }}? This cannot be undone.
             </p>
             <div class="flex gap-2">
-              <button type="button" class="btn-primary py-1" [disabled]="busy()" (click)="send()">
+              <button type="button" class="btn-primary py-1.5 text-xs" [disabled]="busy()" (click)="send()">
                 {{ busy() ? 'Sending…' : 'Yes, send now' }}
               </button>
-              <button type="button" class="btn-outline py-1" (click)="confirming.set(false)">
+              <button type="button" class="btn-outline py-1.5 text-xs" (click)="confirming.set(false)">
                 Cancel
               </button>
             </div>
           </div>
         } @else {
-          <button type="submit" class="btn-primary">Review &amp; send</button>
+          <div class="pt-1">
+            <button type="submit" class="btn-primary">Review &amp; send</button>
+          </div>
         }
       </form>
-      <aside>
-        <p class="label">Preview</p>
-        <div class="card flex gap-3 p-3 shadow-sm">
-          <div class="h-10 w-10 shrink-0 rounded-lg bg-brand-500"></div>
-          <div class="min-w-0">
-            <p class="truncate text-sm font-semibold">{{ form().title || 'Notification title' }}</p>
-            <p class="line-clamp-3 text-sm text-muted">
+
+      <aside class="space-y-2.5 lg:sticky lg:top-20 lg:h-fit">
+        <p class="label">Live notification preview</p>
+        <div class="card flex gap-3.5 p-4 shadow-sm">
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white"
+          >
+            <sca-icon name="notifications" [size]="18" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="truncate text-sm font-bold text-ink">
+                {{ form().title || 'Notification title' }}
+              </p>
+              <span class="text-[11px] text-muted">now</span>
+            </div>
+            <p class="mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted sm:text-sm">
               {{ form().body || 'Your message appears here.' }}
             </p>
             @if (form().link_url.trim()) {
-              <p class="mt-1 truncate text-xs text-brand-600">{{ form().link_url.trim() }}</p>
+              <p class="mt-1.5 truncate font-mono text-xs text-brand-500">
+                {{ form().link_url.trim() }}
+              </p>
             }
           </div>
         </div>

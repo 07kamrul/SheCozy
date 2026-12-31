@@ -24,14 +24,14 @@ export function missingForFreeDelivery(
   template: `
     @if (missing() === 0) {
       <p
-        class="flex items-center justify-center gap-2 rounded-md bg-brand-50 px-4 py-2.5 text-sm font-semibold"
+        class="flex items-center justify-center gap-2 rounded-md border border-line bg-white px-4 py-2.5 text-sm font-bold"
       >
         <sc-icon name="check" class="size-4 text-brand-500" />{{ i18n.t('cart.free') }}
       </p>
     } @else if (missing()) {
-      <div class="space-y-2 rounded-md bg-brand-50 px-4 py-2.5 text-center text-sm">
+      <div class="space-y-2 rounded-md border border-line bg-white px-4 py-2.5 text-center text-sm">
         <p>{{ message() }}</p>
-        <div class="h-1.5 overflow-hidden rounded-full bg-white" aria-hidden="true">
+        <div class="h-1.5 overflow-hidden rounded-full bg-brand-100" aria-hidden="true">
           <div
             class="h-full rounded-full bg-brand-400 transition-[width] duration-500"
             [style.width.%]="share()"

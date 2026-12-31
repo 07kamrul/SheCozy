@@ -45,7 +45,7 @@ describe('I18nStore and t pipe', () => {
     const store = TestBed.inject(I18nStore);
     store.set('bn');
     TestBed.tick();
-    expect(store.t('nav.cart')).toBe('কার্ট');
+    expect(store.t('nav.cart')).toBe('ব্যাগ');
     expect(localStorage.getItem(LOCALE_KEY)).toBe('bn');
     expect(document.cookie).toContain('sc_lang=bn');
     expect(document.documentElement.lang).toBe('bn');

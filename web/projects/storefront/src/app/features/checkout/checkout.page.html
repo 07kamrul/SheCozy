@@ -1,51 +1,42 @@
-<div class="container-sc py-6">
-  <h1 class="section-title">{{ 'checkout.title' | t }}</h1>
+<div class="container-sc py-6 lg:py-8">
+  <h1 class="page-title mb-6">{{ 'checkout.title' | t }}</h1>
   @let c = cart.cart();
   @if (!c || c.items.length === 0) {
-    <sc-empty title="Your cart is empty" text="Add something you love before checking out." ctaLink="/shop" />
+    <sc-empty title="Your bag is empty" text="Add something you love before checking out." ctaLink="/shop" />
   } @else {
-    <form class="grid gap-6 lg:grid-cols-[1fr_380px]" novalidate (submit)="$event.preventDefault(); placeOrder()">
+    <form class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8" novalidate (submit)="$event.preventDefault(); placeOrder()">
       <div class="space-y-6">
         @if (!isLoggedIn()) {
-          <p class="rounded-lg bg-brand-50 p-3 text-sm">
-            Have an account? <a routerLink="/login" [queryParams]="{ returnUrl: '/checkout' }" class="font-semibold text-brand-600 underline">Log in</a>
+          <p class="rounded-md border border-line bg-brand-100 px-4 py-3 text-sm">
+            Have an account? <a routerLink="/login" [queryParams]="{ returnUrl: '/checkout' }" class="font-bold text-brand-500 underline">Log in</a>
             for faster checkout — or continue as a guest.
           </p>
         }
 
         <!-- Saved addresses -->
         @if (savedAddresses.hasValue() && savedAddresses.value().length) {
-          <section class="card p-5">
-            <h2 class="mb-3 font-bold">Saved addresses</h2>
-            <div class="grid gap-2 sm:grid-cols-2">
+          <section class="card p-5 sm:p-6">
+            <h2 class="card-title mb-4">Saved addresses</h2>
+            <div class="grid gap-3 sm:grid-cols-2">
               @for (a of savedAddresses.value(); track a.id) {
-                <button type="button" class="rounded-lg border p-3 text-left text-sm"
-                        [class]="savedAddressId() === a.id ? 'border-brand-500 bg-brand-50' : 'border-line'" (click)="useAddress(a)">
-                  <b>{{ a.label }}</b> · {{ a.recipient_name }}<br />
-                  <span class="text-muted">{{ a.address_line }}</span>
+                <button type="button" class="text-left" [attr.aria-pressed]="savedAddressId() === a.id"
+                        [class]="box(savedAddressId() === a.id)" (click)="useAddress(a)">
+                  <span>
+                    <b class="block">{{ a.label }} · {{ a.recipient_name }}</b>
+                    <span class="text-xs text-muted">{{ a.address_line }}</span>
+                  </span>
                 </button>
               }
-              <button type="button" class="rounded-lg border border-dashed border-line p-3 text-sm font-semibold text-brand-600"
-                      [class.bg-brand-50]="savedAddressId() === null" (click)="useNewAddress()">+ Use a new address</button>
+              <button type="button" class="min-h-11 rounded-full border border-dashed border-brand-300 px-4 text-xs font-bold text-brand-500 transition hover:bg-brand-100 sm:col-span-2"
+                      [class.bg-brand-100]="savedAddressId() === null" (click)="useNewAddress()">+ Use a new address</button>
             </div>
           </section>
         }
 
-        <section class="card space-y-4 p-5">
-          <h2 class="font-bold">{{ 'checkout.delivery' | t }}</h2>
-          <!-- Smart Auto-Fill paste helper (reference parity) -->
-          <div class="rounded-lg border border-dashed border-brand-300 bg-brand-50/40 p-3">
-            <label class="block">
-              <span class="mb-1.5 block text-xs font-semibold text-brand-700">{{ 'oneClick.smartAutofill' | t }}</span>
-              <div class="flex gap-2">
-                <input class="input bg-white text-xs" [placeholder]="'oneClick.autofillPlaceholder' | t"
-                       [value]="autofillText()" (input)="autofillText.set($any($event.target).value)" />
-                <button type="button" class="btn-primary shrink-0 px-3 py-1.5 text-xs"
-                        [disabled]="!autofillText().trim()" (click)="applyAutofill(autofillText())">{{ 'oneClick.autofillBtn' | t }}</button>
-              </div>
-            </label>
-          </div>
-          <div class="grid gap-3 sm:grid-cols-2">
+        <section class="card space-y-4 p-5 sm:p-6">
+          <h2 class="card-title">{{ 'checkout.delivery' | t }}</h2>
+          <sc-autofill-box (filled)="applyAutofill($event)" />
+          <div class="grid gap-4 sm:grid-cols-2">
             <label class="block">
               <span class="label">Full name *</span>
               <input class="input" autocomplete="name" maxlength="80" [value]="name()" (input)="name.set($any($event.target).value)" />
@@ -73,106 +64,87 @@
                       [value]="addressLine()" (input)="addressLine.set($any($event.target).value)"></textarea>
             @if (attempted() && errors().addressLine) { <span class="field-error">{{ errors().addressLine }}</span> }
           </label>
-          <label class="block">
-            <span class="label">Landmark (optional)</span>
-            <input class="input" maxlength="120" [value]="landmark()" (input)="landmark.set($any($event.target).value)" />
-          </label>
-          <label class="block">
-            <span class="label">Order note (optional)</span>
-            <input class="input" maxlength="500" placeholder="e.g. call before delivery" [value]="note()" (input)="note.set($any($event.target).value)" />
-          </label>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="block">
+              <span class="label">Landmark (optional)</span>
+              <input class="input" maxlength="120" [value]="landmark()" (input)="landmark.set($any($event.target).value)" />
+            </label>
+            <label class="block">
+              <span class="label">Order note (optional)</span>
+              <input class="input" maxlength="500" placeholder="e.g. call before delivery" [value]="note()" (input)="note.set($any($event.target).value)" />
+            </label>
+          </div>
         </section>
 
-        <section class="card p-5">
-          <h2 class="mb-3 font-bold">{{ 'checkout.payment' | t }}</h2>
-          <div class="space-y-2" role="radiogroup" aria-label="Payment method">
-            @for (opt of paymentOptions; track opt.value) {
-              <label class="flex cursor-pointer items-start gap-3 rounded-lg border p-3"
-                     [class]="method() === opt.value ? 'border-brand-500 bg-brand-50' : 'border-line'">
-                <input type="radio" name="payment" class="mt-1 accent-brand-500" [value]="opt.value"
-                       [checked]="method() === opt.value" (change)="method.set(opt.value)" />
-                <span><b>{{ opt.label }}</b><br /><span class="text-sm text-muted">{{ opt.hint }}</span></span>
-              </label>
-            }
-          </div>
+        <section class="card p-5 sm:p-6">
+          <h2 class="card-title mb-4">{{ 'checkout.payment' | t }}</h2>
+          <sc-payment-options [(method)]="method" />
         </section>
       </div>
 
-      <!-- Summary -->
-      <aside class="card h-fit space-y-4 p-5 lg:sticky lg:top-28">
-        <h2 class="text-lg font-bold">{{ 'checkout.summary' | t }}</h2>
-        <ul class="max-h-72 space-y-3 overflow-auto text-sm">
+      <aside class="card-soft h-fit space-y-5 p-5 sm:p-6 lg:sticky lg:top-40">
+        <h2 class="card-title">{{ 'checkout.summary' | t }}</h2>
+        <ul class="max-h-96 divide-y divide-line overflow-auto text-sm">
           @for (line of c.items; track line.id) {
-            <li class="flex items-start justify-between gap-2 border-b border-line/60 pb-2.5 last:border-0 last:pb-0">
-              <div class="min-w-0 flex-1">
-                <span class="line-clamp-1 font-medium">{{ line.product_name }}</span>
-                <span class="block text-xs text-muted">{{ line.variant_label }}</span>
-                <div class="mt-1.5 inline-flex items-center gap-1">
-                  <button type="button" class="size-8 rounded-md border border-line text-xs font-bold hover:border-brand-400"
-                          [disabled]="cart.busy()" aria-label="Decrease quantity" (click)="changeLineQty(line.id, line.qty - 1)">−</button>
-                  <span class="min-w-6 text-center text-xs font-semibold">{{ line.qty }}</span>
-                  <button type="button" class="size-8 rounded-md border border-line text-xs font-bold hover:border-brand-400"
-                          [disabled]="cart.busy() || line.qty >= line.available" aria-label="Increase quantity" (click)="changeLineQty(line.id, line.qty + 1)">+</button>
-                  <button type="button" class="ml-1 inline-flex items-center justify-center size-8 rounded-md border border-line text-red-700 hover:bg-red-50"
-                          [disabled]="cart.busy()" aria-label="Remove item" (click)="cart.remove(line.id)"><sc-icon name="x" class="size-4" /></button>
+            <li class="py-3 first:pt-0">
+              <div class="flex justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="line-clamp-2 font-bold">{{ line.product_name }}</p>
+                  <p class="text-xs text-muted">{{ line.variant_label }}</p>
                 </div>
+                <span class="shrink-0 font-bold">{{ line.line_total | taka }}</span>
               </div>
-              <span class="shrink-0 font-semibold">{{ line.line_total | taka }}</span>
+              @if (line.warning) {
+                <p class="text-xs font-bold text-warning">{{ line.warning }}</p>
+              }
+              <div class="mt-2 flex items-center gap-1">
+                <sc-qty-stepper [qty]="line.qty" [max]="line.available" [disabled]="cart.busy()"
+                                (qtyChange)="cart.setQty(line.id, $event)" />
+                <button type="button" class="icon-btn hover:bg-white" [disabled]="cart.busy()"
+                        [attr.aria-label]="'cart.remove' | t: { name: line.product_name }" (click)="cart.remove(line.id)">
+                  <sc-icon name="trash" class="size-[18px]" />
+                </button>
+              </div>
             </li>
           }
         </ul>
-        <!-- Inline coupon input (reference parity) -->
-        <div class="space-y-1.5 border-t border-line pt-3">
-          <div class="flex gap-1.5">
-            <input type="text" class="input min-w-0 flex-1 text-xs" [placeholder]="'checkout.couponPlaceholder' | t"
+        <div class="border-t border-line pt-4">
+          <div class="flex gap-2">
+            <input type="text" class="input min-w-0 flex-1" maxlength="40" [attr.aria-label]="'cart.coupon' | t"
+                   [placeholder]="'checkout.couponPlaceholder' | t"
                    [value]="couponDraft()" (input)="couponDraft.set($any($event.target).value)" />
-            <button type="button" class="btn-outline shrink-0 px-3 py-1.5 text-xs" [disabled]="cart.busy() || !couponDraft().trim()"
+            <button type="button" class="btn-quiet shrink-0 px-5" [disabled]="cart.busy() || !couponDraft().trim()"
                     (click)="applyCoupon()">{{ 'checkout.applyCoupon' | t }}</button>
           </div>
           @if (c.coupon_code) {
-            <p class="flex items-center justify-between text-xs text-green-700">
-              <span>Coupon <b>{{ c.coupon_code }}</b> applied</span>
-              <button type="button" class="underline" (click)="removeCoupon()">{{ 'checkout.removeCoupon' | t }}</button>
+            <p class="mt-2 flex items-center justify-between text-xs font-bold text-success">
+              <span>{{ 'cart.couponApplied' | t: { code: c.coupon_code } }}</span>
+              <button type="button" class="min-h-8 underline" (click)="removeCoupon()">{{ 'checkout.removeCoupon' | t }}</button>
             </p>
           }
         </div>
-        <div class="space-y-2 border-t border-line pt-3 text-sm">
+        <div class="border-t border-line pt-4">
           @if (quote.hasValue()) {
             @let q = quote.value();
-            <dl class="space-y-2">
-              <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ q.subtotal | taka }}</dd></div>
-              @if (+q.discount_total > 0) {
-                <div class="flex justify-between text-green-700"><dt>Discount</dt><dd>−{{ q.discount_total | taka }}</dd></div>
-              }
-              <div class="flex justify-between"><dt>Delivery ({{ q.zone }})</dt><dd>{{ +q.shipping_fee === 0 ? 'Free' : (q.shipping_fee | taka) }}</dd></div>
-              <div class="flex justify-between border-t border-line pt-2 text-base font-bold"><dt>Total</dt><dd class="text-brand-600">{{ q.grand_total | taka }}</dd></div>
-            </dl>
-            <p class="text-xs text-muted">Estimated delivery: {{ q.est_days_min }}–{{ q.est_days_max }} days</p>
+            <sc-order-totals [totals]="q" [zone]="q.zone" />
+            <p class="mt-1 text-xs text-muted">Estimated delivery: {{ q.est_days_min }}–{{ q.est_days_max }} days</p>
             @if (q.coupon_error) { <p class="field-error">{{ q.coupon_error }}</p> }
           } @else {
-            <dl><div class="flex justify-between"><dt>Subtotal</dt><dd>{{ c.subtotal | taka }}</dd></div></dl>
-            <p class="text-xs text-muted">{{ quote.isLoading() ? 'Calculating delivery…' : 'Choose your area to see the delivery charge.' }}</p>
+            <dl class="text-sm"><div class="flex justify-between"><dt class="text-muted">{{ 'cart.subtotal' | t }}</dt><dd>{{ c.subtotal | taka }}</dd></div></dl>
+            <p class="mt-2 text-xs text-muted">{{ quote.isLoading() ? 'Calculating delivery…' : 'Choose your area to see the delivery charge.' }}</p>
             @if (quote.error()) { <p class="field-error">Could not calculate delivery. Please try again.</p> }
           }
         </div>
 
         @if (otpStep()) {
-          <div class="space-y-2 rounded-lg border border-brand-200 bg-brand-50 p-3">
-            <p class="text-sm font-semibold">Verify your phone to confirm this order</p>
-            @if (otpDebug()) { <p class="text-xs text-muted">Dev code: {{ otpDebug() }}</p> }
-            <div class="flex gap-2">
-              <input class="input tracking-widest" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Code" aria-label="Verification code"
-                     [value]="otpCode()" (input)="otpCode.set($any($event.target).value)" />
-              <button type="button" class="btn-primary shrink-0" [disabled]="placing()" (click)="verifyOtpAndPlace()">Verify</button>
-            </div>
-            <button type="button" class="text-xs font-semibold text-brand-600 underline" (click)="sendOtp()">Resend code</button>
-          </div>
+          <sc-otp-box [(code)]="otpCode" [debugCode]="otpDebug()" [busy]="placing()"
+                      (confirmed)="verifyOtpAndPlace()" (resend)="sendOtp()" />
         } @else {
-          <button class="btn-primary w-full py-3 text-base" [disabled]="placing() || cart.busy()">
+          <button class="btn-primary w-full" [disabled]="placing() || cart.busy()">
             {{ placing() ? 'Placing order…' : method() === 'cod' ? 'Confirm order' : 'Continue to payment' }}
           </button>
         }
-        <p class="text-center text-xs text-muted"><sc-icon name="package" class="mr-1 inline-block size-4 align-[-0.2em]" /> Plain, private packaging. Your details are never shared.</p>
+        <p class="text-center text-xs text-muted">Plain, private packaging. Your details are never shared.</p>
       </aside>
     </form>
   }

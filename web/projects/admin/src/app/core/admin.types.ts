@@ -370,7 +370,13 @@ export interface ReturnRequest {
   status: string;
   description: string | null;
   resolution_note: string | null;
-  items: { order_item_id: number; qty: number; condition: string | null }[];
+  items: {
+    order_item_id: number;
+    product_name: string;
+    variant_label: string;
+    qty: number;
+    condition: string | null;
+  }[];
   created_at: string;
 }
 

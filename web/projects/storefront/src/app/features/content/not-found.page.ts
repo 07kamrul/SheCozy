@@ -3,24 +3,21 @@ import { RouterLink } from '@angular/router';
 
 import { Seo } from '../../core/seo';
 import { TPipe } from '../../core/t.pipe';
-import { GarmentIconComponent } from '../../shared/garment-icon';
 
 @Component({
   selector: 'sc-not-found-page',
-  imports: [GarmentIconComponent, RouterLink, TPipe],
+  imports: [RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-sc flex flex-col items-center py-14 text-center sm:py-20">
-      <span
-        class="flex h-44 w-36 items-center justify-center rounded-[50%_50%_1rem_1rem/40%_40%_1rem_1rem] bg-brand-100 text-brand-400"
-      >
-        <sc-garment-icon slug="bow" class="size-20" />
-      </span>
-      <h1 class="mt-7 text-3xl sm:text-4xl">{{ 'missing.title' | t }}</h1>
-      <p class="mt-3 max-w-md text-muted">{{ 'missing.text' | t }}</p>
-      <div class="mt-7 flex flex-wrap justify-center gap-3">
-        <a routerLink="/shop" class="btn-primary">{{ 'catalog.browse' | t }}</a>
-        <a routerLink="/" class="btn-outline">{{ 'missing.home' | t }}</a>
+    <div
+      class="flex min-h-[80vh] flex-col items-center justify-center bg-linear-to-br from-brand-100 via-white to-brand-100 px-4 py-14 text-center"
+    >
+      <p class="badge border border-line bg-white px-4 text-brand-500">404</p>
+      <h1 class="mt-4 max-w-lg text-4xl sm:text-5xl">{{ 'missing.title' | t }}</h1>
+      <p class="mt-4 max-w-md text-muted">{{ 'missing.text' | t }}</p>
+      <div class="mt-6 flex flex-wrap justify-center gap-3">
+        <a routerLink="/" class="btn-primary">{{ 'missing.home' | t }}</a>
+        <a routerLink="/shop" class="btn-outline">{{ 'catalog.browse' | t }}</a>
       </div>
     </div>
   `,

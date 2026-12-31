@@ -6,45 +6,62 @@ import { AuthStore } from '../../core/auth.store';
 import { Seo } from '../../core/seo';
 import { AccountService } from '../../core/services';
 import { Toasts } from '../../core/toasts';
+import { PasswordCardComponent } from './password-card';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Component({
   selector: 'sc-profile-page',
+  imports: [PasswordCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="mb-4 text-2xl sm:text-3xl">Profile</h1>
-    <form class="card max-w-lg space-y-4 p-5" (submit)="$event.preventDefault(); save()">
-      <label class="block"
-        ><span class="label">Mobile number</span>
-        <input class="input bg-gray-50" [value]="auth.user()?.phone ?? ''" disabled />
-        <span class="text-xs text-muted"
-          >Your login number can't be changed here. Contact support if needed.</span
-        ></label
-      >
-      <label class="block"
-        ><span class="label">Full name</span>
-        <input
-          class="input"
-          maxlength="80"
-          autocomplete="name"
-          [value]="name()"
-          (input)="name.set($any($event.target).value)"
-      /></label>
-      <label class="block"
-        ><span class="label">Email (optional)</span>
-        <input
-          class="input"
-          type="email"
-          maxlength="120"
-          autocomplete="email"
-          [value]="email()"
-          (input)="email.set($any($event.target).value)"
-      /></label>
-      <button class="btn-primary" [disabled]="busy()">
-        {{ busy() ? 'Saving…' : 'Save changes' }}
-      </button>
-    </form>
+    <div class="mx-auto max-w-3xl space-y-6">
+      <h1 class="page-title">Profile settings</h1>
+      <form class="card space-y-4 p-5 sm:p-6" novalidate (submit)="$event.preventDefault(); save()">
+        <h2 class="card-title">Personal details</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="block">
+            <span class="label">Full name</span>
+            <input
+              class="input"
+              maxlength="80"
+              autocomplete="name"
+              [value]="name()"
+              (input)="name.set($any($event.target).value)"
+            />
+          </label>
+          <label class="block">
+            <span class="label">Mobile number</span>
+            <input
+              class="input bg-gray-100 text-muted"
+              aria-describedby="phone-note"
+              [value]="auth.user()?.phone ?? ''"
+              disabled
+            />
+          </label>
+        </div>
+        <p id="phone-note" class="text-xs text-muted">
+          Your login number can't be changed here. Contact support if needed.
+        </p>
+        <label class="block">
+          <span class="label">Email (optional)</span>
+          <input
+            class="input"
+            type="email"
+            maxlength="120"
+            autocomplete="email"
+            [value]="email()"
+            (input)="email.set($any($event.target).value)"
+          />
+        </label>
+        <button class="btn-primary" [disabled]="busy()">
+          {{ busy() ? 'Saving…' : 'Save changes' }}
+        </button>
+      </form>
+      @if (auth.user()?.phone) {
+        <sc-password-card />
+      }
+    </div>
   `,
 })
 export class ProfilePage {

@@ -1,42 +1,52 @@
-<div class="mb-4">
-  <a routerLink="/products" class="text-sm font-semibold text-muted hover:text-brand-600"
-    >← Products</a
+<div class="mb-5">
+  <a
+    routerLink="/products"
+    class="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-brand-500"
   >
-  <h1 class="mt-1 text-xl font-bold">Upload many products</h1>
+    <sca-icon name="arrow-left" [size]="14" />
+    <span>Products</span>
+  </a>
+  <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-ink">Upload many products</h1>
 </div>
 
 @if (saved(); as result) {
-  <section class="card space-y-4 p-6" role="status">
-    <h2 class="text-lg font-bold">
-      {{
-        result.products.length === 1 ? '1 product was' : result.products.length + ' products were'
-      }}
-      {{ publish() ? 'added and put on sale' : 'saved as drafts' }}
-    </h2>
+  <section class="card space-y-4 border-success/30 p-6" role="status">
+    <div class="flex items-center gap-2.5 text-success">
+      <sca-icon name="check" [size]="20" />
+      <h2 class="text-lg font-bold text-ink">
+        {{
+          result.products.length === 1
+            ? '1 product was'
+            : result.products.length + ' products were'
+        }}
+        {{ publish() ? 'added and put on sale' : 'saved as drafts' }}
+      </h2>
+    </div>
     @if (!publish()) {
       <p class="text-sm text-muted">
         Shoppers cannot see drafts. Look them over, then select them in the product list and choose
         Publish.
       </p>
     }
-    <div class="flex flex-wrap gap-3">
+    <div class="flex flex-wrap gap-2.5">
       <a routerLink="/products" class="btn-primary">See the products</a>
       <button type="button" class="btn-outline" (click)="startOver()">Upload another list</button>
     </div>
   </section>
 } @else {
   <div class="space-y-5">
-    <section class="card space-y-3 p-4">
-      <h2 class="font-bold">1. Fill in the list</h2>
+    <section class="card space-y-3.5 p-5">
+      <h2 class="text-base font-bold text-ink">1. Fill in the list</h2>
       <p class="text-sm text-muted">
         Download the list and open it in Excel or Google Sheets. Replace the examples with your own
         products, one row for each size and colour. Then save it as CSV UTF-8.
       </p>
       <button type="button" class="btn-outline" [disabled]="busy()" (click)="downloadTemplate()">
-        Download the list
+        <sca-icon name="download" [size]="15" />
+        <span>Download the list</span>
       </button>
-      <details class="text-sm">
-        <summary class="cursor-pointer font-semibold text-brand-600">
+      <details class="rounded-xl border border-line/60 bg-surface-low/50 p-3 text-sm">
+        <summary class="cursor-pointer font-semibold text-brand-500">
           What to write in each column
         </summary>
         <dl class="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
@@ -44,23 +54,24 @@
             <dt class="font-mono text-xs font-semibold sm:pt-0.5">
               {{ column.name }}
               @if (column.required) {
-                <span class="badge bg-brand-50 font-sans text-brand-700">needed</span>
+                <span class="badge bg-brand-100 font-sans text-brand-500">needed</span>
               }
             </dt>
-            <dd class="text-muted">{{ column.text }}</dd>
+            <dd class="text-xs text-muted sm:text-sm">{{ column.text }}</dd>
           }
         </dl>
       </details>
     </section>
 
-    <section class="card space-y-3 p-4">
-      <h2 class="font-bold">2. Choose your files</h2>
+    <section class="card space-y-4 p-5">
+      <h2 class="text-base font-bold text-ink">2. Choose your files</h2>
       <div class="grid gap-4 sm:grid-cols-2">
-        <div>
+        <div class="rounded-xl border border-dashed border-line bg-surface-low/40 p-4">
           <label
             class="btn-outline cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-500"
           >
-            {{ list() ? 'Choose another list' : 'Choose the list' }}
+            <sca-icon name="upload" [size]="15" />
+            <span>{{ list() ? 'Choose another list' : 'Choose the list' }}</span>
             <input
               type="file"
               accept=".csv,text/csv"
@@ -69,15 +80,16 @@
               (change)="chooseList($event)"
             />
           </label>
-          <p class="mt-1 text-sm text-muted">
+          <p class="mt-2 text-xs text-muted">
             {{ list()?.fileName ?? 'The CSV file from step 1.' }}
           </p>
         </div>
-        <div>
+        <div class="rounded-xl border border-dashed border-line bg-surface-low/40 p-4">
           <label
             class="btn-outline cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-500"
           >
-            {{ photos().length ? 'Add more photos' : 'Choose the photos' }}
+            <sca-icon name="upload" [size]="15" />
+            <span>{{ photos().length ? 'Add more photos' : 'Choose the photos' }}</span>
             <input
               type="file"
               multiple
@@ -87,10 +99,10 @@
               (change)="choosePhotos($event)"
             />
           </label>
-          <p class="mt-1 text-sm text-muted">
+          <p class="mt-2 text-xs text-muted">
             @if (photos().length) {
               {{ photos().length }} chosen.
-              <button type="button" class="underline" [disabled]="busy()" (click)="photos.set([])">
+              <button type="button" class="font-semibold text-brand-500 underline" [disabled]="busy()" (click)="photos.set([])">
                 Clear
               </button>
             } @else {
@@ -102,8 +114,8 @@
     </section>
 
     @if (list()) {
-      <section class="card space-y-4 p-4" aria-live="polite">
-        <h2 class="font-bold">3. Check and add</h2>
+      <section class="card space-y-4 p-5" aria-live="polite">
+        <h2 class="text-base font-bold text-ink">3. Check and add</h2>
         @if (check.isLoading()) {
           <p class="text-sm text-muted">Checking the list…</p>
         } @else if (check.error()) {
@@ -113,11 +125,11 @@
           </p>
         } @else if (found(); as result) {
           @if (result.errors.length) {
-            <div class="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-              <p class="font-semibold">
+            <div class="rounded-xl border border-error/30 bg-error-soft/50 p-4 text-sm text-[#93000a]">
+              <p class="font-bold">
                 Correct these rows and choose the list again. Add missing photos in step 2.
               </p>
-              <ul class="mt-2 max-h-72 space-y-1 overflow-y-auto">
+              <ul class="mt-2 max-h-72 space-y-1 overflow-y-auto text-xs sm:text-sm">
                 @for (problem of result.errors; track $index) {
                   <li>
                     <b>Row {{ problem.row }}:</b> {{ problem.message }}
@@ -127,9 +139,9 @@
             </div>
           }
           @if (result.notices.length) {
-            <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-              <p class="font-semibold">Good to know:</p>
-              <ul class="mt-2 max-h-48 space-y-1 overflow-y-auto">
+            <div class="rounded-xl border border-amber-300 bg-warning-soft/70 p-4 text-sm text-[#92400e]">
+              <p class="font-bold">Good to know:</p>
+              <ul class="mt-2 max-h-48 space-y-1 overflow-y-auto text-xs sm:text-sm">
                 @for (problem of result.notices; track $index) {
                   <li>
                     <b>Row {{ problem.row }}:</b> {{ problem.message }}
@@ -139,7 +151,7 @@
             </div>
           }
           @if (result.new_sizes.length || result.new_colors.length) {
-            <p class="rounded-lg bg-brand-50 p-3 text-sm">
+            <p class="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-ink">
               New in your shop:
               @if (result.new_sizes.length) {
                 <b>sizes</b> {{ result.new_sizes.join(', ') }}
@@ -151,15 +163,15 @@
                 <b>colours</b> {{ result.new_colors.join(', ') }}
               }
               <br />
-              Check the spelling, because shoppers will see them.
+              <span class="text-xs text-muted">Check the spelling, because shoppers will see them.</span>
             </p>
           }
 
           @if (rows().length) {
-            <p class="font-semibold">{{ total() }}</p>
-            <div class="max-h-[32rem] overflow-auto rounded-lg border border-line">
+            <p class="text-sm font-bold text-ink">{{ total() }}</p>
+            <div class="max-h-[32rem] overflow-auto rounded-xl border border-line/80">
               <table class="w-full">
-                <thead class="sticky top-0">
+                <thead class="sticky top-0 z-10">
                   <tr>
                     <th class="th-sc">Photos</th>
                     <th class="th-sc">Product</th>
@@ -171,36 +183,36 @@
                 </thead>
                 <tbody>
                   @for (row of rows(); track row.product.row) {
-                    <tr>
+                    <tr class="hover:bg-surface-low/60">
                       <td class="td-sc">
-                        <div class="flex gap-1">
+                        <div class="flex gap-1.5">
                           @for (name of row.product.photos; track name) {
                             <img
                               [src]="thumbnails().get(name)"
                               [alt]="name"
                               [title]="name"
-                              class="h-12 w-9 rounded object-cover"
+                              class="h-12 w-9 rounded-md border border-line/50 object-cover"
                               loading="lazy"
                               decoding="async"
                             />
                           } @empty {
-                            <span class="text-muted">None</span>
+                            <span class="text-xs text-muted">None</span>
                           }
                         </div>
                       </td>
                       <td class="td-sc">
-                        <span class="font-semibold">{{ row.product.name }}</span>
+                        <span class="font-semibold text-ink">{{ row.product.name }}</span>
                         <span class="block text-xs text-muted">{{ row.product.category }}</span>
                       </td>
-                      <td class="td-sc">{{ row.summary.sizes || '–' }}</td>
-                      <td class="td-sc">{{ row.summary.colors || '–' }}</td>
-                      <td class="td-sc text-right whitespace-nowrap">
+                      <td class="td-sc text-xs">{{ row.summary.sizes || '–' }}</td>
+                      <td class="td-sc text-xs">{{ row.summary.colors || '–' }}</td>
+                      <td class="td-sc text-right font-semibold tabular-nums whitespace-nowrap">
                         {{ row.summary.priceMin | taka }}
                         @if (row.summary.priceMax !== row.summary.priceMin) {
                           – {{ row.summary.priceMax | taka }}
                         }
                       </td>
-                      <td class="td-sc text-right">{{ row.summary.stock }}</td>
+                      <td class="td-sc text-right tabular-nums">{{ row.summary.stock }}</td>
                     </tr>
                   }
                 </tbody>
@@ -208,19 +220,21 @@
             </div>
           }
 
-          <label class="flex items-center gap-2 text-sm">
+          <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
-              class="accent-brand-500"
+              class="h-4 w-4 accent-brand-500"
               [disabled]="busy()"
               [checked]="publish()"
               (change)="publish.set($any($event.target).checked)"
             />
-            Put them on sale right away (otherwise they are saved as drafts)
+            <span>Put them on sale right away (otherwise they are saved as drafts)</span>
           </label>
-          <button type="button" class="btn-primary" [disabled]="!canSave()" (click)="save()">
-            {{ busy() ? progress() : publish() ? 'Add and put on sale' : 'Add as drafts' }}
-          </button>
+          <div>
+            <button type="button" class="btn-primary" [disabled]="!canSave()" (click)="save()">
+              {{ busy() ? progress() : publish() ? 'Add and put on sale' : 'Add as drafts' }}
+            </button>
+          </div>
         }
       </section>
     }

@@ -7,25 +7,33 @@ import { Toasts } from '@shecozy/core/toasts';
 import { AdminAuth } from '../../core/admin-auth';
 import { CatalogAdminApi, CrudApi } from '../../core/admin.services';
 import { Attribute } from '../../core/admin.types';
+import { IconComponent } from '../../shared/icon';
 import { actionRunner } from '../../shared/ui';
 
 @Component({
   selector: 'sca-attributes-page',
-  imports: [RouterLink],
+  imports: [RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl font-bold">Attributes &amp; Values</h1>
-        <p class="text-sm text-muted">
-          Manage product options (Size, Color, Cup Size) and the selectable values used for variants.
+        <h1 class="text-2xl font-bold tracking-tight text-ink">Attributes &amp; Values</h1>
+        <p class="mt-0.5 text-sm text-muted">
+          Manage product options (Size, Color, Cup Size) and selectable values used for variants.
         </p>
       </div>
-      <div class="flex gap-2">
-        <a routerLink="/r/attribute-defs" class="btn-outline py-1.5 text-sm">Edit definitions</a>
+      <div class="flex flex-wrap gap-2">
+        <a routerLink="/r/attribute-defs" class="btn-outline py-2 text-xs text-ink sm:text-sm">
+          Edit definitions
+        </a>
         @if (canWrite()) {
-          <button type="button" class="btn-primary py-1.5 text-sm" (click)="creatingAttr.update((v) => !v)">
-            + New attribute
+          <button
+            type="button"
+            class="btn-primary py-2 text-xs sm:text-sm"
+            (click)="creatingAttr.update((v) => !v)"
+          >
+            <sca-icon name="plus" [size]="15" />
+            <span>New attribute</span>
           </button>
         }
       </div>
@@ -33,7 +41,7 @@ import { actionRunner } from '../../shared/ui';
 
     @if (creatingAttr() && canWrite()) {
       <form
-        class="card mb-5 grid gap-3 p-4 sm:grid-cols-4"
+        class="card mb-5 grid gap-3.5 border-brand-200 p-5 sm:grid-cols-4"
         (submit)="$event.preventDefault(); createAttribute()"
       >
         <label class="block">
@@ -66,8 +74,8 @@ import { actionRunner } from '../../shared/ui';
           </select>
         </label>
         <div class="flex items-end gap-2">
-          <button type="submit" class="btn-primary py-2 text-sm" [disabled]="busy()">Create</button>
-          <button type="button" class="btn-outline py-2 text-sm" (click)="creatingAttr.set(false)">
+          <button type="submit" class="btn-primary py-2" [disabled]="busy()">Create</button>
+          <button type="button" class="btn-outline py-2" (click)="creatingAttr.set(false)">
             Cancel
           </button>
         </div>
@@ -75,30 +83,33 @@ import { actionRunner } from '../../shared/ui';
     }
 
     @if (attributes.error()) {
-      <div class="card p-6 text-sm text-red-600">
-        Could not load attributes.
-        <button class="underline" (click)="attributes.reload()">Retry</button>
+      <div class="card flex items-center justify-between border-error/30 bg-error-soft/40 p-5 text-sm text-[#93000a]">
+        <span>Could not load attributes.</span>
+        <button type="button" class="btn-outline py-1 text-xs" (click)="attributes.reload()">
+          Retry
+        </button>
       </div>
     } @else if (!attributes.hasValue()) {
-      <div class="skeleton h-48"></div>
+      <div class="skeleton h-48 rounded-card"></div>
     } @else {
       <div class="space-y-4">
         @for (attr of attributes.value(); track attr.id) {
-          <section class="card p-4">
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-              <div>
-                <h2 class="font-bold">
-                  {{ attr.name_en }}
-                  <span class="ml-1 font-mono text-xs font-normal text-muted">({{ attr.code }})</span>
-                </h2>
+          <section class="card p-5">
+            <div class="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3">
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-ink">{{ attr.name_en }}</h2>
+                <span class="rounded-md bg-surface-low px-2 py-0.5 font-mono text-xs text-muted">
+                  {{ attr.code }}
+                </span>
               </div>
               @if (canWrite()) {
                 <button
                   type="button"
-                  class="btn-outline py-1 text-xs"
+                  class="btn-outline py-1.5 text-xs"
                   (click)="startAddValue(attr)"
                 >
-                  + Add value
+                  <sca-icon name="plus" [size]="13" />
+                  <span>Add value</span>
                 </button>
               }
             </div>
@@ -106,7 +117,7 @@ import { actionRunner } from '../../shared/ui';
             <div class="flex flex-wrap gap-2">
               @for (v of attr.values; track v.id) {
                 <span
-                  class="inline-flex items-center gap-1.5 rounded-full border border-line bg-gray-50 px-3 py-1 text-xs font-semibold"
+                  class="inline-flex items-center gap-1.5 rounded-full border border-line/80 bg-surface-low/60 px-3 py-1 text-xs font-semibold text-ink"
                 >
                   @if (v.color_hex) {
                     <span
@@ -126,7 +137,7 @@ import { actionRunner } from '../../shared/ui';
 
             @if (addingForId() === attr.id && canWrite()) {
               <form
-                class="mt-4 grid gap-3 rounded-lg bg-brand-50/50 p-3 sm:grid-cols-5"
+                class="mt-4 grid gap-3 rounded-xl border border-brand-200 bg-brand-50/60 p-4 sm:grid-cols-5"
                 (submit)="$event.preventDefault(); saveValue(attr)"
               >
                 <label class="block">
@@ -161,13 +172,13 @@ import { actionRunner } from '../../shared/ui';
                   <div class="flex items-center gap-1.5">
                     <input
                       type="color"
-                      class="h-9 w-10 cursor-pointer rounded border border-line bg-white p-0.5"
-                      [value]="valHex() || '#c2556f'"
+                      class="h-9 w-10 cursor-pointer rounded-md border border-line bg-white p-0.5"
+                      [value]="valHex() || '#7f1a39'"
                       (input)="valHex.set($any($event.target).value)"
                     />
                     <input
                       class="input flex-1 bg-white font-mono text-xs"
-                      placeholder="#C2556F"
+                      placeholder="#7F1A39"
                       [value]="valHex()"
                       (input)="valHex.set($any($event.target).value)"
                     />
@@ -220,7 +231,7 @@ export class AttributesPage {
     this.valKey.set('');
     this.valLabelEn.set('');
     this.valLabelBn.set('');
-    this.valHex.set(attr.display === 'swatch' ? '#c2556f' : '');
+    this.valHex.set(attr.display === 'swatch' ? '#7f1a39' : '');
   }
 
   protected async createAttribute(): Promise<void> {
@@ -259,7 +270,7 @@ export class AttributesPage {
       return;
     }
     if (hex && !/^#[0-9A-Fa-f]{6}$/.test(hex)) {
-      this.toasts.error('Color hex must look like #C2556F.');
+      this.toasts.error('Color hex must look like #7F1A39.');
       return;
     }
     const ok = await this.runner.run(

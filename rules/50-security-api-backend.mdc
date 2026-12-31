@@ -1,0 +1,33 @@
+---
+description: "Backend API security rules: JWT audience/issuer checks, Argon2, CSPRNG, SQLi/XSS/SSRF defense, rate limiting, and webhook verification."
+globs: ["backend/**/*.py"]
+alwaysApply: false
+---
+
+# Backend & API Security Rules (`backend/`)
+
+## 1. Cryptography, Passwords & Tokens (`backend/app/core/security.py`)
+- **Passwords**: Hash and verify passwords exclusively with `argon2-cffi` (`hash_password`, `verify_password`). Never use MD5, SHA-1, SHA-256, or plaintext comparison for passwords.
+- **CSPRNG Only**: Always use Python's `secrets` module (`secrets.token_urlsafe`, `secrets.randbelow`, `hmac.compare_digest`) for opaque refresh tokens, OTPs, CSRF tokens, and secret comparisons. Never use `random` for security-sensitive values.
+- **JWT Hygiene**:
+  - Always enforce `issuer="shecozy-api"` and explicit `audience` (`"staff"` vs `"customer"`). Never accept a customer token on `/api/v1/admin/*` routes.
+  - Pin the allowed algorithm list (`algorithms=[settings.jwt_algorithm]`); never accept `"none"` or unverified payloads.
+  - Store only hashed opaque refresh tokens (`sha256`) in persistent storage and rotate/revoke on logout or reuse detection.
+
+## 2. Injection, Sanitization & Uploads
+- **SQL Injection**: Use SQLAlchemy 2.0 ORM queries or bound parameters exclusively. Never interpolate user input into `text(...)` or raw SQL strings.
+- **HTML / XSS Sanitization**: Sanitize all rich text fields (product descriptions, blog posts, CMS pages) on write using `nh3` before persisting.
+- **Phone Validation**: Use `normalize_phone()` (`_BD_PHONE` ASCII digit regex) so non-ASCII digits and malformed inputs are rejected consistently.
+- **File Uploads (`backend/app/core/media_files.py`, `backend/app/core/storage.py`)**:
+  - Enforce `MAX_UPLOAD_MB` before writing to disk/storage.
+  - Verify image integrity and format with Pillow (do not trust `Content-Type` headers or file extensions).
+  - Generate server-controlled storage filenames to prevent path traversal (`../`) and overwrite attacks.
+
+## 3. Rate Limiting & Proxy Trust (`backend/app/core/rate_limit.py`)
+- Apply `ip_limiter(...)` and/or `enforce_limit(...)` to all abuse-prone endpoints: OTP send/verify, login, password reset, order placement, contact/newsletter forms, and image search.
+- Derive client IPs exclusively via `client_ip(request)` (which walks `X-Forwarded-For` from the right and trusts only `SC_TRUSTED_PROXIES`). Never trust raw `X-Forwarded-For[0]` or `X-Real-IP`.
+
+## 4. Webhooks, SSRF & Audit Logging
+- **Webhooks**: Verify payment and courier webhook signatures (`SC_COURIER_WEBHOOK_SECRET`) with `hmac.compare_digest`, then re-query the upstream provider API before changing order/payment state.
+- **SSRF Defense**: Never pass unvalidated user-supplied URLs to `httpx` or scrapers. Restrict outbound requests to explicit provider allowlists with strict timeouts and disabled redirects when appropriate.
+- **Audit Logs**: Record all sensitive staff/admin actions (price/stock edits, order status overrides, refunds, role/permission changes, catalog publishing) via `backend/app/core/audit.py`.

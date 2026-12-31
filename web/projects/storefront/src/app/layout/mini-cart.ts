@@ -18,7 +18,7 @@ const PREVIEW_LINES = 4;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="invisible absolute right-0 top-full z-50 hidden w-80 rounded-xl border border-line bg-white text-ink opacity-0 shadow-xl transition lg:block lg:group-hover/cart:visible lg:group-hover/cart:opacity-100 lg:group-focus-within/cart:visible lg:group-focus-within/cart:opacity-100"
+      class="invisible absolute right-0 top-full z-50 hidden w-80 rounded-md border border-line bg-white text-ink opacity-0 shadow-xl transition lg:block lg:group-hover/cart:visible lg:group-hover/cart:opacity-100 lg:group-focus-within/cart:visible lg:group-focus-within/cart:opacity-100"
     >
       @if (store.isEmpty()) {
         <p class="p-5 text-center text-sm text-muted">{{ 'cart.empty' | t }}</p>

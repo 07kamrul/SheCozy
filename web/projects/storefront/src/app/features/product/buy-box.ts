@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -47,6 +47,7 @@ const LOW_STOCK = 5;
 @Component({
   selector: 'sc-buy-box',
   imports: [
+    NgTemplateOutlet,
     IconComponent,
     InViewDirective,
     OptionPickerComponent,
@@ -104,6 +105,10 @@ export class BuyBoxComponent {
   protected readonly priceBefore = computed(() => {
     const before = this.variant()?.compare_at_price ?? this.product().compare_at_price;
     return before && Number(before) > Number(this.price()) ? before : null;
+  });
+  protected readonly percentOff = computed(() => {
+    const before = Number(this.priceBefore());
+    return before ? Math.round((1 - Number(this.price()) / before) * 100) : 0;
   });
   protected readonly hasPriceRange = computed(
     () => !this.variant() && this.product().price_min !== this.product().price_max,

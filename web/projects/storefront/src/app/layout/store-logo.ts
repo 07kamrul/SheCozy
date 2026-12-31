@@ -22,9 +22,9 @@ import { SettingsStore } from '../core/settings.store';
         alt=""
         width="36"
         height="36"
-        class="size-8 shrink-0 max-[359px]:hidden lg:size-10"
+        class="size-7 shrink-0 max-[359px]:hidden lg:size-8"
       />
-      <span class="truncate font-serif text-xl font-medium lg:text-[1.75rem]">{{
+      <span class="truncate font-serif text-[1.375rem] font-semibold text-plum lg:text-2xl">{{
         i18n.storeName()
       }}</span>
     }

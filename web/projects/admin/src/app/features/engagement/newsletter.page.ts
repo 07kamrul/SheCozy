@@ -7,69 +7,91 @@ import { PaginationComponent } from '@shecozy/shared/pagination';
 import { PAGE_SIZE } from '../../core/admin.services';
 import { NewsletterApi } from '../../core/engagement.services';
 import { saveBlob } from '../../shared/download';
+import { IconComponent } from '../../shared/icon';
 import { actionRunner } from '../../shared/ui';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
 @Component({
   selector: 'sca-newsletter-page',
-  imports: [DatePipe, PaginationComponent],
+  imports: [DatePipe, PaginationComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-bold">Newsletter subscribers</h1>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="text-2xl font-bold tracking-tight text-ink">Newsletter subscribers</h1>
         @if (subscribers.hasValue()) {
-          <p class="text-sm text-muted">{{ subscribers.value().meta.total }} subscribers</p>
+          <span class="badge bg-surface-container text-muted tabular-nums">
+            {{ subscribers.value().meta.total }} subscribers
+          </span>
         }
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap items-center gap-2.5">
         <input
-          class="input w-64"
+          class="input w-full sm:w-64"
           type="search"
           placeholder="Search email…"
           aria-label="Search email"
           [value]="query()"
           (input)="onSearch($any($event.target).value)"
         />
-        <button class="btn-outline" [disabled]="busy()" (click)="exportCsv()">
-          {{ busy() ? 'Exporting…' : 'Export CSV' }}
+        <button
+          type="button"
+          class="btn-outline py-2 text-xs text-ink sm:text-sm"
+          [disabled]="busy()"
+          (click)="exportCsv()"
+        >
+          <sca-icon name="download" [size]="15" />
+          <span>{{ busy() ? 'Exporting…' : 'Export CSV' }}</span>
         </button>
       </div>
     </div>
-    <div class="card overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead class="text-left text-xs uppercase text-muted">
-          <tr>
-            <th class="p-3">Email</th>
-            <th class="p-3">Subscribed</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (s of subscribers.value()?.items ?? []; track s.id) {
-            <tr class="border-t border-line">
-              <td class="p-3">{{ s.email }}</td>
-              <td class="p-3 text-muted">{{ s.created_at | date: 'd MMM y' }}</td>
-            </tr>
-          } @empty {
+
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
             <tr>
-              <td colspan="2" class="p-8 text-center text-muted">
-                {{ subscribers.isLoading() ? 'Loading…' : 'No subscribers found.' }}
-              </td>
+              <th class="th-sc">Email</th>
+              <th class="th-sc">Subscribed</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @if (subscribers.isLoading() && !subscribers.hasValue()) {
+              @for (i of [1, 2, 3, 4]; track i) {
+                <tr>
+                  <td class="td-sc" colspan="2"><div class="skeleton h-6"></div></td>
+                </tr>
+              }
+            }
+            @for (s of subscribers.value()?.items ?? []; track s.id) {
+              <tr class="transition hover:bg-surface-low/65">
+                <td class="td-sc font-medium text-ink">{{ s.email }}</td>
+                <td class="td-sc text-muted">{{ s.created_at | date: 'd MMM y' }}</td>
+              </tr>
+            } @empty {
+              @if (!subscribers.isLoading()) {
+                <tr>
+                  <td colspan="2" class="td-sc py-12 text-center text-muted">
+                    No subscribers found.
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
+
     @if (subscribers.error()) {
-      <p class="field-error mt-2">
+      <p class="field-error mt-3">
         Could not load subscribers.
-        <button class="underline" (click)="subscribers.reload()">Retry</button>
+        <button type="button" class="underline" (click)="subscribers.reload()">Retry</button>
       </p>
     }
     @if (subscribers.hasValue()) {
       <sc-pagination
-        class="mt-4 block"
+        class="mt-5 block"
         [page]="page()"
         [total]="subscribers.value().meta.total"
         [limit]="pageSize"

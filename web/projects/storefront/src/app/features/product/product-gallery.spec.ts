@@ -35,7 +35,7 @@ describe('ProductGalleryComponent', () => {
   });
 
   function create(
-    inputs: Partial<{ photos: ProductImage[]; videoUrl: string; discount: number }> = {},
+    inputs: Partial<{ photos: ProductImage[]; videoUrl: string }> = {},
   ): ComponentFixture<ProductGalleryComponent> {
     const fixture = TestBed.createComponent(ProductGalleryComponent);
     const all = { photos: PHOTOS, name: 'Lace Bra', ...inputs };
@@ -129,11 +129,6 @@ describe('ProductGalleryComponent', () => {
     expect(host(fixture).querySelector('iframe')?.src).toContain('youtube-nocookie.com/embed/');
     press(fixture, 'Show photo 1');
     expect(host(fixture).querySelector('iframe')).toBeNull();
-  });
-
-  it('shows a discount only when there is one', () => {
-    expect(host(create()).textContent).not.toContain('%');
-    expect(host(create({ discount: 18 })).textContent).toContain('-18%');
   });
 
   it('enlarges the photo under a mouse, not under a finger', () => {

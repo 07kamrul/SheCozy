@@ -1,0 +1,25 @@
+---
+description: "Flutter mobile security rules: HTTPS/TLS enforcement, secure session storage, safe WebView payments, deep-link validation, and privacy."
+globs: ["mobile/lib/**/*.dart", "mobile/android/**/*", "mobile/ios/**/*"]
+alwaysApply: false
+---
+
+# Flutter Mobile Security Rules (`mobile/`)
+
+## 1. Transport & API Security
+- **HTTPS Only in Release**: All production API and media traffic must use `https://`. Never enable Android `usesCleartextTraffic="true"` or iOS `NSAllowsArbitraryLoads=true` in release builds.
+- **No Embedded Secrets**: Never embed API secrets, signing keys, or admin credentials inside Dart code, `pubspec.yaml`, or bundled assets (APK/IPA files are trivially reverse-engineered).
+- **Auth Interception**: Attach bearer tokens centrally in the HTTP client layer, handle `401` refresh/logout cleanly via `AuthBloc`, and never pass tokens in URL query strings.
+
+## 2. Local Storage & Logging Hygiene
+- **Sensitive Data**: Minimize persisted sensitive data on device. Clear stored session tokens, cached profile data, and checkout drafts completely on logout or account deletion.
+- **Production Logging**: Never use `print()` or `debugPrint()` to log access tokens, refresh tokens, OTP codes, passwords, or customer PII. Guard diagnostic logging behind `kDebugMode`.
+
+## 3. WebViews, External Links & Deep Links
+- **Payment WebViews**: When opening hosted payment pages (bKash, SSLCommerz, Nagad) or external links via `url_launcher`, validate the URL scheme (`https://` only) and allowlist expected payment/return domains before intercepting navigation.
+- **Deep Link Validation**: Treat incoming App Link / Universal Link parameters (product slugs, category slugs, order IDs) as untrusted input — validate format and handle missing/unauthorized targets gracefully.
+- **Image Picker & File Uploads**: Validate selected image size and format before uploading via `image_picker` to avoid memory exhaustion or rejected uploads.
+
+## 4. User Privacy & Store Compliance
+- Keep push notification titles/bodies discreet and free of sensitive personal details on the lock screen.
+- Respect platform privacy rules (minimal permissions in `AndroidManifest.xml` / `Info.plist`, in-app account deletion flow, and Sign in with Apple when third-party social login is offered on iOS).

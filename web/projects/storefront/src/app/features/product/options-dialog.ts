@@ -24,7 +24,7 @@ import { Selection, matchVariant, missingOptions } from './variant-picker';
     >
       <div class="absolute inset-0 bg-ink/50" (click)="closed.emit()"></div>
       <div
-        class="relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-5 sm:rounded-2xl sm:p-7"
+        class="relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-lg bg-white p-5 sm:rounded-lg sm:p-7"
       >
         <button
           type="button"
@@ -50,7 +50,7 @@ import { Selection, matchVariant, missingOptions } from './variant-picker';
           (chosen)="chosen.emit($event)"
         />
         @if (variant()?.in_stock === false) {
-          <p class="mt-4 text-sm font-semibold text-red-700" role="alert">
+          <p class="mt-4 text-sm font-semibold text-error" role="alert">
             {{ 'product.outOfStock' | t }}
           </p>
         }

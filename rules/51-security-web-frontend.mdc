@@ -1,0 +1,31 @@
+---
+description: "Web frontend security rules: Angular XSS prevention, CSRF protection, CSP/Nginx headers, safe token handling, and SSR isolation."
+globs: ["web/projects/**/*.ts", "web/projects/**/*.html", "web/nginx-*.conf"]
+alwaysApply: false
+---
+
+# Web Frontend Security Rules (`web/`)
+
+## 1. Cross-Site Scripting (XSS) Prevention
+- **Trust Angular's Built-in Sanitization**: Never call `DomSanitizer.bypassSecurityTrustHtml`, `bypassSecurityTrustScript`, `bypassSecurityTrustUrl`, or `bypassSecurityTrustResourceUrl` unless the content has already been server-sanitized (`nh3`) and reviewed.
+- **No Dangerous DOM APIs**: Never use `eval()`, `new Function()`, `document.write()`, or direct `element.innerHTML = ...` with untrusted or API-sourced strings.
+- **Safe External Links**: Always pair `target="_blank"` with `rel="noopener noreferrer"` to prevent reverse tabnabbing.
+
+## 2. CSRF, Cookies & Auth State
+- **Cookie & CSRF Protection**: For cookie-backed auth/refresh endpoints, ensure cookies use `HttpOnly`, `Secure` (in production), and `SameSite=Lax` (or `Strict`), paired with double-submit CSRF tokens on state-changing requests.
+- **Clean Logout & Refresh**: On 401 refresh failure or user logout, immediately clear all in-memory tokens, cached user profile signals, and sensitive browser storage, then redirect to login.
+- **Admin Isolation**: Keep `projects/admin` strictly separated from `projects/storefront` and never expose staff-only endpoints, permissions, or admin URLs in storefront bundles.
+
+## 3. SSR Data Isolation (`projects/storefront/src/server.ts`)
+- Never store per-request auth tokens, cookies, or user-specific state in module-level singletons on the Express SSR server (prevents cross-user data leakage between concurrent SSR requests).
+- Never serialize secrets or internal server environment variables into Angular `TransferState` or HTML responses.
+- Keep `allowedHosts` and `SC_TRUSTED_PROXIES` properly configured to prevent Host-header poisoning during SSR.
+
+## 4. HTTP Security Headers & Nginx (`web/nginx-admin.conf`)
+- Enforce defensive headers at the reverse proxy/SSR layer:
+  - `X-Content-Type-Options: nosniff`
+  - `X-Frame-Options: DENY` (or `SAMEORIGIN` where needed)
+  - `Referrer-Policy: strict-origin-when-cross-origin`
+  - `X-Robots-Tag: noindex, nofollow` on the Admin SPA
+  - Content-Security-Policy (CSP) restricting script/style/connect/image origins without `unsafe-eval`
+- Keep `client_max_body_size` tightly bounded (e.g., `12m`, just above the API's `MAX_UPLOAD_MB=10`).

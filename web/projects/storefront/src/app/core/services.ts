@@ -4,6 +4,7 @@ import { Observable, shareReplay } from 'rxjs';
 import { Api } from './api';
 import {
   Address,
+  Area,
   BlogCategory,
   BlogPost,
   BlogPostSummary,
@@ -215,7 +216,10 @@ export class OrderService {
     return this.api.post(`/payments/${encodeURIComponent(code)}/initiate`, { phone });
   }
 
-  requestReturn(code: string, input: ReturnRequestInput): Observable<{ code: string; status: string }> {
+  requestReturn(
+    code: string,
+    input: ReturnRequestInput,
+  ): Observable<{ code: string; status: string }> {
     return this.api.post(`/me/orders/${encodeURIComponent(code)}/returns`, input);
   }
 
@@ -239,7 +243,7 @@ export class LocationService {
     return this.api.get('/locations/districts', { division: divisionId });
   }
 
-  areas(districtId: number): Observable<Place[]> {
+  areas(districtId: number): Observable<Area[]> {
     return this.api.get('/locations/areas', { district: districtId });
   }
 
@@ -268,6 +272,10 @@ export class AccountService {
 
   addAddress(input: AddressInput): Observable<Address> {
     return this.api.post('/me/addresses', input);
+  }
+
+  updateAddress(id: number, input: AddressInput): Observable<Address> {
+    return this.api.put(`/me/addresses/${id}`, input);
   }
 
   deleteAddress(id: number): Observable<unknown> {
@@ -345,7 +353,11 @@ export class ContentService {
     return this.api.get('/blog/categories');
   }
 
-  posts(page = 1, category?: string | null, q?: string | null): Observable<Paged<BlogPostSummary[]>> {
+  posts(
+    page = 1,
+    category?: string | null,
+    q?: string | null,
+  ): Observable<Paged<BlogPostSummary[]>> {
     return this.api.getPaged('/blog/posts', {
       page,
       limit: 12,

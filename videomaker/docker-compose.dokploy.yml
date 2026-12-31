@@ -1,0 +1,48 @@
+# The video service for Dokploy. No port is published: add a domain with HTTPS for port 8010 in Dokploy.
+services:
+  videomaker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      VM_ENV: production
+      VM_HOST: 0.0.0.0
+      VM_PORT: "8010"
+      VM_STAFF_PASSWORD: ${VM_STAFF_PASSWORD:?Set a staff password with at least 12 characters}
+      # The rest may stay blank: the defaults are in app/config.py, the meaning in .env.example.
+      VM_STAFF_USERNAME: ${VM_STAFF_USERNAME:-}
+      VM_TRUSTED_PROXIES: ${VM_TRUSTED_PROXIES:-}
+      VM_MAX_PARALLEL_JOBS: ${VM_MAX_PARALLEL_JOBS:-}
+      VM_MAX_REELS_PER_HOUR: ${VM_MAX_REELS_PER_HOUR:-}
+      VM_MAX_PAID_CALLS_PER_DAY: ${VM_MAX_PAID_CALLS_PER_DAY:-}
+      VM_MAX_UPLOAD_MB: ${VM_MAX_UPLOAD_MB:-}
+      VM_JOB_TTL_SECONDS: ${VM_JOB_TTL_SECONDS:-}
+      VM_VTON_BACKEND: ${VM_VTON_BACKEND:-}
+      VM_FASHN_API_KEY: ${VM_FASHN_API_KEY:-}
+      VM_REPLICATE_API_TOKEN: ${VM_REPLICATE_API_TOKEN:-}
+      VM_HF_TOKEN: ${VM_HF_TOKEN:-}
+      VM_HF_VTON_URL: ${VM_HF_VTON_URL:-}
+      VM_ALLOW_NETWORK_TTS: ${VM_ALLOW_NETWORK_TTS:-}
+      VM_RUN_VERIFY_ON_START: ${VM_RUN_VERIFY_ON_START:-}
+    expose:
+      - "8010"
+    volumes:
+      - videomaker_model_cache:/app/.model_cache
+    # Photos and videos are only ever in memory. Both sizes count towards mem_limit.
+    # Raise the second one, and mem_limit, when videos are kept much longer than 15 minutes.
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+      - /app/tmp:size=512m,mode=1777
+    read_only: true
+    init: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Two 1080p videos at the same time need about 1.1 GB and 170 threads.
+    mem_limit: 2g
+    pids_limit: 512
+    restart: unless-stopped
+
+volumes:
+  videomaker_model_cache:

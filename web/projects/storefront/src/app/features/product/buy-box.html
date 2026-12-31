@@ -1,25 +1,30 @@
 @let p = product();
-@if (p.brand) {
-  <p class="mb-1.5 text-sm font-medium text-muted">{{ p.brand.name }}</p>
-}
-<h1 class="text-[28px] leading-[1.15] wrap-break-word sm:text-4xl">{{ name() }}</h1>
+<div class="mb-1 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
+  @if (canBuy()) {
+    <span class="badge bg-success-soft text-success">{{ 'product.inStock' | t }}</span>
+  }
+  @if (p.review_count > 0) {
+    <button
+      type="button"
+      class="inline-flex min-h-8 items-center"
+      [attr.title]="'reviews.open' | t"
+      (click)="showReviews.emit()"
+    >
+      <sc-stars [rating]="+p.avg_rating" [count]="p.review_count" />
+      <span class="sr-only">{{ 'reviews.open' | t }}</span>
+    </button>
+  }
+  @if (p.brand) {
+    <span class="text-sm text-muted">{{ p.brand.name }}</span>
+  }
+</div>
+<h1 class="page-title wrap-break-word">{{ name() }}</h1>
 @if (p.name_bn && i18n.locale() === 'en') {
   <p class="mt-1 text-sm text-muted" lang="bn">{{ p.name_bn }}</p>
 }
-@if (p.review_count > 0) {
-  <button
-    type="button"
-    class="mt-1.5 inline-flex min-h-8 items-center"
-    [attr.title]="'reviews.open' | t"
-    (click)="showReviews.emit()"
-  >
-    <sc-stars [rating]="+p.avg_rating" [count]="p.review_count" />
-    <span class="sr-only">{{ 'reviews.open' | t }}</span>
-  </button>
-}
 
-<p class="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-  <span class="text-[26px] font-semibold leading-tight text-brand-600 sm:text-3xl">
+<p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+  <span class="font-serif text-2xl font-semibold text-plum lining-nums">
     @if (hasPriceRange()) {
       {{ p.price_min | taka }} – {{ p.price_max | taka }}
     } @else {
@@ -27,12 +32,17 @@
     }
   </span>
   @if (priceBefore(); as before) {
-    <s class="text-lg text-muted">{{ before | taka }}</s>
+    <s class="text-base text-muted">{{ before | taka }}</s>
+    @if (percentOff() > 0) {
+      <span class="badge bg-brand-100 text-brand-500">{{
+        'product.save' | t: { percent: percentOff() }
+      }}</span>
+    }
   }
   <span class="text-sm text-muted">/ {{ unitKey(p.unit) | t }}</span>
 </p>
 @if (p.short_description) {
-  <p class="mt-3 max-w-prose text-[15px] leading-relaxed text-gray-600">
+  <p class="mt-3 max-w-prose text-[15px] leading-relaxed text-muted">
     {{ p.short_description }}
   </p>
 }
@@ -40,7 +50,7 @@
 <div class="relative mt-6">
   <button
     type="button"
-    class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-600 underline-offset-4 hover:underline"
+    class="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand-500 underline-offset-4 hover:underline"
     [class]="p.attributes.length ? 'absolute -top-3 right-0 z-10' : ''"
     (click)="isSizeChartOpen.set(true)"
   >
@@ -62,7 +72,7 @@
 }
 
 @if (!p.in_stock && !variant()) {
-  <p class="mt-6 rounded-2xl bg-gray-100 px-4 py-3 font-semibold">
+  <p class="mt-6 rounded-card bg-gray-100 px-4 py-3 font-bold">
     {{ 'product.outOfStock' | t }}
   </p>
 }
@@ -70,7 +80,7 @@
   @if (!chosen.in_stock) {
     <sc-stock-alert class="mt-6" [slug]="p.slug" [variantId]="chosen.id" />
   } @else if (isLowOnStock()) {
-    <p class="mt-5 text-sm font-semibold text-amber-800">
+    <p class="mt-5 text-sm font-semibold text-warning">
       {{ 'product.lowStock' | t: { count: chosen.available } }}
     </p>
   }
@@ -91,47 +101,60 @@
       </p>
     }
   </div>
-  <div class="mt-4 grid grid-cols-2 gap-2.5" (scInView)="areButtonsInView.set($event)">
-    <button
-      type="button"
-      class="btn-outline h-13 px-3 text-[15px]"
-      [disabled]="cart.busy()"
-      (click)="buy('product.addToCart')"
-    >
-      <sc-icon name="shopping-bag" />{{ 'product.addToCart' | t }}
-    </button>
-    <button
-      type="button"
-      class="btn-primary h-13 px-3 text-[15px]"
-      [disabled]="cart.busy()"
-      (click)="buy('product.buyNow')"
-    >
-      {{ 'product.buyNow' | t }}
-    </button>
-    @if (whatsapp(); as href) {
-      <a
-        [href]="href"
-        target="_blank"
-        rel="noopener"
-        class="btn-whatsapp col-span-2 h-13 text-[15px]"
+  <div class="mt-4 space-y-3" (scInView)="areButtonsInView.set($event)">
+    <div class="flex gap-3">
+      <button
+        type="button"
+        class="btn-primary h-12 min-w-0 flex-1 px-3"
+        [disabled]="cart.busy()"
+        (click)="buy('product.addToCart')"
       >
-        <sc-icon name="whatsapp" class="size-6" />{{ 'order.whatsapp' | t }}
-      </a>
-    }
+        <sc-icon name="shopping-bag" />
+        <span
+          >{{ 'product.addToCart' | t }}
+          @if (!hasPriceRange()) {
+            — {{ total() | taka }}
+          }
+        </span>
+      </button>
+      <ng-container [ngTemplateOutlet]="heart" />
+    </div>
+    <div class="grid gap-3" [class.sm:grid-cols-2]="whatsapp()">
+      <button
+        type="button"
+        class="btn-outline h-12 px-3"
+        [disabled]="cart.busy()"
+        (click)="buy('product.buyNow')"
+      >
+        {{ 'product.buyNow' | t }}
+      </button>
+      @if (whatsapp(); as href) {
+        <a [href]="href" target="_blank" rel="noopener" class="btn-whatsapp h-12 px-3">
+          <sc-icon name="whatsapp" class="size-6" />{{ 'order.whatsapp' | t }}
+        </a>
+      }
+    </div>
   </div>
+} @else {
+  <div class="mt-4"><ng-container [ngTemplateOutlet]="heart" /></div>
 }
 
-<div class="mt-3 flex flex-wrap items-center gap-x-6 text-sm font-semibold">
+<ng-template #heart>
   <button
     type="button"
-    class="inline-flex min-h-11 items-center gap-2 transition hover:text-brand-600"
-    [class.text-brand-600]="isSaved()"
+    class="flex size-12 shrink-0 items-center justify-center rounded-full border border-line bg-white transition hover:border-brand-500 hover:text-brand-500"
+    [class]="isSaved() ? 'text-brand-500' : 'text-plum'"
     [attr.aria-label]="'product.addToWishlist' | t"
     [attr.aria-pressed]="isSaved()"
     (click)="toggleWishlist()"
   >
-    <sc-icon name="heart" [filled]="isSaved()" />{{ 'product.wishlist' | t }}
+    <sc-icon name="heart" [filled]="isSaved()" />
   </button>
+</ng-template>
+
+<sc-promises compact class="mt-6 block" [isReturnable]="canComeBack()" />
+
+<div class="mt-3 flex flex-wrap items-center gap-x-6 text-sm font-bold text-plum">
   @if (canCompare()) {
     <button
       type="button"
@@ -146,8 +169,6 @@
   }
   <sc-share-buttons [title]="name()" [path]="path()" />
 </div>
-
-<sc-promises compact class="mt-4 block" [isReturnable]="canComeBack()" />
 
 <!-- Real numbers only: distinct visitors in the last five minutes, and all page views so far -->
 <div class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">

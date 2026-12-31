@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { dragRect, fitWithin, fullCrop, hitTest, moveRect, resizeRect, validateImageFile } from './image-math';
+import {
+  dragRect,
+  fitWithin,
+  fullCrop,
+  hitTest,
+  moveRect,
+  resizeRect,
+  validateImageFile,
+} from './image-math';
 
 const BOUNDS = { w: 400, h: 300 };
 

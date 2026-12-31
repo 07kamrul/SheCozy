@@ -12,18 +12,18 @@ import { IconComponent } from '../../shared/icon';
   selector: 'sc-size-help',
   imports: [IconComponent, RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'container-sc mt-14 block sm:mt-20' },
+  host: { class: 'container-sc mt-12 block' },
   template: `
     <section
-      class="flex flex-col items-center gap-5 rounded-2xl border border-line bg-white px-5 py-8 text-center sm:px-8 md:flex-row md:text-left"
+      class="flex flex-col items-center gap-5 card-soft px-5 py-8 text-center sm:px-8 md:flex-row md:text-left"
     >
       <span
-        class="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-600"
+        class="flex size-16 shrink-0 items-center justify-center rounded-full bg-white text-brand-500"
       >
         <sc-icon name="ruler" class="size-7" />
       </span>
       <div class="md:mr-auto">
-        <h2 class="text-2xl leading-tight sm:text-3xl">{{ 'sizeHelp.title' | t }}</h2>
+        <h2 class="text-2xl leading-8">{{ 'sizeHelp.title' | t }}</h2>
         <p class="mt-1.5 max-w-lg text-muted">{{ 'sizeHelp.text' | t }}</p>
       </div>
       <div class="flex flex-wrap justify-center gap-3">

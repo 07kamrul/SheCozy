@@ -16,8 +16,8 @@ import { IconComponent } from '../../shared/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <form class="card p-4 sm:p-5" novalidate (submit)="send($event)">
-      <p class="font-semibold">{{ 'stock.soldOut' | t }}</p>
+    <form class="card-soft p-4 sm:p-5" novalidate (submit)="send($event)">
+      <p class="font-bold">{{ 'stock.soldOut' | t }}</p>
       <label class="mb-3 block text-sm text-muted" for="stock-alert-phone">
         {{ 'stock.alert' | t }}
       </label>

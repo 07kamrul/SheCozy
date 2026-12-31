@@ -32,6 +32,29 @@ export const ORDER_STATUS_LABELS: Record<string, string> = {
   cancelled: 'Cancelled',
 };
 
+const PAYMENT_LABELS: Readonly<Record<string, string>> = {
+  cod: 'Cash on delivery',
+  bkash: 'bKash',
+  sslcommerz: 'Card / Mobile banking',
+};
+
+export function paymentLabel(method: string): string {
+  return PAYMENT_LABELS[method] ?? method;
+}
+
+/** True for a step that did not bring the order to the shopper. */
+export function hasFailed(status: string): boolean {
+  return ['cancelled', 'returned', 'delivery_failed'].includes(status);
+}
+
+/** Colours of the badge that shows the state of an order. */
+export function statusLook(status: string): string {
+  if (hasFailed(status)) return 'bg-error-soft text-error';
+  if (['pending', 'payment_pending', 'on_hold'].includes(status))
+    return 'bg-warning-soft text-warning';
+  return 'bg-success-soft text-success';
+}
+
 @Pipe({ name: 'orderStatus' })
 export class OrderStatusPipe implements PipeTransform {
   transform(status: string): string {

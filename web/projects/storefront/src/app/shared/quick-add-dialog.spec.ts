@@ -97,7 +97,7 @@ describe('QuickAddDialogComponent', () => {
     const fixture = create();
     click(fixture, 'Rose');
     click(fixture, 'One more');
-    click(fixture, 'Add to cart');
+    click(fixture, 'Add to bag');
     await fixture.whenStable();
     expect(cart.add).toHaveBeenCalledWith(5, 2);
     expect(store.close).toHaveBeenCalled();

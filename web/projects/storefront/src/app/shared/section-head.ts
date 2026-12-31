@@ -8,11 +8,11 @@ import { IconComponent } from './icon';
   selector: 'sc-section-head',
   imports: [IconComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'mb-5 flex items-end justify-between gap-4 sm:mb-7' },
+  host: { class: 'mb-5 flex items-end justify-between gap-4 sm:mb-6' },
   template: `
     <div class="min-w-0">
       @if (title()) {
-        <h2 class="text-[26px] leading-tight sm:text-4xl">{{ title() }}</h2>
+        <h2 class="text-2xl leading-8">{{ title() }}</h2>
       }
       <ng-content />
     </div>
@@ -20,7 +20,7 @@ import { IconComponent } from './icon';
       <a
         [routerLink]="to"
         [queryParams]="params()"
-        class="group inline-flex shrink-0 items-center gap-1.5 py-1 text-sm font-semibold text-brand-600"
+        class="group inline-flex shrink-0 items-center gap-1.5 py-1 text-sm font-bold text-brand-500 hover:text-brand-600"
         [attr.aria-label]="linkText() + ': ' + title()"
       >
         {{ linkText() }}

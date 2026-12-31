@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, output, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  effect,
+  inject,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
@@ -14,59 +23,188 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
   selector: 'sc-password-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form class="mt-6 space-y-4" (submit)="$event.preventDefault(); submit()">
+    <form class="mt-5 space-y-4" (submit)="$event.preventDefault(); submit()">
       @switch (mode()) {
         @case ('login') {
           <label class="block">
             <span class="label">Mobile number or email</span>
-            <input class="input" autocomplete="username" [value]="identifier()" (input)="identifier.set($any($event.target).value)" />
+            <input
+              class="input"
+              autocomplete="username"
+              [value]="identifier()"
+              (input)="identifier.set($any($event.target).value)"
+            />
           </label>
           <label class="block">
             <span class="label">Password</span>
-            <input class="input" type="password" autocomplete="current-password" [value]="password()" (input)="password.set($any($event.target).value)" />
+            <input
+              class="input"
+              type="password"
+              autocomplete="current-password"
+              [value]="password()"
+              (input)="password.set($any($event.target).value)"
+            />
           </label>
-          <button class="btn-primary w-full py-3" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+          <button class="btn-primary w-full" [disabled]="busy()">
+            {{ busy() ? 'Signing in…' : 'Sign in' }}
+          </button>
           <div class="flex justify-between text-sm">
-            <button type="button" class="text-brand-600 underline" (click)="mode.set('forgot')">Forgot password?</button>
-            <button type="button" class="text-brand-600 underline" (click)="mode.set('register')">Create account</button>
+            <button
+              type="button"
+              class="min-h-8 font-bold text-brand-500 underline-offset-4 hover:underline"
+              (click)="mode.set('forgot')"
+            >
+              Forgot password?
+            </button>
+            <button
+              type="button"
+              class="min-h-8 font-bold text-brand-500 underline-offset-4 hover:underline"
+              (click)="mode.set('register')"
+            >
+              Create account
+            </button>
           </div>
         }
         @case ('register') {
-          <label class="block"><span class="label">Full name</span>
-            <input class="input" autocomplete="name" maxlength="120" [value]="fullName()" (input)="fullName.set($any($event.target).value)" /></label>
-          <label class="block"><span class="label">Mobile number</span>
-            <input class="input" type="tel" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="16" [value]="phone()" (input)="phone.set($any($event.target).value)" /></label>
-          <label class="block"><span class="label">Email (optional)</span>
-            <input class="input" type="email" autocomplete="email" [value]="email()" (input)="email.set($any($event.target).value)" /></label>
-          <label class="block"><span class="label">Password (8+ characters)</span>
-            <input class="input" type="password" autocomplete="new-password" maxlength="128" [value]="password()" (input)="password.set($any($event.target).value)" /></label>
-          <button class="btn-primary w-full py-3" [disabled]="busy()">{{ busy() ? 'Sending code…' : 'Create account' }}</button>
-          <button type="button" class="w-full text-sm text-brand-600 underline" (click)="mode.set('login')">I already have an account</button>
+          <label class="block"
+            ><span class="label">Full name</span>
+            <input
+              class="input"
+              autocomplete="name"
+              maxlength="120"
+              [value]="fullName()"
+              (input)="fullName.set($any($event.target).value)"
+          /></label>
+          <label class="block"
+            ><span class="label">Mobile number</span>
+            <input
+              class="input"
+              type="tel"
+              autocomplete="tel"
+              placeholder="01XXXXXXXXX"
+              maxlength="16"
+              [value]="phone()"
+              (input)="phone.set($any($event.target).value)"
+          /></label>
+          <label class="block"
+            ><span class="label">Email (optional)</span>
+            <input
+              class="input"
+              type="email"
+              autocomplete="email"
+              [value]="email()"
+              (input)="email.set($any($event.target).value)"
+          /></label>
+          <label class="block"
+            ><span class="label">Password (8+ characters)</span>
+            <input
+              class="input"
+              type="password"
+              autocomplete="new-password"
+              maxlength="128"
+              [value]="password()"
+              (input)="password.set($any($event.target).value)"
+          /></label>
+          <button class="btn-primary w-full" [disabled]="busy()">
+            {{ busy() ? 'Sending code…' : 'Create account' }}
+          </button>
+          <button
+            type="button"
+            class="w-full text-sm min-h-8 font-bold text-brand-500 underline-offset-4 hover:underline"
+            (click)="mode.set('login')"
+          >
+            I already have an account
+          </button>
         }
         @case ('register-code') {
-          <p class="text-sm">Code sent to <b>{{ phone() }}</b></p>
-          <label class="block"><span class="label">6-digit code</span>
-            <input #registerCode class="input text-center text-lg tracking-[0.5em]" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [value]="code()" (input)="code.set($any($event.target).value)" /></label>
-          <button class="btn-primary w-full py-3" [disabled]="busy()">{{ busy() ? 'Creating…' : 'Create account' }}</button>
+          <p class="text-sm">
+            Code sent to <b>{{ phone() }}</b>
+          </p>
+          <label class="block"
+            ><span class="label">6-digit code</span>
+            <input
+              #registerCode
+              class="input text-center text-lg tracking-[0.5em]"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              [value]="code()"
+              (input)="code.set($any($event.target).value)"
+          /></label>
+          <button class="btn-primary w-full" [disabled]="busy()">
+            {{ busy() ? 'Creating…' : 'Create account' }}
+          </button>
           <div class="flex justify-between text-sm">
-            <button type="button" class="text-brand-600 underline" (click)="mode.set('register')">Change details</button>
-            <button type="button" class="text-brand-600 underline" [disabled]="busy()" (click)="sendRegisterCode()">Resend code</button>
+            <button
+              type="button"
+              class="min-h-8 font-bold text-brand-500 underline-offset-4 hover:underline"
+              (click)="mode.set('register')"
+            >
+              Change details
+            </button>
+            <button
+              type="button"
+              class="min-h-8 font-bold text-brand-500 underline-offset-4 hover:underline"
+              [disabled]="busy()"
+              (click)="sendRegisterCode()"
+            >
+              Resend code
+            </button>
           </div>
         }
         @case ('forgot') {
-          <p class="text-sm text-muted">Enter your mobile number and we will text you a 6-digit code to set a new password.</p>
-          <label class="block"><span class="label">Mobile number</span>
-            <input class="input" type="tel" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="16" [value]="phone()" (input)="phone.set($any($event.target).value)" /></label>
-          <button class="btn-primary w-full py-3" [disabled]="busy()">{{ busy() ? 'Sending…' : 'Send code' }}</button>
-          <button type="button" class="w-full text-sm text-brand-600 underline" (click)="mode.set('login')">Back to sign in</button>
+          <p class="text-sm text-muted">
+            Enter your mobile number and we will text you a 6-digit code to set a new password.
+          </p>
+          <label class="block"
+            ><span class="label">Mobile number</span>
+            <input
+              class="input"
+              type="tel"
+              autocomplete="tel"
+              placeholder="01XXXXXXXXX"
+              maxlength="16"
+              [value]="phone()"
+              (input)="phone.set($any($event.target).value)"
+          /></label>
+          <button class="btn-primary w-full" [disabled]="busy()">
+            {{ busy() ? 'Sending…' : 'Send code' }}
+          </button>
+          <button
+            type="button"
+            class="w-full text-sm min-h-8 font-bold text-brand-500 underline-offset-4 hover:underline"
+            (click)="mode.set('login')"
+          >
+            Back to sign in
+          </button>
         }
         @case ('reset') {
-          <p class="text-sm">Code sent to <b>{{ phone() }}</b></p>
-          <label class="block"><span class="label">6-digit code</span>
-            <input class="input text-center text-lg tracking-[0.5em]" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [value]="code()" (input)="code.set($any($event.target).value)" /></label>
-          <label class="block"><span class="label">New password (8+ characters)</span>
-            <input class="input" type="password" autocomplete="new-password" maxlength="128" [value]="password()" (input)="password.set($any($event.target).value)" /></label>
-          <button class="btn-primary w-full py-3" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Set new password' }}</button>
+          <p class="text-sm">
+            Code sent to <b>{{ phone() }}</b>
+          </p>
+          <label class="block"
+            ><span class="label">6-digit code</span>
+            <input
+              class="input text-center text-lg tracking-[0.5em]"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              [value]="code()"
+              (input)="code.set($any($event.target).value)"
+          /></label>
+          <label class="block"
+            ><span class="label">New password (8+ characters)</span>
+            <input
+              class="input"
+              type="password"
+              autocomplete="new-password"
+              maxlength="128"
+              [value]="password()"
+              (input)="password.set($any($event.target).value)"
+          /></label>
+          <button class="btn-primary w-full" [disabled]="busy()">
+            {{ busy() ? 'Saving…' : 'Set new password' }}
+          </button>
         }
       }
     </form>
@@ -126,7 +264,12 @@ export class PasswordPanelComponent {
   private async continueRegistration(): Promise<void> {
     const phone = normalizePhone(this.phone());
     const problem = registerProblem(
-      { fullName: this.fullName(), phone: this.phone(), email: this.email(), password: this.password() },
+      {
+        fullName: this.fullName(),
+        phone: this.phone(),
+        email: this.email(),
+        password: this.password(),
+      },
       phone !== null,
     );
     if (problem) return this.toasts.error(problem);

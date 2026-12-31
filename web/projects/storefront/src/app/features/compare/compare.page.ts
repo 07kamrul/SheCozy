@@ -13,6 +13,7 @@ import { Seo } from '../../core/seo';
 import { CatalogService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
+import { QuickAddStore } from '../../shared/quick-add.store';
 import { PageHeadComponent } from '../../shared/page-head';
 import { StarsComponent } from '../../shared/stars';
 import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-views';
@@ -41,53 +42,45 @@ import { attributeLabels } from './compare-rows';
       } @else if (!details.hasValue()) {
         <div class="skeleton h-72"></div>
       } @else {
-        <div class="overflow-x-auto">
+        <div class="card relative overflow-x-auto">
           <table class="w-full min-w-[40rem] border-collapse text-sm">
-            <tbody>
+            <thead class="bg-brand-100">
               <tr>
-                <th scope="row" class="w-28 p-2 text-left align-top"></th>
+                <td class="w-28 p-4 lg:w-44"></td>
                 @for (p of products(); track p.id) {
-                  <td class="w-1/4 min-w-40 p-2 align-top">
-                    <a [routerLink]="['/product', p.slug]" class="block">
+                  <th scope="col" class="min-w-40 p-4 text-left align-top">
+                    <a [routerLink]="['/product', p.slug]" class="block max-w-48">
                       <span
-                        class="relative mb-2 block aspect-[3/4] overflow-hidden rounded-xl bg-brand-50"
+                        class="relative mb-3 block aspect-[3/4] overflow-hidden rounded-md bg-white"
                       >
                         <img
                           [ngSrc]="p.images[0]?.url || placeholder"
-                          [alt]="p.name_en"
+                          alt=""
                           fill
                           sizes="25vw"
                           class="object-cover"
                         />
                       </span>
-                      <span class="font-semibold hover:text-brand-600">{{
+                      <span class="text-base font-bold text-plum hover:text-brand-600">{{
                         i18n.pick(p.name_en, p.name_bn)
                       }}</span>
                     </a>
                     <button
                       type="button"
-                      class="mt-1 text-xs font-semibold text-muted underline hover:text-brand-600"
+                      class="mt-1 min-h-8 text-xs font-bold text-muted underline underline-offset-4 hover:text-brand-600"
                       (click)="compare.remove(p.id)"
                     >
                       {{ 'compare.remove' | t }}
                     </button>
-                  </td>
+                  </th>
                 }
               </tr>
-              @for (row of rows(); track row.label) {
-                <tr class="border-t border-line">
-                  <th scope="row" class="p-2 text-left align-top font-semibold">{{ row.label }}</th>
-                  @for (cell of row.cells; track $index) {
-                    <td class="p-2 align-top">{{ cell }}</td>
-                  }
-                </tr>
-              }
+            </thead>
+            <tbody>
               <tr class="border-t border-line">
-                <th scope="row" class="p-2 text-left align-top font-semibold">
-                  {{ 'compare.price' | t }}
-                </th>
+                <th scope="row" [class]="rowName">{{ 'compare.price' | t }}</th>
                 @for (p of products(); track p.id) {
-                  <td class="p-2 align-top font-bold text-brand-600">
+                  <td class="p-4 align-top font-bold text-brand-500">
                     {{ p.price_min | taka }}
                     @if (p.price_min !== p.price_max) {
                       – {{ p.price_max | taka }}
@@ -95,16 +88,43 @@ import { attributeLabels } from './compare-rows';
                   </td>
                 }
               </tr>
+              @for (row of rows(); track row.label) {
+                <tr class="border-t border-line">
+                  <th scope="row" [class]="rowName">{{ row.label }}</th>
+                  @for (cell of row.cells; track $index) {
+                    <td class="p-4 align-top">{{ cell }}</td>
+                  }
+                </tr>
+              }
               <tr class="border-t border-line">
-                <th scope="row" class="p-2 text-left align-top font-semibold">
-                  {{ 'compare.rating' | t }}
-                </th>
+                <th scope="row" [class]="rowName">{{ 'compare.rating' | t }}</th>
                 @for (p of products(); track p.id) {
-                  <td class="p-2 align-top">
+                  <td class="p-4 align-top">
                     @if (p.review_count > 0) {
                       <sc-stars [rating]="+p.avg_rating" [count]="p.review_count" />
                     } @else {
                       –
+                    }
+                  </td>
+                }
+              </tr>
+              <tr class="border-t border-line">
+                <td class="p-4"></td>
+                @for (p of products(); track p.id) {
+                  <td class="p-4 align-top">
+                    @if (p.in_stock) {
+                      <button
+                        type="button"
+                        class="btn-primary px-5"
+                        [attr.aria-label]="
+                          'card.add' | t: { name: i18n.pick(p.name_en, p.name_bn) }
+                        "
+                        (click)="quickAdd.start(p)"
+                      >
+                        {{ 'card.quickAdd' | t }}
+                      </button>
+                    } @else {
+                      <span class="font-bold text-muted">{{ 'product.outOfStock' | t }}</span>
                     }
                   </td>
                 }
@@ -119,6 +139,8 @@ import { attributeLabels } from './compare-rows';
 export class ComparePage {
   private readonly catalog = inject(CatalogService);
   protected readonly compare = inject(CompareStore);
+  protected readonly quickAdd = inject(QuickAddStore);
+  protected readonly rowName = 'p-4 text-left align-top font-bold text-plum';
   protected readonly i18n = inject(I18nStore);
   protected readonly placeholder = PLACEHOLDER_IMAGE;
 

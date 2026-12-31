@@ -1,0 +1,36 @@
+---
+description: "Core SheCozy monorepo architecture, domain invariants, clean code principles, and cross-stack contracts."
+globs: []
+alwaysApply: true
+---
+
+# SheCozy Monorepo Architecture & Clean Code Rules
+
+You are working on **SheCozy**, a full-stack e-commerce platform (Bangladesh market, BDT currency) structured as a multi-surface monorepo.
+
+## 1. Monorepo Layout
+- `backend/`: Python 3.12+ FastAPI REST API, SQLAlchemy 2.0, PostgreSQL 16 (`psycopg`), Alembic, Redis, Celery 5, Pytest, Ruff, Mypy (`uv` lockfile).
+- `web/`: Angular 22 multi-project CLI workspace with two applications:
+  - `web/projects/storefront/` — SSR + PWA storefront (`sc-` selector prefix, Express 5 SSR).
+  - `web/projects/admin/` — Client-side admin dashboard SPA (`sca-` selector prefix).
+- `mobile/`: Flutter (Dart 3.14) mobile app (`shecozy_app`) using `flutter_bloc` + `equatable`.
+- `infra/`: Docker Compose (`infra/docker-compose.yml`), environment template (`infra/.env.example`), smoke and catalog-check scripts.
+- `.github/workflows/`: CI pipelines (`backend.yml` with tests, ruff, ≥80% coverage, and full deploy rehearsal).
+- `docs/`: Architecture, business plan, API specs, and operational runbooks.
+
+## 2. Clean Code & Modularity
+- **Readability First**: Write self-documenting code with clear, intention-revealing names. Avoid overly clever one-liners or premature abstractions.
+- **Single Responsibility**: Keep functions, components, services, and widgets small and focused on one responsibility.
+- **Guard Clauses**: Handle edge cases and validation failures early with guard clauses and explicit errors rather than deeply nested `if`/`else` blocks.
+- **No Silent Failures**: Never swallow exceptions or promise rejections silently. Propagate structured errors or log them with actionable context.
+- **Match the Actual Codebase**: Always inspect existing neighboring modules before introducing new patterns, packages, or folder conventions.
+
+## 3. SheCozy Domain Invariants
+- **Currency & Money**: Currency is BDT (`৳`). Never use IEEE-754 floating-point math for money; store and compute monetary values with `Decimal` on the backend and serialize amounts as strings (e.g. `"1250.00"`).
+- **Phone Normalization**: Normalize Bangladesh phone numbers to E.164 format (`+8801...`) at API boundaries.
+- **API Contract & Envelope**:
+  - Storefront APIs live under `/api/v1/*`; staff/admin APIs live under `/api/v1/admin/*`.
+  - Follow the project's established response envelope (`success`, `data`, `error`, `meta`) in `backend/app/core/responses.py` and `backend/app/core/errors.py`.
+  - Keep `docs/openapi.json`, web API clients, and mobile models in sync when changing request/response contracts.
+- **Catalog Sync Safety**: Any scraped or copied catalog imported via `SC_CATALOG_SYNC_ON_START` or `backend/scripts/` MUST arrive as `draft` (never auto-published) and respect `docs/15-catalog-import-runbook.md` and `infra/catalog_check.sh`.
+- **Idempotency**: Critical write operations (order creation, payment initiation, webhook processing, catalog sync) must be idempotent and safe to retry.

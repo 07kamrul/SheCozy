@@ -2,10 +2,12 @@
 
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import select
 
 from app.modules.inventory.models import InventoryLevel
 from app.modules.orders.models import CustomerBlocklist
+from app.modules.promotions.models import Coupon
 from tests.factories import headers_for, make_catalog, make_locations, make_staff
 
 PHONE = "01712345678"
@@ -94,6 +96,83 @@ async def test_cod_order_reserves_stock_and_is_idempotent(client, db):
     assert tr.json()["data"]["status"] == "pending"
     bad = await client.get("/api/v1/orders/track", params={"code": order["code"], "phone": "01799999999"})
     assert bad.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param({"coupon_code": "SAVE50"}, id="coupon"),
+        pytest.param({"note": "Call before delivery"}, id="note"),
+        pytest.param({"customer": {"name": "Another Buyer", "phone": PHONE}}, id="name"),
+        pytest.param({"customer": {"name": "Test Buyer", "phone": "01812345678"}}, id="phone"),
+        pytest.param({"payment_method": "bkash"}, id="payment method"),
+    ],
+)
+async def test_same_key_for_another_order_is_refused(client, db, change):
+    loc, cat = await _setup(db)
+    vid = cat["variant"].id
+    body = _order_body(loc["inside_area"], vid)
+    h = {"Idempotency-Key": "retry-1"}
+    code = (await client.post("/api/v1/orders", json=body, headers=h)).json()["data"]["order"]["code"]
+
+    again = await client.post("/api/v1/orders", json={**body, **change}, headers=h)
+
+    assert again.status_code == 409, again.text
+    error = again.json()["error"]
+    assert error["code"] == "ORDER_ALREADY_PLACED"
+    assert code in error["message"]
+    assert error["details"] == {"order_code": code}
+    assert await _stock(db, vid) == (10, 1)
+
+
+async def test_same_key_for_other_items_or_another_address_is_refused(client, db):
+    loc, cat = await _setup(db)
+    vid, inside = cat["variant"].id, loc["inside_area"]
+    h = {"Idempotency-Key": "retry-2"}
+    await client.post("/api/v1/orders", json=_order_body(inside, vid), headers=h)
+
+    more_items = await client.post("/api/v1/orders", json=_order_body(inside, vid, 2), headers=h)
+    elsewhere = await client.post("/api/v1/orders", json=_order_body(loc["outside_area"], vid), headers=h)
+
+    assert [r.status_code for r in (more_items, elsewhere)] == [409, 409]
+
+
+@pytest.mark.parametrize("sent", ["SAVE50", " save50", "", None])
+async def test_retry_from_the_bag_returns_the_order_with_its_coupon(client, db, sent):
+    """The first request empties the bag, so the retry can only be recognised by its key."""
+    loc, cat = await _setup(db)
+    db.add(Coupon(code="SAVE50", type="fixed", value=Decimal("50")))
+    await db.commit()
+    token = (await client.post("/api/v1/cart")).json()["data"]["token"]
+    h = {"X-Cart-Token": token, "Idempotency-Key": "retry-3"}
+    await client.post("/api/v1/cart/items", json={"variant_id": cat["variant"].id, "qty": 1}, headers=h)
+    await client.post("/api/v1/cart/coupon", json={"code": "SAVE50"}, headers=h)
+    body = {**_order_body(loc["inside_area"], cat["variant"].id), "coupon_code": sent}
+    del body["buy_now"]
+
+    first = await client.post("/api/v1/orders", json=body, headers=h)
+    again = await client.post("/api/v1/orders", json=body, headers=h)
+
+    assert first.status_code == 201, first.text
+    assert again.status_code == 201, again.text
+    assert again.json()["data"]["order"]["code"] == first.json()["data"]["order"]["code"]
+    assert again.json()["data"]["order"]["grand_total"] == "670.00"
+
+
+async def test_same_key_with_the_coupon_taken_away_is_refused(client, db):
+    """Named items never use the coupon of the bag, so an order without it is another order."""
+    loc, cat = await _setup(db)
+    db.add(Coupon(code="SAVE50", type="fixed", value=Decimal("50")))
+    await db.commit()
+    body = _order_body(loc["inside_area"], cat["variant"].id)
+    h = {"Idempotency-Key": "retry-4"}
+
+    first = await client.post("/api/v1/orders", json={**body, "coupon_code": "SAVE50"}, headers=h)
+    again = await client.post("/api/v1/orders", json=body, headers=h)
+
+    assert first.status_code == 201, first.text
+    assert again.status_code == 409, again.text
+    assert again.json()["error"]["code"] == "ORDER_ALREADY_PLACED"
 
 
 async def test_large_cod_order_requires_otp(client, db):

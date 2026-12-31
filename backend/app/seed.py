@@ -33,7 +33,7 @@ from app.modules.catalog.models import (
 from app.modules.content.models import BlogCategory, BlogPost, Faq, Page, Setting
 from app.modules.content.starter import add_faqs, add_pages, add_posts, add_web_home
 from app.modules.inventory.models import InventoryLevel, Warehouse
-from app.modules.locations.models import Area, District, Division, ShippingZone
+from app.modules.locations.models import OTHER_AREA, OTHER_AREA_BN, Area, District, Division, ShippingZone
 from app.modules.notifications.models import NotificationTemplate
 from app.modules.notifications.service import DEFAULT_INAPP, DEFAULT_SMS
 from app.modules.promotions.models import HomeSection
@@ -56,6 +56,11 @@ DIVISIONS: dict[str, list[str]] = {
         "Munshiganj",
         "Tangail",
         "Kishoreganj",
+        "Faridpur",
+        "Gopalganj",
+        "Madaripur",
+        "Rajbari",
+        "Shariatpur",
     ],
     "Chattogram": [
         "Chattogram",
@@ -66,8 +71,22 @@ DIVISIONS: dict[str, list[str]] = {
         "Rangamati",
         "Bandarban",
         "Khagrachhari",
+        "Brahmanbaria",
+        "Chandpur",
+        "Lakshmipur",
     ],
-    "Khulna": ["Khulna", "Jashore", "Satkhira", "Bagerhat", "Kushtia", "Chuadanga", "Meherpur", "Jhenaidah"],
+    "Khulna": [
+        "Khulna",
+        "Jashore",
+        "Satkhira",
+        "Bagerhat",
+        "Kushtia",
+        "Chuadanga",
+        "Meherpur",
+        "Jhenaidah",
+        "Magura",
+        "Narail",
+    ],
     "Rajshahi": [
         "Rajshahi",
         "Bogura",
@@ -94,6 +113,11 @@ DIVISIONS: dict[str, list[str]] = {
 }
 
 DHAKA_CITY = {"Dhaka": "inside_dhaka", "Gazipur": "inside_dhaka", "Narayanganj": "inside_dhaka"}
+CITY_AREAS = {
+    "Dhaka": ["Mirpur", "Dhanmondi", "Uttara", "Bashundhara", "Motijheel", "Old Dhaka"],
+    "Gazipur": ["Tongi", "Sreepur"],
+    "Narayanganj": ["Siddhirganj", "Fatullah"],
+}
 
 ATTRS = {
     "size": ["32", "34", "36", "38", "40", "Free Size"],
@@ -245,10 +269,24 @@ MORE_TO_LOVE_LIMIT = 12
 
 
 async def _seed_locations(db: AsyncSession) -> None:
-    if (await db.execute(select(func.count()).select_from(Division))).scalar_one():
-        return
-    zones = {
-        c: ShippingZone(
+    """Zones and city areas for a new shop. An older shop only gets the districts and areas it lacks."""
+    is_new = not (await db.execute(select(func.count()).select_from(Division))).scalar_one()
+    if is_new:
+        db.add_all(_default_zones())
+    districts = await _add_missing_districts(db)
+    zones = {z.code: z.id for z in (await db.execute(select(ShippingZone))).scalars()}
+    if is_new:
+        db.add_all(
+            Area(district_id=districts[city], name_en=a, name_bn=a, shipping_zone_id=zones[DHAKA_CITY[city]])
+            for city, areas in CITY_AREAS.items()
+            for a in areas
+        )
+    await _add_missing_other_areas(db, districts, zones)
+
+
+def _default_zones() -> list[ShippingZone]:
+    return [
+        ShippingZone(
             code=c,
             name=n,
             base_fee=Decimal(f),
@@ -262,35 +300,48 @@ async def _seed_locations(db: AsyncSession) -> None:
             ("suburban_dhaka", "Dhaka Suburbs", "100", 2, 3),
             ("outside_dhaka", "Outside Dhaka", "130", 2, 4),
         ]
-    }
-    db.add_all(zones.values())
-    area_zone_for_district: dict[str, str] = {}
-    for div_name, districts in DIVISIONS.items():
-        div = Division(name_en=div_name, name_bn=div_name)
-        db.add(div)
-        for d_name in districts:
-            area_zone_for_district[d_name] = DHAKA_CITY.get(d_name, "outside_dhaka")
+    ]
+
+
+async def _add_missing_districts(db: AsyncSession) -> dict[str, int]:
+    """All districts by name, after adding those of DIVISIONS that are not there yet."""
+    divisions = {d.name_en: d for d in (await db.execute(select(Division))).scalars()}
+    added = {name: Division(name_en=name, name_bn=name) for name in DIVISIONS if name not in divisions}
+    db.add_all(added.values())
     await db.flush()
-    divisions = {d.name_en: d.id for d in (await db.execute(select(Division))).scalars()}
-    for div_name, districts in DIVISIONS.items():
-        for d_name in districts:
-            db.add(District(division_id=divisions[div_name], name_en=d_name, name_bn=d_name))
+    divisions |= added
+    known = set((await db.execute(select(District.name_en))).scalars())
+    db.add_all(
+        District(division_id=divisions[division].id, name_en=name, name_bn=name)
+        for division, names in DIVISIONS.items()
+        for name in names
+        if name not in known
+    )
     await db.flush()
-    districts = {d.name_en: d.id for d in (await db.execute(select(District))).scalars()}
-    for city, areas in {
-        "Dhaka": ["Mirpur", "Dhanmondi", "Uttara", "Bashundhara", "Motijheel", "Old Dhaka"],
-        "Gazipur": ["Tongi", "Sreepur"],
-        "Narayanganj": ["Siddhirganj", "Fatullah"],
-    }.items():
-        for a in areas:
-            db.add(
-                Area(
-                    district_id=districts[city],
-                    name_en=a,
-                    name_bn=a,
-                    shipping_zone_id=zones[area_zone_for_district[city]].id,
-                )
+    return {d.name_en: d.id for d in (await db.execute(select(District))).scalars()}
+
+
+async def _add_missing_other_areas(
+    db: AsyncSession, districts: dict[str, int], zones: dict[str, int]
+) -> None:
+    """One more area per district, for everywhere that is not listed. Orders can't be placed without one."""
+    have_one = set((await db.execute(select(Area.district_id).where(Area.name_en == OTHER_AREA))).scalars())
+    for name, district_id in districts.items():
+        zone = DHAKA_CITY.get(name, "outside_dhaka")
+        if district_id in have_one:
+            continue
+        if zone not in zones:
+            print(f"No delivery to all of {name}: the shipping zone '{zone}' is missing")
+            continue
+        db.add(
+            Area(
+                district_id=district_id,
+                name_en=OTHER_AREA,
+                name_bn=OTHER_AREA_BN,
+                shipping_zone_id=zones[zone],
             )
+        )
+    await db.flush()
 
 
 async def _seed_catalog(db: AsyncSession) -> None:

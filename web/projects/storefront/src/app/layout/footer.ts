@@ -47,18 +47,19 @@ const COLUMNS: readonly { title: MessageKey; links: readonly FooterLink[] }[] = 
   imports: [IconComponent, NewsletterFormComponent, PromisesComponent, RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="container-sc pb-16 pt-12" [attr.aria-label]="'promise.label' | t">
-      <sc-promises />
+    <section
+      class="mt-16 border-y border-line bg-brand-100"
+      [attr.aria-label]="'promise.label' | t"
+    >
+      <sc-promises class="container-sc block py-8" />
     </section>
 
-    <footer
-      class="lace-above bg-ink text-sm text-brand-50 [--lace:var(--color-ink)] [&_:focus-visible]:outline-brand-100"
-    >
+    <footer class="bg-plum text-sm text-brand-50 [&_:focus-visible]:outline-brand-100">
       <div
         class="container-sc grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-[1.4fr_1fr_1fr_1.4fr] lg:gap-10"
       >
         <div class="col-span-2 space-y-4 lg:col-span-1">
-          <p class="font-serif text-3xl text-white">{{ i18n.storeName() }}</p>
+          <p class="font-serif text-2xl font-semibold text-white">{{ i18n.storeName() }}</p>
           <p class="max-w-sm leading-relaxed">{{ 'footer.about' | t }}</p>
           <ul class="space-y-1">
             @if (brand().phone; as phone) {
@@ -102,13 +103,13 @@ const COLUMNS: readonly { title: MessageKey; links: readonly FooterLink[] }[] = 
 
         @for (column of columns; track column.title) {
           <nav [attr.aria-label]="column.title | t">
-            <h2 class="mb-3 font-serif text-lg text-white">{{ column.title | t }}</h2>
+            <h2 class="mb-2 font-sans text-base font-bold text-white">{{ column.title | t }}</h2>
             <ul>
               @for (link of column.links; track link.path) {
                 <li>
                   <a
                     [routerLink]="link.path"
-                    class="inline-block py-1.5 underline-offset-4 hover:text-white hover:underline"
+                    class="inline-flex min-h-10 items-center underline-offset-4 hover:text-white hover:underline"
                     >{{ link.label | t }}</a
                   >
                 </li>
@@ -119,10 +120,10 @@ const COLUMNS: readonly { title: MessageKey; links: readonly FooterLink[] }[] = 
 
         <div class="col-span-2 space-y-4 lg:col-span-1">
           <div>
-            <h2 class="mb-1 font-serif text-lg text-white">{{ 'footer.offers' | t }}</h2>
+            <h2 class="mb-1 font-sans text-base font-bold text-white">{{ 'footer.offers' | t }}</h2>
             <p>{{ 'footer.offersText' | t }}</p>
           </div>
-          <sc-newsletter-form [dark]="true" />
+          <sc-newsletter-form [dark]="true" class="block" />
           @if (apps().android || apps().ios) {
             <div class="flex flex-wrap gap-2 text-xs font-semibold">
               @if (apps().android; as href) {
@@ -139,7 +140,7 @@ const COLUMNS: readonly { title: MessageKey; links: readonly FooterLink[] }[] = 
           }
           <div class="pt-3">
             <p class="mb-2">{{ 'footer.accept' | t }}</p>
-            <ul class="flex flex-wrap gap-2 text-xs font-medium text-white">
+            <ul class="flex flex-wrap gap-2 text-xs font-bold text-white">
               @for (method of payments; track method.value) {
                 <li class="rounded-full border border-white/30 px-3 py-1.5">
                   {{ method.label | t }}

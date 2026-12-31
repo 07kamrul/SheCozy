@@ -17,14 +17,18 @@ import { Toasts } from '@shecozy/core/toasts';
 import { PaginationComponent } from '@shecozy/shared/pagination';
 import { AdminAuth } from '../../core/admin-auth';
 import { CatalogAdminApi, CrudApi, PAGE_SIZE } from '../../core/admin.services';
+import { IconComponent } from '../icon';
 import { FieldErrors, toFormValues, toPayload } from './resource-form.logic';
 import { FieldDef, FormValues, ResourceConfig, ResourceItem } from './resource.types';
 
 /** Generic list + side-panel form for a ResourceConfig passed via route data. */
 @Component({
   selector: 'sca-resource-page',
-  imports: [DatePipe, TakaPipe, PaginationComponent],
+  imports: [DatePipe, TakaPipe, PaginationComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'close()',
+  },
   templateUrl: './resource.page.html',
 })
 export class ResourcePage {

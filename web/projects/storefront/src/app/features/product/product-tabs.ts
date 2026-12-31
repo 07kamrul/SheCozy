@@ -19,7 +19,7 @@ import { isReturnable } from './returnable';
 export type ProductTab = 'description' | 'reviews' | 'delivery';
 
 const TAB =
-  '-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-semibold transition sm:px-5 sm:text-base';
+  '-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-bold transition sm:px-5';
 
 /** Description, reviews, and delivery with returns. The reviews load when they are opened. */
 @Component({

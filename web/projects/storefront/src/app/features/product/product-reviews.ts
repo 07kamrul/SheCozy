@@ -27,26 +27,26 @@ import { StarsComponent } from '../../shared/stars';
         </button>
       </p>
     } @else {
-      <ul class="divide-y divide-line">
+      <ul class="space-y-4">
         @for (review of reviews.value()?.items; track review.id) {
-          <li class="py-5 first:pt-0">
+          <li class="card p-4">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <sc-stars [rating]="review.rating" />
-              <span class="text-sm font-semibold">{{ review.author_name }}</span>
+              <span class="text-base font-bold">{{ review.author_name }}</span>
               @if (review.is_verified_purchase) {
-                <span class="inline-flex items-center gap-1 text-xs font-medium text-green-800">
+                <span class="inline-flex items-center gap-1 text-xs font-medium text-success">
                   <sc-icon name="badge-check" class="size-4" />{{ 'reviews.verified' | t }}
                 </span>
               }
             </div>
             @if (review.title) {
-              <p class="mt-2 font-semibold">{{ review.title }}</p>
+              <p class="mt-2 font-bold">{{ review.title }}</p>
             }
             @if (review.body) {
-              <p class="mt-1 text-[15px] leading-relaxed text-gray-700">{{ review.body }}</p>
+              <p class="mt-1 text-sm leading-relaxed">{{ review.body }}</p>
             }
             @if (review.reply) {
-              <p class="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-sm">
+              <p class="mt-3 rounded-md bg-brand-100 px-4 py-3 text-sm">
                 <b class="font-semibold">{{ 'reviews.reply' | t }}</b> {{ review.reply }}
               </p>
             }

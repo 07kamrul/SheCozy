@@ -18,10 +18,7 @@ const DEFAULT_PLACEHOLDERS = 10;
   imports: [ProductCardComponent, ProductSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      class="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9"
-      [class]="columns()"
-    >
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" [class]="columns()">
       @if (loading()) {
         @for (i of skeletons(); track i) {
           <sc-product-skeleton />

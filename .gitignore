@@ -4,8 +4,23 @@ backend/uploads/
 backend/data/scraped/
 backend/media/scraped/
 
+# Build files and test leftovers
+__pycache__/
+*.py[cod]
+.coverage
+.coverage.*
+node_modules/
+
 # Backups hold customer data (docs/15-catalog-import-runbook.md)
 backups/
 *.sql.gz
 shecozy-catalog.tar.gz
+
+# VideoMaker local secrets, downloaded AI weights, and temporary renders
+videomaker/.env
+videomaker/.venv/
+videomaker/.model_cache/
+videomaker/tmp/
+videomaker/test_outputs/
+
 

@@ -16,7 +16,8 @@ import { ProductSkeletonComponent } from './product-skeleton';
 
 /** Share of the visible width that one press on an arrow moves the row. */
 const STEP = 0.8;
-const ITEM = 'w-[44vw] max-w-52 shrink-0 snap-start sm:w-52 lg:w-56 lg:max-w-56';
+const ITEM =
+  'h-auto! w-[46vw] max-w-52 shrink-0 snap-start sm:w-56 sm:max-w-none lg:w-[calc((100%-3rem)/4)]';
 
 /** One row of product cards: swiped with a finger, moved with arrows where there is a mouse. */
 @Component({
@@ -27,7 +28,7 @@ const ITEM = 'w-[44vw] max-w-52 shrink-0 snap-start sm:w-52 lg:w-56 lg:max-w-56'
   template: `
     <div
       #track
-      class="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto scroll-smooth scroll-px-4 px-4 sm:-mx-6 sm:gap-5 sm:scroll-px-6 sm:px-6"
+      class="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto scroll-smooth scroll-px-4 px-4 sm:gap-4 lg:mx-0 lg:scroll-px-0 lg:px-0"
       role="group"
       tabindex="0"
       [attr.aria-label]="label()"
@@ -80,7 +81,7 @@ export class ProductRowComponent {
   protected readonly skeletons = [1, 2, 3, 4, 5];
   protected readonly item = ITEM;
   protected readonly arrow =
-    'absolute top-[calc(50%-3.5rem)] z-20 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white shadow-md transition hover:text-brand-600 [@media(hover:hover)]:lg:flex';
+    'absolute top-[calc(50%-4rem)] z-20 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-white shadow-md transition hover:text-brand-600 [@media(hover:hover)]:lg:flex';
 
   constructor() {
     // Measured again whenever other products are shown, e.g. after the grey stand-ins.

@@ -12,7 +12,6 @@ import { normalizeWhatsappNumber, whatsappLink } from '../../core/share-links';
 import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { IconComponent, IconName } from '../../shared/icon';
-import { PageHeadComponent } from '../../shared/page-head';
 import { ContactForm, toContactInput, validateContact } from './contact-rules';
 
 /** A saved contact, as a link. */
@@ -28,57 +27,64 @@ const EMPTY: ContactForm = { name: '', phone: '', email: '', message: '' };
 
 @Component({
   selector: 'sc-contact-page',
-  imports: [IconComponent, PageHeadComponent, TPipe],
+  imports: [IconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sc-page-head [title]="'contact.title' | t" [text]="'contact.about' | t" />
     <div
-      class="container-sc grid max-w-5xl gap-8 pt-9 sm:pt-14 md:grid-cols-[minmax(0,1fr)_20rem] md:gap-12"
+      class="container-sc grid max-w-6xl items-start gap-8 py-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:py-8"
     >
-      @if (ways().length || address()) {
-        <aside class="self-start rounded-2xl bg-brand-50 p-5 sm:p-6 md:order-last">
-          <h2 class="font-serif text-xl">{{ 'contact.direct' | t }}</h2>
-          <ul class="mt-3 space-y-1">
-            @for (way of ways(); track way.href) {
-              <li>
-                <a
-                  [href]="way.href"
-                  [attr.target]="way.isWebsite ? '_blank' : null"
-                  [attr.rel]="way.isWebsite ? 'noopener noreferrer' : null"
-                  class="group flex min-h-11 items-center gap-3 py-1.5"
-                >
-                  <span [class]="iconCircle"><sc-icon [name]="way.icon" class="size-5" /></span>
+      <div>
+        <h1 class="page-title">{{ 'contact.title' | t }}</h1>
+        <p class="mt-2 text-muted">{{ 'contact.about' | t }}</p>
+        @if (ways().length || address()) {
+          <aside class="card-soft mt-5 p-5 sm:p-6">
+            <h2 class="card-title">{{ 'contact.direct' | t }}</h2>
+            <ul class="mt-3 space-y-1">
+              @for (way of ways(); track way.href) {
+                <li>
+                  <a
+                    [href]="way.href"
+                    [attr.target]="way.isWebsite ? '_blank' : null"
+                    [attr.rel]="way.isWebsite ? 'noopener noreferrer' : null"
+                    class="group flex min-h-11 items-center gap-3 py-1.5"
+                  >
+                    <span [class]="iconCircle"><sc-icon [name]="way.icon" class="size-5" /></span>
+                    <span class="min-w-0">
+                      <span class="block text-[13px] text-muted">{{ way.label | t }}</span>
+                      <span
+                        class="block text-[15px] font-bold wrap-anywhere group-hover:text-brand-600"
+                        >{{ way.text }}</span
+                      >
+                    </span>
+                  </a>
+                </li>
+              }
+              @if (address(); as place) {
+                <li class="flex min-h-11 items-center gap-3 py-1.5">
+                  <span [class]="iconCircle"><sc-icon name="map-pin" class="size-5" /></span>
                   <span class="min-w-0">
-                    <span class="block text-[13px] text-muted">{{ way.label | t }}</span>
-                    <span
-                      class="block text-[15px] font-semibold wrap-anywhere group-hover:text-brand-600"
-                      >{{ way.text }}</span
-                    >
+                    <span class="block text-[13px] text-muted">{{ 'contact.address' | t }}</span>
+                    <span class="block text-[15px] font-bold">{{ place }}</span>
                   </span>
-                </a>
-              </li>
-            }
-            @if (address(); as place) {
-              <li class="flex min-h-11 items-center gap-3 py-1.5">
-                <span [class]="iconCircle"><sc-icon name="map-pin" class="size-5" /></span>
-                <span class="min-w-0">
-                  <span class="block text-[13px] text-muted">{{ 'contact.address' | t }}</span>
-                  <span class="block text-[15px] font-semibold">{{ place }}</span>
-                </span>
-              </li>
-            }
-          </ul>
-        </aside>
-      }
-      <section>
+                </li>
+              }
+            </ul>
+          </aside>
+        }
+      </div>
+      <section class="card p-5 sm:p-8">
         @if (sent()) {
-          <p class="rounded-2xl bg-green-50 p-5 text-[15px] text-green-900" role="status">
+          <p class="rounded-lg bg-success-soft p-5 text-[15px] text-success" role="status">
             {{ 'contact.sent' | t }}
           </p>
         } @else {
-          <form class="space-y-4" novalidate (submit)="$event.preventDefault(); send()">
+          <form
+            class="grid gap-4 sm:grid-cols-2"
+            novalidate
+            (submit)="$event.preventDefault(); send()"
+          >
             @for (f of fields; track f.key) {
-              <label class="block">
+              <label class="block" [class.sm:col-span-2]="f.key === 'message' || f.key === 'email'">
                 <span class="label">{{ f.label | t }}</span>
                 @let problem = submitted() ? errors()[f.key] : undefined;
                 @if (f.key === 'message') {
@@ -104,7 +110,10 @@ const EMPTY: ContactForm = { name: '', phone: '', email: '', message: '' };
                 }
               </label>
             }
-            <button class="btn-primary w-full px-8 py-3 sm:w-auto" [disabled]="busy()">
+            <button
+              class="btn-primary w-full px-8 sm:w-auto sm:justify-self-start"
+              [disabled]="busy()"
+            >
               {{ (busy() ? 'contact.sending' : 'contact.send') | t }}
             </button>
           </form>

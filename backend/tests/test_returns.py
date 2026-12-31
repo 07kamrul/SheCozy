@@ -79,6 +79,31 @@ async def test_return_full_flow(client, db):
     assert bad.status_code == 409
 
 
+async def test_return_names_its_items_for_the_customer_and_for_staff(client, db):
+    ctx = await _delivered_cod_order(db, client)
+    bought = ctx["order"].items[0]
+    customer = headers_for(await make_customer(db, phone="+8801712345678"))
+
+    created = await client.post(
+        f"/api/v1/me/orders/{ctx['code']}/returns", json=_body(ctx["order"]), headers=customer
+    )
+    code = created.json()["data"]["code"]
+    mine = await client.get("/api/v1/me/returns", headers=customer)
+    listed = await client.get("/api/v1/admin/returns", headers=ctx["staff"])
+    opened = await client.get(f"/api/v1/admin/returns/{code}", headers=ctx["staff"])
+
+    one = [r.json()["data"] for r in (created, opened)]
+    first_of_list = [r.json()["data"][0] for r in (mine, listed)]
+    for answer in one + first_of_list:
+        assert answer["order_code"] == ctx["code"]
+        item = answer["items"][0]
+        assert (item.get("product_name"), item.get("variant_label"), item["qty"]) == (
+            bought.product_name,
+            bought.variant_label,
+            1,
+        )
+
+
 async def test_return_window_and_panty_rules(client, db):
     ctx = await _delivered_cod_order(db, client)
     customer = headers_for(await make_customer(db, phone="+8801712345678"))

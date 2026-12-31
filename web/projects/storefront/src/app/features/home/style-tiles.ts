@@ -11,17 +11,14 @@ import { LiveClockComponent } from './live-clock';
 /** Two lines of six on a computer. The link beside the title leads to all categories. */
 const MAX_TILES = 12;
 
-/** "Shop by Style": the shop's categories as arches with their picture, or a drawing while there is none. */
+/** "Shop by Style": the shop's categories as tiles with their picture, or a drawing while there is none. */
 @Component({
   selector: 'sc-style-tiles',
   imports: [CategoryArchComponent, LiveClockComponent, RouterLink, SectionHeadComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'mt-16 block sm:mt-24' },
+  host: { class: 'mt-12 block' },
   template: `
-    <section
-      class="lace-above lace-below bg-brand-100 py-10 [--lace-hole:var(--color-cream)] [--lace-size:1.75rem] [--lace:var(--color-brand-100)] sm:py-14"
-      [attr.aria-label]="title()"
-    >
+    <section [attr.aria-label]="title()">
       <div class="container-sc">
         <sc-section-head [title]="title()" link="/categories" [linkText]="'home.allCategories' | t">
           <sc-live-clock class="mt-1 block" />
@@ -29,14 +26,17 @@ const MAX_TILES = 12;
       </div>
       <!-- Two lines to swipe on a phone, all in view on a computer. -->
       <ul
-        class="container-sc no-scrollbar grid auto-cols-[27%] grid-flow-col grid-rows-2 gap-x-3 gap-y-5 overflow-x-auto pb-1 sm:grid-flow-row sm:grid-cols-4 sm:grid-rows-none sm:gap-x-5 sm:gap-y-7 lg:grid-cols-6"
+        class="container-sc no-scrollbar grid auto-cols-[38%] grid-flow-col grid-rows-2 gap-3 overflow-x-auto pb-1 sm:grid-flow-row sm:grid-cols-4 sm:grid-rows-none sm:gap-4 lg:grid-cols-6"
       >
         @for (c of shown(); track c.id) {
           <li>
-            <a [routerLink]="['/category', c.slug]" class="group block text-center">
-              <sc-category-arch [category]="c" class="bg-cream" />
+            <a
+              [routerLink]="['/category', c.slug]"
+              class="card-soft group flex h-full flex-col items-center gap-3 p-4 text-center transition hover:border-brand-500"
+            >
+              <sc-category-arch [category]="c" class="w-20 bg-cream" />
               <span
-                class="mt-2.5 block text-[13px] font-medium leading-tight transition-colors group-hover:text-brand-600 sm:text-[15px]"
+                class="text-sm font-bold leading-tight text-plum group-hover:text-brand-600 sm:text-base"
                 >{{ i18n.pick(c.name_en, c.name_bn) }}</span
               >
             </a>

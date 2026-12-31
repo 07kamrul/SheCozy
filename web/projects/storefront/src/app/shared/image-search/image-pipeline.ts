@@ -21,7 +21,11 @@ export async function decodeToCanvas(file: Blob): Promise<HTMLCanvasElement> {
 
 function toJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Encoding failed'))), 'image/jpeg', quality),
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error('Encoding failed'))),
+      'image/jpeg',
+      quality,
+    ),
   );
 }
 

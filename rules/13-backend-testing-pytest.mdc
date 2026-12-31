@@ -1,0 +1,29 @@
+---
+description: "Pytest, pytest-asyncio, test factories, isolation, and 80%+ coverage rules for SheCozy backend tests."
+globs: ["backend/tests/**/*.py"]
+alwaysApply: false
+---
+
+# Backend Testing Rules (`backend/tests/`)
+
+## 1. Framework & CI Gate
+- **Runner**: `pytest` (`>=8.3`), `pytest-asyncio` (`asyncio_mode = "auto"`), `pytest-cov` (`>=6.0`).
+- **CI Requirement**: `.github/workflows/backend.yml` runs:
+  - `ruff check app tests`
+  - `pytest -q --cov=app --cov-report=term --cov-fail-under=80`
+- Keep coverage **at or above 80%** across `backend/app` (excluding `app/workers/*` and `app/seed.py` per `pyproject.toml`).
+
+## 2. Test Design & Structure
+- **AAA Pattern**: Structure every test clearly into **Arrange**, **Act**, and **Assert**.
+- **Descriptive Names**: Name tests by behavior and expected outcome (e.g., `test_checkout_rejects_out_of_stock_variant`, `test_admin_product_publish_requires_permission`).
+- **Reuse Shared Fixtures & Factories**: Leverage `backend/tests/conftest.py`, `factories.py`, and `factories_extra.py` instead of duplicating setup boilerplate.
+- **Test Isolation**: Tests must be order-independent and leave no state leaking across tests. Never point tests at development or production databases (`SC_ENV=test` with isolated Postgres).
+
+## 3. Mocking & Integration Boundaries
+- **Real Database for API/Repo Tests**: Test SQLAlchemy queries, constraints, and Alembic schema sync against the test PostgreSQL database so Postgres-specific behavior is verified.
+- **Fake/Mock External Providers**: Always mock outbound HTTP calls to payment gateways, courier APIs, SMTP/email providers, and external scrapers so tests are fast, offline-safe, and deterministic.
+- **Security & Regression Coverage**: When fixing a bug or adding an endpoint, include tests for:
+  - Happy path
+  - Validation errors (400 / 422)
+  - Auth/RBAC rejection (401 / 403)
+  - Edge cases (404, 409 stock/duplicate conflict, idempotency replay)

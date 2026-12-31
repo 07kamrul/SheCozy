@@ -11,10 +11,11 @@ commercial use, but the font files may not be sold on their own, and the licence
 
 | Font | Used for | Copyright |
 |---|---|---|
-| Fraunces | English headings | 2018 The Fraunces Project Authors |
-| Figtree | English text | 2022 The Figtree Project Authors |
-| Noto Serif Bengali | Bangla headings | 2022 The Noto Project Authors |
-| Hind Siliguri | Bangla text and the ৳ sign | 2015 Indian Type Foundry |
+| Playfair Display, shipped as "Cozy Display" | English headings | 2017 The Playfair Display Project Authors |
+| Plus Jakarta Sans | English text | 2020 The Plus Jakarta Sans Project Authors |
+| Noto Sans Bengali | Bangla text and headings, the ৳ sign | 2022 The Noto Project Authors |
+
+"Playfair Display" is a reserved name: a changed copy, even one with fewer letters, may not carry it. Ours is renamed.
 
 ## Icons and pictures
 
@@ -22,6 +23,7 @@ commercial use, but the font files may not be sold on their own, and the licence
 |---|---|---|
 | Lucide 1.97.0 (line icons) | ISC; some icons come from Feather, MIT, Cole Bemis | Notice shipped in [third-party-notices.txt](../web/projects/storefront/public/third-party-notices.txt) |
 | Simple Icons 16.42.0 (Facebook, Instagram, Messenger, TikTok, WhatsApp, YouTube) | CC0 1.0 | The marks remain trademarks of their owners. Use them only to link to those services |
+| Home page photo (`hero-comfort.v1.webp`) | Taken from the Stitch design files in `Stitch/`; no licence came with it | Confirm that Stitch pictures may be used in a shop, or upload your own banner in the admin panel, which replaces it |
 | Bow logo, favicon, share picture, "no photo" picture | Our own drawings | Nothing |
 
 Product photos are the owner's responsibility: upload only photos you took, or have written permission to use.

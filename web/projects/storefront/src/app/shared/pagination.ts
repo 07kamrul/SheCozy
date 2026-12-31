@@ -17,7 +17,7 @@ const WINDOW = 2;
       >
         <button
           type="button"
-          class="btn border border-line bg-white px-3 hover:border-brand-300 hover:text-brand-600 sm:pr-4"
+          class="btn-quiet px-3 text-xs sm:pr-5"
           [disabled]="page() <= 1"
           [attr.aria-label]="'pages.previous' | t"
           (click)="go(page() - 1)"
@@ -31,11 +31,11 @@ const WINDOW = 2;
           } @else {
             <button
               type="button"
-              class="btn min-w-11 border px-3"
+              class="btn min-w-11 border px-3 text-xs"
               [class]="
                 n === page()
                   ? 'border-brand-500 bg-brand-500 text-white'
-                  : 'border-line bg-white hover:border-brand-300 hover:text-brand-600'
+                  : 'border-line bg-white hover:border-brand-500 hover:text-brand-600'
               "
               [attr.aria-label]="'pages.page' | t: { n }"
               [attr.aria-current]="n === page() ? 'page' : null"
@@ -47,7 +47,7 @@ const WINDOW = 2;
         }
         <button
           type="button"
-          class="btn border border-line bg-white px-3 hover:border-brand-300 hover:text-brand-600 sm:pl-4"
+          class="btn-quiet px-3 text-xs sm:pl-5"
           [disabled]="page() >= pages()"
           [attr.aria-label]="'pages.next' | t"
           (click)="go(page() + 1)"

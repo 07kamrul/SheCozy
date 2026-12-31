@@ -37,7 +37,7 @@ const ARROW =
     >
       <div
         #track
-        class="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-2xl bg-brand-50"
+        class="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-lg bg-brand-50"
         (scroll)="follow()"
       >
         @for (banner of banners(); track banner.id; let i = $index) {

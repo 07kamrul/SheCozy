@@ -17,6 +17,7 @@ import { Toasts } from '@shecozy/core/toasts';
 import { AdminAuth } from '../../core/admin-auth';
 import { InventoryApi, PurchasingApi } from '../../core/admin.services';
 import { PurchaseOrder } from '../../core/admin.types';
+import { IconComponent } from '../../shared/icon';
 import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
 import { poTotal } from './purchase-orders.page';
 
@@ -31,68 +32,77 @@ const RECEIVABLE = new Set(['ordered', 'partially_received']);
 
 @Component({
   selector: 'sca-purchase-order-page',
-  imports: [RouterLink, DatePipe, TakaPipe, StatusBadgeComponent],
+  imports: [RouterLink, DatePipe, TakaPipe, StatusBadgeComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a routerLink="/purchase-orders" class="text-sm font-semibold text-muted hover:text-brand-600"
-      >← Purchase orders</a
+    <a
+      routerLink="/purchase-orders"
+      class="inline-flex items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-brand-500"
     >
+      <sca-icon name="arrow-left" [size]="14" />
+      <span>Purchase orders</span>
+    </a>
 
     @if (isNew()) {
-      <form class="mt-3 space-y-4" (submit)="$event.preventDefault(); create()">
-        <h1 class="text-xl font-bold">New purchase order</h1>
-        <section class="card grid gap-3 p-4 sm:grid-cols-2">
-          <label class="block"
-            ><span class="label">Supplier *</span>
+      <form class="mt-2.5 space-y-5" (submit)="$event.preventDefault(); create()">
+        <h1 class="text-2xl font-bold tracking-tight text-ink">New purchase order</h1>
+
+        <section class="card grid gap-4 p-5 sm:grid-cols-2">
+          <label class="block">
+            <span class="label">Supplier *</span>
             <select class="input" (change)="supplierId.set($any($event.target).value)">
               <option value="">Choose…</option>
               @for (s of suppliers.value() ?? []; track s.id) {
                 <option [value]="s.id">{{ s.name }}</option>
               }
             </select>
-            <a routerLink="/r/suppliers" class="text-xs text-brand-600 hover:underline"
-              >Manage suppliers</a
-            ></label
-          >
-          <label class="block"
-            ><span class="label">Expected date</span
-            ><input
+            <a routerLink="/r/suppliers" class="mt-1 inline-block text-xs font-semibold text-brand-500 hover:underline">
+              Manage suppliers
+            </a>
+          </label>
+          <label class="block">
+            <span class="label">Expected date</span>
+            <input
               class="input"
               type="date"
               [value]="expectedAt()"
               (change)="expectedAt.set($any($event.target).value)"
-          /></label>
-          <label class="block"
-            ><span class="label">Shipping cost (৳)</span
-            ><input
+            />
+          </label>
+          <label class="block">
+            <span class="label">Shipping cost (৳)</span>
+            <input
               class="input"
               type="number"
               min="0"
               [value]="shipping()"
               (input)="shipping.set($any($event.target).value)"
-          /></label>
-          <label class="block"
-            ><span class="label">Other costs (৳)</span
-            ><input
+            />
+          </label>
+          <label class="block">
+            <span class="label">Other costs (৳)</span>
+            <input
               class="input"
               type="number"
               min="0"
               [value]="other()"
               (input)="other.set($any($event.target).value)"
-          /></label>
-          <label class="block sm:col-span-2"
-            ><span class="label">Notes</span
-            ><textarea
-              class="input min-h-16"
+            />
+          </label>
+          <label class="block sm:col-span-2">
+            <span class="label">Notes</span>
+            <textarea
+              class="input min-h-20"
               maxlength="1000"
               [value]="notes()"
               (input)="notes.set($any($event.target).value)"
             ></textarea>
           </label>
         </section>
-        <section class="card p-4">
-          <h2 class="mb-2 font-bold">Items</h2>
-          <div class="space-y-2">
+
+        <section class="card p-5">
+          <h2 class="mb-3.5 text-base font-bold text-ink">Items</h2>
+          <div class="space-y-2.5">
             @for (l of lines(); track $index; let i = $index) {
               <div class="grid grid-cols-[1fr_6rem_8rem_2rem] items-center gap-2">
                 <input
@@ -103,7 +113,7 @@ const RECEIVABLE = new Set(['ordered', 'partially_received']);
                   (input)="patchLine(i, { sku: $any($event.target).value })"
                 />
                 <input
-                  class="input py-1.5"
+                  class="input py-1.5 tabular-nums"
                   type="number"
                   min="1"
                   aria-label="Quantity"
@@ -111,7 +121,7 @@ const RECEIVABLE = new Set(['ordered', 'partially_received']);
                   (input)="patchLine(i, { qty: $any($event.target).value })"
                 />
                 <input
-                  class="input py-1.5"
+                  class="input py-1.5 tabular-nums"
                   type="number"
                   min="0"
                   placeholder="Unit cost"
@@ -121,45 +131,48 @@ const RECEIVABLE = new Set(['ordered', 'partially_received']);
                 />
                 <button
                   type="button"
-                  class="text-red-600"
+                  class="rounded-md p-1.5 text-error hover:bg-error-soft/50 disabled:opacity-30"
                   aria-label="Remove line"
                   [disabled]="lines().length === 1"
                   (click)="removeLine(i)"
                 >
-                  ✕
+                  <sca-icon name="close" [size]="15" />
                 </button>
               </div>
             }
           </div>
-          <button type="button" class="btn-outline mt-2 py-1" (click)="addLine()">
-            + Add line
+          <button type="button" class="btn-outline mt-3 py-1.5 text-xs" (click)="addLine()">
+            <sca-icon name="plus" [size]="13" />
+            <span>Add line</span>
           </button>
         </section>
-        <button class="btn-primary" [disabled]="busy()">
+
+        <button type="submit" class="btn-primary" [disabled]="busy()">
           {{ busy() ? 'Creating…' : 'Create draft PO' }}
         </button>
       </form>
     } @else if (po.error()) {
-      <div class="card mt-4 p-6 text-sm text-red-600">
-        Could not load this purchase order.
-        <button class="underline" (click)="po.reload()">Retry</button>
+      <div class="card mt-4 flex items-center justify-between border-error/30 bg-error-soft/40 p-5 text-sm text-[#93000a]">
+        <span>Could not load this purchase order.</span>
+        <button type="button" class="btn-outline py-1 text-xs" (click)="po.reload()">Retry</button>
       </div>
     } @else if (po.value(); as p) {
-      <div class="mt-3 mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <h1 class="text-xl font-bold">{{ p.code }}</h1>
+      <div class="mt-2.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl font-bold tracking-tight text-ink">{{ p.code }}</h1>
           <sca-status [value]="p.status" />
         </div>
         @if (canWrite()) {
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             @if (p.status === 'draft') {
-              <button class="btn-primary" [disabled]="busy()" (click)="setStatus(p, 'ordered')">
+              <button type="button" class="btn-primary" [disabled]="busy()" (click)="setStatus(p, 'ordered')">
                 Mark as ordered
               </button>
             }
             @if (p.status === 'draft' || p.status === 'ordered') {
               <button
-                class="btn-outline text-red-600"
+                type="button"
+                class="btn-outline border-error/40 text-error hover:bg-error-soft/50"
                 [disabled]="busy()"
                 (click)="setStatus(p, 'cancelled')"
               >
@@ -169,68 +182,74 @@ const RECEIVABLE = new Set(['ordered', 'partially_received']);
           </div>
         }
       </div>
-      <div class="grid gap-4 lg:grid-cols-3">
-        <section class="card overflow-x-auto lg:col-span-2">
-          <table class="w-full">
-            <thead>
-              <tr>
-                <th class="th-sc">Variant</th>
-                <th class="th-sc text-right">Ordered</th>
-                <th class="th-sc text-right">Received</th>
-                <th class="th-sc text-right">Unit cost</th>
-                @if (canReceive(p)) {
-                  <th class="th-sc">Receive now</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (i of p.items; track i.id) {
+
+      <div class="grid gap-5 lg:grid-cols-3">
+        <section class="card overflow-hidden lg:col-span-2">
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead>
                 <tr>
-                  <td class="td-sc font-mono text-xs">#{{ i.variant_id }}</td>
-                  <td class="td-sc text-right">{{ i.qty_ordered }}</td>
-                  <td
-                    class="td-sc text-right"
-                    [class.text-green-700]="i.qty_received >= i.qty_ordered"
-                  >
-                    {{ i.qty_received }}
-                  </td>
-                  <td class="td-sc text-right">{{ i.unit_cost | taka }}</td>
+                  <th class="th-sc">Variant</th>
+                  <th class="th-sc text-right">Ordered</th>
+                  <th class="th-sc text-right">Received</th>
+                  <th class="th-sc text-right">Unit cost</th>
                   @if (canReceive(p)) {
-                    <td class="td-sc">
-                      <input
-                        class="input w-20 py-1"
-                        type="number"
-                        min="0"
-                        [max]="i.qty_ordered - i.qty_received"
-                        [attr.aria-label]="'Receive qty for variant ' + i.variant_id"
-                        [value]="receiveQty()[i.id] ?? ''"
-                        (input)="setReceive(i.id, $any($event.target).value)"
-                      />
-                    </td>
+                    <th class="th-sc">Receive now</th>
                   }
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (i of p.items; track i.id) {
+                  <tr class="hover:bg-surface-low/50">
+                    <td class="td-sc font-mono text-xs font-semibold">#{{ i.variant_id }}</td>
+                    <td class="td-sc text-right tabular-nums">{{ i.qty_ordered }}</td>
+                    <td
+                      class="td-sc text-right font-semibold tabular-nums"
+                      [class.text-success]="i.qty_received >= i.qty_ordered"
+                    >
+                      {{ i.qty_received }}
+                    </td>
+                    <td class="td-sc text-right tabular-nums">{{ i.unit_cost | taka }}</td>
+                    @if (canReceive(p)) {
+                      <td class="td-sc">
+                        <input
+                          class="input w-20 py-1 text-xs tabular-nums"
+                          type="number"
+                          min="0"
+                          [max]="i.qty_ordered - i.qty_received"
+                          [attr.aria-label]="'Receive qty for variant ' + i.variant_id"
+                          [value]="receiveQty()[i.id] ?? ''"
+                          (input)="setReceive(i.id, $any($event.target).value)"
+                        />
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
           @if (canReceive(p)) {
-            <div class="flex flex-wrap items-end gap-2 p-4">
-              <label
-                ><span class="label">Pay supplier now (৳)</span
-                ><input
-                  class="input w-36"
+            <div class="flex flex-wrap items-end gap-3 border-t border-line/60 bg-surface-low/40 p-4">
+              <label>
+                <span class="label">Pay supplier now (৳)</span>
+                <input
+                  class="input w-36 bg-white"
                   type="number"
                   min="0"
                   [value]="receivePay()"
                   (input)="receivePay.set($any($event.target).value)"
-              /></label>
-              <button class="btn-dark" [disabled]="busy()" (click)="receive(p)">
+                />
+              </label>
+              <button type="button" class="btn-dark" [disabled]="busy()" (click)="receive(p)">
                 Receive into stock
               </button>
             </div>
           }
         </section>
-        <section class="card space-y-2 p-4 text-sm">
-          <p><span class="text-muted">Supplier:</span> {{ supplierName(p.supplier_id) }}</p>
+
+        <section class="card h-fit space-y-2.5 p-5 text-sm">
+          <h2 class="text-base font-bold text-ink">Summary</h2>
+          <p><span class="text-muted">Supplier:</span> <b class="text-ink">{{ supplierName(p.supplier_id) }}</b></p>
           <p><span class="text-muted">Created:</span> {{ p.created_at | date: 'd MMM y' }}</p>
           <p>
             <span class="text-muted">Expected:</span>
@@ -238,17 +257,22 @@ const RECEIVABLE = new Set(['ordered', 'partially_received']);
           </p>
           <p>
             <span class="text-muted">Shipping + other:</span>
-            {{ +p.shipping_cost + +p.other_costs | taka }}
+            <span class="tabular-nums">{{ +p.shipping_cost + +p.other_costs | taka }}</span>
           </p>
-          <p class="text-base">
-            <b>Total {{ total(p) | taka }}</b>
-          </p>
-          <p>
-            <span class="text-muted">Paid:</span> {{ p.amount_paid | taka }} ·
-            <span class="text-muted">Due:&ngsp;</span><b>{{ due(p) | taka }}</b>
-          </p>
+          <div class="border-t border-line/70 pt-2.5">
+            <p class="flex justify-between text-base font-bold text-ink">
+              <span>Total</span>
+              <span class="tabular-nums">{{ total(p) | taka }}</span>
+            </p>
+            <p class="mt-1 flex justify-between text-xs text-muted">
+              <span>Paid: {{ p.amount_paid | taka }}</span>
+              <span class="font-bold text-ink">Due: {{ due(p) | taka }}</span>
+            </p>
+          </div>
           @if (p.notes) {
-            <p class="whitespace-pre-line text-muted">{{ p.notes }}</p>
+            <p class="rounded-lg bg-surface-low p-2.5 whitespace-pre-line text-xs text-muted">
+              {{ p.notes }}
+            </p>
           }
           @if (canWrite() && due(p) > 0 && p.status !== 'cancelled') {
             <div class="flex gap-2 pt-2">
@@ -261,7 +285,7 @@ const RECEIVABLE = new Set(['ordered', 'partially_received']);
                 [value]="payAmount()"
                 (input)="payAmount.set($any($event.target).value)"
               />
-              <button class="btn-outline py-1.5" [disabled]="busy()" (click)="pay(p)">
+              <button type="button" class="btn-outline shrink-0 py-1.5" [disabled]="busy()" (click)="pay(p)">
                 Record payment
               </button>
             </div>
@@ -269,7 +293,7 @@ const RECEIVABLE = new Set(['ordered', 'partially_received']);
         </section>
       </div>
     } @else {
-      <div class="skeleton mt-4 h-64"></div>
+      <div class="skeleton mt-4 h-72 rounded-card"></div>
     }
   `,
 })

@@ -1,0 +1,215 @@
+<div class="container-sc max-w-[54rem] py-6 sm:py-8">
+  <div class="card p-4 sm:p-8">
+    <h1 class="page-title mx-auto mb-8 max-w-xl text-center">{{ 'oneClick.title' | t }}</h1>
+
+    <section aria-labelledby="step1-heading" class="mb-8">
+      <h2 id="step1-heading" class="card-title mb-3">{{ 'oneClick.step1' | t }}</h2>
+      <sc-product-finder (found)="add($event)" />
+
+      <div class="mt-4 rounded-card border border-line bg-brand-50 p-4">
+        <div class="flex justify-between border-b border-line pb-2 text-xs font-bold">
+          <span>{{ 'oneClick.selectedProducts' | t }}</span>
+          <span>{{ 'cart.subtotal' | t }}</span>
+        </div>
+        @if (items().length === 0) {
+          <p class="pt-5 pb-2 text-center text-sm text-muted">{{ 'oneClick.emptyProducts' | t }}</p>
+        } @else {
+          <ul class="divide-y divide-line">
+            @for (item of items(); track item.variantId) {
+              <li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 last:pb-0">
+                <img [src]="item.imageUrl" alt="" class="h-14 w-12 shrink-0 rounded object-cover" />
+                <div class="min-w-0 flex-1 basis-40">
+                  <a
+                    [routerLink]="['/product', item.productSlug]"
+                    class="line-clamp-2 text-sm font-bold hover:text-brand-600"
+                    >{{ item.productName }}</a
+                  >
+                  <p class="text-xs text-muted">{{ item.variantLabel }}</p>
+                </div>
+                <sc-qty-stepper
+                  [qty]="item.qty"
+                  [max]="item.maxQty"
+                  (qtyChange)="setQty(item.variantId, $event)"
+                />
+                <span class="ml-auto text-sm font-bold text-brand-500">{{
+                  item.unitPrice * item.qty | taka
+                }}</span>
+                <button
+                  type="button"
+                  class="icon-btn -mr-2"
+                  [attr.aria-label]="'cart.remove' | t: { name: item.productName }"
+                  (click)="remove(item.variantId)"
+                >
+                  <sc-icon name="x" class="size-4" />
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+
+    <form novalidate (submit)="$event.preventDefault(); submitOrder()">
+      <h2 class="card-title mb-3">{{ 'oneClick.step2' | t }}</h2>
+      <sc-autofill-box class="mb-5" onPasteToo (filled)="applyAutofill($event)" />
+
+      <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_19rem]">
+        <div class="space-y-4">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="block">
+              <span class="label">Full name *</span>
+              <input
+                class="input"
+                autocomplete="name"
+                maxlength="80"
+                [value]="name()"
+                (input)="name.set($any($event.target).value)"
+              />
+              @if (attempted() && errors().name) {
+                <span class="field-error">{{ errors().name }}</span>
+              }
+            </label>
+            <label class="block">
+              <span class="label">Mobile number *</span>
+              <input
+                class="input"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel"
+                placeholder="01XXXXXXXXX"
+                maxlength="16"
+                [value]="phone()"
+                (input)="phone.set($any($event.target).value)"
+              />
+              @if (attempted() && errors().phone) {
+                <span class="field-error">{{ errors().phone }}</span>
+              }
+            </label>
+          </div>
+
+          <label class="block">
+            <span class="label">Full address *</span>
+            <textarea
+              class="input min-h-20"
+              autocomplete="street-address"
+              maxlength="255"
+              placeholder="House, road, flat, area, district"
+              [value]="addressLine()"
+              (input)="addressLine.set($any($event.target).value)"
+            ></textarea>
+            @if (attempted() && errors().addressLine) {
+              <span class="field-error">{{ errors().addressLine }}</span>
+            }
+          </label>
+
+          <label class="block">
+            <span class="label">Order note (optional)</span>
+            <input
+              class="input"
+              maxlength="500"
+              placeholder="e.g. call before delivery"
+              [value]="note()"
+              (input)="note.set($any($event.target).value)"
+            />
+          </label>
+
+          <div>
+            <p class="label">{{ 'oneClick.shippingMethod' | t }}</p>
+            <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Shipping method">
+              @for (option of zones; track option.zone) {
+                <label [class]="box(zone() === option.zone)">
+                  <input
+                    type="radio"
+                    name="deliveryZone"
+                    class="mt-0.5 size-4 shrink-0 accent-brand-500"
+                    [checked]="zone() === option.zone"
+                    (change)="selectZone(option.zone)"
+                  />
+                  <span class="flex-1 text-xs font-bold">{{ option.label | t }}</span>
+                  <span class="text-xs font-bold">{{ feeOf(option.zone) | taka }}</span>
+                </label>
+              }
+            </div>
+            <sc-area-picker
+              class="mt-4"
+              [(areaId)]="areaId"
+              [invalid]="attempted()"
+              (picked)="useZoneOf($event)"
+            />
+          </div>
+
+          <div>
+            <p class="label">{{ 'checkout.payment' | t }}</p>
+            <sc-payment-options [(method)]="method" />
+          </div>
+        </div>
+
+        <aside class="h-fit space-y-4 rounded-card border border-line bg-brand-50 p-4">
+          <h2 class="card-title text-base">{{ 'checkout.summary' | t }}</h2>
+          <div class="flex gap-2">
+            <input
+              type="text"
+              class="input min-w-0 flex-1"
+              maxlength="40"
+              [attr.aria-label]="'cart.coupon' | t"
+              [placeholder]="'cart.coupon' | t"
+              [value]="couponDraft()"
+              (input)="couponDraft.set($any($event.target).value)"
+            />
+            <button type="button" class="btn-primary shrink-0 px-4" (click)="applyCoupon()">
+              {{ 'checkout.applyCoupon' | t }}
+            </button>
+          </div>
+          @if (appliedCoupon()) {
+            <p class="flex items-center justify-between text-xs">
+              <span
+                >Coupon: <b>{{ appliedCoupon() }}</b></span
+              >
+              <button type="button" class="min-h-8 font-bold underline" (click)="clearCoupon()">
+                {{ 'checkout.removeCoupon' | t }}
+              </button>
+            </p>
+          }
+
+          <div class="border-t border-line pt-4">
+            @if (quote.hasValue()) {
+              <sc-order-totals [totals]="quote.value()" [zone]="quote.value().zone" />
+              @if (quote.value().coupon_error; as problem) {
+                <p class="field-error">{{ problem }}</p>
+              }
+            } @else {
+              <dl class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <dt class="text-muted">{{ 'cart.subtotal' | t }}</dt>
+                  <dd>{{ subtotal() | taka }}</dd>
+                </div>
+                <div class="flex justify-between">
+                  <dt class="text-muted">{{ 'cart.delivery' | t }}</dt>
+                  <dd>{{ feeOf(zone()) | taka }}</dd>
+                </div>
+              </dl>
+              @if (quote.error()) {
+                <p class="field-error">Could not calculate delivery. Please try again.</p>
+              }
+            }
+          </div>
+
+          @if (otpStep()) {
+            <sc-otp-box
+              [(code)]="otpCode"
+              [debugCode]="otpDebug()"
+              [busy]="placing()"
+              (confirmed)="verifyOtpAndPlace()"
+              (resend)="sendOtp()"
+            />
+          } @else {
+            <button class="btn-primary w-full" [disabled]="placing() || items().length === 0">
+              {{ placing() ? 'Placing order…' : ('oneClick.confirmOrder' | t) }}
+            </button>
+          }
+          <p class="text-center text-xs text-muted">{{ 'promise.packagingText' | t }}</p>
+        </aside>
+      </div>
+    </form>
+  </div>
+</div>

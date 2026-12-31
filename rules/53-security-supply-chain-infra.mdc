@@ -1,0 +1,24 @@
+---
+description: "Supply chain, container, secret scanning, and CI/CD security rules for SheCozy."
+globs: ["**/Dockerfile*", "infra/**/*", ".github/workflows/**/*", "backend/pyproject.toml", "web/package.json", "mobile/pubspec.yaml"]
+alwaysApply: false
+---
+
+# Supply Chain, Container & Infrastructure Security Rules
+
+## 1. Dependency & Lockfile Integrity
+- Always commit and maintain lockfiles (`backend/uv.lock`, `web/package-lock.json`, `mobile/pubspec.lock`) for reproducible builds.
+- Audit dependencies regularly (`pip-audit` for Python, `npm audit` for web, `flutter pub outdated` for mobile) and avoid unmaintained or unvetted third-party packages.
+- Never install packages from untrusted URLs or bypass TLS/checksum verification in CI or Dockerfiles.
+
+## 2. Container & Runtime Hardening
+- Pin explicit base image versions (`postgres:16-alpine`, `redis:7-alpine`, `python:3.12-slim`, `node:22-alpine`) — never `:latest`.
+- Run application containers as non-root users with read-only filesystems or minimal writable volumes (`uploads`, `/tmp`) where feasible.
+- Bind internal-only ports to `127.0.0.1` (never `0.0.0.0`) and never expose PostgreSQL (`5432`) or Redis (`6379`) to the public internet.
+- Keep `.dockerignore` updated so `.env`, `.git`, private keys, backups, and test artifacts are never baked into container images.
+
+## 3. Secrets & CI/CD Pipeline Security (`.github/workflows/`)
+- Verify `.gitignore` excludes all `.env`, `*.pem`, `*.key`, `backups/`, and credential files.
+- Never print, `echo`, or `set -x` over secrets (`SC_DB_PASSWORD`, `JWT_SECRET`, `SMTP_PASSWORD`, `SC_COURIER_WEBHOOK_SECRET`) in GitHub Actions logs or shell scripts.
+- Use least-privilege `permissions:` in GitHub Actions workflows and pin official actions to major version tags or commit SHAs.
+- Treat container/image scanning (e.g., Trivy) and secret scanning as mandatory release hygiene before production deploys.

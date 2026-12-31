@@ -106,7 +106,10 @@ describe('BuyBoxComponent', () => {
   let fixture: ComponentFixture<BuyBoxComponent>;
   const find = (within: Element, name: string): HTMLButtonElement | undefined =>
     [...within.querySelectorAll('button')].find(
-      (button) => (button.getAttribute('aria-label') ?? button.textContent ?? '').trim() === name,
+      (button) =>
+        (button.getAttribute('aria-label') ?? button.textContent ?? '')
+          .replace(/—.*/s, '') // the price beside "Add to bag"
+          .trim() === name,
     );
   async function press(within: Element, name: string): Promise<void> {
     const button = find(within, name);
@@ -130,11 +133,33 @@ describe('BuyBoxComponent', () => {
     expect(box.textContent).toContain('SKU-6');
   });
 
+  it('says how much is saved only when there was a higher price', async () => {
+    expect((await create()).textContent).not.toContain('Save');
+    expect((await create({ compare_at_price: '1000.00' })).textContent).toContain('Save 15%');
+  });
+
+  it('leaves out a saving that rounds to nothing', async () => {
+    expect((await create({ compare_at_price: '851.00' })).textContent).not.toContain('Save');
+  });
+
+  it('colours the heart of a saved product, and only then', async () => {
+    const box = await create();
+    const heart = find(box, 'Add to wishlist')!;
+    const colours = (): string[] =>
+      [...heart.classList].filter((name) => ['text-plum', 'text-brand-500'].includes(name));
+    expect(colours()).toEqual(['text-plum']);
+
+    wishlist.ids.set(new Set([PRODUCT.id]));
+    await fixture.whenStable();
+    expect(colours()).toEqual(['text-brand-500']); // both at once would leave it plum
+    wishlist.ids.set(new Set());
+  });
+
   it('puts the chosen option and quantity in the cart', async () => {
     const box = await create();
     await press(box, '36B');
     await press(box, 'One more');
-    await press(box, 'Add to cart');
+    await press(box, 'Add to bag');
     expect(cart.add).toHaveBeenCalledWith(6, 2);
   });
 
@@ -155,13 +180,13 @@ describe('BuyBoxComponent', () => {
 
   it('adds the item once when the button is tapped twice', async () => {
     const box = await create();
-    await press(box, 'Add to cart');
+    await press(box, 'Add to bag');
     await press(box.querySelector('[role=dialog]')!, '34B');
     cart.add.mockImplementationOnce(() => {
       cart.busy.set(true);
       return new Promise<boolean>(() => undefined);
     });
-    const confirm = find(box.querySelector('[role=dialog]')!, 'Add to cart')!;
+    const confirm = find(box.querySelector('[role=dialog]')!, 'Add to bag')!;
     confirm.click();
     confirm.click();
     expect(cart.add).toHaveBeenCalledTimes(1);

@@ -17,7 +17,7 @@ const ROW_TYPES: readonly HomeSection['type'][] = ['product_carousel', 'flash_de
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!page() || page()?.items?.length) {
-      <section class="container-sc mt-14 sm:mt-20" [attr.aria-label]="title() || null">
+      <section class="container-sc mt-12" [attr.aria-label]="title() || null">
         <sc-section-head
           [title]="title()"
           [link]="allLink()"

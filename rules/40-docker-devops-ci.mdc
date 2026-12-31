@@ -1,0 +1,32 @@
+---
+description: "Docker, Docker Compose, Nginx, shell scripts, and GitHub Actions CI/CD rules for SheCozy."
+globs: ["**/Dockerfile*", "infra/**/*", ".github/workflows/**/*", "web/nginx-*.conf", "backend/entrypoint.sh", "backend/nixpacks.toml"]
+alwaysApply: false
+---
+
+# Docker, DevOps, Nginx & CI/CD Rules
+
+## 1. Dockerfiles (`backend/Dockerfile`, `web/Dockerfile`, `web/Dockerfile.admin`)
+- **Multi-Stage Builds**: Separate build/dependency stages from slim runtime stages to minimize final image size and attack surface.
+- **Pinned Base Images**: Always pin major/minor versions (e.g., `python:3.12-slim`, `node:22-alpine`, `postgres:16-alpine`, `redis:7-alpine`, `nginx:1.27-alpine`) — never use `:latest`.
+- **Layer Caching**: Copy dependency manifests (`pyproject.toml`, `uv.lock`, `package.json`, `package-lock.json`) and install dependencies BEFORE copying application source code.
+- **Non-Root & Signals**: Run runtime containers as a non-root user whenever possible and use JSON-array `ENTRYPOINT`/`CMD` (`exec` form) so `SIGTERM` reaches the process cleanly.
+- **Clean Context**: Keep `.dockerignore` up to date so `node_modules/`, `.git/`, `.pytest_cache/`, `__pycache__/`, and local `.env` files are never sent to the Docker build context.
+
+## 2. Docker Compose (`infra/docker-compose.yml`)
+- **Healthchecks & Dependencies**: Gate `api` and `worker` startup on `db: { condition: service_healthy }` and `redis`.
+- **Secret Injection**: Require secrets via `infra/.env` with `${VAR:?message}` syntax and keep `infra/.env.example` synchronized. Pass `PGPASSWORD` separately from `SC_DATABASE_URL` so special characters in passwords never break URL parsing.
+- **Least Exposure**: Bind internal-only debug ports to `127.0.0.1` (e.g., `127.0.0.1:8000:8000`) and expose public traffic only through `web` and `admin` reverse proxies.
+
+## 3. Nginx & Shell Scripts
+- **Nginx (`web/nginx-admin.conf`)**: Configure SPA fallback (`try_files $uri $uri/ /index.html;`), `X-Robots-Tag: noindex` for admin, security headers, gzip/brotli compression, and proper API/media proxy headers (`X-Forwarded-For`, `X-Forwarded-Proto`).
+- **Shell Scripts (`entrypoint.sh`, `infra/smoke.sh`, `infra/catalog_check.sh`, `backend/scripts/catalog_sync.sh`)**:
+  - Start with `#!/usr/bin/env sh` or `#!/usr/bin/env bash` and `set -eu` (or `set -euo pipefail` for bash).
+  - Always quote variable expansions (`"$VAR"`) and keep startup/sync scripts strictly idempotent across container restarts.
+
+## 4. GitHub Actions CI (`.github/workflows/backend.yml`)
+- Keep CI fast and reproducible with dependency caching and explicit `timeout-minutes` on deploy/rehearsal jobs.
+- Preserve the **deploy-rehearsal** invariants:
+  - Test with special-character database passwords (`PGPASSWORD` safety).
+  - Verify scraped/copied catalog items load strictly as `draft` and remain unpublished/non-duplicated across container recreations.
+  - Keep `ruff check app tests` and `pytest -q --cov=app --cov-report=term --cov-fail-under=80` enforced on every PR.

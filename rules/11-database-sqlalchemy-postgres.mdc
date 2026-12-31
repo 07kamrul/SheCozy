@@ -1,0 +1,29 @@
+---
+description: "SQLAlchemy 2.0, PostgreSQL 16 (psycopg), Alembic migrations, and query performance rules for SheCozy."
+globs: ["backend/app/**/*.py", "backend/alembic/**/*"]
+alwaysApply: false
+---
+
+# Database, SQLAlchemy 2.0 & PostgreSQL Rules
+
+## 1. SQLAlchemy 2.0 Conventions
+- **Modern 2.0 Syntax Only**: Use `select()`, `insert()`, `update()`, `delete()`, `Mapped[...]`, and `mapped_column(...)`. Avoid legacy 1.x `session.query(...)` patterns in new code.
+- **Model Registry**: Register new ORM models in `backend/app/models_registry.py` so Alembic autogenerate and metadata creation discover them reliably.
+- **Session Lifecycle**: Inject database sessions through FastAPI dependencies (`backend/app/core/deps.py` / `backend/app/core/db.py`). Keep transactions scoped to the unit of work and always roll back on failure.
+- **DTO Separation**: Map ORM entities to Pydantic v2 response schemas before returning from API endpoints; never return raw SQLAlchemy models directly.
+
+## 2. PostgreSQL Safety & Performance
+- **Parameterized Queries**: Always use ORM expressions or bound parameters (`text("... :param").bindparams(...)`). Never construct SQL using f-strings or string concatenation with untrusted input.
+- **Prevent N+1 Queries**: Eagerly load required relationships using `selectinload()` or `joinedload()` instead of triggering lazy loads inside loops.
+- **Select Only Needed Columns**: For list/report/aggregate queries, project explicit columns instead of loading full wide entities when only a subset is needed.
+- **Indexing & Constraints**:
+  - Index foreign keys, unique slugs/SKUs, and frequently filtered/sorted columns (e.g., `status`, `created_at`, `category_id`).
+  - Enforce uniqueness and referential integrity at the database level (unique constraints, `NOT NULL`, check constraints), not only in application code.
+- **Monetary Precision**: Store all BDT prices, discounts, shipping fees, and totals as `Numeric(12, 2)` / `Decimal` — never `Float`.
+- **Concurrency & Inventory**: Use row-level locking (`with_for_update()`) or atomic conditional updates when decrementing stock, applying coupon usage limits, or transitioning order states.
+
+## 3. Alembic Migrations (`backend/alembic/`)
+- **Versioned Schema Changes**: Never alter production schemas manually. Create a dedicated Alembic revision in `backend/alembic/versions/` for every schema change.
+- **Reversibility**: Implement both `upgrade()` and `downgrade()` cleanly whenever feasible.
+- **Safe Rollouts**: Prefer additive, backward-compatible migrations (add nullable column → backfill → enforce `NOT NULL`) to avoid downtime during deploys.
+- **Schema Sync Verification**: Keep `backend/tests/test_schema_sync.py` passing so ORM metadata and Alembic migrations remain in sync.

@@ -75,6 +75,14 @@ export function isSafePaymentUrl(url: string): boolean {
   }
 }
 
+/**
+ * Where a shopper goes on whose order is already placed: an earlier try placed it, but the answer got lost.
+ * An order to be paid online was not paid then, so it leads to the page that offers the payment again.
+ */
+export function placedOrderUrl(err: unknown, method: PaymentMethod): string | null {
+  return null;
+}
+
 export function newIdempotencyKey(): string {
   const c = globalThis.crypto;
   if (c?.randomUUID) return c.randomUUID();

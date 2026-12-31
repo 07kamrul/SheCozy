@@ -5,38 +5,41 @@ import { Toasts } from '@shecozy/core/toasts';
 
 const TONE: Record<string, string> = {
   // orders
-  pending: 'bg-amber-100 text-amber-800',
-  payment_pending: 'bg-amber-100 text-amber-800',
-  on_hold: 'bg-orange-100 text-orange-800',
-  confirmed: 'bg-blue-100 text-blue-800',
+  pending: 'bg-warning-soft text-[#92400e]',
+  payment_pending: 'bg-warning-soft text-[#92400e]',
+  on_hold: 'bg-amber-100 text-amber-900',
+  confirmed: 'bg-info-soft text-[#1e40af]',
   processing: 'bg-indigo-100 text-indigo-800',
-  shipped: 'bg-purple-100 text-purple-800',
-  delivered: 'bg-green-100 text-green-800',
-  delivery_failed: 'bg-red-100 text-red-700',
-  returned: 'bg-gray-200 text-gray-700',
-  cancelled: 'bg-gray-200 text-gray-600',
+  shipped: 'bg-shipped-soft text-[#5b21b6]',
+  in_transit: 'bg-shipped-soft text-[#5b21b6]',
+  delivered: 'bg-success-soft text-[#166534]',
+  delivery_failed: 'bg-error-soft text-[#93000a]',
+  returned: 'bg-surface-container text-muted',
+  cancelled: 'bg-surface-container text-muted',
   // payments / generic
-  paid: 'bg-green-100 text-green-800',
-  unpaid: 'bg-amber-100 text-amber-800',
-  refunded: 'bg-gray-200 text-gray-700',
-  failed: 'bg-red-100 text-red-700',
-  active: 'bg-green-100 text-green-800',
-  draft: 'bg-gray-100 text-gray-700',
-  archived: 'bg-gray-200 text-gray-500',
-  blocked: 'bg-red-100 text-red-700',
-  published: 'bg-green-100 text-green-800',
-  hidden: 'bg-gray-200 text-gray-600',
-  rejected: 'bg-red-100 text-red-700',
-  requested: 'bg-amber-100 text-amber-800',
-  approved: 'bg-blue-100 text-blue-800',
+  paid: 'bg-success-soft text-[#166534]',
+  unpaid: 'bg-warning-soft text-[#92400e]',
+  refunded: 'bg-surface-container text-muted',
+  failed: 'bg-error-soft text-[#93000a]',
+  active: 'bg-success-soft text-[#166534]',
+  draft: 'bg-surface-container text-muted',
+  archived: 'bg-surface-container text-muted',
+  blocked: 'bg-error-soft text-[#93000a]',
+  published: 'bg-success-soft text-[#166534]',
+  hidden: 'bg-surface-container text-muted',
+  rejected: 'bg-error-soft text-[#93000a]',
+  requested: 'bg-warning-soft text-[#92400e]',
+  approved: 'bg-info-soft text-[#1e40af]',
   received: 'bg-indigo-100 text-indigo-800',
-  completed: 'bg-green-100 text-green-800',
-  ordered: 'bg-blue-100 text-blue-800',
+  completed: 'bg-success-soft text-[#166534]',
+  ordered: 'bg-info-soft text-[#1e40af]',
   partially_received: 'bg-indigo-100 text-indigo-800',
+  subscribed: 'bg-success-soft text-[#166534]',
+  unsubscribed: 'bg-surface-container text-muted',
 };
 
 export function statusTone(status: string | null | undefined): string {
-  return TONE[status ?? ''] ?? 'bg-gray-100 text-gray-700';
+  return TONE[status ?? ''] ?? 'bg-surface-container text-muted';
 }
 
 @Component({
@@ -48,6 +51,30 @@ export class StatusBadgeComponent {
   readonly value = input.required<string>();
   protected readonly tone = computed(() => statusTone(this.value()));
   protected readonly label = computed(() => this.value().replaceAll('_', ' '));
+}
+
+@Component({
+  selector: 'sca-risk',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <span class="badge tabular-nums" [class]="tone()" [attr.title]="reason() || null">
+      @if (prefix()) {
+        {{ prefix() }}
+      }
+      {{ score() }}
+    </span>
+  `,
+})
+export class RiskBadgeComponent {
+  readonly score = input.required<number>();
+  readonly prefix = input<string>('');
+  readonly reason = input<string>('');
+  protected readonly tone = computed(() => {
+    const s = this.score();
+    if (s >= 60) return 'bg-error-soft text-[#93000a]';
+    if (s >= 30) return 'bg-warning-soft text-[#92400e]';
+    return 'bg-success-soft text-[#166534]';
+  });
 }
 
 /**

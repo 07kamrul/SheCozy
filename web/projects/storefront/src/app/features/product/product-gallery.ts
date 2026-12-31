@@ -26,7 +26,7 @@ const ONLY_ONE = ' w-full';
 const ARROW =
   'absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow-md transition hover:bg-white hover:text-brand-600 md:flex';
 const THUMB =
-  'h-16 w-12 shrink-0 overflow-hidden rounded-lg border-2 transition lg:h-24 lg:w-[4.5rem]';
+  'aspect-[3/4] w-[calc((100%-1.5rem)/4)] shrink-0 overflow-hidden rounded-md border-2 transition';
 
 /**
  * Photos of a product, swiped with a finger or moved with arrows and small photos. A mouse enlarges the part
@@ -38,17 +38,11 @@ const THUMB =
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section
-      class="lg:grid lg:grid-cols-[4.5rem_minmax(0,1fr)] lg:gap-3"
-      [attr.aria-label]="'product.photos' | t: { name: name() }"
-    >
-      <div
-        class="relative -mx-4 sm:mx-0"
-        [class]="count() > 1 ? 'lg:col-start-2' : 'lg:col-span-full'"
-      >
+    <section [attr.aria-label]="'product.photos' | t: { name: name() }">
+      <div class="relative -mx-4 sm:mx-0">
         <div
           #track
-          class="no-scrollbar flex snap-x snap-mandatory gap-1.5 overflow-x-auto scroll-smooth sm:rounded-2xl md:gap-0"
+          class="no-scrollbar flex snap-x snap-mandatory gap-1.5 overflow-x-auto scroll-smooth sm:rounded-card sm:border sm:border-line md:gap-0"
           role="group"
           tabindex="0"
           [attr.aria-label]="'product.photos' | t: { name: name() }"
@@ -107,12 +101,6 @@ const THUMB =
         </div>
 
         @if (!isVideoOpen()) {
-          @if (discount() > 0) {
-            <span
-              class="absolute left-3 top-3 rounded-full bg-brand-500 px-3 py-1 text-sm font-semibold text-white"
-              >-{{ discount() }}%</span
-            >
-          }
           <div class="absolute top-3 md:right-3" [class]="count() > 1 ? 'right-9' : 'right-3'">
             <ng-content />
           </div>
@@ -145,11 +133,8 @@ const THUMB =
       </div>
 
       @if (count() > 1) {
-        <div class="relative mt-2.5 lg:col-start-1 lg:row-start-1 lg:mt-0">
-          <div
-            #thumbs
-            class="no-scrollbar relative flex gap-2 overflow-x-auto scroll-smooth p-0.5 lg:absolute lg:inset-0 lg:flex-col lg:overflow-y-auto"
-          >
+        <div class="mt-4">
+          <div #thumbs class="no-scrollbar relative flex gap-2 overflow-x-auto scroll-smooth">
             @for (photo of photos(); track photo.id; let i = $index) {
               <button
                 type="button"
@@ -191,11 +176,10 @@ export class ProductGalleryComponent {
   readonly photos = input.required<readonly ProductImage[]>();
   readonly name = input.required<string>();
   readonly videoUrl = input<string | null | undefined>(null);
-  readonly discount = input(0);
 
   protected readonly arrow = ARROW;
   protected readonly thumb = THUMB;
-  protected readonly idle = ' border-transparent hover:border-brand-200';
+  protected readonly idle = ' border-line hover:border-brand-300';
 
   protected readonly video = computed(() => parseVideoUrl(this.videoUrl()));
   /** Safe: built by parseVideoUrl from an allow-listed host and a validated video id. */

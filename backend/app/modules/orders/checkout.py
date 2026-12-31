@@ -1,6 +1,8 @@
 """Checkout: quote and order placement (idempotent, stock-reserving, risk-checked)."""
 
 import uuid
+from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -9,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.errors import AppError, Forbidden, TooManyRequests
+from app.core.errors import AppError, Conflict, Forbidden, TooManyRequests
 from app.core.security import normalize_phone
 from app.modules.auth.service import checkout_otp_phone
 from app.modules.cart import service as cart_service
@@ -205,14 +207,60 @@ def _build_order(
     return order
 
 
-async def _existing_by_key(db: AsyncSession, key: str | None) -> Order | None:
-    if not key:
+def _quantities(lines: Iterable[LineIn | OrderItem]) -> Counter[int]:
+    total: Counter[int] = Counter()
+    for line in lines:
+        total[line.variant_id] += line.qty
+    return total
+
+
+def _coupon_key(code: str | None) -> str:
+    return (code or "").strip().casefold()
+
+
+def _is_same_coupon(placed: Order, cmd: PlaceCommand) -> bool:
+    asked = _coupon_key(cmd.coupon_code)
+    if not asked and cmd.lines is None:
+        return True  # the first request may have used the coupon of the bag
+    return asked == _coupon_key(placed.coupon_code)
+
+
+def _is_same_order(placed: Order, cmd: PlaceCommand) -> bool:
+    """Whether a request asks for exactly what its key ordered before.
+
+    A retry from the bag names no items: the first request took them from the bag and emptied it.
+    """
+    return (
+        placed.phone == normalize_phone(cmd.customer.phone)
+        and placed.customer_name == cmd.customer.name.strip()
+        and placed.email == cmd.customer.email
+        and placed.area_id == cmd.address.area_id
+        and placed.address_line == cmd.address.address_line.strip()
+        and placed.landmark == cmd.address.landmark
+        and placed.payment_method == cmd.payment_method
+        and placed.customer_note == cmd.note
+        and _is_same_coupon(placed, cmd)
+        and (cmd.lines is None or _quantities(placed.items) == _quantities(cmd.lines))
+    )
+
+
+async def _already_placed(db: AsyncSession, cmd: PlaceCommand) -> Order | None:
+    """The order that this key placed before. The same key for another order is refused, not mixed up."""
+    if not cmd.idempotency_key:
         return None
-    return (await db.execute(select(Order).where(Order.idempotency_key == key))).scalar_one_or_none()
+    stmt = select(Order).where(Order.idempotency_key == cmd.idempotency_key)
+    placed = (await db.execute(stmt)).scalar_one_or_none()
+    if placed is not None and not _is_same_order(placed, cmd):
+        raise Conflict(
+            f"Your order {placed.code} has already been placed. Please contact us if you want to change it.",
+            code="ORDER_ALREADY_PLACED",
+            details={"order_code": placed.code},
+        )
+    return placed
 
 
 async def place_order(db: AsyncSession, cmd: PlaceCommand, cart: Cart | None, user: User | None) -> Order:
-    if (existing := await _existing_by_key(db, cmd.idempotency_key)) is not None:
+    if (existing := await _already_placed(db, cmd)) is not None:
         return existing
     phone = normalize_phone(cmd.customer.phone)
     await _guard_customer(db, phone)
@@ -247,7 +295,7 @@ async def place_order(db: AsyncSession, cmd: PlaceCommand, cart: Cart | None, us
         await db.flush()
     except IntegrityError:
         await db.rollback()
-        if (existing := await _existing_by_key(db, cmd.idempotency_key)) is not None:
+        if (existing := await _already_placed(db, cmd)) is not None:
             return existing
         raise
     order.code = f"SC{100000 + order.id}"

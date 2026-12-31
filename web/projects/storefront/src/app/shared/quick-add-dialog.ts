@@ -44,7 +44,7 @@ import { unitKey } from './unit';
       >
         <div class="absolute inset-0 bg-ink/50" (click)="store.close()"></div>
         <div
-          class="relative max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl bg-white sm:rounded-2xl"
+          class="relative max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-lg bg-white sm:rounded-lg"
         >
           <button
             type="button"
@@ -59,7 +59,7 @@ import { unitKey } from './unit';
             class="grid grid-cols-[6.5rem_1fr] gap-x-4 gap-y-5 p-5 sm:grid-cols-[15rem_1fr] sm:gap-x-7 sm:p-6"
           >
             <div class="sm:row-span-2">
-              <div class="aspect-[3/4] overflow-hidden rounded-xl bg-brand-50">
+              <div class="aspect-[3/4] overflow-hidden rounded-md bg-brand-50">
                 <img [src]="photo().url" [alt]="name()" class="size-full object-cover" />
               </div>
               @if (photos().length > 1) {
@@ -106,7 +106,7 @@ import { unitKey } from './unit';
                 (chosen)="choose($event)"
               />
               @if (variant() && !variant()!.in_stock) {
-                <p class="text-sm font-semibold text-red-700" role="alert">
+                <p class="text-sm font-semibold text-error" role="alert">
                   {{ 'product.outOfStock' | t }}
                 </p>
               }

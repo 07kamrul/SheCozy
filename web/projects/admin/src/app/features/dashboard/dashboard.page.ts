@@ -8,8 +8,9 @@ import { TakaPipe, formatTaka } from '@shecozy/core/format';
 import { DashboardRange } from '../../core/admin.types';
 import { AdminAuth } from '../../core/admin-auth';
 import { DashboardApi } from '../../core/admin.services';
+import { IconComponent } from '../../shared/icon';
 import { StatusBadgeComponent } from '../../shared/ui';
-import { buildBars, formatKpi } from './dashboard.logic';
+import { Bar, buildBars, formatKpi } from './dashboard.logic';
 
 const RANGES: { value: DashboardRange; label: string }[] = [
   { value: 'today', label: 'Today' },
@@ -19,33 +20,47 @@ const RANGES: { value: DashboardRange; label: string }[] = [
 
 @Component({
   selector: 'sca-dashboard-page',
-  imports: [RouterLink, DatePipe, TakaPipe, StatusBadgeComponent],
+  imports: [RouterLink, DatePipe, TakaPipe, StatusBadgeComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <h1 class="text-xl font-bold">Dashboard</h1>
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h1 class="text-2xl font-bold tracking-tight text-ink">Dashboard</h1>
         @if (auth.can('orders.write')) {
-          <a routerLink="/orders/new" class="btn-primary py-1 text-xs">+ New Order (POS)</a>
+          <a routerLink="/orders/new" class="btn-primary py-1.5 text-xs">
+            <sca-icon name="plus" [size]="14" />
+            <span>New Order (POS)</span>
+          </a>
         }
         @if (auth.can('products.write')) {
-          <a routerLink="/products/new" class="btn-outline py-1 text-xs">+ New Product</a>
+          <a routerLink="/products/new" class="btn-outline py-1.5 text-xs">
+            <sca-icon name="plus" [size]="14" />
+            <span>New Product</span>
+          </a>
         }
         @if (auth.can('reports.read')) {
-          <a routerLink="/reports" class="btn-outline py-1 text-xs">Reports &amp; P&amp;L</a>
+          <a routerLink="/reports" class="btn-outline py-1.5 text-xs text-ink">
+            Reports &amp; P&amp;L
+          </a>
         }
       </div>
+
       <div
-        class="flex rounded-md border border-line bg-white p-0.5"
+        class="inline-flex rounded-lg border border-line bg-white p-1 shadow-[0_1px_2px_rgba(56,33,44,0.04)]"
         role="group"
         aria-label="Date range"
       >
         @for (r of ranges; track r.value) {
           <button
-            class="rounded px-3 py-1.5 text-sm font-semibold"
-            [class]="range() === r.value ? 'bg-brand-500 text-white' : 'text-muted'"
+            type="button"
+            class="rounded-md px-3.5 py-1.5 text-xs font-semibold transition"
+            [class]="
+              range() === r.value
+                ? 'bg-brand-500 text-white shadow-xs'
+                : 'text-muted hover:text-ink'
+            "
             [attr.aria-pressed]="range() === r.value"
-            (click)="range.set(r.value)"
+            (click)="selectRange(r.value)"
           >
             {{ r.label }}
           </button>
@@ -54,67 +69,128 @@ const RANGES: { value: DashboardRange; label: string }[] = [
     </div>
 
     @if (forbidden()) {
-      <div class="card p-6 text-sm">
-        Welcome! Use the menu to open the sections you have access to.
+      <div class="card p-6 text-sm text-muted">
+        Welcome! Use the menu on the left to open the sections you have access to.
       </div>
     } @else if (summary.error()) {
-      <div class="card p-6 text-sm text-red-600">
-        Could not load the dashboard.
-        <button class="underline" (click)="summary.reload()">Retry</button>
+      <div class="card flex items-center justify-between gap-3 border-error/30 bg-error-soft/40 p-5 text-sm text-[#93000a]">
+        <span>Could not load the dashboard summary.</span>
+        <button type="button" class="btn-outline py-1 text-xs" (click)="summary.reload()">
+          Retry
+        </button>
       </div>
     } @else if (!summary.hasValue()) {
+      <div class="mb-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="skeleton h-20 rounded-card"></div>
+        }
+      </div>
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         @for (i of [1, 2, 3, 4]; track i) {
-          <div class="skeleton h-24"></div>
+          <div class="skeleton h-28 rounded-card"></div>
         }
       </div>
     } @else {
       @let s = summary.value();
-      <div class="mb-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+
+      <!-- Action-Needed Alert Strip -->
+      <div class="mb-5 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
         @for (a of alerts(); track a.label) {
           <a
             [routerLink]="a.link"
             [queryParams]="a.query"
-            class="card p-3 transition hover:shadow-md"
-            [class.border-amber-300]="a.count > 0"
+            class="group flex flex-col justify-between rounded-card border p-3.5 transition hover:-translate-y-0.5 hover:shadow-md"
+            [class]="
+              a.count > 0
+                ? 'border-amber-400/80 bg-warning-soft/85 text-[#92400e]'
+                : 'border-line/80 bg-white text-ink hover:border-brand-300'
+            "
           >
-            <p class="text-2xl font-bold" [class.text-amber-600]="a.count > 0">{{ a.count }}</p>
-            <p class="text-xs text-muted">{{ a.label }}</p>
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-2xl font-bold tabular-nums leading-none">{{ a.count }}</p>
+              <sca-icon
+                name="arrow-right"
+                [size]="15"
+                class="opacity-65 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
+              />
+            </div>
+            <p class="mt-2.5 text-xs font-medium" [class]="a.count > 0 ? 'text-[#92400e]' : 'text-muted'">
+              {{ a.label }}
+            </p>
           </a>
         }
       </div>
 
-      <div class="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        @for (k of kpis(); track k.key) {
-          <div class="card p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-muted">{{ k.label }}</p>
-            <p class="mt-1 text-2xl font-bold">{{ k.value }}</p>
+      <!-- Row 1 KPIs (up to 4) -->
+      <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        @for (k of primaryKpis(); track k.key) {
+          <div class="card p-5">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              {{ k.label }}
+            </p>
+            <p class="mt-2 text-2xl font-bold tracking-tight text-ink tabular-nums">
+              {{ k.value }}
+            </p>
           </div>
         }
       </div>
 
+      <!-- Row 2 KPIs (remaining metrics, e.g. Delivered rate, Refusal rate, Pending) -->
+      @if (secondaryKpis().length) {
+        <div class="mb-5 grid gap-4 sm:grid-cols-3">
+          @for (k of secondaryKpis(); track k.key) {
+            <div class="card p-5">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                {{ k.label }}
+              </p>
+              <p class="mt-2 text-2xl font-bold tracking-tight text-ink tabular-nums">
+                {{ k.value }}
+              </p>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Revenue Bar Chart + Orders by Status -->
       <div class="grid gap-4 lg:grid-cols-3">
-        <section class="card p-4 lg:col-span-2">
-          <h2 class="mb-3 font-bold">
-            Revenue · {{ s.period.date_from | date: 'd MMM' }} –
-            {{ s.period.date_to | date: 'd MMM' }}
-          </h2>
+        <section class="card p-5 lg:col-span-2">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-ink">
+              Revenue · {{ s.period.date_from | date: 'd MMM' }} –
+              {{ s.period.date_to | date: 'd MMM' }}
+            </h2>
+            <p class="text-xs font-medium text-muted">
+              @if (hoveredBar(); as b) {
+                <span class="rounded-full bg-brand-50 px-2.5 py-1 font-semibold text-brand-500">
+                  {{ b.label }} · {{ b.title }}
+                </span>
+              } @else {
+                <span>Hover a bar to inspect daily total</span>
+              }
+            </p>
+          </div>
           @if (bars().length) {
             <svg
               [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
-              class="h-56 w-full"
+              class="h-60 w-full"
               role="img"
               aria-label="Revenue by day"
+              (mouseleave)="hoveredBar.set(null)"
             >
               @for (b of bars(); track b.label) {
-                <g>
+                <g (mouseenter)="hoveredBar.set(b)">
                   <rect
                     [attr.x]="b.x"
                     [attr.y]="b.y"
                     [attr.width]="b.width"
                     [attr.height]="b.height"
-                    rx="3"
-                    class="fill-brand-400 hover:fill-brand-600"
+                    rx="4"
+                    class="cursor-pointer transition-colors"
+                    [class]="
+                      hoveredBar()?.label === b.label
+                        ? 'fill-brand-500'
+                        : 'fill-brand-400 hover:fill-brand-500'
+                    "
                   >
                     <title>{{ b.label }}: {{ b.title }}</title>
                   </rect>
@@ -123,7 +199,7 @@ const RANGES: { value: DashboardRange; label: string }[] = [
                       [attr.x]="b.x + b.width / 2"
                       [attr.y]="chartHeight - 2"
                       text-anchor="middle"
-                      class="fill-gray-400 text-[10px]"
+                      class="fill-muted text-[10px] font-medium"
                     >
                       {{ b.label }}
                     </text>
@@ -132,55 +208,77 @@ const RANGES: { value: DashboardRange; label: string }[] = [
               }
             </svg>
           } @else {
-            <p class="py-10 text-center text-sm text-muted">No sales in this period yet.</p>
+            <p class="py-12 text-center text-sm text-muted">No sales in this period yet.</p>
           }
         </section>
 
-        <section class="card p-4">
-          <h2 class="mb-3 font-bold">Orders by status</h2>
-          <ul class="space-y-2">
+        <section class="card p-5">
+          <h2 class="mb-4 text-base font-bold text-ink">Orders by status</h2>
+          <ul class="space-y-2.5">
             @for (row of statusRows(); track row.status) {
-              <li class="flex items-center justify-between">
-                <a routerLink="/orders" [queryParams]="{ status: row.status }"
-                  ><sca-status [value]="row.status"
-                /></a>
-                <span class="font-semibold">{{ row.count }}</span>
+              <li class="flex items-center justify-between gap-2">
+                <a
+                  routerLink="/orders"
+                  [queryParams]="{ status: row.status }"
+                  class="transition hover:opacity-80"
+                >
+                  <sca-status [value]="row.status" />
+                </a>
+                <span class="text-sm font-bold tabular-nums text-ink">{{ row.count }}</span>
               </li>
             } @empty {
-              <li class="text-sm text-muted">No orders.</li>
+              <li class="py-4 text-center text-sm text-muted">No orders yet.</li>
             }
           </ul>
         </section>
       </div>
 
-      <section class="card mt-4 overflow-x-auto">
-        <h2 class="p-4 pb-2 font-bold">Top products</h2>
-        <table class="w-full">
-          <thead>
-            <tr>
-              <th class="th-sc">Product</th>
-              <th class="th-sc text-right">Units</th>
-              <th class="th-sc text-right">Revenue</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of s.top_products; track p.product_id) {
+      <!-- Top Products Table -->
+      <section class="card mt-5 overflow-hidden">
+        <div class="flex items-center justify-between border-b border-line/60 px-5 py-4">
+          <h2 class="text-base font-bold text-ink">Top products</h2>
+          @if (auth.can('products.read')) {
+            <a
+              routerLink="/products"
+              class="text-xs font-semibold text-brand-500 hover:underline"
+            >
+              View all products
+            </a>
+          }
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead>
               <tr>
-                <td class="td-sc">
-                  <a [routerLink]="['/products', p.product_id]" class="hover:text-brand-600">{{
-                    p.product_name
-                  }}</a>
-                </td>
-                <td class="td-sc text-right">{{ p.units }}</td>
-                <td class="td-sc text-right">{{ p.revenue | taka }}</td>
+                <th class="th-sc">Product</th>
+                <th class="th-sc text-right">Units</th>
+                <th class="th-sc text-right">Revenue</th>
               </tr>
-            } @empty {
-              <tr>
-                <td class="td-sc text-center text-muted" colspan="3">No sales yet.</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (p of s.top_products; track p.product_id) {
+                <tr class="transition hover:bg-surface-low/60">
+                  <td class="td-sc font-medium">
+                    <a
+                      [routerLink]="['/products', p.product_id]"
+                      class="text-ink hover:text-brand-500 hover:underline"
+                    >
+                      {{ p.product_name }}
+                    </a>
+                  </td>
+                  <td class="td-sc text-right tabular-nums text-muted">{{ p.units }}</td>
+                  <td class="td-sc text-right font-semibold tabular-nums">
+                    {{ p.revenue | taka }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="td-sc py-10 text-center text-muted" colspan="3">No sales yet.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </section>
     }
   `,
@@ -190,6 +288,7 @@ export class DashboardPage {
   private readonly api = inject(DashboardApi);
   protected readonly ranges = RANGES;
   protected readonly range = signal<DashboardRange>('7d');
+  protected readonly hoveredBar = signal<Bar | null>(null);
   protected readonly chartWidth = 640;
   protected readonly chartHeight = 220;
 
@@ -207,17 +306,17 @@ export class DashboardPage {
       ? Object.entries(this.summary.value().kpis).map(([key, kpi]) => formatKpi(key, kpi))
       : [],
   );
+  protected readonly primaryKpis = computed(() => this.kpis().slice(0, 4));
+  protected readonly secondaryKpis = computed(() => this.kpis().slice(4));
 
   protected readonly bars = computed(() =>
     this.summary.hasValue()
       ? buildBars(
-          this.summary
-            .value()
-            .sales_series.map((p) => ({
-              label: p.date.slice(5),
-              value: Number(p.revenue),
-              title: formatTaka(p.revenue),
-            })),
+          this.summary.value().sales_series.map((p) => ({
+            label: p.date.slice(5),
+            value: Number(p.revenue),
+            title: formatTaka(p.revenue),
+          })),
           this.chartWidth,
           this.chartHeight,
         )
@@ -261,7 +360,17 @@ export class DashboardPage {
         query: { status: 'requested' },
       },
       { label: 'Reviews to moderate', count: a.reviews_to_moderate, link: '/reviews', query: {} },
-      { label: 'Unanswered questions', count: a.unanswered_questions, link: '/questions', query: {} },
+      {
+        label: 'Unanswered questions',
+        count: a.unanswered_questions,
+        link: '/questions',
+        query: {},
+      },
     ];
   });
+
+  protected selectRange(next: DashboardRange): void {
+    this.hoveredBar.set(null);
+    this.range.set(next);
+  }
 }

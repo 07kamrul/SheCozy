@@ -3,14 +3,18 @@
 } @else {
   <sc-page-head [title]="heading()" [trail]="trail()" [text]="countText()">
     @if (nearby().length) {
-      <nav class="mt-4 sm:mt-6" [attr.aria-label]="'catalog.nearby' | t">
+      <nav class="mt-4" [attr.aria-label]="'catalog.nearby' | t">
         <ul class="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
           @for (c of nearby(); track c.id) {
             <li>
               <a
                 [routerLink]="['/category', c.slug]"
                 class="chip"
-                [class]="c.slug === slug() ? 'border-brand-500 text-brand-600' : ''"
+                [class]="
+                  c.slug === slug()
+                    ? 'border-brand-500 bg-brand-500 text-white hover:text-white'
+                    : ''
+                "
                 [attr.aria-current]="c.slug === slug() ? 'page' : null"
                 >{{ name(c) }}</a
               >
@@ -20,11 +24,16 @@
       </nav>
     }
     @if (open(); as c) {
-      <sc-category-arch aside [category]="c" sizes="9rem" class="w-20 bg-cream sm:w-36" />
+      <sc-category-arch
+        aside
+        [category]="c"
+        sizes="6rem"
+        class="w-16 border border-line bg-cream sm:w-24"
+      />
     }
   </sc-page-head>
 
-  <div class="container-sc pt-8 sm:pt-12">
+  <div class="container-sc pt-6 sm:pt-8">
     <div class="mb-6 flex items-center gap-3 lg:justify-end">
       <button
         type="button"
@@ -40,7 +49,9 @@
           >
         }
       </button>
-      <label class="hidden text-sm text-muted lg:block" for="sort">{{ 'sort.label' | t }}</label>
+      <label class="hidden text-xs font-bold text-plum lg:block" for="sort">{{
+        'sort.label' | t
+      }}</label>
       <select
         id="sort"
         class="input h-11 flex-1 rounded-full py-0 text-sm font-semibold sm:w-auto sm:flex-none"
@@ -55,9 +66,9 @@
       </select>
     </div>
 
-    <div class="flex gap-8 xl:gap-10">
+    <div class="flex gap-6">
       <aside
-        class="no-scrollbar hidden w-60 shrink-0 self-start lg:sticky lg:top-36 lg:block lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto lg:pb-4"
+        class="card no-scrollbar hidden w-64 shrink-0 bg-brand-50 p-5 self-start lg:sticky lg:top-36 lg:block lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto"
         [attr.aria-label]="'filter.title' | t"
       >
         <sc-filters-panel

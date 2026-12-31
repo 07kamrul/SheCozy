@@ -64,7 +64,9 @@ export class CropCanvasComponent {
       return;
     }
     const size = { w: canvas.width, h: canvas.height };
-    this.cropChange.emit(dragRect(this.drag.start, this.drag.hit, x - this.drag.x, y - this.drag.y, size));
+    this.cropChange.emit(
+      dragRect(this.drag.start, this.drag.hit, x - this.drag.x, y - this.drag.y, size),
+    );
   }
 
   protected onUp(event: PointerEvent): void {

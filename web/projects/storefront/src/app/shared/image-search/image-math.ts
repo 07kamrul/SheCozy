@@ -44,7 +44,14 @@ export function moveRect(rect: Rect, dx: number, dy: number, bounds: Size): Rect
   };
 }
 
-export function resizeRect(rect: Rect, handle: Handle, dx: number, dy: number, bounds: Size, min = MIN_CROP): Rect {
+export function resizeRect(
+  rect: Rect,
+  handle: Handle,
+  dx: number,
+  dy: number,
+  bounds: Size,
+  min = MIN_CROP,
+): Rect {
   const minW = Math.min(min, bounds.w);
   const minH = Math.min(min, bounds.h);
   const right = rect.x + rect.w;

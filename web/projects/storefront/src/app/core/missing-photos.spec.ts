@@ -47,7 +47,7 @@ describe('replaceMissingPhotos', () => {
     expect([loaded, waiting].map((image) => image.getAttribute('src'))).toEqual([PHOTO, PHOTO]);
   });
 
-  it.each(['/media/brand/logo.webp', '/brand/mark.svg', PLACEHOLDER_IMAGE])(
+  it.each(['/media/brand/logo.webp', '/brand/mark.v2.svg', PLACEHOLDER_IMAGE])(
     'leaves %s alone: a logo falls back to the shop name, and the placeholder must not repeat itself',
     (src) => {
       const image = addImage(src);

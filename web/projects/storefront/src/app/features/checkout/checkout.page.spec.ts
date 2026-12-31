@@ -1,0 +1,206 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { Observable, of, throwError } from 'rxjs';
+
+import { AffiliateRef } from '../../core/affiliate-ref';
+import { Analytics } from '../../core/analytics.service';
+import { ApiFailure } from '../../core/api';
+import { Address, Cart, Quote } from '../../core/api.types';
+import { AuthStore } from '../../core/auth.store';
+import { CartStore } from '../../core/cart.store';
+import { I18nStore } from '../../core/i18n.store';
+import {
+  AccountService,
+  LocationService,
+  OrderService,
+  PlaceOrderInput,
+} from '../../core/services';
+import { CheckoutPage } from './checkout.page';
+
+const BAG = {
+  items: [{ id: 1, product_name: 'Lace Bra', variant_label: '34B', qty: 1, available: 3 }],
+  subtotal: '650.00',
+  coupon_code: null,
+} as unknown as Cart;
+const QUOTE: Quote = {
+  subtotal: '650.00',
+  discount_total: '0.00',
+  shipping_fee: '70.00',
+  grand_total: '720.00',
+  coupon_code: null,
+  coupon_error: null,
+  zone: 'Inside Dhaka',
+  est_days_min: 1,
+  est_days_max: 2,
+  requires_otp: false,
+};
+
+describe('CheckoutPage', () => {
+  let fixture: ComponentFixture<CheckoutPage>;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AuthStore, useValue: { user: () => null, isLoggedIn: () => false } },
+        { provide: CartStore, useValue: { cart: signal(BAG), busy: () => false } },
+        { provide: AccountService, useValue: {} },
+        { provide: AffiliateRef, useValue: { code: () => null } },
+        { provide: Analytics, useValue: { track: vi.fn() } },
+        { provide: OrderService, useValue: { quote: () => of(QUOTE) } },
+        {
+          provide: LocationService,
+          useValue: {
+            divisions: () => of([{ id: 1, name_en: 'Dhaka', name_bn: 'ঢাকা' }]),
+            districts: () => of([{ id: 11, name_en: 'Dhaka', name_bn: 'ঢাকা' }]),
+            areas: () =>
+              of([{ id: 111, name_en: 'Mirpur', name_bn: 'মিরপুর', shipping_zone_id: 1 }]),
+            shippingZones: () => of([]),
+          },
+        },
+      ],
+    });
+    TestBed.inject(I18nStore).set('bn');
+    fixture = TestBed.createComponent(CheckoutPage);
+    await fixture.whenStable();
+  });
+
+  const root = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const costs = (): string[] =>
+    [...root().querySelectorAll('aside dt')].map((dt) =>
+      dt.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+
+  it('names the costs in the chosen language before and after the area is known', async () => {
+    expect(costs()).toEqual(['সাবটোটাল']);
+    for (const value of ['1', '11', '111']) {
+      const list = [...root().querySelectorAll('sc-area-picker select')].find(
+        (select) => !(select as HTMLSelectElement).value,
+      ) as HTMLSelectElement;
+      list.value = value;
+      list.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    }
+    expect(costs()).toEqual(['সাবটোটাল', 'ডেলিভারি (Inside Dhaka)', 'সর্বমোট']);
+  });
+});
+
+describe('CheckoutPage for a shopper with a saved address in Dhaka', () => {
+  const HOME: Address = {
+    id: 7,
+    label: 'Home',
+    recipient_name: 'Test Shopper',
+    phone: '+8801712345678',
+    area_id: 111,
+    address_line: 'House 1, Mirpur 10',
+    landmark: 'Near the mosque',
+    is_default: true,
+  };
+  const PLACED = { order: { code: 'SC100001' }, payment_action: null };
+  const place = vi.fn(
+    (_input: PlaceOrderInput, _key: string): Observable<typeof PLACED> => of(PLACED),
+  );
+  const emptyBag = vi.fn();
+  let fixture: ComponentFixture<CheckoutPage>;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const user = { full_name: HOME.recipient_name, phone: HOME.phone, email: null };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AuthStore, useValue: { user: () => user, isLoggedIn: () => true } },
+        {
+          provide: CartStore,
+          useValue: { cart: signal(BAG), busy: () => false, reset: emptyBag },
+        },
+        { provide: AccountService, useValue: { addresses: () => of([HOME]) } },
+        { provide: AffiliateRef, useValue: { code: () => null } },
+        { provide: Analytics, useValue: { track: vi.fn() } },
+        { provide: OrderService, useValue: { quote: () => of(QUOTE), place } },
+        {
+          provide: LocationService,
+          useValue: {
+            divisions: () => of([{ id: 2, name_en: 'Sylhet', name_bn: 'সিলেট' }]),
+            districts: () => of([{ id: 21, name_en: 'Sylhet', name_bn: 'সিলেট' }]),
+            areas: () => of([{ id: 222, name_en: 'Zindabazar', name_bn: 'জিন্দাবাজার' }]),
+            shippingZones: () => of([]),
+          },
+        },
+      ],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fixture = TestBed.createComponent(CheckoutPage);
+    await fixture.whenStable();
+  });
+
+  const root = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const areaLists = (): HTMLSelectElement[] => [
+    ...root().querySelectorAll<HTMLSelectElement>('sc-area-picker select'),
+  ];
+  async function paste(text: string): Promise<void> {
+    const box = root().querySelector<HTMLTextAreaElement>('#autofill-text')!;
+    box.value = text;
+    box.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    root().querySelector<HTMLButtonElement>('sc-autofill-box button')!.click();
+    await fixture.whenStable();
+  }
+  async function confirm(): Promise<void> {
+    root()
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+  }
+
+  it('asks for the area of a pasted address and sends that one', async () => {
+    expect(areaLists()).toHaveLength(0); // the saved address already has one
+    await paste('Name: Mitu\nPhone: 01812345678\nAddress: House 5, Zindabazar, Sylhet');
+    expect(areaLists()).toHaveLength(3);
+    await confirm();
+    expect(place).not.toHaveBeenCalled();
+
+    for (const [index, id] of [2, 21, 222].entries()) {
+      areaLists()[index].value = String(id);
+      areaLists()[index].dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    }
+    await confirm();
+    expect(place.mock.lastCall![0].address).toEqual({
+      area_id: 222,
+      address_line: 'House 5, Zindabazar, Sylhet',
+      landmark: null,
+    });
+  });
+
+  it('keeps the saved address when only a name and a number are pasted', async () => {
+    await paste('Name: Mitu\nPhone: 01812345678');
+    await confirm();
+    const sent = place.mock.lastCall![0];
+    expect(sent.customer).toMatchObject({ name: 'Mitu', phone: '+8801812345678' });
+    expect(sent.address).toEqual({
+      area_id: HOME.area_id,
+      address_line: HOME.address_line,
+      landmark: HOME.landmark,
+    });
+  });
+
+  it('opens the order that an earlier try has already placed, and empties the bag', async () => {
+    const openUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const refused = new ApiFailure('ORDER_ALREADY_PLACED', 'Already placed', 409, {
+      order_code: 'SC100004',
+    });
+    place.mockReturnValueOnce(throwError(() => refused));
+    await confirm();
+    expect(openUrl).toHaveBeenCalledWith('/order/SC100004/success');
+    expect(emptyBag).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the bag when an order is refused for another reason', async () => {
+    place.mockReturnValueOnce(throwError(() => new ApiFailure('OUT_OF_STOCK', 'Sold out', 409)));
+    await confirm();
+    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+    expect(emptyBag).not.toHaveBeenCalled();
+  });
+});

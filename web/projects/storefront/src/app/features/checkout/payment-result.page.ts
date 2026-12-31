@@ -15,25 +15,24 @@ const ORDER_CODE_PATTERN = /^SC\d{6,}$/;
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-sc max-w-xl py-10">
-      <div class="card p-6 text-center">
-        <div
-          class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-3xl"
+    <div class="container-sc max-w-xl py-10 sm:py-16">
+      <section class="rounded-card border border-error bg-error-soft p-6 text-center sm:p-8">
+        <span
+          class="mx-auto flex size-10 items-center justify-center rounded-full border-3 border-error text-xl font-bold text-error"
           aria-hidden="true"
+          >!</span
         >
-          !
-        </div>
-        <h1 class="text-2xl sm:text-3xl">
+        <h1 class="page-title mt-4">
           {{
             status() === 'unknown'
               ? "We couldn't confirm your payment"
               : 'Payment was not completed'
           }}
         </h1>
-        <p class="mt-2 text-sm text-muted">
+        <p class="mt-3">
           @if (validCode()) {
-            Your order <b class="text-ink">{{ code() }}</b> is saved. You can try paying again or
-            switch to cash on delivery.
+            Your order <b>{{ code() }}</b> is saved. You can try paying again or switch to cash on
+            delivery.
           } @else {
             No money was taken. If you were charged, please contact us with your bKash/transaction
             ID.
@@ -41,7 +40,7 @@ const ORDER_CODE_PATTERN = /^SC\d{6,}$/;
         </p>
 
         @if (validCode()) {
-          <form class="mt-5 space-y-3 text-left" (submit)="$event.preventDefault()">
+          <form class="mt-5 space-y-4 text-left" (submit)="$event.preventDefault()">
             <label class="block">
               <span class="label">Mobile number used for the order</span>
               <input
@@ -53,7 +52,7 @@ const ORDER_CODE_PATTERN = /^SC\d{6,}$/;
                 (input)="phone.set($any($event.target).value)"
               />
             </label>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid gap-3 sm:grid-cols-2">
               <button type="button" class="btn-primary" [disabled]="busy()" (click)="retry()">
                 Try payment again
               </button>
@@ -63,16 +62,16 @@ const ORDER_CODE_PATTERN = /^SC\d{6,}$/;
             </div>
           </form>
         }
-        <div class="mt-6 flex justify-center gap-4 text-sm font-semibold">
+        <div class="mt-5 flex flex-wrap justify-center gap-3">
           <a
             routerLink="/track-order"
             [queryParams]="validCode() ? { code: code() } : {}"
-            class="text-brand-600 underline"
+            class="btn-quiet"
             >Track order</a
           >
-          <a routerLink="/contact" class="text-brand-600 underline">Contact support</a>
+          <a routerLink="/contact" class="btn-quiet">Contact support</a>
         </div>
-      </div>
+      </section>
     </div>
   `,
 })

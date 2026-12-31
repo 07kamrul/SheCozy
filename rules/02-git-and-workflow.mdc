@@ -1,0 +1,45 @@
+---
+description: "Git commit conventions, branching, PR hygiene, and CI alignment for the SheCozy monorepo."
+globs: []
+alwaysApply: true
+---
+
+# Git Workflow & Engineering Hygiene Rules
+
+## 1. Conventional Commits
+Use the Conventional Commits specification: `<type>(<scope>): <concise imperative summary>`.
+
+- **Allowed Types**:
+  - `feat`: New user-facing or API capability
+  - `fix`: Bug fix
+  - `refactor`: Code restructuring without behavior change
+  - `perf`: Performance improvement
+  - `test`: Adding or updating tests
+  - `docs`: Documentation or runbook updates
+  - `chore`: Dependencies, config, tooling, maintenance
+  - `ci`: GitHub Actions or deployment pipeline updates
+- **Recommended Scopes**: `backend`, `storefront`, `admin`, `mobile`, `infra`, `catalog`, `orders`, `payments`, `auth`, `rules`.
+- **Examples**:
+  - `feat(orders): enforce idempotency key on checkout creation`
+  - `fix(storefront): guard window access during Angular SSR render`
+  - `test(mobile): add CartBloc quantity update state tests`
+
+## 2. Atomic Changes & Branching
+- Keep commits atomic and scoped to a single logical change. Do not mix unrelated formatting sweeps or refactors with bug fixes.
+- Use descriptive branch names: `feat/<topic>`, `fix/<topic>`, `chore/<topic>`, `refactor/<topic>`.
+- Never commit build artifacts (`dist/`, `.angular/`, `__pycache__/`, `.coverage`, `.pytest_cache/`, `node_modules/`) or local `.env` files.
+
+## 3. Pre-PR Verification Checklist
+Before opening or updating a pull request, verify all touched areas pass their local quality gates:
+- **Backend (`backend/`)**:
+  - `ruff check app tests`
+  - `mypy app` (where applicable)
+  - `pytest -q --cov=app --cov-report=term --cov-fail-under=80` (matches `.github/workflows/backend.yml`)
+- **Web (`web/`)**:
+  - `npm run build` (both `storefront` and `admin`)
+  - `npm test` (Vitest unit tests)
+- **Mobile (`mobile/`)**:
+  - `flutter analyze`
+  - `flutter test`
+- **Infra (`infra/`)**:
+  - Validate `docker compose -f infra/docker-compose.yml config` when editing compose or Dockerfiles.

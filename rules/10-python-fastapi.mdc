@@ -1,0 +1,44 @@
+---
+description: "Python 3.12+, FastAPI, Pydantic v2, modular backend architecture, Ruff, and Mypy rules for SheCozy."
+globs: ["backend/**/*.py"]
+alwaysApply: false
+---
+
+# Python & FastAPI Backend Rules (`backend/`)
+
+You are an expert Python 3.12+ and FastAPI engineer working on `shecozy-api`.
+
+## 1. Stack & Tooling
+- **Runtime**: Python 3.12+, FastAPI (`>=0.115`), Uvicorn, `uv` (`uv.lock` / `pyproject.toml`).
+- **Validation & Config**: Pydantic v2 (`>=2.9`), `pydantic-settings` (`backend/app/core/config.py`).
+- **HTTP & Logging**: `httpx` for outbound requests, `structlog` for structured logging, `sentry-sdk` for error tracking.
+- **Linters & Type Checking**:
+  - `ruff`: `line-length = 110`, `target-version = "py312"`, rules `E, F, I, B, UP, SIM, ASYNC`, ignore `B008`.
+  - `mypy`: `python_version = "3.12"`, `plugins = ["pydantic.mypy"]`.
+
+## 2. Project Structure & Layering
+Follow the existing modular layout under `backend/app/`:
+- `backend/app/core/`: Shared infrastructure (`config.py`, `db.py`, `deps.py`, `errors.py`, `responses.py`, `security.py`, `audit.py`, `cache.py`, `rate_limit.py`, `storage.py`, `logging.py`, `crud.py`).
+- `backend/app/modules/<feature>/`: Feature-scoped routers, schemas, services, models, and helpers (`auth`, `cart`, `catalog`, `content`, `inventory`, `locations`, `notifications`, `orders`, `payments`, `promotions`, `purchasing`, `reports`, `reviews`, `search`, `seo`, `shipping`, `staff`, `users`).
+- `backend/app/api.py` & `backend/app/api_extra.py`: Router registration and mounting.
+- `backend/app/main.py`: FastAPI app factory, middleware, exception handlers, and lifespan context manager.
+
+Keep responsibilities cleanly separated:
+- **Routers**: Request parsing, auth/permission dependencies (`Depends(...)`), delegating to services, and returning typed responses/envelopes. No complex business rules in route handlers.
+- **Services**: Business logic, domain invariants, transaction boundaries, and orchestration.
+- **Schemas**: Explicit Pydantic v2 request/response models; use `model_config = ConfigDict(from_attributes=True)` when serializing ORM models. Never expose raw ORM objects directly.
+
+## 3. Coding Conventions
+- **Type Hints**: Annotate all function parameters, dependencies, and return types using Python 3.12 syntax (`list[str]`, `str | None`, `dict[str, Any]`).
+- **Naming**: `snake_case` for files, modules, functions, and variables; `PascalCase` for Pydantic schemas, SQLAlchemy models, and exceptions; `UPPER_SNAKE_CASE` for constants.
+- **RORO Pattern**: Prefer Receive-an-Object, Return-an-Object for multi-field service/CRUD operations using Pydantic models or dataclasses.
+- **Async Hygiene**:
+  - Use `async def` for I/O-bound routes/clients (`httpx.AsyncClient`, async DB/Redis calls) and `def` for synchronous CPU/blocking code so FastAPI runs it in the threadpool.
+  - Never perform blocking I/O (e.g., `time.sleep`, sync network calls) inside `async def` functions.
+  - Always set explicit timeouts on `httpx` requests to external payment/courier/SMS providers.
+- **Lifespan**: Use FastAPI's `lifespan` async context manager instead of deprecated `@app.on_event("startup")` / `"shutdown"`.
+
+## 4. Error Handling & Responses
+- Use guard clauses and raise domain exceptions from `backend/app/core/errors.py` (or `HTTPException` where appropriate) with clear, machine-readable error codes and user-safe messages.
+- Keep responses consistent with `backend/app/core/responses.py`.
+- Log unexpected failures with `structlog` context (request ID, module, action) without leaking secrets or PII.

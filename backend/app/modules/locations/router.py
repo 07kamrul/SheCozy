@@ -10,7 +10,7 @@ from app.core.cache import cache
 from app.core.crud import crud_router
 from app.core.deps import DbSession
 from app.core.responses import ApiResponse, Schema, ok
-from app.modules.locations.models import Area, District, Division, ShippingZone
+from app.modules.locations.models import OTHER_AREA, Area, District, Division, ShippingZone
 
 router = APIRouter(prefix="/locations", tags=["locations"])
 LOCATION_TTL = 3600
@@ -88,7 +88,11 @@ async def districts(db: DbSession, division: int = Query(...)) -> dict:
 async def areas(db: DbSession, district: int = Query(...)) -> dict:
     async def load() -> list[dict]:
         rows = (
-            await db.execute(select(Area).where(Area.district_id == district).order_by(Area.name_en))
+            await db.execute(
+                select(Area)
+                .where(Area.district_id == district)
+                .order_by(Area.name_en == OTHER_AREA, Area.name_en)
+            )
         ).scalars()
         return [AreaOut.model_validate(r).model_dump() for r in rows]
 

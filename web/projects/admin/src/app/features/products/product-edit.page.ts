@@ -16,6 +16,7 @@ import { Toasts } from '@shecozy/core/toasts';
 import { AdminAuth } from '../../core/admin-auth';
 import { AdminProduct, AdminVariant, ProductImageIn } from '../../core/admin.types';
 import { CatalogAdminApi } from '../../core/admin.services';
+import { IconComponent } from '../../shared/icon';
 import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
 import {
   EMPTY_PRODUCT_FORM,
@@ -38,7 +39,7 @@ interface VariantDraft {
 
 @Component({
   selector: 'sca-product-edit-page',
-  imports: [RouterLink, StatusBadgeComponent],
+  imports: [RouterLink, StatusBadgeComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-edit.page.html',
 })

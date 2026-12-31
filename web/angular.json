@@ -25,7 +25,7 @@
               }
             ],
             "styles": [
-              "projects/storefront/src/styles.css"
+              "projects/storefront/src/shop.css"
             ],
             "server": "projects/storefront/src/main.server.ts",
             "outputMode": "server",

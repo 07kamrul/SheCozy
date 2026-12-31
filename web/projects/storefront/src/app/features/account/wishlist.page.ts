@@ -14,7 +14,7 @@ import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-vie
   imports: [ProductGridComponent, EmptyStateComponent, ErrorStateComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="section-title">{{ 'wishlist.title' | t }}</h1>
+    <h1 class="page-title mb-5">{{ 'wishlist.title' | t }}</h1>
     @if (items.error()) {
       <sc-error [message]="'wishlist.failed' | t" (retry)="items.reload()" />
     } @else if (!items.hasValue()) {

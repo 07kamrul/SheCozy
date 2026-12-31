@@ -15,7 +15,7 @@ import { IconComponent, IconName } from './icon';
       >
         <sc-icon [name]="icon()" class="size-9" />
       </span>
-      <p class="font-serif text-2xl">{{ title() }}</p>
+      <p class="font-serif text-2xl font-semibold text-plum">{{ title() }}</p>
       @if (text()) {
         <p class="max-w-md text-sm text-muted">{{ text() }}</p>
       }
@@ -43,10 +43,10 @@ export class EmptyStateComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="flex flex-col items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-6 text-center"
+      class="flex flex-col items-center gap-3 rounded-lg border border-error bg-error-soft p-6 text-center"
       role="alert"
     >
-      <p class="font-semibold text-red-800">{{ message() }}</p>
+      <p class="font-semibold text-error">{{ message() }}</p>
       <button type="button" class="btn-outline" (click)="retry.emit()">
         {{ 'common.tryAgain' | t }}
       </button>

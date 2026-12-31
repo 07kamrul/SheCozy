@@ -19,12 +19,12 @@ import { appendUnique, hasMore } from './load-more';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!page() || items().length) {
-      <section class="container-sc mt-14 sm:mt-20" [attr.aria-label]="title()">
+      <section class="container-sc mt-12" [attr.aria-label]="title()">
         <sc-section-head [title]="title()" />
         <sc-product-grid [products]="items()" [loading]="!page()" [dense]="false" />
         @if (isLoadingMore()) {
           <!-- Reserve the next page's space so the footer doesn't jump (CLS). -->
-          <sc-product-grid class="mt-7 block sm:mt-9" [loading]="true" [dense]="false" />
+          <sc-product-grid class="mt-3 block sm:mt-4" [loading]="true" [dense]="false" />
         }
         @if (canLoadMore()) {
           <div class="mt-9 flex justify-center">

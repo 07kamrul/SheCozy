@@ -1,0 +1,76 @@
+{
+  "model_id": "shecozy-dressreel-v2",
+  "version": "2.0.0",
+  "description": "100% Local Zero-API Reel Maker Model for women's inner garments, nightwear, and dresses.",
+  "license": "Proprietary / Apache-2.0 compatible orchestration; optional GPU weights follow upstream licenses.",
+  "default_local_engine": "local_studio_fit",
+  "base_vton_weights": {
+    "primary_local": {
+      "name": "CatVTON",
+      "hf_repo": "zhengchong/CatVTON",
+      "revision": "main",
+      "min_vram_gb": 8,
+      "supported_categories": ["upper_body", "lower_body", "overall"]
+    },
+    "secondary_local": {
+      "name": "IDM-VTON",
+      "hf_repo": "yisol/IDM-VTON",
+      "revision": "main",
+      "min_vram_gb": 12,
+      "supported_categories": ["upper_body", "lower_body", "dresses"]
+    }
+  },
+  "cloud_providers": {
+    "fashn": {
+      "base_url": "https://api.fashn.ai/v1",
+      "allowed_hosts": ["api.fashn.ai", "cdn.fashn.ai"],
+      "model_name": "tryon-v1.6"
+    },
+    "replicate": {
+      "base_url": "https://api.replicate.com/v1",
+      "allowed_hosts": ["api.replicate.com"],
+      "allowed_host_suffixes": ["replicate.delivery"],
+      "model_version": "cuuupid/idm-vton:c871bb9b046607b680449ecbae55fd8c6d945e0a1948644bf2361b3d021d3ff4"
+    },
+    "hf_space": {
+      "allowed_hosts": ["router.huggingface.co", "api-inference.huggingface.co"],
+      "allowed_host_suffixes": ["hf.space"]
+    }
+  },
+  "lora_adapters": [],
+  "avatars": [
+    {
+      "id": "studio_front_full",
+      "file": "avatars/studio_front_full.png",
+      "pose": "front_full",
+      "label": "Studio Full Front",
+      "body_boxes": {
+        "upper_body": [0.336, 0.198, 0.664, 0.70],
+        "lower_body": [0.336, 0.512, 0.666, 0.942],
+        "overall": [0.341, 0.198, 0.659, 0.935]
+      }
+    },
+    {
+      "id": "studio_three_quarter",
+      "file": "avatars/studio_three_quarter.png",
+      "pose": "three_quarter",
+      "label": "Studio 3/4 Angle",
+      "body_boxes": {
+        "upper_body": [0.345, 0.195, 0.65, 0.70],
+        "lower_body": [0.343, 0.512, 0.65, 0.94],
+        "overall": [0.345, 0.195, 0.65, 0.935]
+      }
+    },
+    {
+      "id": "studio_upper_mid",
+      "file": "avatars/studio_upper_mid.png",
+      "pose": "upper_mid",
+      "label": "Studio Mid Portrait",
+      "body_boxes": {
+        "upper_body": [0.275, 0.268, 0.725, 0.97],
+        "lower_body": [0.272, 0.705, 0.728, 1.31],
+        "overall": [0.28, 0.268, 0.72, 1.30]
+      }
+    }
+  ]
+}

@@ -68,7 +68,7 @@ const EMPTY: Suggestions = { products: [], categories: [] };
 
       @if (open() && hasResults()) {
         <div
-          class="absolute left-0 right-0 top-full z-50 mt-2 max-h-[70vh] min-w-72 overflow-auto rounded-xl border border-line bg-white p-2 shadow-xl"
+          class="absolute left-0 right-0 top-full z-50 mt-2 max-h-[70vh] min-w-72 overflow-auto rounded-md border border-line bg-white p-2 shadow-xl"
         >
           @if (results().categories.length) {
             <div class="mb-1 border-b border-line pb-1">

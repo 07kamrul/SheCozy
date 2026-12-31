@@ -2,18 +2,18 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { errorMessage, isNotFound } from '../../core/api';
+import { BUILT_IN_HERO } from '../../core/brand';
 import { I18nStore } from '../../core/i18n.store';
 import { onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
-import { PageHeadComponent } from '../../shared/page-head';
 import { ErrorStateComponent } from '../../shared/state-views';
 import { NotFoundPage } from './not-found.page';
 
 /** About, contact, privacy, terms, shipping & return policy pages managed from the admin. */
 @Component({
   selector: 'sc-cms-page',
-  imports: [ErrorStateComponent, NotFoundPage, PageHeadComponent],
+  imports: [ErrorStateComponent, NotFoundPage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isMissing()) {
@@ -25,11 +25,23 @@ import { NotFoundPage } from './not-found.page';
     } @else if (page.hasValue()) {
       <article>
         @let p = page.value();
-        <sc-page-head narrow [title]="i18n.pick(p.title_en, p.title_bn)" />
-        <div
-          class="container-sc prose-sc max-w-3xl pt-9 text-base sm:pt-14"
-          [innerHTML]="i18n.pick(p.content_en, p.content_bn)"
-        ></div>
+        <div class="container-sc max-w-[52rem] py-6 lg:py-8">
+          @if (slug() === 'about-us') {
+            <header
+              class="mb-8 grid items-center gap-6 rounded-xl border border-line bg-linear-to-br from-brand-100 via-white to-brand-100 p-5 sm:grid-cols-2 sm:p-8"
+            >
+              <h1 class="text-4xl lg:text-5xl">{{ i18n.pick(p.title_en, p.title_bn) }}</h1>
+              <img
+                [src]="hero"
+                alt=""
+                class="aspect-4/3 w-full rounded-card border border-line object-cover"
+              />
+            </header>
+          } @else {
+            <h1 class="page-title mb-6">{{ i18n.pick(p.title_en, p.title_bn) }}</h1>
+          }
+          <div class="prose-sc text-base" [innerHTML]="i18n.pick(p.content_en, p.content_bn)"></div>
+        </div>
       </article>
     } @else {
       <div class="container-sc max-w-3xl py-8">
@@ -42,6 +54,7 @@ import { NotFoundPage } from './not-found.page';
 export class CmsPageComponent {
   private readonly content = inject(ContentService);
   protected readonly i18n = inject(I18nStore);
+  protected readonly hero = BUILT_IN_HERO;
   readonly slug = input.required<string>();
   protected readonly page = rxResource({
     id: onceFromServer('page'),

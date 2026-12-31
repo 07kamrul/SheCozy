@@ -27,23 +27,30 @@ type QuestionStatus = 'pending' | 'published' | 'rejected';
   imports: [RouterLink, DatePipe, PaginationComponent, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-xl font-bold">Product Q&amp;A</h1>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-ink">Product Q&amp;A</h1>
+        <p class="mt-0.5 text-sm text-muted">
+          Answer customer questions and moderate visibility on product pages.
+        </p>
+      </div>
       <div class="flex flex-wrap items-center gap-3">
-        <label class="flex items-center gap-2 text-sm">
+        <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink sm:text-sm">
           <input
             type="checkbox"
-            class="accent-brand-500"
+            class="h-4 w-4 rounded border-line accent-brand-500"
             [checked]="unansweredOnly()"
             (change)="unansweredOnly.set($any($event.target).checked)"
           />
-          Unanswered only
+          <span>Unanswered only</span>
         </label>
-        <div class="flex gap-1">
+        <div class="inline-flex rounded-full border border-line bg-white p-1 shadow-xs" role="group">
           @for (t of tabs; track t.value) {
             <button
-              class="rounded-full px-3 py-1 text-sm"
-              [class]="tab() === t.value ? 'bg-ink text-white' : 'bg-white border border-line'"
+              type="button"
+              class="rounded-full px-3.5 py-1 text-xs font-semibold transition"
+              [class]="tab() === t.value ? 'bg-sidebar text-white' : 'text-muted hover:text-ink'"
+              [attr.aria-pressed]="tab() === t.value"
               (click)="tab.set(t.value)"
             >
               {{ t.label }}
@@ -52,67 +59,88 @@ type QuestionStatus = 'pending' | 'published' | 'rejected';
         </div>
       </div>
     </div>
-    <div class="space-y-3">
+
+    <div class="space-y-3.5">
       @for (q of items(); track q.id) {
-        <article class="card p-4">
+        <article class="card p-5">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p class="font-semibold">{{ q.question }}</p>
-              <p class="text-xs text-muted">
-                {{ q.author_name }} · {{ q.created_at | date: 'd MMM y, h:mm a' }} ·
-                <a [routerLink]="['/products', q.product_id]" class="text-brand-600 hover:underline">{{
-                  q.product_name ?? 'Product #' + q.product_id
-                }}</a>
+              <p class="font-bold text-ink">{{ q.question }}</p>
+              <p class="mt-1 text-xs text-muted">
+                <span class="font-medium text-ink">{{ q.author_name }}</span>
+                · {{ q.created_at | date: 'd MMM y, h:mm a' }} ·
+                <a
+                  [routerLink]="['/products', q.product_id]"
+                  class="font-semibold text-brand-500 hover:underline"
+                >
+                  {{ q.product_name ?? 'Product #' + q.product_id }}
+                </a>
               </p>
             </div>
             <div class="flex items-center gap-2">
               @if (!q.answer) {
-                <span class="badge bg-amber-100 text-amber-800">Unanswered</span>
+                <span class="badge bg-warning-soft text-[#92400e]">Unanswered</span>
               }
               <sca-status [value]="q.status === 'rejected' ? 'hidden' : q.status" />
             </div>
           </div>
+
           @if (q.answer && answerFor() !== q.id) {
-            <p class="mt-2 whitespace-pre-line rounded bg-brand-50 p-2 text-sm">
-              <b>Our answer:</b> {{ q.answer }}
-            </p>
+            <div class="mt-3 rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-2.5 whitespace-pre-line text-sm">
+              <span class="font-bold text-brand-500">Our answer:</span> {{ q.answer }}
+            </div>
           }
+
           @if (canWrite()) {
             @if (answerFor() === q.id) {
-              <div class="mt-2 space-y-2">
+              <div class="mt-3 space-y-2.5">
                 <textarea
-                  class="input min-h-20"
+                  class="input min-h-24"
                   [attr.maxlength]="answerMax"
                   aria-label="Answer"
+                  placeholder="Write a clear, discreet answer…"
                   [value]="answerText()"
                   (input)="answerText.set($any($event.target).value)"
                 ></textarea>
                 <div class="flex flex-wrap gap-2">
                   <button
-                    class="btn-primary py-1"
+                    type="button"
+                    class="btn-primary py-1.5 text-xs"
                     [disabled]="busy() || !answerText().trim()"
                     (click)="saveAnswer(q, true)"
                   >
                     Save &amp; publish
                   </button>
                   <button
-                    class="btn-outline py-1"
+                    type="button"
+                    class="btn-outline py-1.5 text-xs"
                     [disabled]="busy() || !answerText().trim()"
                     (click)="saveAnswer(q, false)"
                   >
                     Save answer
                   </button>
-                  <button class="btn-outline py-1" (click)="answerFor.set(null)">Cancel</button>
+                  <button
+                    type="button"
+                    class="btn-outline py-1.5 text-xs text-ink"
+                    (click)="answerFor.set(null)"
+                  >
+                    Cancel
+                  </button>
                 </div>
               </div>
             } @else {
-              <div class="mt-3 flex flex-wrap gap-2 text-sm">
-                <button class="btn-outline py-1" (click)="startAnswer(q)">
+              <div class="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="btn-outline py-1.5 text-xs text-ink"
+                  (click)="startAnswer(q)"
+                >
                   {{ q.answer ? 'Edit answer' : 'Answer' }}
                 </button>
                 @if (q.status !== 'published') {
                   <button
-                    class="btn-outline py-1"
+                    type="button"
+                    class="btn-outline py-1.5 text-xs text-ink"
                     [disabled]="busy() || !q.answer"
                     [title]="q.answer ? '' : 'Answer the question before publishing'"
                     (click)="setStatus(q, 'published')"
@@ -122,7 +150,8 @@ type QuestionStatus = 'pending' | 'published' | 'rejected';
                 }
                 @if (q.status !== 'rejected') {
                   <button
-                    class="btn-outline py-1 text-red-600"
+                    type="button"
+                    class="btn-outline border-error/40 py-1.5 text-xs text-error hover:bg-error-soft/50"
                     [disabled]="busy()"
                     (click)="setStatus(q, 'rejected')"
                   >
@@ -134,20 +163,21 @@ type QuestionStatus = 'pending' | 'published' | 'rejected';
           }
         </article>
       } @empty {
-        <p class="card p-8 text-center text-sm text-muted">
+        <div class="card py-12 text-center text-sm text-muted">
           {{ questions.isLoading() ? 'Loading…' : 'No questions here.' }}
-        </p>
+        </div>
       }
     </div>
+
     @if (questions.error()) {
-      <p class="field-error mt-2">
+      <p class="field-error mt-3">
         Could not load questions.
-        <button class="underline" (click)="questions.reload()">Retry</button>
+        <button type="button" class="underline" (click)="questions.reload()">Retry</button>
       </p>
     }
     @if (questions.hasValue()) {
       <sc-pagination
-        class="mt-4 block"
+        class="mt-5 block"
         [page]="page()"
         [total]="questions.value().meta.total"
         [limit]="pageSize"

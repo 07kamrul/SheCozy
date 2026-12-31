@@ -1,0 +1,36 @@
+---
+description: "Flutter, Dart 3.14, flutter_bloc, Equatable, feature-first architecture, and mobile store compliance rules for SheCozy."
+globs: ["mobile/lib/**/*.dart"]
+alwaysApply: false
+---
+
+# Flutter, Dart 3.14 & BLoC Mobile Rules (`mobile/`)
+
+You are an expert Flutter and Dart 3.14 engineer working on `shecozy_app`.
+
+## 1. Stack & Codebase Layout
+- **SDK & Packages**: Dart `^3.14.0`, Flutter Material Design, `flutter_bloc` (`^9.0.0`), `equatable` (`^2.0.7`), `http`, `shared_preferences`, `cached_network_image`, `image_picker`, `url_launcher`, `share_plus`, `flutter_lints` (`^6.0.0`).
+- **Actual Directory Structure (`mobile/lib/`)**:
+  - `lib/main.dart` & `lib/app/`: App bootstrap, theme, root providers, navigation shell.
+  - `lib/core/`: Shared API client, models (`lib/core/models/*.dart`), push service, shared widgets (`lib/core/widgets/`).
+  - `lib/data/`: Repository layer (`account_repository.dart`, `catalog_repository.dart`, `content_repository.dart`, `order_repository.dart`).
+  - `lib/features/<feature>/`: Feature-first pages, widgets, and BLoCs/Cubits (`account`, `auth`, `cart`, `catalog`, `checkout`, `content`, `home`, `notifications`, `orders`, `search`, `settings`, `shell`).
+
+## 2. Dart 3 & Flutter Best Practices
+- **Sound Null Safety & Modern Dart**: Leverage Dart 3 features (records, pattern matching, sealed classes, exhaustive `switch` expressions). Avoid `!` force-unwraps unless guarded and guaranteed non-null.
+- **Widget Composition & Performance**:
+  - Prefer small, focused `StatelessWidget` components and `const` constructors wherever possible to minimize rebuilds.
+  - Use `ListView.builder`, `SliverList`, or `SliverGrid` for long product/order lists — never render unbounded lists in a plain `Column`.
+  - Load remote product/banner images with `cached_network_image` with explicit placeholder and error widgets.
+  - Dispose all `TextEditingController`, `ScrollController`, `FocusNode`, and stream subscriptions in `StatefulWidget.dispose()`.
+- **Linting**: Keep `flutter analyze` completely clean against `mobile/analysis_options.yaml` (`flutter_lints`).
+
+## 3. BLoC & Cubit State Management (`flutter_bloc`)
+- **Bloc vs. Cubit**: Follow the existing SheCozy convention — use `Bloc` for event-driven multi-step flows (`AuthBloc`, `CartBloc`) and `Cubit` for straightforward screen state (`HomeCubit`, `WishlistCubit`, `ProductListCubit`, `SearchCubit`, `NotificationsCubit`, `SettingsCubit`).
+- **Immutable Equatable States & Events**: Extend `Equatable` on all BLoC events and states, implementing `props` accurately so identical states do not trigger unnecessary rebuilds.
+- **Decoupled UI**: Keep business logic and HTTP calls out of widget `build()` methods. React to state via `BlocBuilder`, `BlocListener`, or `BlocConsumer`, and use `buildWhen`/`listenWhen` when widgets only care about a slice of state. Never use `setState` to duplicate state already owned by a BLoC/Cubit.
+- **Async Safety**: Check `if (!context.mounted) return;` after `await` before using `BuildContext` for navigation or `SnackBar`s.
+
+## 4. Platform & Store Compliance
+- Support responsive phone-first layouts (`LayoutBuilder` / safe areas) and clean offline/error retry states.
+- Respect Google Play and Apple App Store policies for intimate apparel (non-explicit imagery, accurate content rating, in-app account deletion, and Sign in with Apple if third-party social login is offered on iOS).

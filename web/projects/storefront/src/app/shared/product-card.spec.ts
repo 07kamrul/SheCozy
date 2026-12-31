@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { ProductCard } from '../core/api.types';
+import { COMPARE_KEY } from '../core/compare.store';
 import { DEFAULT_SETTINGS, SettingsStore } from '../core/settings.store';
 import { WishlistStore } from '../core/wishlist.store';
 import { ProductCardComponent } from './product-card';
@@ -29,6 +30,7 @@ describe('ProductCardComponent', () => {
   const quickAdd = { loadingId: signal<number | null>(null), start: vi.fn() };
 
   beforeEach(() => {
+    localStorage.removeItem(COMPARE_KEY);
     saved.set(new Set());
     vi.clearAllMocks();
     TestBed.configureTestingModule({
@@ -79,12 +81,29 @@ describe('ProductCardComponent', () => {
 
   it('puts the product in the cart from the card', () => {
     const card = element(create());
-    button(card, 'Add Cotton Bra to cart')?.click();
+    button(card, 'Quick add Cotton Bra')?.click();
     expect(quickAdd.start).toHaveBeenCalledWith(PRODUCT);
   });
 
   it('keeps the compare button', () => {
     expect(button(element(create()), 'Compare Cotton Bra')).not.toBeNull();
+  });
+
+  // The server draws every card as not saved. A card further down only wakes up once the wishlist is known, and then
+  // classes that depend on the state would be added to those of the server instead of replacing them.
+  it('has the same classes in every state, so none from the server can stay behind', () => {
+    const fixture = create();
+    const labels = ['Save Cotton Bra to wishlist', 'Compare Cotton Bra'];
+    const buttons = labels.map((label) => button(element(fixture), label)!);
+    const before = buttons.map((b) => b.className);
+
+    saved.set(new Set([7]));
+    buttons[1].click();
+    fixture.detectChanges();
+
+    expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'true']);
+    expect(buttons.map((b) => b.className)).toEqual(before);
+    for (const b of buttons) expect(b.className).toContain('aria-pressed:text-brand-500');
   });
 
   it('shows a discount and an old price only when the product has them', () => {
@@ -107,7 +126,7 @@ describe('ProductCardComponent', () => {
   it('says when a product is sold out and offers no cart button', () => {
     const card = element(create({ in_stock: false }));
     expect(card.textContent).toContain('Out of stock');
-    expect(button(card, 'Add Cotton Bra to cart')).toBeNull();
+    expect(button(card, 'Quick add Cotton Bra')).toBeNull();
   });
 
   it('has one link, named after the product, and no button inside it', () => {

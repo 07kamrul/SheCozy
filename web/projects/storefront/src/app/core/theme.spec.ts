@@ -36,6 +36,7 @@ describe('default palette', () => {
 
   it.each([
     ['ink', ['cream', 'brand-50', 'brand-100', 'gray-100']],
+    ['plum', ['cream', 'brand-50', 'brand-100']],
     ['muted', ['cream', 'brand-50', 'brand-100', 'gray-100']],
     ['brand-500', ['cream', 'brand-50']],
     ['brand-600', ['cream', 'brand-50', 'brand-100']],
@@ -50,7 +51,7 @@ describe('default palette', () => {
   it('keeps white text on buttons, rose accents and input borders visible', () => {
     expect(contrast(WHITE, color('brand-500'))).toBeGreaterThanOrEqual(AA_TEXT);
     expect(contrast(color('brand-400'), color('brand-100'))).toBeGreaterThanOrEqual(AA_LARGE);
-    expect(contrast(color('brand-100'), color('ink'))).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrast(WHITE, color('plum'))).toBeGreaterThanOrEqual(AA_TEXT);
     expect(contrast(color('field'), WHITE)).toBeGreaterThanOrEqual(AA_LARGE);
     expect(contrast(color('field'), color('cream'))).toBeGreaterThanOrEqual(AA_LARGE);
     expect(contrastProblems(DEFAULT_BRAND)).toEqual([]);
@@ -103,7 +104,7 @@ describe('colours saved in admin', () => {
     expect(bar?.getAttribute('content')).toBe('#d0e8e0');
   });
 
-  it.each(['red', '#fff', '#12345g', '#a8405a;}body{display:none', 5, null])(
+  it.each(['red', '#fff', '#12345g', '#9d2f5c;}body{display:none', 5, null])(
     'ignore %s',
     (color_button) => {
       expect(brandFromSettings({ color_button }).color_button).toBe(DEFAULT_BRAND.color_button);
@@ -111,6 +112,6 @@ describe('colours saved in admin', () => {
   );
 
   it('are stored in lower case so equal colours stay equal', () => {
-    expect(brandFromSettings({ color_button: '#A8405A' })).toEqual(DEFAULT_BRAND);
+    expect(brandFromSettings({ color_button: '#9D2F5C' })).toEqual(DEFAULT_BRAND);
   });
 });

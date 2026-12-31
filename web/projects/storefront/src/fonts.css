@@ -1,60 +1,41 @@
 /*
  * Self-hosted fonts (licences in public/fonts/OFL.txt). The browser fetches a file only when the page
- * contains one of its characters, so English pages load Figtree, Fraunces and the tiny taka files.
+ * contains one of its characters, so English pages load the two Latin files and the tiny taka one.
  * Files are cached for a year: give a changed file a new version in its name.
  */
+/* Cut from Playfair Display. That name is reserved for the unchanged font, so our copy has its own. */
 @font-face {
-  font-family: 'Fraunces';
-  font-weight: 500;
+  font-family: 'Cozy Display';
+  font-weight: 600;
   font-display: swap;
-  src: url('/fonts/fraunces-500.v1.woff2') format('woff2');
-  unicode-range:
-    U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+20AC;
-}
-@font-face {
-  font-family: 'Figtree';
-  font-weight: 300 900;
-  font-display: swap;
-  src: url('/fonts/figtree.v1.woff2') format('woff2');
+  src: url('/fonts/cozy-display-600.v1.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E,
-    U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+    U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2190-2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans.v1.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2190-2193, U+2212, U+2215;
 }
 
-/* The taka sign (U+09F3) has its own files, so prices don't pull in the whole Bangla font. */
+/* The taka sign (U+09F3) has its own file, so prices don't pull in the whole Bangla font. */
 @font-face {
   font-family: 'Taka';
-  font-weight: 100 500;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/taka-400.v1.woff2') format('woff2');
+  src: url('/fonts/taka.v2.woff2') format('woff2');
   unicode-range: U+09F3;
 }
 @font-face {
-  font-family: 'Taka';
-  font-weight: 600 900;
+  font-family: 'Noto Sans Bengali';
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/taka-600.v1.woff2') format('woff2');
-  unicode-range: U+09F3;
-}
-@font-face {
-  font-family: 'Hind Siliguri';
-  font-weight: 100 500;
-  font-display: swap;
-  src: url('/fonts/hind-siliguri-bengali-400.v1.woff2') format('woff2');
-  unicode-range: U+0951-0952, U+0964-0965, U+0980-09F2, U+09F4-09FE, U+200C-200D, U+20B9, U+25CC;
-}
-@font-face {
-  font-family: 'Hind Siliguri';
-  font-weight: 600 900;
-  font-display: swap;
-  src: url('/fonts/hind-siliguri-bengali-600.v1.woff2') format('woff2');
-  unicode-range: U+0951-0952, U+0964-0965, U+0980-09F2, U+09F4-09FE, U+200C-200D, U+20B9, U+25CC;
-}
-@font-face {
-  font-family: 'Noto Serif Bengali';
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/noto-serif-bengali-500.v1.woff2') format('woff2');
+  src: url('/fonts/noto-sans-bengali.v1.woff2') format('woff2');
   unicode-range: U+0951-0952, U+0964-0965, U+0980-09F2, U+09F4-09FE, U+200C-200D, U+20B9, U+25CC;
 }
 /* Only for the word বাংলা on the language button of English pages. */
@@ -62,5 +43,5 @@
   font-family: 'Bangla Label';
   font-weight: 600;
   font-display: swap;
-  src: url('/fonts/bangla-label.v1.woff2') format('woff2');
+  src: url('/fonts/bangla-label.v2.woff2') format('woff2');
 }

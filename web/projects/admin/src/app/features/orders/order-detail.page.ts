@@ -21,12 +21,13 @@ import { Toasts } from '@shecozy/core/toasts';
 import { AdminAuth } from '../../core/admin-auth';
 import { OrderTransition } from '../../core/admin.types';
 import { OrdersApi } from '../../core/admin.services';
-import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
+import { IconComponent } from '../../shared/icon';
+import { RiskBadgeComponent, StatusBadgeComponent, actionRunner } from '../../shared/ui';
 import { ACTION_LABELS, needsNote, nextStatuses, riskTone } from './orders.logic';
 
 @Component({
   selector: 'sca-order-detail-page',
-  imports: [RouterLink, DatePipe, TakaPipe, StatusBadgeComponent],
+  imports: [RouterLink, DatePipe, TakaPipe, StatusBadgeComponent, RiskBadgeComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './order-detail.page.html',
 })

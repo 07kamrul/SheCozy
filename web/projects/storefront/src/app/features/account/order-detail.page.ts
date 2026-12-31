@@ -1,21 +1,37 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
+import { DOCUMENT, DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
 import { Order, OrderItem } from '../../core/api.types';
-import { OrderStatusPipe, TakaPipe } from '../../core/format';
+import { CartStore } from '../../core/cart.store';
+import { focusAfterRender } from '../../core/focus';
+import { OrderStatusPipe, paymentLabel, statusLook } from '../../core/format';
 import { Seo } from '../../core/seo';
 import { CatalogService, OrderService, ReturnRequestInput } from '../../core/services';
 import { Toasts } from '../../core/toasts';
 import { IconComponent } from '../../shared/icon';
-import { OrderDetailsComponent } from '../../shared/order-details';
+import { OrderItemsComponent } from '../../shared/order-items';
+import { OrderTimelineComponent } from '../../shared/order-timeline';
+import { OrderTotalsComponent } from '../../shared/order-totals';
 import { ErrorStateComponent } from '../../shared/state-views';
 import { canCancel, canRequestReturn } from './order-rules';
 
-type Panel = 'none' | 'cancel' | 'return' | 'review';
+type OpenPanel = 'cancel' | 'return' | 'review';
+type Panel = OpenPanel | 'none';
 
 @Component({
   selector: 'sc-order-detail-page',
@@ -23,9 +39,10 @@ type Panel = 'none' | 'cancel' | 'return' | 'review';
     IconComponent,
     RouterLink,
     DatePipe,
-    TakaPipe,
     OrderStatusPipe,
-    OrderDetailsComponent,
+    OrderItemsComponent,
+    OrderTimelineComponent,
+    OrderTotalsComponent,
     ErrorStateComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +52,16 @@ export class OrderDetailPage {
   private readonly orders = inject(OrderService);
   private readonly catalog = inject(CatalogService);
   private readonly toasts = inject(Toasts);
+  private readonly view = inject(DOCUMENT).defaultView;
+  private readonly injector = inject(Injector);
+  private readonly orderTitle = viewChild<ElementRef<HTMLElement>>('orderTitle');
+  private readonly formTitle = viewChild<ElementRef<HTMLElement>>('formTitle');
+  private readonly cancelButton = viewChild<ElementRef<HTMLElement>>('cancelButton');
+  private readonly returnButton = viewChild<ElementRef<HTMLElement>>('returnButton');
+  private readonly reviewButtons = viewChildren<ElementRef<HTMLElement>>('reviewButton');
+  protected readonly cart = inject(CartStore);
+  protected readonly statusLook = statusLook;
+  protected readonly paymentLabel = paymentLabel;
 
   readonly code = input.required<string>();
 
@@ -74,11 +101,46 @@ export class OrderDetailPage {
     this.returnQty.update((q) => ({ ...q, [itemId]: qty }));
   }
 
+  protected open(panel: OpenPanel): void {
+    this.panel.set(panel);
+    this.goTo(this.formTitle);
+  }
+
   protected openReview(item: OrderItem): void {
     this.reviewItem.set(item);
     this.rating.set(5);
     this.reviewBody.set('');
-    this.panel.set('review');
+    this.open('review');
+  }
+
+  /** Hides a form and gives the focus back to the button that opened it. */
+  protected close(panel: OpenPanel): void {
+    this.panel.set('none');
+    focusAfterRender(() => this.openerOf(panel), this.injector);
+  }
+
+  private openerOf(panel: OpenPanel): ElementRef<HTMLElement> | undefined {
+    if (panel === 'cancel') return this.cancelButton();
+    if (panel === 'return') return this.returnButton();
+    const index = this.o()?.items.findIndex((item) => item.id === this.reviewItem()?.id) ?? -1;
+    return this.reviewButtons()[index];
+  }
+
+  /** Hides a form that was sent. Its button may be gone by now, so the focus goes to the order. */
+  private finish(): void {
+    this.panel.set('none');
+    this.goTo(this.orderTitle);
+  }
+
+  /** Both titles are at the top of the page. On a phone that is far from the buttons that lead there. */
+  private goTo(title: () => ElementRef<HTMLElement> | undefined): void {
+    focusAfterRender(title, this.injector, { preventScroll: true });
+    this.view?.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /** Puts the same items in the bag. One that is sold out gets a message of its own from the cart. */
+  protected async reorder(): Promise<void> {
+    for (const item of this.o()?.items ?? []) await this.cart.add(item.variant_id, item.qty);
   }
 
   protected async cancel(): Promise<void> {
@@ -90,7 +152,7 @@ export class OrderDetailPage {
     await this.run(async () => {
       await firstValueFrom(this.orders.cancel(this.code(), reason));
       this.toasts.success('Your order has been cancelled.');
-      this.panel.set('none');
+      this.finish();
       this.order.reload();
     });
   }
@@ -113,7 +175,7 @@ export class OrderDetailPage {
         }),
       );
       this.toasts.success(`Request ${res.code} submitted. We'll contact you shortly.`);
-      this.panel.set('none');
+      this.finish();
       this.returnQty.set({});
     });
   }
@@ -130,7 +192,7 @@ export class OrderDetailPage {
         }),
       );
       this.toasts.success('Thanks! Your review will appear after moderation.');
-      this.panel.set('none');
+      this.finish();
     });
   }
 

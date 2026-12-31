@@ -9,6 +9,7 @@ import { NotificationsStore } from '../../core/notifications.store';
 import { Seo } from '../../core/seo';
 import { NotificationService } from '../../core/services';
 import { Toasts } from '../../core/toasts';
+import { IconComponent } from '../../shared/icon';
 import { PaginationComponent } from '../../shared/pagination';
 import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-views';
 import { notificationLink } from './notification-link';
@@ -18,19 +19,14 @@ const PAGE_SIZE = 20;
 /** S2: the signed-in shopper's notification centre. */
 @Component({
   selector: 'sc-notifications-page',
-  imports: [DatePipe, PaginationComponent, EmptyStateComponent, ErrorStateComponent],
+  imports: [DatePipe, IconComponent, PaginationComponent, EmptyStateComponent, ErrorStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-sc py-4 sm:py-6">
-      <div class="mx-auto max-w-3xl">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <h1 class="text-2xl sm:text-3xl">Notifications</h1>
+    <div class="container-sc max-w-4xl py-6 lg:py-8">
+      <div class="mb-6 flex items-center justify-between gap-3">
+        <h1 class="page-title">Notifications</h1>
         @if (store.unread() > 0) {
-          <button
-            class="text-sm font-semibold text-brand-600 hover:underline disabled:opacity-50"
-            [disabled]="busy()"
-            (click)="markAll()"
-          >
+          <button class="btn-quiet px-5 text-xs" [disabled]="busy()" (click)="markAll()">
             Mark all read
           </button>
         }
@@ -39,53 +35,55 @@ const PAGE_SIZE = 20;
         <sc-error message="Could not load notifications." (retry)="list.reload()" />
       } @else if (!list.hasValue()) {
         @for (i of [1, 2, 3, 4]; track i) {
-          <div class="skeleton mb-2 h-16"></div>
+          <div class="skeleton mb-3 h-20 rounded-card"></div>
         }
       } @else {
         @let data = list.value();
-        <ul class="divide-y divide-line overflow-hidden rounded-card border border-line bg-white">
+        <ul class="space-y-3">
           @for (n of data.items; track n.id) {
             <li>
               <button
-                class="flex w-full gap-3 p-4 text-left transition hover:bg-brand-50"
-                [class.bg-brand-50]="!n.read_at"
+                class="flex w-full gap-4 rounded-card border border-line p-4 text-left transition hover:border-brand-500 sm:p-5"
+                [class]="n.read_at ? 'bg-white' : 'bg-brand-100'"
                 (click)="open(n)"
               >
-                <span
-                  class="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-                  [class]="n.read_at ? 'bg-transparent' : 'bg-brand-500'"
-                  aria-hidden="true"
-                ></span>
+                <sc-icon name="bell" class="mt-0.5 text-brand-500" />
                 <span class="min-w-0 flex-1">
-                  <span class="block text-sm" [class.font-bold]="!n.read_at">
-                    {{ n.title }}
-                    @if (!n.read_at) {
-                      <span class="sr-only">(unread)</span>
-                    }
+                  <span class="flex flex-wrap justify-between gap-x-4">
+                    <span class="font-bold">
+                      {{ n.title }}
+                      @if (!n.read_at) {
+                        <span class="sr-only">(unread)</span>
+                      }
+                    </span>
+                    <span class="text-xs text-muted">{{
+                      n.created_at | date: 'd MMM y, h:mm a'
+                    }}</span>
                   </span>
                   @if (n.body) {
-                    <span class="mt-0.5 block text-sm text-gray-700">{{ n.body }}</span>
+                    <span class="mt-1 block text-sm text-muted">{{ n.body }}</span>
                   }
-                  <span class="mt-1 block text-xs text-muted">{{
-                    n.created_at | date: 'medium'
-                  }}</span>
                 </span>
               </button>
             </li>
           } @empty {
             <li>
-              <sc-empty icon="bell" title="No notifications yet" text="Order updates will show up here." />
+              <sc-empty
+                icon="bell"
+                title="No notifications yet"
+                text="Order updates will show up here."
+              />
             </li>
           }
         </ul>
         <sc-pagination
+          class="mt-8 block"
           [page]="page()"
           [total]="data.meta.total"
           [limit]="pageSize"
           (pageChange)="page.set($event)"
         />
       }
-      </div>
     </div>
   `,
 })

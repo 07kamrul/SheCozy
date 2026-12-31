@@ -54,16 +54,12 @@ const sectionsOf = (home: HomePayload): readonly HomeSection[] =>
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (home(); as page) {
-      <sc-home-hero
-        [banners]="page.banners"
-        [sideBanners]="page.side_banners ?? []"
-        [photos]="(showcase$ | async)?.items ?? null"
-      />
+      <sc-home-hero [banners]="page.banners" [sideBanners]="page.side_banners ?? []" />
     } @else {
       <div class="skeleton h-[26rem] rounded-none"></div>
     }
 
-    @if (hasNothingOnSale()) {
+    @if (hasNothingOnSale$ | async) {
       <sc-coming-soon />
     }
     @if (home() && !hasStyleSection() && styles().length) {
@@ -84,14 +80,14 @@ const sectionsOf = (home: HomePayload): readonly HomeSection[] =>
           @defer (on viewport; hydrate on viewport) {
             <sc-more-to-love [section]="s" [page]="products.first(s) | async" />
           } @placeholder {
-            <sc-product-grid class="container-sc mt-24 block" [loading]="true" />
+            <sc-product-grid class="container-sc mt-12 block" [loading]="true" />
           }
         }
         @default {
           @defer (on viewport; hydrate on viewport) {
             <sc-product-section [section]="s" [page]="products.first(s) | async" />
           } @placeholder {
-            <sc-product-grid class="container-sc mt-24 block" [loading]="true" [expected]="5" />
+            <sc-product-grid class="container-sc mt-12 block" [loading]="true" [expected]="5" />
           }
         }
       }
@@ -111,24 +107,22 @@ export class HomePage {
     catchError(() => of(NOTHING_SET_UP)),
     shareReplay({ bufferSize: 1, refCount: false }),
   );
-  /** The first list of products on the page. The welcome at the top shows some of their photos. */
-  protected readonly showcase$ = this.home$.pipe(
+  /** The first list of products on the page. */
+  private readonly showcase$ = this.home$.pipe(
     map((home) => sectionsOf(home).find(showsProducts) ?? DEFAULT_SECTIONS[0]),
     switchMap((section) => this.products.first(section)),
   );
   protected readonly home = toSignal(this.home$);
-  protected readonly hasNothingOnSale = toSignal(
-    this.showcase$.pipe(
-      switchMap((page) =>
-        page.items.length
-          ? of(false)
-          : this.pageData.handOver('any-product', this.catalog.products({ limit: 1 })).pipe(
-              map((any) => !any.items.length),
-              catchError(() => of(false)),
-            ),
-      ),
+  /** Not a signal on purpose: the parts that load later need the async pipe in the page itself as well. */
+  protected readonly hasNothingOnSale$ = this.showcase$.pipe(
+    switchMap((page) =>
+      page.items.length
+        ? of(false)
+        : this.pageData.handOver('any-product', this.catalog.products({ limit: 1 })).pipe(
+            map((any) => !any.items.length),
+            catchError(() => of(false)),
+          ),
     ),
-    { initialValue: false },
   );
   protected readonly tree = toSignal(
     this.catalog.categoryTree().pipe(catchError(() => of([] as CategoryNode[]))),

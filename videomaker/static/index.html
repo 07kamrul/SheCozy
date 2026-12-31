@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>SheCozy VideoMaker</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/static/app.css" />
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">SC</div>
+      <div>
+        <h1>SheCozy VideoMaker</h1>
+        <small>A short product video from one garment photo</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="engine" class="pill">Checking the server…</span>
+      <button type="button" class="pill" id="themeButton">Light</button>
+    </div>
+  </header>
+
+  <main>
+    <form id="videoForm">
+      <section class="panel" aria-labelledby="photoTitle">
+        <h2 id="photoTitle">1. Garment photo</h2>
+        <p class="sub" id="photoHelp">
+          Show only the garment: on a hanger, laid flat or on a display. JPEG, PNG or WebP.
+          <span id="photoLimit"></span>
+        </p>
+        <label class="dropzone" id="dropzone" for="photoInput">
+          <span><strong>Drop the photo here</strong> or choose one</span>
+          <input class="visually-hidden" type="file" id="photoInput" name="garment_image"
+            accept="image/jpeg,image/png,image/webp" aria-describedby="photoHelp" />
+        </label>
+        <div class="preview" id="photoPreview" hidden>
+          <img id="photoImage" alt="Your garment photo" />
+          <span id="photoName"></span>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="textTitle">
+        <h2 id="textTitle">2. Text and options</h2>
+        <label class="field" for="instructionInput">What should the video show?</label>
+        <textarea id="instructionInput" name="instruction" maxlength="4000"
+          aria-describedby="textHelp">Make a short video that shows every part of this garment.</textarea>
+        <p class="sub" id="textHelp">
+          Write in Bangla or English. To choose the words that are said, add them like this:
+          script: "First sentence. Second sentence."
+        </p>
+
+        <div class="examples" role="group" aria-label="Examples">
+          <button type="button" class="pill"
+            data-example="Make a video of this comfort bra in Bangla and show every part.">Comfort bra, Bangla</button>
+          <button type="button" class="pill"
+            data-example="Make a video of this matching lingerie set in Bangla and show every part.">Lingerie set, Bangla</button>
+          <button type="button" class="pill"
+            data-example="Make a video of this seamless shapewear in English and show every part.">Shapewear, English</button>
+          <button type="button" class="pill"
+            data-example="Make a video of this nightwear set in Bangla and show every part.">Nightwear, Bangla</button>
+          <button type="button" class="pill"
+            data-example="Make a video of this two piece set in Bangla and show every part.">Two-piece set, Bangla</button>
+        </div>
+
+        <div class="options">
+          <div>
+            <label class="field" for="typeSelect">Garment type</label>
+            <select id="typeSelect" name="garment_case">
+              <option value="auto">As named in my text</option>
+              <optgroup label="Underwear">
+                <option value="inner_bra">Bra / Bralette</option>
+                <option value="inner_panty_brief">Panty / Brief / Hipster</option>
+                <option value="inner_lingerie_set">Underwear or lingerie set</option>
+                <option value="inner_shapewear">Shapewear / Tummy tucker</option>
+                <option value="inner_camisole_slip">Camisole / Chemise / Slip</option>
+              </optgroup>
+              <optgroup label="Nightwear and clothes">
+                <option value="nightwear_set">Nightwear / Loungewear set</option>
+                <option value="two_piece_coord">Two-piece set</option>
+                <option value="full_dress">Dress / Maxi / Gown</option>
+                <option value="upper_top">Kurti / Top / Shirt</option>
+                <option value="lower_bottom">Trouser / Palazzo / Skirt</option>
+                <option value="saree_ethnic">Saree / Ethnic wear</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="voiceSelect">Voice</label>
+            <select id="voiceSelect" name="voice">
+              <option value="auto">As in my text, or Bangla</option>
+              <option value="bn_female">Bangla, female</option>
+              <option value="en_female">English, female</option>
+              <option value="none">No voice</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="shapeSelect">Shape</label>
+            <select id="shapeSelect" name="aspect_ratio">
+              <option value="9:16">9:16 upright (Reels)</option>
+              <option value="1:1">1:1 square</option>
+              <option value="16:9">16:9 wide</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="qualitySelect">Quality</label>
+            <select id="qualitySelect" name="quality">
+              <option value="720p">720p (faster)</option>
+              <option value="1080p">1080p (sharper)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="speedSelect">Speed</label>
+            <select id="speedSelect" name="speed">
+              <option value="auto">As in my text, or normal</option>
+              <option value="slow">Slow</option>
+              <option value="normal">Normal</option>
+              <option value="fast">Fast</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="make-button" id="makeButton">Make video</button>
+        <div id="message" role="status"></div>
+      </section>
+    </form>
+
+    <div>
+      <section class="panel" aria-labelledby="resultTitle">
+        <div class="result-head">
+          <h2 id="resultTitle">Your video</h2>
+          <span id="videoLength" class="pill" hidden></span>
+        </div>
+        <div class="video-box" id="videoBox">
+          <p id="videoHint">Choose a garment photo and press “Make video”.</p>
+        </div>
+        <div id="result" hidden>
+          <div class="actions">
+            <a id="downloadLink" class="button-primary" download>Download MP4</a>
+            <button type="button" class="button-secondary" id="againButton">Make another</button>
+          </div>
+          <div id="warnings"></div>
+          <ul class="details" id="details"></ul>
+          <div id="picturesPart">
+            <h3 id="picturesTitle">Pictures</h3>
+            <ul class="pictures" id="pictures"></ul>
+          </div>
+          <h3>Scenes</h3>
+          <ol class="scenes" id="scenes"></ol>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="notesTitle">
+        <h2 id="notesTitle">Good to know</h2>
+        <ul class="notes" id="notes"></ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

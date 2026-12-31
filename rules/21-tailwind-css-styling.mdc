@@ -1,0 +1,23 @@
+---
+description: "Tailwind CSS v4, responsive design, typography, accessibility, and Prettier rules for SheCozy web."
+globs: ["web/projects/**/*.html", "web/projects/**/*.css"]
+alwaysApply: false
+---
+
+# Tailwind CSS v4, Styling & Accessibility Rules (`web/`)
+
+## 1. Tailwind CSS v4 (`@tailwindcss/postcss`)
+- **Utility-First**: Style components primarily with Tailwind CSS v4 utility classes directly in templates. Keep component `.css` files minimal so they stay well under Angular's `4kB` warning / `8kB` error component style budget.
+- **Class Organization**: Order utility classes consistently (layout/positioning → sizing/spacing → typography → colors/borders → interactive/responsive states). Avoid `@apply` unless encapsulating a shared semantic token or complex repeated state.
+- **Mobile-First Responsive Design**: Design for mobile viewports first and layer responsive breakpoints progressively (`sm:`, `md:`, `lg:`, `xl:`). Test both mobile drawers/bottom navigation and desktop mega-menu/grid layouts.
+
+## 2. SheCozy Brand & Typography
+- Reuse the project's existing fonts and design tokens configured in `web/projects/storefront/src/styles.css`, `web/projects/storefront/src/fonts.css`, and `web/projects/admin/src/styles.css` (`Plus Jakarta Sans`, `Noto Sans Bengali`, `cozy-display`, and the custom `taka` `৳` glyph font).
+- Do not load unvetted third-party CDN fonts or heavy CSS frameworks that bloat initial bundles or hurt LCP/CLS.
+- Use the shared fallback image (`brand/no-photo.svg`) gracefully when product images are missing.
+
+## 3. Accessibility (WCAG AA)
+- **Semantic HTML**: Use `<button>` for actions, `<a href>` for navigation, `<nav>`, `<main>`, `<header>`, `<footer>`, and properly labeled `<form>` controls.
+- **Keyboard & Focus**: Every interactive element, modal, drawer, and filter panel must be keyboard-accessible with visible focus rings (`focus-visible:ring-*`) and proper focus management.
+- **Contrast & Alt Text**: Maintain at least 4.5:1 text contrast (3:1 for large text/UI icons) and provide meaningful `alt` attributes on product/content images (empty `alt=""` for purely decorative images).
+- **Formatting**: Keep HTML and CSS formatted consistently with `web/.prettierrc`.

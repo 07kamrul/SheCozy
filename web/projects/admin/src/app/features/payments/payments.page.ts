@@ -15,11 +15,11 @@ const METHODS = ['', 'cod', 'bkash', 'sslcommerz', 'nagad', 'cash', 'bank', 'cod
   imports: [DatePipe, TakaPipe, PaginationComponent, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-xl font-bold">Payments</h1>
-      <div class="flex flex-wrap gap-2">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-2xl font-bold tracking-tight text-ink">Payments</h1>
+      <div class="flex flex-wrap items-center gap-2.5">
         <select
-          class="input w-40"
+          class="input w-full sm:w-40"
           aria-label="Payment status"
           [value]="status()"
           (change)="status.set($any($event.target).value)"
@@ -30,7 +30,7 @@ const METHODS = ['', 'cod', 'bkash', 'sslcommerz', 'nagad', 'cash', 'bank', 'cod
           }
         </select>
         <select
-          class="input w-44"
+          class="input w-full sm:w-44"
           aria-label="Payment method"
           [value]="method()"
           (change)="method.set($any($event.target).value)"
@@ -43,57 +43,73 @@ const METHODS = ['', 'cod', 'bkash', 'sslcommerz', 'nagad', 'cash', 'bank', 'cod
       </div>
     </div>
 
-    <div class="card overflow-x-auto">
-      <table class="w-full">
-        <thead>
-          <tr>
-            <th class="th-sc">ID</th>
-            <th class="th-sc">Order ID</th>
-            <th class="th-sc">Method</th>
-            <th class="th-sc">Reference / Txn ID</th>
-            <th class="th-sc text-right">Amount</th>
-            <th class="th-sc">Status</th>
-            <th class="th-sc">Paid at</th>
-            <th class="th-sc">Created</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of payments.value()?.items ?? []; track p.id) {
-            <tr class="hover:bg-gray-50">
-              <td class="td-sc font-mono text-xs">#{{ p.id }}</td>
-              <td class="td-sc font-mono text-xs">{{ p.order_id ? '#' + p.order_id : '—' }}</td>
-              <td class="td-sc uppercase">{{ p.method.replaceAll('_', ' ') }}</td>
-              <td class="td-sc font-mono text-xs">
-                {{ p.provider_txn_id || p.provider_ref || '—' }}
-              </td>
-              <td class="td-sc text-right font-semibold">{{ p.amount | taka }}</td>
-              <td class="td-sc"><sca-status [value]="p.status" /></td>
-              <td class="td-sc text-xs text-muted">
-                {{ p.paid_at ? (p.paid_at | date: 'd MMM y, h:mm a') : '—' }}
-              </td>
-              <td class="td-sc text-xs text-muted">
-                {{ p.created_at | date: 'd MMM y, h:mm a' }}
-              </td>
-            </tr>
-          } @empty {
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead>
             <tr>
-              <td class="td-sc py-8 text-center text-muted" colspan="8">
-                {{ payments.isLoading() ? 'Loading…' : 'No payments match these filters.' }}
-              </td>
+              <th class="th-sc">ID</th>
+              <th class="th-sc">Order ID</th>
+              <th class="th-sc">Method</th>
+              <th class="th-sc">Reference / Txn ID</th>
+              <th class="th-sc text-right">Amount</th>
+              <th class="th-sc">Status</th>
+              <th class="th-sc">Paid at</th>
+              <th class="th-sc">Created</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @if (payments.isLoading() && !payments.hasValue()) {
+              @for (i of [1, 2, 3, 4, 5]; track i) {
+                <tr>
+                  <td class="td-sc" colspan="8"><div class="skeleton h-6"></div></td>
+                </tr>
+              }
+            }
+            @for (p of payments.value()?.items ?? []; track p.id) {
+              <tr class="transition hover:bg-surface-low/65">
+                <td class="td-sc font-mono text-xs text-muted">#{{ p.id }}</td>
+                <td class="td-sc font-mono text-xs font-semibold text-brand-500">
+                  {{ p.order_id ? '#' + p.order_id : '—' }}
+                </td>
+                <td class="td-sc text-xs font-bold uppercase tracking-wide text-ink">
+                  {{ p.method.replaceAll('_', ' ') }}
+                </td>
+                <td class="td-sc font-mono text-xs text-muted">
+                  {{ p.provider_txn_id || p.provider_ref || '—' }}
+                </td>
+                <td class="td-sc text-right font-bold tabular-nums">{{ p.amount | taka }}</td>
+                <td class="td-sc"><sca-status [value]="p.status" /></td>
+                <td class="td-sc text-xs text-muted">
+                  {{ p.paid_at ? (p.paid_at | date: 'd MMM y, h:mm a') : '—' }}
+                </td>
+                <td class="td-sc text-xs text-muted">
+                  {{ p.created_at | date: 'd MMM y, h:mm a' }}
+                </td>
+              </tr>
+            } @empty {
+              @if (!payments.isLoading()) {
+                <tr>
+                  <td class="td-sc py-12 text-center text-muted" colspan="8">
+                    No payments match these filters.
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
+
     @if (payments.error()) {
-      <p class="field-error mt-2">
+      <p class="field-error mt-3">
         Could not load payments.
-        <button class="underline" (click)="payments.reload()">Retry</button>
+        <button type="button" class="underline" (click)="payments.reload()">Retry</button>
       </p>
     }
     @if (payments.hasValue()) {
       <sc-pagination
-        class="mt-4 block"
+        class="mt-5 block"
         [page]="page()"
         [total]="payments.value().meta.total"
         [limit]="pageSize"

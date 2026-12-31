@@ -1,0 +1,787 @@
+version: 2
+
+cases:
+  inner_bra:
+    label_en: "Bra / Bralette / Everyday Comfort Bra"
+    label_bn: "কম্ফোর্ট ব্রা / ব্রালেট"
+    presentation_mode: "boutique_mannequin"
+    vton_category_local: "upper_body"
+    vton_category_fashn: "tops"
+    vton_category_replicate: "upper_body"
+    garment_prompt: "tasteful studio boutique display of women's everyday comfort bra, soft lighting"
+    keywords:
+      - "bra"
+      - "comfort bra"
+      - "bralette"
+      - "push up"
+      - "push-up"
+      - "wireless"
+      - "sports bra"
+      - "nursing bra"
+      - "padded"
+      - "ব্রা"
+      - "ব্রালেট"
+      - "brassiere"
+    scenes:
+      - key: full_showcase
+        avatar_id: studio_front_full
+        focus_label_en: "Full Studio View"
+        focus_label_bn: "সম্পূর্ণ ডিজাইন"
+        motion: "zoom_in"
+        crop_box: [0.0, 0.0, 1.0, 1.0]
+        badge_bn: "ইনারওয়্যার কালেকশন"
+        badge_en: "COMFORT BRIEF"
+        title_bn: "সারাদিনের আরামদায়ক সাপোর্ট"
+        title_en: "All-Day Gentle Support"
+        script_bn: "দেখুন এই সফট ও আরামদায়ক ব্রা-টি, যা সারাদিন দেবে নিখুঁত সাপোর্ট ও স্বাচ্ছন্দ্য।"
+        script_en: "Discover this ultra-soft everyday bra, crafted for breathable all-day support."
+      - key: strap_cup
+        avatar_id: studio_upper_mid
+        focus_label_en: "Straps & Cup Finish"
+        focus_label_bn: "স্ট্র্যাপ ও কাপ ডিজাইন"
+        motion: "slow_push"
+        crop_box: [0.12, 0.16, 0.88, 0.66]
+        badge_bn: "সাপোর্ট ও ফিনিশিং"
+        badge_en: "CUP & STRAPS"
+        title_bn: "মসৃণ কাপ ও অ্যাডজাস্টেবল স্ট্র্যাপ"
+        title_en: "Smooth Cups & Soft Straps"
+        script_bn: "কাছ থেকে দেখুন এর নরম স্ট্র্যাপ এবং নিখুঁত কাপ ফিনিশিং, যা কাঁধে কোনো চাপ ফেলে না।"
+        script_en: "Up close, smooth seamwork and adjustable soft straps prevent pressure all day."
+      - key: breathable_fabric
+        avatar_id: studio_three_quarter
+        focus_label_en: "Breathable Fabric"
+        focus_label_bn: "ফ্যাব্রিক ও আরাম"
+        motion: "pan_down"
+        crop_box: [0.14, 0.26, 0.86, 0.76]
+        badge_bn: "ফ্যাব্রিক কোয়ালিটি"
+        badge_en: "BREATHABLE WEAVE"
+        title_bn: "হালকা ও বাতাস চলাচলযোগ্য ফ্যাব্রিক"
+        title_en: "Skin-Friendly Breathable Fabric"
+        script_bn: "ত্বকের জন্য নিরাপদ এবং বাতাস চলাচলযোগ্য ফ্যাব্রিক গরমেও রাখবে সতেজ।"
+        script_en: "Lightweight breathable fabric keeps you cool and comfortable in every season."
+      - key: discreet_fit
+        avatar_id: studio_front_full
+        focus_label_en: "Band Fit & Packaging"
+        focus_label_bn: "ফিটিং ও গোপনীয় ডেলিভারি"
+        motion: "pan_up"
+        crop_box: [0.08, 0.34, 0.92, 0.90]
+        badge_bn: "১০০% গোপনীয় ডেলিভারি"
+        badge_en: "DISCREET DELIVERY"
+        title_bn: "পারফেক্ট ফিট ও গোপনীয় প্যাকেজিং"
+        title_en: "Perfect Fit · Discreet Packaging"
+        script_bn: "নরম ব্যান্ড ফিটিংয়ের সাথে পাচ্ছেন আমাদের ১০০% গোপনীয় ও নিরাপদ হোম ডেলিভারি।"
+        script_en: "Finished with a gentle band fit and shipped in 100% discreet packaging."
+
+  inner_panty_brief:
+    label_en: "Panty / Seamless Brief / Hipster"
+    label_bn: "প্যান্টি / সিমলেস ব্রিফ"
+    presentation_mode: "boutique_mannequin"
+    vton_category_local: "lower_body"
+    vton_category_fashn: "bottoms"
+    vton_category_replicate: "lower_body"
+    garment_prompt: "tasteful studio boutique display of women's seamless cotton brief, clean lighting"
+    keywords:
+      - "panty"
+      - "panties"
+      - "briefs"
+      - "panty brief"
+      - "cotton brief"
+      - "hipster"
+      - "bikini brief"
+      - "period panty"
+      - "seamless brief"
+      - "underwear"
+      - "প্যান্টি"
+      - "undies"
+      - "knickers"
+      - "thong"
+      - "bikini"
+      - "boyshort"
+      - "প্যান্টি ব্রিফ"
+      - "কটন ব্রিফ"
+      - "সিমলেস ব্রিফ"
+    scenes:
+      - key: full_showcase
+        avatar_id: studio_front_full
+        focus_label_en: "Full Clean Silhouette"
+        focus_label_bn: "সম্পূর্ণ ডিজাইন"
+        motion: "zoom_in"
+        crop_box: [0.0, 0.0, 1.0, 1.0]
+        badge_bn: "ডেইলি কম্ফোর্ট"
+        badge_en: "EVERYDAY BRIEF"
+        title_bn: "আল্ট্রা-সফট ও সিমলেস কম্ফোর্ট"
+        title_en: "Ultra-Soft Seamless Comfort"
+        script_bn: "প্রতিদিনের স্বাচ্ছন্দ্যের জন্য দেখুন এই সফট ও আরামদায়ক প্যান্টিটি।"
+        script_en: "Designed for everyday ease, this soft brief delivers weightless comfort."
+      - key: waistband_detail
+        avatar_id: studio_upper_mid
+        focus_label_en: "Soft Waistband"
+        focus_label_bn: "নরম ওয়েস্টব্যান্ড"
+        motion: "slow_push"
+        crop_box: [0.14, 0.22, 0.86, 0.72]
+        badge_bn: "ইলাস্টিক ফিনিশ"
+        badge_en: "GENTLE WAISTBAND"
+        title_bn: "কোনো দাগ ছাড়াই নরম ওয়েস্টব্যান্ড"
+        title_en: "No-Dig Gentle Waistband"
+        script_bn: "এর নরম ইলাস্টিক ওয়েস্টব্যান্ড ত্বকে কোনো দাগ ফেলে না এবং সারাদিন থাকে আরামদায়ক।"
+        script_en: "A smooth, flexible waistband stays in place without digging into the skin."
+      - key: cotton_fabric
+        avatar_id: studio_three_quarter
+        focus_label_en: "Breathable Cotton"
+        focus_label_bn: "কোমল কটন ফ্যাব্রিক"
+        motion: "pan_down"
+        crop_box: [0.14, 0.28, 0.86, 0.78]
+        badge_bn: "হাইজেনিক কটন"
+        badge_en: "BREATHABLE FABRIC"
+        title_bn: "কোমল ও হাইজেনিক ফ্যাব্রিক"
+        title_en: "Hygienic Breathable Weave"
+        script_bn: "উন্নত মানের কোমল ও বাতাস চলাচলযোগ্য ফ্যাব্রিক নিশ্চিত করে সারাদিনের হাইজিন।"
+        script_en: "Soft breathable cotton-rich fabric keeps you fresh and comfortable all day."
+      - key: discreet_delivery
+        avatar_id: studio_front_full
+        focus_label_en: "No-Show Edges"
+        focus_label_bn: "সিমলেস এজ ও ডেলিভারি"
+        motion: "pan_up"
+        crop_box: [0.10, 0.34, 0.90, 0.90]
+        badge_bn: "১০০% গোপনীয় ডেলিভারি"
+        badge_en: "DISCREET DELIVERY"
+        title_bn: "সিমলেস ফিনিশ ও গোপনীয় প্যাকেজিং"
+        title_en: "No-Show Finish · Discreet Pack"
+        script_bn: "যেকোনো পোশাকের নিচে একদম স্মুথ ফিটিং এবং ১০০% গোপনীয় হোম ডেলিভারি।"
+        script_en: "Invisible under any outfit and delivered in 100% discreet packaging."
+
+  inner_lingerie_set:
+    label_en: "Matching Innerwear / Lingerie Set"
+    label_bn: "ম্যাচিং ইনারওয়্যার / লঞ্জারি সেট"
+    presentation_mode: "boutique_mannequin"
+    vton_category_local: "overall"
+    vton_category_fashn: "one-pieces"
+    vton_category_replicate: "dresses"
+    garment_prompt: "tasteful studio boutique display of matching women's innerwear set, soft lighting"
+    keywords:
+      - "lingerie"
+      - "innerwear"
+      - "inner garment"
+      - "inner garments"
+      - "inner"
+      - "bra set"
+      - "bra and panty"
+      - "undergarment"
+      - "undergarments"
+      - "ইনার"
+      - "ইনারওয়্যার"
+      - "লঞ্জারি"
+      - "negligee"
+      - "babydoll"
+      - "অন্তর্বাস"
+      - "আন্ডারওয়্যার"
+      - "আন্ডারগার্মেন্টস"
+      - "ব্রা সেট"
+    scenes:
+      - key: full_set
+        avatar_id: studio_front_full
+        focus_label_en: "Matched Set View"
+        focus_label_bn: "সম্পূর্ণ ম্যাচিং সেট"
+        motion: "zoom_in"
+        crop_box: [0.0, 0.0, 1.0, 1.0]
+        badge_bn: "ইনারওয়্যার সেট"
+        badge_en: "MATCHED SET"
+        title_bn: "এলিগেন্ট ম্যাচিং ইনারওয়্যার সেট"
+        title_en: "Coordinated Innerwear Set"
+        script_bn: "দেখুন এই সুন্দর ম্যাচিং ইনারওয়্যার সেটটি, যা একসাথে দিবে স্টাইল ও সারাদিনের আরাম।"
+        script_en: "Explore this coordinated innerwear set, balancing delicate style with everyday comfort."
+      - key: upper_lace
+        avatar_id: studio_upper_mid
+        focus_label_en: "Upper Detailing"
+        focus_label_bn: "উপরের সূক্ষ্ম ডিজাইন"
+        motion: "slow_push"
+        crop_box: [0.12, 0.16, 0.88, 0.64]
+        badge_bn: "ডিজাইন ডিটেইল"
+        badge_en: "FINE DETAIL"
+        title_bn: "নিখুঁত সেলাই ও সফট ফিনিশিং"
+        title_en: "Refined Stitch & Soft Trim"
+        script_bn: "কাছ থেকে দেখুন এর সূক্ষ্ম ডিজাইন, নরম স্ট্র্যাপ এবং আরামদায়ক সাপোর্ট।"
+        script_en: "Notice the delicate trim, clean seamwork, and supportive tailored finish."
+      - key: fabric_softness
+        avatar_id: studio_three_quarter
+        focus_label_en: "Soft Fabric Feel"
+        focus_label_bn: "কোমল ফ্যাব্রিক"
+        motion: "pan_down"
+        crop_box: [0.14, 0.26, 0.86, 0.76]
+        badge_bn: "প্রিমিয়াম ফ্যাব্রিক"
+        badge_en: "SOFT WEAVE"
+        title_bn: "ত্বকের জন্য কোমল ও আরামদায়ক"
+        title_en: "Breathable Skin-Safe Weave"
+        script_bn: "হালকা ও বাতাস চলাচলযোগ্য ফ্যাব্রিক সারাদিন আপনাকে রাখবে স্বাচ্ছন্দ্যে।"
+        script_en: "Soft breathable fabric feels gentle on skin from morning to night."
+      - key: discreet_pack
+        avatar_id: studio_front_full
+        focus_label_en: "Complete Fit & Pack"
+        focus_label_bn: "ফিটিং ও গোপনীয় ডেলিভারি"
+        motion: "pan_up"
+        crop_box: [0.08, 0.34, 0.92, 0.92]
+        badge_bn: "১০০% গোপনীয় ডেলিভারি"
+        badge_en: "DISCREET DELIVERY"
+        title_bn: "পারফেক্ট ফিট ও গোপনীয় হোম ডেলিভারি"
+        title_en: "Balanced Fit · Discreet Delivery"
+        script_bn: "অর্ডার করুন নিশ্চিন্তে—প্রতিটি পার্সেল পৌঁছাবে ১০০% গোপনীয় প্যাকেজিংয়ে।"
+        script_en: "Order with confidence—every parcel ships in 100% discreet packaging."
+
+  inner_shapewear:
+    label_en: "Shapewear / Tummy Tucker / Bodysuit"
+    label_bn: "শেপওয়্যার / টামি টাকার"
+    presentation_mode: "boutique_mannequin"
+    vton_category_local: "overall"
+    vton_category_fashn: "one-pieces"
+    vton_category_replicate: "dresses"
+    garment_prompt: "tasteful studio boutique display of women's seamless shapewear bodysuit"
+    keywords:
+      - "shapewear"
+      - "tummy tucker"
+      - "corset"
+      - "bodysuit"
+      - "waist trainer"
+      - "shaper"
+      - "শেপওয়্যার"
+      - "টামি টাকার"
+    scenes:
+      - key: full_contour
+        avatar_id: studio_front_full
+        focus_label_en: "360° Smooth Contour"
+        focus_label_bn: "সম্পূর্ণ কনট্যুর লুক"
+        motion: "zoom_in"
+        crop_box: [0.0, 0.0, 1.0, 1.0]
+        badge_bn: "শেপওয়্যার কালেকশন"
+        badge_en: "SHAPEWEAR BRIEF"
+        title_bn: "স্মুথ ও কনফিডেন্ট সিলুয়েট"
+        title_en: "Smooth Confident Silhouette"
+        script_bn: "যেকোনো ড্রেস বা শাড়ির নিচে নিখুঁত ফিটিংয়ের জন্য দেখুন এই আরামদায়ক শেপওয়্যারটি।"
+        script_en: "Achieve a smooth, sculpted silhouette under any dress or saree effortlessly."
+      - key: waist_support
+        avatar_id: studio_upper_mid
+        focus_label_en: "Targeted Support"
+        focus_label_bn: "ওয়েস্ট সাপোর্ট"
+        motion: "slow_push"
+        crop_box: [0.14, 0.22, 0.86, 0.70]
+        badge_bn: "৩৬০° সাপোর্ট"
+        badge_en: "CORE SUPPORT"
+        title_bn: "আরামদায়ক ওয়েস্ট ও টামি সাপোর্ট"
+        title_en: "Gentle Core & Waist Support"
+        script_bn: "এর ব্যালেন্সড কমপ্রেশন কোনো অস্বস্তি ছাড়াই দেয় দারুণ স্মুথ শেপ।"
+        script_en: "Balanced gentle compression smooths your midsection without restricting movement."
+      - key: stretch_weave
+        avatar_id: studio_three_quarter
+        focus_label_en: "4-Way Stretch"
+        focus_label_bn: "স্ট্রেচ ফ্যাব্রিক"
+        motion: "pan_down"
+        crop_box: [0.14, 0.28, 0.86, 0.78]
+        badge_bn: "ব্রিদেবল স্ট্রেচ"
+        badge_en: "4-WAY STRETCH"
+        title_bn: "বাতাস চলাচলযোগ্য স্ট্রেচ ফ্যাব্রিক"
+        title_en: "Breathable 4-Way Stretch"
+        script_bn: "হালকা ও নমনীয় ফ্যাব্রিক দীর্ঘ সময় পরে থাকলেও রাখবে একদম স্বাচ্ছন্দ্যে।"
+        script_en: "Breathable four-way stretch keeps you comfortable through long events."
+      - key: invisible_finish
+        avatar_id: studio_front_full
+        focus_label_en: "Invisible Finish"
+        focus_label_bn: "সিমলেস ফিনিশ"
+        motion: "pan_up"
+        crop_box: [0.08, 0.34, 0.92, 0.92]
+        badge_bn: "১০০% গোপনীয় ডেলিভারি"
+        badge_en: "DISCREET DELIVERY"
+        title_bn: "নো-রোল এজ ও গোপনীয় ডেলিভারি"
+        title_en: "No-Roll Edges · Discreet Pack"
+        script_bn: "সিমলেস এজ থাকায় বাইরে থেকে বোঝা যায় না এবং ডেলিভারি একদম গোপনীয়।"
+        script_en: "Stay-put seamless edges stay invisible under outfits with discreet delivery."
+
+  inner_camisole_slip:
+    label_en: "Camisole / Chemise / Inner Slip"
+    label_bn: "ক্যামিসোল / স্লিপ / ইনার টপ"
+    presentation_mode: "boutique_mannequin"
+    vton_category_local: "upper_body"
+    vton_category_fashn: "tops"
+    vton_category_replicate: "upper_body"
+    garment_prompt: "tasteful studio boutique display of women's soft camisole slip, clean lighting"
+    keywords:
+      - "camisole"
+      - "chemise"
+      - "slip"
+      - "inner top"
+      - "tank inner"
+      - "ক্যামিসোল"
+      - "স্লিপ"
+    scenes:
+      - key: full_drape
+        avatar_id: studio_front_full
+        focus_label_en: "Full Draped Look"
+        focus_label_bn: "সম্পূর্ণ লুক"
+        motion: "zoom_in"
+        crop_box: [0.0, 0.0, 1.0, 1.0]
+        badge_bn: "ক্যামিসোল ও স্লিপ"
+        badge_en: "CAMISOLE BRIEF"
+        title_bn: "সফট ও ভার্সাটাইল ক্যামিসোল"
+        title_en: "Soft Everyday Camisole"
+        script_bn: "লেয়ারিং কিংবা ঘরোয়া আরামের জন্য দেখুন এই সফট ও স্টাইলিশ ক্যামিসোলটি।"
+        script_en: "Meet this ultra-soft camisole, ideal for effortless layering or relaxed lounging."
+      - key: straps_neck
+        avatar_id: studio_upper_mid
+        focus_label_en: "Neckline & Straps"
+        focus_label_bn: "নেকলাইন ও স্ট্র্যাপ"
+        motion: "slow_push"
+        crop_box: [0.12, 0.16, 0.88, 0.64]
+        badge_bn: "ডিজাইন"
+        badge_en: "STRAPS & TRIM"
+        title_bn: "নিখুঁত নেকলাইন ও অ্যাডজাস্টেবল স্ট্র্যাপ"
+        title_en: "Clean Neckline & Soft Straps"
+        script_bn: "এর সুন্দর নেকলাইন এবং নরম স্ট্র্যাপ যেকোনো পোশাকের সাথে সহজেই মানিয়ে যায়।"
+        script_en: "A clean neckline and soft adjustable straps give you a tailored fit."
+      - key: fabric_feel
+        avatar_id: studio_three_quarter
+        focus_label_en: "Silky Soft Weave"
+        focus_label_bn: "মসৃণ ফ্যাব্রিক"
+        motion: "pan_down"
+        crop_box: [0.14, 0.28, 0.86, 0.76]
+        badge_bn: "ফ্যাব্রিক"
+        badge_en: "SOFT DRAPE"
+        title_bn: "হালকা ও আরামদায়ক ফ্যাব্রিক"
+        title_en: "Feather-Light Soft Fabric"
+        script_bn: "নরম ও শ্বাস-প্রশ্বাসযোগ্য ফ্যাব্রিক গরমেও আপনাকে রাখবে একদম ফ্রি ও রিলাক্সড।"
+        script_en: "Smooth breathable jersey glides gently over skin for all-day ease."
+      - key: hem_delivery
+        avatar_id: studio_front_full
+        focus_label_en: "Easy Layering"
+        focus_label_bn: "সহজ লেয়ারিং ও ডেলিভারি"
+        motion: "pan_up"
+        crop_box: [0.08, 0.36, 0.92, 0.92]
+        badge_bn: "১০০% গোপনীয় ডেলিভারি"
+        badge_en: "DISCREET DELIVERY"
+        title_bn: "নিখুঁত লেন্থ ও গোপনীয় ডেলিভারি"
+        title_en: "Clean Hem · Discreet Packaging"
+        script_bn: "কুর্তি, শার্ট বা লাউঞ্জওয়্যারের সাথে দারুণ মানানসই—পৌঁছে যাবে গোপনীয় প্যাকেটে।"
+        script_en: "Clean hem length layers smoothly under shirts or kurtis, shipped discreetly."
+
+  two_piece_coord:
+    label_en: "Two-Piece Co-ord / Shirt & Trouser Set"
+    label_bn: "টু-পিস কো-অর্ড সেট"
+    presentation_mode: "studio_model"
+    vton_category_local: "overall"
+    vton_category_fashn: "one-pieces"
+    vton_category_replicate: "dresses"
+    garment_prompt: "matching two-piece collared shirt and wide trouser co-ord set, neat studio fit"
+    keywords:
+      - "two piece"
+      - "2 piece"
+      - "2-piece"
+      - "co-ord"
+      - "coord"
+      - "shirt and pant"
+      - "shirt and trouser"
+      - "টু পিস"
+      - "matching set"
+      - "co-ord set"
+      - "শার্ট ও প্যান্ট"
+      - "শার্ট আর প্যান্ট"
+      - "শার্ট প্যান্ট"
+    scenes:
+      - key: full_look
+        avatar_id: studio_front_full
+        focus_label_en: "Full Look"
+        focus_label_bn: "সম্পূর্ণ লুক"
+        motion: "zoom_in"
+        crop_box: [0.0, 0.0, 1.0, 1.0]
+        badge_bn: "ড্রেস বর্ণনা"
+        badge_en: "OUTFIT BRIEF"
+        title_bn: "সম্পূর্ণ স্মার্ট লুক"
+        title_en: "Complete Effortless Look"
+        script_bn: "দেখুন এই চমৎকার টু-পিস সেটটি, যা আপনাকে দেবে দারুণ স্মার্ট এবং এলিগেন্ট লুক।"
+        script_en: "Take a look at this chic two-piece set, designed for an effortless, polished silhouette."
+      - key: upper_collar
+        avatar_id: studio_upper_mid
+        focus_label_en: "Collar & Upper Cut"
+        focus_label_bn: "কলার ও উপরের ডিজাইন"
+        motion: "slow_push"
+        crop_box: [0.12, 0.14, 0.88, 0.62]
+        badge_bn: "উপরের অংশ"
+        badge_en: "TOP DETAIL"
+        title_bn: "নিখুঁত কলার ও কাটিং"
+        title_en: "Crisp Collar & Tailoring"
+        script_bn: "কাছ থেকে দেখুন এর সুন্দর কলার, নিখুঁত সেলাই এবং আরামদায়ক উপরের কাটিং।"
+        script_en: "Notice the crisp collar, clean stitching, and relaxed tailored drape on the top."
+      - key: mid_fabric
+        avatar_id: studio_three_quarter
+        focus_label_en: "Fabric & Button Detail"
+        focus_label_bn: "ফ্যাব্রিক ও মাঝের অংশ"
+        motion: "pan_down"
+        crop_box: [0.14, 0.28, 0.86, 0.74]
+        badge_bn: "ফ্যাব্রিক কোয়ালিটি"
+        badge_en: "FABRIC FEEL"
+        title_bn: "নরম ও আরামদায়ক ফ্যাব্রিক"
+        title_en: "Soft Breathable Fabric"
+        script_bn: "এর নরম এবং আরামদায়ক ফ্যাব্রিক ও বাটন ডিটেইলিং সারাদিন পরার জন্য দারুণ।"
+        script_en: "Crafted from soft breathable fabric with subtle detailing for all-day comfort."
+      - key: lower_fit
+        avatar_id: studio_front_full
+        focus_label_en: "Trouser Fit & Fall"
+        focus_label_bn: "নিচের অংশ ও ফিটিং"
+        motion: "pan_up"
+        crop_box: [0.12, 0.44, 0.88, 0.96]
+        badge_bn: "পারফেক্ট ফিটিং"
+        badge_en: "LOWER FIT"
+        title_bn: "আধুনিক ও আরামদায়ক ফিটিং"
+        title_en: "Modern Relaxed Fit"
+        script_bn: "নিচের অংশের দারুণ ফিটিং এবং স্টাইলিশ কাট যেকোনো অনুষ্ঠানে মানিয়ে যাবে।"
+        script_en: "Finished with a flattering, relaxed trouser drape that pairs effortlessly for any occasion."
+
+  full_dress:
+    label_en: "Full Dress / Maxi / Gown"
+    label_bn: "ফুল ড্রেস / গাউন"
+    vton_category_local: "overall"
+    vton_category_fashn: "one-pieces"
+    vton_category_replicate: "dresses"
+    garment_prompt: "full-length women's dress worn naturally on model, preserving pattern and drape"
+    keywords:
+      - "maxi"
+      - "gown"
+      - "one piece"
+      - "one-piece"
+      - "midi"
+      - "frock"
+      - "গাউন"
+      - "ম্যাক্সি"
+      - "ওয়ান পিস"
+      - "full dress"
+      - "long dress"
+      - "party dress"
+      - "summer dress"
+      - "ফ্রক"
+    scenes:
+      - key: full_look
+        avatar_id: studio_front_full
+        focus_label_en: "Full Silhouette"
+        focus_label_bn: "সম্পূর্ণ লুক"
+        motion: "zoom_in"
+        crop_box: [0.0, 0.0, 1.0, 1.0]
+        badge_bn: "ড্রেস বর্ণনা"
+        badge_en: "DRESS BRIEF"
+        title_bn: "আকর্ষণীয় সম্পূর্ণ লুক"
+        title_en: "Graceful Full Silhouette"
+        script_bn: "দেখুন এই সুন্দর ফুল ড্রেসটি, যা পরলে আপনাকে লাগবে আরও মার্জিত ও স্টাইলিশ।"
+        script_en: "Explore this graceful full-length dress designed to flatter from every angle."
+      - key: upper_neckline
+        avatar_id: studio_upper_mid
+        focus_label_en: "Neckline & Sleeves"
+        focus_label_bn: "গলার ও হাতার ডিজাইন"
+        motion: "slow_push"
+        crop_box: [0.12, 0.14, 0.88, 0.60]
+        badge_bn: "নেকলাইন ও হাতা"
+        badge_en: "UPPER DETAIL"
+        title_bn: "সুন্দর নেকলাইন ও ফিনিশিং"
+        title_en: "Refined Neckline & Sleeves"
+        script_bn: "এর নিখুঁত নেকলাইন ও সুন্দর হাতার ডিজাইন পুরো লুকে এনে দেয় দারুণ আভিজাত্য।"
+        script_en: "A refined neckline and delicate sleeve tailoring add an elevated finish."
+      - key: mid_waist
+        avatar_id: studio_three_quarter
+        focus_label_en: "Waist & Fabric"
+        focus_label_bn: "কোমর ও ফ্যাব্রিক"
+        motion: "pan_down"
+        crop_box: [0.14, 0.28, 0.86, 0.74]
+        badge_bn: "ফ্যাব্রিক ও ফ্লো"
+        badge_en: "FABRIC DRAPE"
+        title_bn: "মসৃণ ফ্যাব্রিক ও ফ্লো"
+        title_en: "Fluid Fabric & Waistline"
+        script_bn: "হালকা ও আরামদায়ক ফ্যাব্রিক প্রতিটি নড়াচড়ায় সুন্দর ফ্লো তৈরি করে।"
+        script_en: "Lightweight fabric drapes smoothly across the waist for easy movement."
+      - key: lower_hem
+        avatar_id: studio_front_full
+        focus_label_en: "Flare & Hemline"
+        focus_label_bn: "নিচের ঘের ও ফিনিশিং"
+        motion: "pan_up"
+        crop_box: [0.10, 0.46, 0.90, 0.98]
+        badge_bn: "ফিনিশিং টাচ"
+        badge_en: "HEMLINE"
+        title_bn: "চমৎকার ঘের ও ফিনিশিং"
+        title_en: "Clean Hemline Finish"
+        script_bn: "নিচের অংশের সুন্দর ঘের আর নিখুঁত ফিনিশিং ড্রেসটিকে করেছে অনন্য।"
+        script_en: "Completed with a clean flowing hemline that looks polished day to night."
+
+  upper_top:
+    label_en: "Kurti / Kameez / Top / Shirt"
+    label_bn: "কুর্তি / টপস / কামিজ"
+    vton_category_local: "upper_body"
+    vton_category_fashn: "tops"
+    vton_category_replicate: "upper_body"
+    garment_prompt: "women's upper garment kurti or top worn cleanly on studio model"
+    keywords:
+      - "kurti"
+      - "kameez"
+      - "top"
+      - "blouse"
+      - "tunic"
+      - "t-shirt"
+      - "shirt"
+      - "কুর্তি"
+      - "কামিজ"
+      - "টপস"
+      - "টপ"
+      - "শার্ট"
+      - "ব্লাউজ"
+    scenes:
+      - key: full_look
+        avatar_id: studio_front_full
+        focus_label_en: "Full Styled Look"
+        focus_label_bn: "সম্পূর্ণ স্টাইল"
+        motion: "zoom_in"
+        crop_box: [0.04, 0.0, 0.96, 0.92]
+        badge_bn: "টপস বর্ণনা"
+        badge_en: "TOP BRIEF"
+        title_bn: "স্টাইলিশ ও আরামদায়ক লুক"
+        title_en: "Effortless Everyday Style"
+        script_bn: "দেখুন এই সুন্দর কুর্তি বা টপসটি, যা প্রতিদিনের স্টাইলে যোগ করবে নতুন মাত্রা।"
+        script_en: "Meet this versatile top, tailored for an effortless everyday silhouette."
+      - key: neckline
+        avatar_id: studio_upper_mid
+        focus_label_en: "Neckline & Work"
+        focus_label_bn: "নেকলাইন ও কাজ"
+        motion: "slow_push"
+        crop_box: [0.14, 0.16, 0.86, 0.58]
+        badge_bn: "ডিজাইন ডিটেইল"
+        badge_en: "NECKLINE"
+        title_bn: "নিখুঁত নেকলাইন ও ডিজাইন"
+        title_en: "Detailed Neckline Finish"
+        script_bn: "কাছ থেকে দেখুন এর সুন্দর নেকলাইন এবং চমৎকার ডিজাইন ডিটেইলিং।"
+        script_en: "Up close, the neckline and clean seamwork stand out with precision."
+      - key: sleeves_fabric
+        avatar_id: studio_three_quarter
+        focus_label_en: "Sleeves & Texture"
+        focus_label_bn: "হাতা ও ফ্যাব্রিক"
+        motion: "pan_down"
+        crop_box: [0.14, 0.24, 0.86, 0.70]
+        badge_bn: "ফ্যাব্রিক"
+        badge_en: "TEXTURE"
+        title_bn: "কোমল ফ্যাব্রিক ও আরাম"
+        title_en: "Soft Breathable Weave"
+        script_bn: "শ্বাস-প্রশ্বাসযোগ্য নরম ফ্যাব্রিক গরমেও আপনাকে রাখবে সারাদিন স্বাচ্ছন্দ্যে।"
+        script_en: "Breathable, soft-touch fabric keeps you comfortable all day long."
+      - key: fit_pairing
+        avatar_id: studio_front_full
+        focus_label_en: "Overall Fit"
+        focus_label_bn: "পারফেক্ট ফিটিং"
+        motion: "pan_up"
+        crop_box: [0.08, 0.22, 0.92, 0.84]
+        badge_bn: "ফিটিং"
+        badge_en: "SILHOUETTE"
+        title_bn: "যেকোনো বটমের সাথে মানানসই"
+        title_en: "Easy to Pair Silhouette"
+        script_bn: "এর নিখুঁত লেন্থ ও ফিটিং যেকোনো প্যান্ট বা পালাজ্জোর সাথে দারুণ মানাবে।"
+        script_en: "Cut to a flattering length that pairs cleanly with trousers or denim."
+
+  lower_bottom:
+    label_en: "Trouser / Palazzo / Skirt"
+    label_bn: "প্যান্ট / পালাজ্জো / স্কার্ট"
+    vton_category_local: "lower_body"
+    vton_category_fashn: "bottoms"
+    vton_category_replicate: "lower_body"
+    garment_prompt: "women's lower garment trouser or palazzo worn naturally on studio model"
+    keywords:
+      - "pant"
+      - "trouser"
+      - "palazzo"
+      - "skirt"
+      - "jeans"
+      - "leggings"
+      - "প্যান্ট"
+      - "পালাজ্জো"
+      - "স্কার্ট"
+      - "bottoms"
+      - "bottom wear"
+      - "ট্রাউজার"
+      - "লেগিংস"
+      - "জিন্স"
+    scenes:
+      - key: full_look
+        avatar_id: studio_front_full
+        focus_label_en: "Full Outfit Fit"
+        focus_label_bn: "সম্পূর্ণ ফিটিং"
+        motion: "zoom_in"
+        crop_box: [0.0, 0.08, 1.0, 1.0]
+        badge_bn: "বটম কালেকশন"
+        badge_en: "BOTTOM BRIEF"
+        title_bn: "স্মার্ট ও কম্ফোর্টেবল ফিটিং"
+        title_en: "Tailored Everyday Fit"
+        script_bn: "দেখুন এই আরামদায়ক বটমওয়্যারটি, যা দিবে দারুণ স্মার্ট ও আধুনিক লুক।"
+        script_en: "See how cleanly these bottoms drape for a tailored, modern profile."
+      - key: waist_detail
+        avatar_id: studio_three_quarter
+        focus_label_en: "Waistband & Cut"
+        focus_label_bn: "কোমরের ফিটিং"
+        motion: "slow_push"
+        crop_box: [0.16, 0.38, 0.84, 0.72]
+        badge_bn: "ওয়েস্টব্যান্ড"
+        badge_en: "WAISTLINE"
+        title_bn: "আরামদায়ক ওয়েস্টব্যান্ড"
+        title_en: "Comfort Waistband"
+        script_bn: "এর নরম ওয়েস্টব্যান্ড ও পারফেক্ট কাটিং সারাদিন পরার জন্য অত্যন্ত আরামদায়ক।"
+        script_en: "Designed with a smooth, secure waistband that stays comfortable all day."
+      - key: fabric_drape
+        avatar_id: studio_front_full
+        focus_label_en: "Leg Drape"
+        focus_label_bn: "ফ্যাব্রিক ও ফ্লো"
+        motion: "pan_down"
+        crop_box: [0.14, 0.48, 0.86, 0.90]
+        badge_bn: "ফ্যাব্রিক"
+        badge_en: "DRAPE"
+        title_bn: "মসৃণ ফ্যাব্রিক ও ফ্লো"
+        title_en: "Clean Leg Fall"
+        script_bn: "উন্নত মানের ফ্যাব্রিক প্রতিটি পদক্ষেপে সুন্দর ফ্লো ধরে রাখে।"
+        script_en: "Quality woven fabric keeps a crisp, fluid fall with every step."
+      - key: ankle_finish
+        avatar_id: studio_three_quarter
+        focus_label_en: "Ankle Finish"
+        focus_label_bn: "নিচের ফিনিশিং"
+        motion: "pan_up"
+        crop_box: [0.12, 0.56, 0.88, 0.98]
+        badge_bn: "ফিনিশিং"
+        badge_en: "HEM FINISH"
+        title_bn: "নিখুঁত হেম ফিনিশিং"
+        title_en: "Polished Hemline"
+        script_bn: "নিচের অংশের নিখুঁত ফিনিশিং হিলস কিংবা ফ্ল্যাট—সবকিছুর সাথেই মানিয়ে যাবে।"
+        script_en: "Clean ankle finishing pairs easily with flats, sneakers, or heels."
+
+  nightwear_set:
+    label_en: "Nightwear / Loungewear / Pajama Set"
+    label_bn: "নাইটওয়্যার / লাউঞ্জওয়্যার সেট"
+    vton_category_local: "overall"
+    vton_category_fashn: "one-pieces"
+    vton_category_replicate: "dresses"
+    garment_prompt: "modest comfortable women's loungewear pajama set worn in soft studio lighting"
+    keywords:
+      - "nightwear"
+      - "nighty"
+      - "pajama"
+      - "pyjama"
+      - "loungewear"
+      - "sleepwear"
+      - "নাইটওয়্যার"
+      - "পাজামা"
+      - "nightgown"
+      - "নাইটি"
+    scenes:
+      - key: full_look
+        avatar_id: studio_front_full
+        focus_label_en: "Cozy Full Look"
+        focus_label_bn: "কোজি সম্পূর্ণ লুক"
+        motion: "zoom_in"
+        crop_box: [0.0, 0.0, 1.0, 1.0]
+        badge_bn: "কোজি কালেকশন"
+        badge_en: "COZY BRIEF"
+        title_bn: "সফট ও কোজি লাউঞ্জওয়্যার"
+        title_en: "Soft Cozy Loungewear"
+        script_bn: "সারাদিনের ক্লান্তি দূর করতে দেখুন এই সফট ও আরামদায়ক লাউঞ্জওয়্যার সেটটি।"
+        script_en: "Unwind in this ultra-soft loungewear set crafted for effortless home comfort."
+      - key: collar_soft
+        avatar_id: studio_upper_mid
+        focus_label_en: "Collar & Stitching"
+        focus_label_bn: "কলার ও সেলাই"
+        motion: "slow_push"
+        crop_box: [0.12, 0.14, 0.88, 0.60]
+        badge_bn: "ডিটেইলিং"
+        badge_en: "SOFT FINISH"
+        title_bn: "মসৃণ কলার ও নরম সেলাই"
+        title_en: "Gentle Collar & Seams"
+        script_bn: "এর মসৃণ কলার ও আরামদায়ক সেলাই ত্বকের জন্য দারুণ কোমল।"
+        script_en: "Finished with smooth, skin-friendly seams and a relaxed collar."
+      - key: fabric_feel
+        avatar_id: studio_three_quarter
+        focus_label_en: "Breathable Fabric"
+        focus_label_bn: "আরামদায়ক ফ্যাব্রিক"
+        motion: "pan_down"
+        crop_box: [0.14, 0.28, 0.86, 0.74]
+        badge_bn: "ফ্যাব্রিক"
+        badge_en: "BREATHABLE"
+        title_bn: "হালকা ও বাতাস চলাচলযোগ্য"
+        title_en: "Light & Breathable"
+        script_bn: "হালকা ও নরম ফ্যাব্রিক আপনাকে দেবে প্রশান্তিময় ঘুমের নিশ্চয়তা।"
+        script_en: "Feather-light breathable fabric keeps you cool and relaxed through the night."
+      - key: relaxed_fit
+        avatar_id: studio_front_full
+        focus_label_en: "Relaxed Fit"
+        focus_label_bn: "রিলাক্সড ফিটিং"
+        motion: "pan_up"
+        crop_box: [0.10, 0.42, 0.90, 0.96]
+        badge_bn: "ডিসক্রিট ডেলিভারি"
+        badge_en: "DISCREET DELIVERY"
+        title_bn: "রিলাক্সড ফিট ও গোপনীয় ডেলিভারি"
+        title_en: "Relaxed Fit · Discreet Packaging"
+        script_bn: "আরামদায়ক ফিটিংয়ের সাথে পাচ্ছেন আমাদের ১০০% গোপনীয় ও নিরাপদ ডেলিভারি।"
+        script_en: "Tailored for relaxed movement and shipped in 100% discreet packaging."
+
+  saree_ethnic:
+    label_en: "Saree / Salwar Kameez / Ethnic"
+    label_bn: "শাড়ি / সালোয়ার কামিজ / এথনিক"
+    vton_category_local: "overall"
+    vton_category_fashn: "one-pieces"
+    vton_category_replicate: "dresses"
+    garment_prompt: "traditional South Asian ethnic salwar kameez or saree ensemble worn gracefully"
+    keywords:
+      - "saree"
+      - "sari"
+      - "salwar"
+      - "lehenga"
+      - "ethnic"
+      - "three piece"
+      - "3 piece"
+      - "dupatta"
+      - "শাড়ি"
+      - "সালোয়ার"
+      - "থ্রি পিস"
+      - "জামদানি"
+      - "লেহেঙ্গা"
+    scenes:
+      - key: full_look
+        avatar_id: studio_front_full
+        focus_label_en: "Festive Full Look"
+        focus_label_bn: "উৎসবের সম্পূর্ণ লুক"
+        motion: "zoom_in"
+        crop_box: [0.0, 0.0, 1.0, 1.0]
+        badge_bn: "এথনিক কালেকশন"
+        badge_en: "ETHNIC BRIEF"
+        title_bn: "ঐতিহ্যবাহী ও অভিজাত লুক"
+        title_en: "Timeless Festive Grace"
+        script_bn: "দেখুন এই অনন্য এথনিক পোশাকটি, যা যেকোনো উৎসবে আপনাকে করে তুলবে আকর্ষণীয়।"
+        script_en: "Discover this timeless ethnic ensemble crafted to shine at every celebration."
+      - key: upper_embroidery
+        avatar_id: studio_upper_mid
+        focus_label_en: "Embroidery & Neckline"
+        focus_label_bn: "নকশা ও উপরের কাজ"
+        motion: "slow_push"
+        crop_box: [0.12, 0.14, 0.88, 0.60]
+        badge_bn: "সূক্ষ্ম কাজ"
+        badge_en: "ARTISAN DETAIL"
+        title_bn: "নিখুঁত নকশা ও কারুকাজ"
+        title_en: "Intricate Artisan Work"
+        script_bn: "কাছ থেকে দেখুন এর সূক্ষ্ম নকশা এবং দৃষ্টিনন্দন রঙের সমন্বয়।"
+        script_en: "Up close, the intricate detailing and rich color palette take center stage."
+      - key: mid_drape
+        avatar_id: studio_three_quarter
+        focus_label_en: "Drape & Weave"
+        focus_label_bn: "ড্রেপ ও ফ্যাব্রিক"
+        motion: "pan_down"
+        crop_box: [0.14, 0.28, 0.86, 0.76]
+        badge_bn: "ফ্যাব্রিক"
+        badge_en: "LUXE WEAVE"
+        title_bn: "অভিজাত ফ্যাব্রিক ও ড্রেপ"
+        title_en: "Graceful Drape & Weave"
+        script_bn: "উন্নত মানের ফ্যাব্রিক ও সুন্দর ড্রেপ পুরো পোশাকে আনে রাজকীয় আমেজ।"
+        script_en: "Rich woven fabric falls gracefully for an effortlessly regal presence."
+      - key: border_finish
+        avatar_id: studio_front_full
+        focus_label_en: "Border & Finish"
+        focus_label_bn: "বর্ডার ও ফিনিশিং"
+        motion: "pan_up"
+        crop_box: [0.10, 0.46, 0.90, 0.98]
+        badge_bn: "বর্ডার ডিটেইল"
+        badge_en: "BORDER FINISH"
+        title_bn: "দৃষ্টিনন্দন বর্ডার ফিনিশিং"
+        title_en: "Statement Border Finish"
+        script_bn: "নিচের অংশের সুন্দর বর্ডার ও নিখুঁত ফিনিশিং উৎসবের সাজকে করবে সম্পূর্ণ।"
+        script_en: "Finished with a statement border that completes your festive look."

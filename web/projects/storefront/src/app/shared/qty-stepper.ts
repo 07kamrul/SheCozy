@@ -7,7 +7,7 @@ import { IconComponent } from './icon';
 export const MAX_QTY = 10;
 
 const STEP_BUTTON =
-  'flex size-10 items-center justify-center rounded-full transition hover:bg-brand-50 hover:text-brand-600 disabled:opacity-40 disabled:hover:bg-transparent';
+  'flex size-10 items-center justify-center rounded-full transition hover:bg-brand-100 hover:text-brand-600 disabled:opacity-40 disabled:hover:bg-transparent';
 
 /** Quantity between two buttons, from 1 up to what is available, but at most MAX_QTY. */
 @Component({
@@ -16,7 +16,7 @@ const STEP_BUTTON =
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="inline-flex items-center rounded-full border border-field bg-white"
+      class="inline-flex items-center rounded-full border border-line bg-white"
       role="group"
       [attr.aria-label]="'product.qty' | t"
     >

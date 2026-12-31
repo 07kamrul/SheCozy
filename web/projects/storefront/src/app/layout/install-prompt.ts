@@ -10,12 +10,12 @@ import { TPipe } from '../core/t.pipe';
   template: `
     @if (pwa.showBanner()) {
       <div
-        class="fixed inset-x-3 bottom-20 z-[54] mx-auto max-w-md rounded-2xl border border-line bg-white p-5 shadow-xl lg:bottom-4 lg:left-auto lg:right-4"
+        class="fixed inset-x-3 bottom-20 z-[54] mx-auto max-w-md rounded-lg border border-line bg-white p-5 shadow-xl lg:bottom-4 lg:left-auto lg:right-4"
         role="dialog"
         [attr.aria-label]="'pwa.installTitle' | t"
       >
         <div class="flex items-start gap-3">
-          <img src="/brand/icon-192.png" alt="" width="40" height="40" class="rounded-lg" />
+          <img src="/brand/icon-192.png" alt="" width="40" height="40" class="rounded-md" />
           <div class="flex-1 text-sm">
             <p class="font-bold">{{ 'pwa.installTitle' | t }}</p>
             <p class="text-muted">{{ 'pwa.installBody' | t }}</p>

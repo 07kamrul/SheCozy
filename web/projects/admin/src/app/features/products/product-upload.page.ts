@@ -19,6 +19,7 @@ import { CanLeave } from '../../core/guards';
 import { saveBlob } from '../../shared/download';
 import { IMAGE_TYPES } from '../../shared/image-input';
 import { shrinkPhoto } from '../../shared/shrink-photo';
+import { IconComponent } from '../../shared/icon';
 import { actionRunner } from '../../shared/ui';
 import {
   COLUMN_HELP,
@@ -47,7 +48,7 @@ const LOST_ANSWER =
 /** Add many products at once: a spreadsheet saved as CSV, and the photos it names. */
 @Component({
   selector: 'sca-product-upload-page',
-  imports: [RouterLink, TakaPipe],
+  imports: [RouterLink, TakaPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-upload.page.html',
   host: { '(window:beforeunload)': 'warnBeforeClosing($event)' },

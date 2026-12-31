@@ -1,7 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
-import { Banner, ProductCard } from '../../core/api.types';
+import { Banner } from '../../core/api.types';
 import { I18nStore } from '../../core/i18n.store';
 import { SettingsStore } from '../../core/settings.store';
 import { BannerLinkComponent } from './banner-link';
@@ -10,7 +10,7 @@ import { HeroWelcomeComponent } from './hero-welcome';
 
 const MAX_SIDE_BANNERS = 2;
 
-/** Top of the home page: the admin's banners, or a welcome with the shop's own products while there are none. */
+/** Top of the home page: the admin's banners, or a welcome while there are none. */
 @Component({
   selector: 'sc-home-hero',
   imports: [BannerLinkComponent, HeroSliderComponent, HeroWelcomeComponent, NgOptimizedImage],
@@ -22,7 +22,7 @@ const MAX_SIDE_BANNERS = 2;
         <sc-hero-slider [banners]="banners()" />
       </div>
     } @else {
-      <sc-hero-welcome [photos]="photos()" />
+      <sc-hero-welcome />
     }
     @if (sides().length) {
       <div
@@ -32,7 +32,7 @@ const MAX_SIDE_BANNERS = 2;
         @for (side of sides(); track side.id) {
           <sc-banner-link
             [url]="side.link_url"
-            class="group relative aspect-[16/5] overflow-hidden rounded-2xl bg-brand-50"
+            class="group relative aspect-[16/5] overflow-hidden rounded-lg bg-brand-50"
           >
             <img
               [ngSrc]="side.image_desktop"
@@ -53,7 +53,6 @@ export class HomeHeroComponent {
 
   readonly banners = input<readonly Banner[]>([]);
   readonly sideBanners = input<readonly Banner[]>([]);
-  readonly photos = input<readonly ProductCard[] | null>(null);
 
   protected readonly sides = computed(() => this.sideBanners().slice(0, MAX_SIDE_BANNERS));
 }

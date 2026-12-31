@@ -5,8 +5,8 @@ import { Toast, Toasts } from '../core/toasts';
 import { IconComponent, IconName } from '../shared/icon';
 
 const LOOK: Readonly<Record<Toast['kind'], { icon: IconName; background: string }>> = {
-  success: { icon: 'check', background: 'bg-green-700' },
-  error: { icon: 'triangle-exclamation-point', background: 'bg-red-700' },
+  success: { icon: 'check', background: 'bg-success' },
+  error: { icon: 'triangle-exclamation-point', background: 'bg-error' },
   info: { icon: 'heart', background: 'bg-ink' },
 };
 

@@ -1,0 +1,4 @@
+/* What only the shop needs. The admin imports styles.css, so that file cannot leave the admin's classes out. */
+@import './styles.css';
+
+@source not '../../admin';

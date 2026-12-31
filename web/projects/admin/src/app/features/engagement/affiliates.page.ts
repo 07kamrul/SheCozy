@@ -25,13 +25,20 @@ import { COMMISSION_MAX, parseCommission } from './engagement.logic';
   imports: [RouterLink, DatePipe, PaginationComponent, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-xl font-bold">Affiliate applications</h1>
-      <div class="flex gap-1">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-ink">Affiliate applications</h1>
+        <p class="mt-0.5 text-sm text-muted">
+          Review creator applications and manage affiliate commission rates.
+        </p>
+      </div>
+      <div class="inline-flex rounded-full border border-line bg-white p-1 shadow-xs" role="group">
         @for (t of tabs; track t) {
           <button
-            class="rounded-full px-3 py-1 text-sm capitalize"
-            [class]="tab() === t ? 'bg-ink text-white' : 'bg-white border border-line'"
+            type="button"
+            class="rounded-full px-3.5 py-1 text-xs font-semibold capitalize transition"
+            [class]="tab() === t ? 'bg-sidebar text-white' : 'text-muted hover:text-ink'"
+            [attr.aria-pressed]="tab() === t"
             (click)="tab.set(t)"
           >
             {{ t || 'All' }}
@@ -39,53 +46,67 @@ import { COMMISSION_MAX, parseCommission } from './engagement.logic';
         }
       </div>
     </div>
-    <div class="space-y-3">
+
+    <div class="space-y-3.5">
       @for (a of applications.value()?.items ?? []; track a.id) {
-        <article class="card p-4">
+        <article class="card p-5">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p class="font-semibold">
-                <a [routerLink]="['/customers', a.user_id]" class="hover:underline">{{
-                  a.full_name ?? 'Customer #' + a.user_id
-                }}</a>
+              <p class="font-bold text-ink">
+                <a [routerLink]="['/customers', a.user_id]" class="hover:text-brand-500 hover:underline">
+                  {{ a.full_name ?? 'Customer #' + a.user_id }}
+                </a>
               </p>
-              <p class="text-xs text-muted">
-                Applied {{ a.created_at | date: 'd MMM y' }} · Commission {{ a.commission_percent }}%
+              <p class="mt-0.5 text-xs text-muted">
+                Applied {{ a.created_at | date: 'd MMM y' }} · Commission
+                <b class="text-ink">{{ a.commission_percent }}%</b>
                 @if (a.affiliate_code) {
-                  · Code <span class="font-mono">{{ a.affiliate_code }}</span>
+                  · Code
+                  <span class="rounded bg-surface-low px-1.5 py-0.5 font-mono text-ink">
+                    {{ a.affiliate_code }}
+                  </span>
                 }
               </p>
             </div>
             <sca-status [value]="a.status" />
           </div>
-          <button class="mt-2 text-sm text-brand-600 hover:underline" (click)="toggle(a.id)">
+
+          <button
+            type="button"
+            class="mt-2.5 text-xs font-bold text-brand-500 hover:underline"
+            (click)="toggle(a.id)"
+          >
             {{ openId() === a.id ? 'Hide details' : 'View details' }}
           </button>
+
           @if (openId() === a.id) {
-            <dl class="mt-2 grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
-              <dt class="text-muted">Address</dt>
-              <dd class="whitespace-pre-line">{{ a.full_address }}</dd>
-              <dt class="text-muted">Channels / audience</dt>
-              <dd class="whitespace-pre-line">{{ a.channel_description }}</dd>
+            <dl class="mt-3 grid gap-2.5 rounded-xl bg-surface-low/60 p-4 text-sm sm:grid-cols-[11rem_1fr]">
+              <dt class="text-xs font-semibold uppercase tracking-wide text-muted">Address</dt>
+              <dd class="whitespace-pre-line text-ink">{{ a.full_address }}</dd>
+              <dt class="text-xs font-semibold uppercase tracking-wide text-muted">
+                Channels / audience
+              </dt>
+              <dd class="whitespace-pre-line text-ink">{{ a.channel_description }}</dd>
             </dl>
             @if (canWrite() && a.status !== 'approved') {
-              <div class="mt-3 flex flex-wrap items-end gap-2 text-sm">
+              <div class="mt-4 flex flex-wrap items-end gap-2.5 text-sm">
                 <label class="block">
                   <span class="label">Commission % (blank = {{ a.commission_percent }})</span>
                   <input
-                    class="input w-40"
+                    class="input w-44"
                     inputmode="decimal"
                     placeholder="e.g. 8"
                     [value]="commission()"
                     (input)="commission.set($any($event.target).value)"
                   />
                 </label>
-                <button class="btn-primary py-1.5" [disabled]="busy()" (click)="approve(a)">
+                <button type="button" class="btn-primary py-2" [disabled]="busy()" (click)="approve(a)">
                   Approve
                 </button>
                 @if (a.status !== 'rejected') {
                   <button
-                    class="btn-outline py-1.5 text-red-600"
+                    type="button"
+                    class="btn-outline border-error/40 py-2 text-error hover:bg-error-soft/50"
                     [disabled]="busy()"
                     (click)="reject(a)"
                   >
@@ -97,20 +118,21 @@ import { COMMISSION_MAX, parseCommission } from './engagement.logic';
           }
         </article>
       } @empty {
-        <p class="card p-8 text-center text-sm text-muted">
+        <div class="card py-12 text-center text-sm text-muted">
           {{ applications.isLoading() ? 'Loading…' : 'No applications here.' }}
-        </p>
+        </div>
       }
     </div>
+
     @if (applications.error()) {
-      <p class="field-error mt-2">
+      <p class="field-error mt-3">
         Could not load applications.
-        <button class="underline" (click)="applications.reload()">Retry</button>
+        <button type="button" class="underline" (click)="applications.reload()">Retry</button>
       </p>
     }
     @if (applications.hasValue()) {
       <sc-pagination
-        class="mt-4 block"
+        class="mt-5 block"
         [page]="page()"
         [total]="applications.value().meta.total"
         [limit]="pageSize"

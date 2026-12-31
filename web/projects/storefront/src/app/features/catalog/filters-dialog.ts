@@ -21,7 +21,7 @@ import { FilterSelection, FiltersPanelComponent } from './filters-panel';
     >
       <div class="absolute inset-0 bg-ink/50" (click)="closed.emit()"></div>
       <aside
-        class="absolute inset-y-0 right-0 flex w-[24rem] max-w-[90vw] flex-col rounded-l-2xl bg-cream shadow-xl"
+        class="absolute inset-y-0 right-0 flex w-[24rem] max-w-[90vw] flex-col rounded-l-lg bg-cream shadow-xl"
       >
         <div class="flex items-center justify-between py-3 pl-5 pr-2">
           <h2 class="text-2xl">{{ 'filter.title' | t }}</h2>

@@ -5,7 +5,6 @@ import { catchError, of } from 'rxjs';
 
 import { CategoryNode } from '../core/api.types';
 import { AuthStore } from '../core/auth.store';
-import { telLink } from '../core/brand';
 import { CartStore } from '../core/cart.store';
 import { CompareStore } from '../core/compare.store';
 import { I18nStore } from '../core/i18n.store';
@@ -23,8 +22,8 @@ import { SearchBoxComponent } from './search-box';
 import { StoreLogoComponent } from './store-logo';
 
 /**
- * Logo in the middle, search on the left, account and cart on the right. On phones the search field and the
- * shortcuts sit below the sticky row and scroll away with the page.
+ * Logo, search and the shopper's own buttons in one row with the categories below. On phones the search field and
+ * the shortcuts sit below the sticky row and scroll away with the page.
  */
 @Component({
   selector: 'sc-header',
@@ -43,57 +42,36 @@ import { StoreLogoComponent } from './store-logo';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="hidden border-b border-line text-[13px] lg:block">
-      <div class="container-sc flex h-11 items-center justify-between gap-6">
-        <div class="flex items-center gap-6">
-          <a
-            routerLink="/track-order"
-            class="inline-flex items-center gap-1.5 hover:text-brand-600"
-          >
-            <sc-icon name="package-search" class="size-4 text-brand-400" />{{ 'topbar.track' | t }}
-          </a>
-          @if (brand().phone; as phone) {
-            <a
-              [href]="telLink(phone)"
-              class="inline-flex items-center gap-1.5 hover:text-brand-600"
-            >
-              <sc-icon name="phone" class="size-4 text-brand-400" />{{ phone }}
-            </a>
-          }
-        </div>
-        <div class="flex items-center gap-5">
-          @if (!auth.isLoggedIn()) {
-            <a routerLink="/login" class="hover:text-brand-600">{{ 'header.signIn' | t }}</a>
-            <a routerLink="/register" class="font-semibold text-brand-600 hover:underline">{{
-              'header.register' | t
-            }}</a>
-          }
-          <sc-language-toggle />
-        </div>
-      </div>
-    </div>
-
-    <header class="sticky top-0 z-40 border-b border-line bg-cream/95 backdrop-blur">
+    <header class="sticky top-0 z-40 border-b border-line bg-cream">
       <div
-        class="container-sc grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 lg:h-20 lg:gap-8"
+        class="container-sc grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 lg:h-16 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-8 xl:grid-cols-[1fr_minmax(0,36rem)_1fr]"
       >
-        <div class="flex items-center">
+        <div class="flex items-center lg:hidden">
           <button
             type="button"
-            class="icon-btn -ml-2.5 lg:hidden"
+            class="icon-btn -ml-2.5"
             [attr.aria-label]="'header.openMenu' | t"
             (click)="menuOpen.set(true)"
           >
             <sc-icon name="menu" class="size-6" />
           </button>
-          <sc-language-toggle compact class="lg:hidden" />
-          <sc-search-box class="hidden w-full max-w-sm lg:block" />
+          <sc-language-toggle compact />
         </div>
-        <a routerLink="/" class="min-w-0"><sc-store-logo /></a>
+        <a routerLink="/" class="min-w-0 justify-self-start"><sc-store-logo /></a>
+        <sc-search-box class="hidden w-full lg:block" />
         <nav
-          class="-mr-2.5 flex items-center justify-end"
+          class="-mr-2.5 flex items-center justify-end lg:mr-0 lg:gap-1"
           [attr.aria-label]="'header.yourShop' | t"
         >
+          <sc-language-toggle compact class="hidden lg:block" />
+          <a
+            routerLink="/track-order"
+            class="icon-btn hidden lg:inline-flex"
+            [attr.aria-label]="'topbar.track' | t"
+            [title]="'topbar.track' | t"
+          >
+            <sc-icon name="package-search" class="size-6" />
+          </a>
           <a
             [routerLink]="auth.isLoggedIn() ? '/account' : '/login'"
             class="icon-btn hidden sm:inline-flex"
@@ -129,31 +107,32 @@ import { StoreLogoComponent } from './store-logo';
           <div class="group/cart relative">
             <button
               type="button"
-              class="icon-btn"
+              class="icon-btn lg:w-auto lg:gap-2 lg:bg-brand-100 lg:px-5 lg:hover:bg-brand-200"
               [attr.aria-label]="i18n.t('header.openCart', { count: cart.count() })"
               (click)="cart.drawerOpen.set(true)"
             >
-              <sc-icon name="shopping-bag" class="size-6" />
+              <sc-icon name="shopping-bag" class="size-6 lg:size-5 lg:text-brand-500" />
               @if (cart.count() > 0) {
-                <span class="count-badge">{{ cart.count() }}</span>
+                <span class="count-badge lg:hidden">{{ cart.count() }}</span>
               }
+              <span class="hidden text-sm font-bold tabular-nums lg:block">{{ cart.count() }}</span>
             </button>
             <sc-mini-cart />
           </div>
         </nav>
       </div>
-      <sc-category-nav class="hidden lg:block" [categories]="categories()" />
+      <sc-category-nav class="container-sc hidden lg:block" [categories]="categories()" />
     </header>
 
     <div class="space-y-3 pt-3 lg:hidden">
       <div class="container-sc"><sc-search-box /></div>
       <nav
-        class="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1 sm:px-6"
+        class="no-scrollbar flex gap-2 overflow-x-auto px-4 pb-1"
         [attr.aria-label]="'header.shortcuts' | t"
       >
         <a
           routerLink="/one-click-order"
-          class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-brand-500 px-4 text-sm font-semibold text-white"
+          class="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-brand-500 px-4 text-xs font-bold text-white"
         >
           <sc-icon name="zap" class="size-4" />{{ 'header.oneClickOrder' | t }}
         </a>
@@ -188,8 +167,6 @@ export class HeaderComponent {
   protected readonly i18n = inject(I18nStore);
   protected readonly compare = inject(CompareStore);
   private readonly store = inject(SettingsStore);
-  protected readonly brand = this.store.brand;
-  protected readonly telLink = telLink;
   protected readonly compareEnabled = computed(() => this.store.settings().features.compare);
   protected readonly menuOpen = signal(false);
   protected readonly accountLabel = computed(() =>

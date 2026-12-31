@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { errorMessage } from '../../core/api';
-import { OrderStatusPipe, TakaPipe } from '../../core/format';
+import { OrderStatusPipe, TakaPipe, paymentLabel, statusLook } from '../../core/format';
 import { Seo } from '../../core/seo';
 import { OrderService } from '../../core/services';
 import { PaginationComponent } from '../../shared/pagination';
@@ -24,13 +24,13 @@ import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-vie
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="mb-4 text-2xl sm:text-3xl">My orders</h1>
+    <h1 class="page-title mb-5">My orders</h1>
     @if (orders.error()) {
       <sc-error [message]="errorText()" (retry)="orders.reload()" />
     } @else if (orders.isLoading() && !orders.hasValue()) {
-      <div class="space-y-3">
-        @for (i of [1, 2, 3]; track i) {
-          <div class="skeleton h-24"></div>
+      <div class="grid gap-4 md:grid-cols-2">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="skeleton h-40 rounded-card"></div>
         }
       </div>
     } @else if (orders.hasValue() && orders.value().items.length === 0) {
@@ -40,35 +40,44 @@ import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-vie
         ctaLink="/shop"
       />
     } @else if (orders.hasValue()) {
-      <ul class="space-y-3">
+      <ul class="grid gap-4 md:grid-cols-2">
         @for (o of orders.value().items; track o.code) {
-          <li>
-            <a
-              [routerLink]="o.code"
-              class="card flex items-center gap-4 p-4 transition hover:shadow-md"
-            >
+          <li class="card relative p-5 transition hover:shadow-md">
+            <div class="flex gap-4 border-b border-line pb-4">
               <img
                 [src]="o.first_image || placeholder"
                 alt=""
-                class="h-16 w-12 shrink-0 rounded bg-brand-50 object-cover"
+                class="h-20 w-15 shrink-0 rounded-md bg-brand-50 object-cover"
                 loading="lazy"
               />
-              <div class="min-w-0 flex-1 text-sm">
-                <p class="font-bold">{{ o.code }}</p>
-                <p class="text-muted">
-                  {{ o.created_at | date: 'd MMM y' }} · {{ o.item_count }} item(s)
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="font-sans text-lg font-bold">Order {{ o.code }}</h2>
+                  <span class="badge" [class]="statusLook(o.status)">{{
+                    o.status | orderStatus
+                  }}</span>
+                </div>
+                <p class="mt-1 text-sm text-muted">
+                  Placed {{ o.created_at | date: 'd MMM y' }} · {{ o.item_count }}
+                  {{ o.item_count === 1 ? 'item' : 'items' }}
                 </p>
+                <p class="text-sm text-muted">{{ paymentLabel(o.payment_method) }}</p>
               </div>
-              <div class="text-right text-sm">
-                <p class="font-bold">{{ o.grand_total | taka }}</p>
-                <p class="font-semibold text-brand-600">{{ o.status | orderStatus }}</p>
-              </div>
-            </a>
+            </div>
+            <div class="flex items-center justify-between gap-3 pt-3">
+              <p class="text-sm font-bold">Total: {{ o.grand_total | taka }}</p>
+              <a
+                [routerLink]="o.code"
+                class="btn-outline px-5 text-xs active:scale-none! after:absolute after:inset-0"
+                [attr.aria-label]="'View order ' + o.code"
+                >View order</a
+              >
+            </div>
           </li>
         }
       </ul>
       <sc-pagination
-        class="mt-6 block"
+        class="mt-8 block"
         [page]="page()"
         [total]="orders.value().meta.total"
         [limit]="10"
@@ -80,6 +89,8 @@ import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-vie
 export class OrdersPage {
   private readonly service = inject(OrderService);
   protected readonly placeholder = PLACEHOLDER_IMAGE;
+  protected readonly statusLook = statusLook;
+  protected readonly paymentLabel = paymentLabel;
   protected readonly page = signal(1);
   protected readonly orders = rxResource({
     params: () => this.page(),

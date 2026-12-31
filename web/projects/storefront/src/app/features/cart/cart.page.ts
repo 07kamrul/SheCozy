@@ -27,7 +27,7 @@ import { EmptyStateComponent } from '../../shared/state-views';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-sc py-6 lg:py-10">
-      <h1 class="section-title">{{ 'cart.title' | t }}</h1>
+      <h1 class="page-title mb-6">{{ 'cart.title' | t }}</h1>
       @let c = cart.cart();
       @if (!c || c.items.length === 0) {
         <sc-empty
@@ -38,7 +38,7 @@ import { EmptyStateComponent } from '../../shared/state-views';
         />
       } @else {
         <div class="grid gap-8 lg:grid-cols-[1fr_24rem] lg:gap-12">
-          <ul class="divide-y divide-line border-y border-line">
+          <ul class="card self-start divide-y divide-line px-4 sm:px-6">
             @for (line of c.items; track line.id) {
               <li class="flex gap-4 py-5 sm:gap-6">
                 <a
@@ -49,7 +49,7 @@ import { EmptyStateComponent } from '../../shared/state-views';
                     [ngSrc]="line.image_url || placeholder"
                     [alt]="line.product_name"
                     fill
-                    sizes="112px"
+                    sizes="15vw"
                     class="object-cover"
                   />
                 </a>
@@ -57,7 +57,7 @@ import { EmptyStateComponent } from '../../shared/state-views';
                   <div class="flex items-start justify-between gap-2">
                     <a
                       [routerLink]="['/product', line.product_slug]"
-                      class="line-clamp-2 font-medium hover:text-brand-600"
+                      class="line-clamp-2 font-bold hover:text-brand-600"
                       >{{ line.product_name }}</a
                     >
                     <button
@@ -78,7 +78,7 @@ import { EmptyStateComponent } from '../../shared/state-views';
                     }
                   </p>
                   @if (line.warning) {
-                    <p class="mt-1 text-xs font-semibold text-amber-800">{{ line.warning }}</p>
+                    <p class="mt-1 text-xs font-semibold text-warning">{{ line.warning }}</p>
                   }
                   <div class="mt-auto flex items-center justify-between gap-3 pt-3">
                     <sc-qty-stepper
@@ -87,19 +87,19 @@ import { EmptyStateComponent } from '../../shared/state-views';
                       [disabled]="cart.busy()"
                       (qtyChange)="cart.setQty(line.id, $event)"
                     />
-                    <p class="text-base font-semibold">{{ line.line_total | taka }}</p>
+                    <p class="text-base font-bold text-brand-500">{{ line.line_total | taka }}</p>
                   </div>
                 </div>
               </li>
             }
           </ul>
 
-          <aside class="card h-fit space-y-5 p-5 sm:p-6 lg:sticky lg:top-40">
-            <h2 class="text-xl">{{ 'checkout.summary' | t }}</h2>
+          <aside class="card-soft h-fit space-y-5 p-5 sm:p-6 lg:sticky lg:top-40">
+            <h2 class="card-title">{{ 'checkout.summary' | t }}</h2>
             <sc-free-delivery-note [cart]="c" class="block" />
             @if (c.coupon_code) {
               <div
-                class="flex items-center justify-between gap-2 rounded-md bg-green-50 py-1 pl-4 pr-1 text-sm text-green-900"
+                class="flex items-center justify-between gap-2 rounded-md bg-success-soft py-1 pl-4 pr-1 text-sm text-success"
               >
                 <span>{{ 'cart.couponApplied' | t: { code: c.coupon_code } }}</span>
                 <button
@@ -124,7 +124,7 @@ import { EmptyStateComponent } from '../../shared/state-views';
                   [value]="coupon()"
                   (input)="coupon.set($any($event.target).value)"
                 />
-                <button class="btn-dark shrink-0" [disabled]="cart.busy() || !coupon().trim()">
+                <button class="btn-quiet shrink-0" [disabled]="cart.busy() || !coupon().trim()">
                   {{ 'checkout.applyCoupon' | t }}
                 </button>
               </form>
@@ -139,7 +139,7 @@ import { EmptyStateComponent } from '../../shared/state-views';
                 <dd class="font-semibold">{{ c.subtotal | taka }}</dd>
               </div>
               @if (+c.discount > 0) {
-                <div class="flex justify-between gap-4 text-green-800">
+                <div class="flex justify-between gap-4 text-success">
                   <dt>{{ 'cart.discount' | t }}</dt>
                   <dd>−{{ c.discount | taka }}</dd>
                 </div>

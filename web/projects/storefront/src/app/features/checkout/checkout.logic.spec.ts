@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { ApiFailure } from '../../core/api';
 import {
   isSafePaymentUrl,
   localPhone,
   newIdempotencyKey,
   normalizePhone,
+  placedOrderUrl,
   validateCheckout,
 } from './checkout.logic';
 
@@ -62,6 +64,25 @@ describe('isSafePaymentUrl', () => {
     expect(isSafePaymentUrl('http://evil.example/pay')).toBe(false);
     expect(isSafePaymentUrl('javascript:alert(1)')).toBe(false);
     expect(isSafePaymentUrl('not a url')).toBe(false);
+  });
+});
+
+describe('placedOrderUrl', () => {
+  const refused = new ApiFailure('ORDER_ALREADY_PLACED', 'Already placed', 409, {
+    order_code: 'SC100004',
+  });
+
+  it.each([
+    ['cod', '/order/SC100004/success'],
+    ['bkash', '/payment/result?code=SC100004&status=unknown'],
+    ['sslcommerz', '/payment/result?code=SC100004&status=unknown'],
+  ] as const)('leads from an order that was already placed with %s to %s', (method, url) => {
+    expect(placedOrderUrl(refused, method)).toBe(url);
+  });
+
+  it('is empty for every other problem', () => {
+    expect(placedOrderUrl(new ApiFailure('OUT_OF_STOCK', 'Sold out', 409), 'cod')).toBeNull();
+    expect(placedOrderUrl(new Error('offline'), 'cod')).toBeNull();
   });
 });
 
