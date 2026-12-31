@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout (Signed In) — She Cozy</title>
+  <meta name="description" content="Complete your She Cozy order with saved addresses, Smart Auto-Fill, Cash on Delivery, bKash, or card in plain-box packaging.">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://shecozy.com.bd/checkout/signed-in">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#9D2F5C',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#7E1F46',
+        'primary-soft': '#FFECF0',
+        'deep-plum': '#3F1D38',
+        'on-deep-plum': '#FFFFFF',
+        'blush': '#FCEEF1',
+        'on-blush': '#2B2028',
+        'surface': '#FFFFFF',
+        'on-surface': '#2B2028',
+        'surface-warm': '#FFF9FA',
+        'surface-container': '#F9E0E7',
+        'on-surface-muted': '#5C4B56',
+        'outline': '#887177',
+        'outline-variant': '#DBC0C6',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'success': '#1B6B46',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0F3D28',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF3DC',
+        'on-warning-container': '#4A2B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'section-lg': '64px',
+        'page-margin': '16px',
+        'page-margin-desktop': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-bn': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex flex-col overflow-x-hidden pb-20 lg:pb-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <div class="bg-deep-plum text-on-deep-plum px-page-margin py-gutter-sm text-center">
+    <p class="font-label text-label-md text-balance">Plain, private packaging · Cash on delivery &amp; bKash · 3-day exchange across Bangladesh</p>
+  </div>
+
+  <header class="sticky top-0 z-40 bg-surface border-b border-outline-variant shadow-sm">
+    <div class="max-w-[1320px] mx-auto px-page-margin lg:px-page-margin-desktop py-gutter-sm flex items-center justify-between gap-gutter-md">
+      <a href="../home/Home.html" class="flex items-center gap-gutter-xs min-h-[44px] px-gutter-xs">
+        <span class="material-symbols-outlined text-primary text-[24px]" aria-hidden="true">spa</span>
+        <span class="font-headline text-headline-md text-deep-plum">She Cozy</span>
+      </a>
+      <nav aria-label="Primary categories" class="hidden lg:flex items-center gap-gutter-md">
+        <a href="../home/Home.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Home</a>
+        <a href="../shop-all/ShopAll.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Shop All</a>
+        <a href="../category-bras/CategoryBras.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Bras</a>
+        <a href="../collection-winter/WinterCollection.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Winter Edit</a>
+        <a href="../collection-weekend-deals/WeekendDeals.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Weekend Deals</a>
+        <a href="../blog/Blog.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Blog</a>
+      </nav>
+      <div class="flex items-center gap-gutter-xs">
+        <a href="../one-click-order/OneClickOrder.html" class="hidden sm:inline-flex min-h-[44px] px-gutter-md rounded-full border border-outline-variant text-deep-plum hover:bg-blush items-center font-label text-label-md">1-Click Order</a>
+        <a href="../account-wishlist/AccountWishlist.html" aria-label="Wishlist" class="min-h-[44px] px-gutter-sm rounded-full hover:bg-blush text-deep-plum flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">favorite_border</span></a>
+        <a href="../account/Account.html" aria-label="Account" class="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-deep-plum hover:bg-blush"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span></a>
+        <a href="../checkout/Checkout.html" aria-label="Bag" class="min-h-[44px] px-gutter-md rounded-full bg-blush text-deep-plum flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">shopping_bag</span>
+          <span id="header-bag-count" class="font-label text-label-lg tabular-nums">4</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1320px] w-full mx-auto px-page-margin lg:px-page-margin-desktop py-gutter-xl">
+    <h1 class="font-display text-display-md text-deep-plum mb-gutter-xl">Checkout</h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-gutter-xl items-start">
+      <!-- Left Column: Saved Addresses + Delivery Form + Payment -->
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Saved Addresses -->
+        <section class="rounded-lg border border-outline-variant bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 class="font-title text-title-lg text-deep-plum">Saved addresses</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <button type="button" onclick="selectAddr(&#39;home&#39;)" id="addr-home" class="text-left rounded-lg border-2 border-primary bg-blush p-gutter-md min-h-[44px]">
+              <p class="font-title text-title-sm text-deep-plum">Home · Nusrat Jahan</p>
+              <p class="font-body text-body-sm text-on-surface-muted mt-1">House 12, Road 5, Block C</p>
+            </button>
+            <button type="button" onclick="selectAddr(&#39;office&#39;)" id="addr-office" class="text-left rounded-lg border border-outline-variant bg-surface-warm p-gutter-md min-h-[44px] hover:border-primary">
+              <p class="font-title text-title-sm text-deep-plum">Office · Nusrat Jahan</p>
+              <p class="font-body text-body-sm text-on-surface-muted mt-1">Level 4, 27 Lake Road</p>
+            </button>
+          </div>
+          <button type="button" onclick="selectAddr(&#39;new&#39;)" class="min-h-[44px] w-full sm:w-auto px-gutter-lg rounded-full border border-dashed border-outline-variant text-primary font-label text-label-md hover:bg-blush">+ Use a new address</button>
+        </section>
+
+        <!-- Delivery Address & Smart Auto-Fill -->
+        <section class="rounded-lg border border-outline-variant bg-surface p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 class="font-title text-title-lg text-deep-plum">Delivery address</h2>
+          <div class="rounded-lg border border-dashed border-primary/50 bg-blush/50 p-gutter-md flex flex-col gap-gutter-sm">
+            <p class="font-label text-label-md text-deep-plum">Smart Auto-Fill (Paste Name, Phone &amp; Address from WhatsApp / Messenger)</p>
+            <div class="flex flex-col sm:flex-row gap-gutter-sm">
+              <input id="smart-paste" type="text" placeholder="Paste message here (e.g. Sumaiya Akter, 01711223344, House 10, Uttara, Dhaka)" class="min-h-[44px] flex-1 rounded-full border border-outline-variant bg-surface px-gutter-md text-body-md">
+              <button type="button" onclick="smartAutoFill()" class="min-h-[44px] px-gutter-lg rounded-full bg-primary text-on-primary font-label text-label-md shrink-0">Auto-Fill</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-deep-plum">Full name *</span>
+              <input id="co-name" type="text" value="Nusrat Jahan" class="min-h-[44px] rounded-DEFAULT border border-outline px-gutter-md text-body-md">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-deep-plum">Mobile number *</span>
+              <input id="co-phone" type="tel" value="01700000100" class="min-h-[44px] rounded-DEFAULT border border-outline px-gutter-md text-body-md">
+            </label>
+          </div>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-deep-plum">Email (optional, for receipts)</span>
+            <input type="email" value="nusrat@example.com" class="min-h-[44px] rounded-DEFAULT border border-outline px-gutter-md text-body-md">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-deep-plum">Full address *</span>
+            <textarea id="co-addr" rows="2" class="rounded-DEFAULT border border-outline p-gutter-md text-body-md">House 12, Road 5, Block C</textarea>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-deep-plum">Landmark (optional)</span>
+              <input type="text" value="Beside the park" class="min-h-[44px] rounded-DEFAULT border border-outline px-gutter-md text-body-md">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-deep-plum">Order note (optional)</span>
+              <input type="text" placeholder="e.g. call before delivery" class="min-h-[44px] rounded-DEFAULT border border-outline px-gutter-md text-body-md">
+            </label>
+          </div>
+        </section>
+
+        <!-- Payment Method -->
+        <section class="rounded-lg border border-outline-variant bg-surface p-gutter-lg flex flex-col gap-gutter-sm">
+          <h2 class="font-title text-title-lg text-deep-plum mb-gutter-xs">Payment method</h2>
+          <label class="flex items-center gap-gutter-sm rounded-lg border-2 border-primary bg-blush p-gutter-md cursor-pointer min-h-[44px]">
+            <input type="radio" name="pay" checked class="text-primary focus:ring-primary">
+            <div><p class="font-title text-title-sm text-deep-plum">Cash on delivery</p><p class="font-body text-body-sm text-on-surface-muted">Pay the rider when your parcel arrives.</p></div>
+          </label>
+          <label class="flex items-center gap-gutter-sm rounded-lg border border-outline-variant bg-surface-warm p-gutter-md cursor-pointer min-h-[44px]">
+            <input type="radio" name="pay" class="text-primary focus:ring-primary">
+            <div><p class="font-title text-title-sm text-deep-plum">bKash</p><p class="font-body text-body-sm text-on-surface-muted">Pay instantly from your bKash account.</p></div>
+          </label>
+          <label class="flex items-center gap-gutter-sm rounded-lg border border-outline-variant bg-surface-warm p-gutter-md cursor-pointer min-h-[44px]">
+            <input type="radio" name="pay" class="text-primary focus:ring-primary">
+            <div><p class="font-title text-title-sm text-deep-plum">Card / Mobile banking</p><p class="font-body text-body-sm text-on-surface-muted">Visa, Mastercard, Nagad, Rocket via SSLCommerz.</p></div>
+          </label>
+        </section>
+      </div>
+
+      <!-- Right Column: Order Summary -->
+      <aside class="rounded-lg border border-outline-variant bg-surface-warm p-gutter-lg flex flex-col gap-gutter-md lg:sticky lg:top-24">
+        <h2 class="font-title text-title-lg text-deep-plum">Order summary</h2>
+        <div id="co-items" class="flex flex-col gap-gutter-md divide-y divide-outline-variant"></div>
+        <div class="flex gap-gutter-xs pt-gutter-sm border-t border-outline-variant">
+          <input type="text" placeholder="Have a coupon code? Enter here" class="min-h-[44px] flex-1 rounded-DEFAULT border border-outline px-gutter-sm text-body-sm bg-surface">
+          <button type="button" class="min-h-[44px] px-gutter-md rounded-full border border-outline-variant bg-surface text-deep-plum font-label text-label-md">Apply</button>
+        </div>
+        <div class="flex items-center justify-between font-label text-label-sm text-success">
+          <span>Coupon COZY100 applied</span>
+          <span>-৳100</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs border-t border-outline-variant pt-gutter-md font-body text-body-md">
+          <div class="flex justify-between"><span class="text-on-surface-muted">Subtotal</span><span id="co-subtotal" class="tabular-nums text-deep-plum">৳3,300</span></div>
+          <div class="flex justify-between text-success"><span>Discount</span><span class="tabular-nums">-৳100</span></div>
+          <div class="flex justify-between"><span class="text-on-surface-muted">Delivery (Inside Dhaka)</span><span class="text-success font-label">Free</span></div>
+          <div class="flex justify-between font-title text-title-lg text-deep-plum pt-gutter-xs border-t border-outline-variant"><span>Total</span><span id="co-total" class="tabular-nums text-primary">৳3,200</span></div>
+          <p class="font-label text-label-sm text-on-surface-muted">Estimated delivery: 1–2 days</p>
+        </div>
+        <a href="../order-success/OrderSuccess.html" class="min-h-[44px] w-full rounded-full bg-primary hover:bg-primary-hover text-on-primary font-label text-label-lg flex items-center justify-center">Confirm order</a>
+        <p class="font-label text-label-sm text-on-surface-muted text-center">Plain, private packaging. Your details are never shared.</p>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="bg-deep-plum text-on-deep-plum mt-gutter-xl">
+    <div class="max-w-[1320px] mx-auto px-page-margin lg:px-page-margin-desktop py-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+      <p class="font-body text-body-sm">© 2026 She Cozy. All rights reserved.</p>
+      <div class="flex flex-wrap justify-center gap-gutter-md font-label text-label-md">
+        <a href="../track-order/TrackOrder.html" class="hover:underline">Track order</a>
+        <a href="../size-guide/SizeGuide.html" class="hover:underline">Size guide</a>
+        <a href="../return-policy/ReturnPolicy.html" class="hover:underline">Returns</a>
+        <a href="../faq/FAQ.html" class="hover:underline">FAQ</a>
+        <a href="../contact/Contact.html" class="hover:underline">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <nav aria-label="Mobile bottom navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-outline-variant flex items-center justify-around px-gutter-xs py-gutter-xs">
+    <a href="../home/Home.html" class="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center text-deep-plum font-label text-label-sm"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span><span>Home</span></a>
+    <a href="../shop-all/ShopAll.html" class="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center text-deep-plum font-label text-label-sm"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">grid_view</span><span>Shop</span></a>
+    <a href="../account-wishlist/AccountWishlist.html" class="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center text-deep-plum font-label text-label-sm"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">favorite_border</span><span>Wishlist</span></a>
+    <a href="../checkout/Checkout.html" class="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center text-primary font-label text-label-sm"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_bag</span><span>Bag</span></a>
+    <a href="../account/Account.html" class="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center text-deep-plum font-label text-label-sm"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span><span>Account</span></a>
+  </nav>
+
+  <script>
+    let ITEMS = [
+      { id: 'c1', name: 'Everyday Comfort Padded Bra', variant: '34 / Black', price: 650, qty: 2 },
+      { id: 'c2', name: 'Satin Long Nighty', variant: 'Free Size / Lavender', price: 1250, qty: 1 },
+      { id: 'c3', name: 'Active Racerback Sports Bra', variant: 'L / Navy', price: 750, qty: 1 }
+    ];
+
+    function renderSummary() {
+      const container = document.getElementById('co-items');
+      container.innerHTML = ITEMS.map((it, idx) => `
+        <div class="pt-gutter-sm first:pt-0 flex flex-col gap-gutter-xs">
+          <div class="flex justify-between gap-gutter-sm">
+            <div><p class="font-title text-title-sm text-deep-plum">${it.name}</p><p class="font-label text-label-sm text-on-surface-muted">${it.variant}</p></div>
+            <span class="font-label text-label-lg text-deep-plum tabular-nums">৳${(it.price * it.qty).toLocaleString()}</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <button type="button" onclick="chgQty(${idx}, -1)" aria-label="Decrease quantity" class="min-h-[44px] min-w-[44px] rounded-full border border-outline-variant bg-surface flex items-center justify-center">-</button>
+            <span class="font-label text-label-md tabular-nums px-2">${it.qty}</span>
+            <button type="button" onclick="chgQty(${idx}, 1)" aria-label="Increase quantity" class="min-h-[44px] min-w-[44px] rounded-full border border-outline-variant bg-surface flex items-center justify-center">+</button>
+          </div>
+        </div>
+      `).join('');
+      const sub = ITEMS.reduce((s, i) => s + i.price * i.qty, 0);
+      document.getElementById('co-subtotal').textContent = '৳' + sub.toLocaleString();
+      document.getElementById('co-total').textContent = '৳' + Math.max(0, sub - 100).toLocaleString();
+      document.getElementById('header-bag-count').textContent = ITEMS.reduce((s, i) => s + i.qty, 0);
+    }
+
+    function chgQty(idx, d) {
+      ITEMS[idx].qty = Math.max(1, ITEMS[idx].qty + d);
+      renderSummary();
+    }
+
+    function selectAddr(type) {
+      if (type === 'home') document.getElementById('co-addr').value = 'House 12, Road 5, Block C';
+      else if (type === 'office') document.getElementById('co-addr').value = 'Level 4, 27 Lake Road';
+      else document.getElementById('co-addr').value = '';
+    }
+
+    function smartAutoFill() {
+      const txt = document.getElementById('smart-paste').value.trim();
+      if (!txt) return;
+      const parts = txt.split(',').map(s => s.trim());
+      if (parts[0]) document.getElementById('co-name').value = parts[0];
+      if (parts[1]) document.getElementById('co-phone').value = parts[1];
+      if (parts.length > 2) document.getElementById('co-addr').value = parts.slice(2).join(', ');
+    }
+
+    renderSummary();
+  </script>
+
+
+</body></html>

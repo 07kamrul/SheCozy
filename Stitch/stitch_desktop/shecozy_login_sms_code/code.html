@@ -1,0 +1,180 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In with SMS Code — She Cozy</title>
+  <meta name="description" content="Sign in to your She Cozy account with a one-time SMS verification code.">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://shecozy.com.bd/login">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="She Cozy">
+  <meta property="og:locale" content="en_BD">
+  <meta property="og:title" content="Sign In with SMS Code — She Cozy">
+  <meta property="og:description" content="Sign in to your She Cozy account with a one-time SMS verification code.">
+  <meta property="og:url" content="https://shecozy.com.bd/login">
+  <meta property="og:image" content="https://shecozy.com.bd/images/hero_comfort.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Sign In with SMS Code — She Cozy">
+  <meta name="twitter:description" content="Sign in to your She Cozy account with a one-time SMS verification code.">
+  <meta name="twitter:image" content="https://shecozy.com.bd/images/hero_comfort.jpg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#9D2F5C',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#7E1F46',
+        'primary-soft': '#FFECF0',
+        'deep-plum': '#3F1D38',
+        'on-deep-plum': '#FFFFFF',
+        'blush': '#FCEEF1',
+        'on-blush': '#2B2028',
+        'surface': '#FFFFFF',
+        'on-surface': '#2B2028',
+        'surface-warm': '#FFF9FA',
+        'surface-container': '#F9E0E7',
+        'on-surface-muted': '#5C4B56',
+        'outline': '#887177',
+        'outline-variant': '#DBC0C6',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'success': '#1B6B46',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0F3D28',
+        'warning': '#8A5300',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF3DC',
+        'on-warning-container': '#4A2B00',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'section-lg': '64px',
+        'page-margin': '16px',
+        'page-margin-desktop': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-bn': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-blush text-on-surface font-body min-h-[1024px] flex flex-col overflow-x-hidden pb-20 lg:pb-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="bg-deep-plum text-on-deep-plum px-page-margin py-gutter-sm text-center">
+    <p class="font-label text-label-md text-balance">Plain, private packaging · Cash on delivery &amp; bKash · 3-day exchange across Bangladesh</p>
+  </div>
+  <header class="sticky top-0 z-40 bg-surface border-b border-outline-variant shadow-sm">
+    <div class="max-w-[1320px] mx-auto px-page-margin lg:px-page-margin-desktop py-gutter-sm flex items-center justify-between gap-gutter-md">
+      <a href="../home/Home.html" class="flex items-center gap-gutter-xs min-h-[44px] px-gutter-xs"><span class="material-symbols-outlined text-primary text-[24px]" aria-hidden="true">spa</span><span class="font-headline text-headline-md text-deep-plum">She Cozy</span></a>
+      <nav aria-label="Primary categories" class="hidden lg:flex items-center gap-gutter-md">
+        <a href="../home/Home.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Home</a>
+        <a href="../shop-all/ShopAll.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Shop All</a>
+        <a href="../category-bras/CategoryBras.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Bras</a>
+        <a href="../collection-winter/WinterCollection.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Winter Edit</a>
+        <a href="../collection-weekend-deals/WeekendDeals.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Weekend Deals</a>
+        <a href="../blog/Blog.html" class="min-h-[44px] px-gutter-sm inline-flex items-center text-deep-plum hover:text-primary font-label text-label-lg">Blog</a>
+      </nav>
+      <div class="flex items-center gap-gutter-xs">
+        <a href="../account-wishlist/AccountWishlist.html" aria-label="Wishlist" class="min-h-[44px] px-gutter-sm rounded-full hover:bg-blush text-deep-plum flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">favorite_border</span></a>
+        <a href="../checkout/Checkout.html" aria-label="Bag" class="min-h-[44px] px-gutter-md rounded-full bg-blush text-deep-plum flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">shopping_bag</span><span class="font-label text-label-lg tabular-nums">2</span></a>
+      </div>
+    </div>
+  </header>
+  <main class="flex-1 max-w-md w-full mx-auto px-page-margin py-section flex flex-col justify-center">
+    <section class="rounded-lg bg-surface border border-outline-variant p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
+      <a href="../home/Home.html" class="flex items-center gap-gutter-xs self-center min-h-[44px]"><span class="material-symbols-outlined text-primary text-[24px]" aria-hidden="true">spa</span><span class="font-headline text-headline-md text-deep-plum">She Cozy</span></a>
+      <h1 class="font-headline text-headline-md text-deep-plum text-center">Sign in with one-time code</h1>
+      <p class="font-body text-body-md text-on-surface-muted text-center">Enter your Bangladesh mobile number to receive a 6-digit SMS code.</p>
+      <form action="../account/Account.html" class="flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-deep-plum">Mobile number</span>
+          <input type="tel" inputmode="numeric" placeholder="017XXXXXXXX" required class="min-h-[44px] rounded-DEFAULT border border-outline px-gutter-md text-body-md">
+        </label>
+        <button type="submit" class="min-h-[44px] w-full rounded-full bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg">Send SMS code</button>
+      </form>
+      <a href="../login-password/LoginPassword.html" class="min-h-[44px] inline-flex items-center justify-center text-primary font-label text-label-md">Sign in with password instead</a>
+    </section>
+  </main>
+  <footer class="bg-deep-plum text-on-deep-plum mt-gutter-xl">
+    <div class="max-w-[1320px] mx-auto px-page-margin lg:px-page-margin-desktop py-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+      <p class="font-body text-body-sm">© 2026 She Cozy. All rights reserved.</p>
+      <div class="flex flex-wrap justify-center gap-gutter-md font-label text-label-md">
+        <a href="../track-order/TrackOrder.html" class="hover:underline">Track order</a>
+        <a href="../size-guide/SizeGuide.html" class="hover:underline">Size guide</a>
+        <a href="../return-policy/ReturnPolicy.html" class="hover:underline">Returns</a>
+        <a href="../faq/FAQ.html" class="hover:underline">FAQ</a>
+        <a href="../contact/Contact.html" class="hover:underline">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <nav aria-label="Mobile bottom navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-outline-variant flex items-center justify-around px-gutter-xs py-gutter-xs">
+    <a href="../home/Home.html" class="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center text-deep-plum font-label text-label-sm"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span><span>Home</span></a>
+    <a href="../shop-all/ShopAll.html" class="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center text-deep-plum font-label text-label-sm"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">grid_view</span><span>Shop</span></a>
+    <a href="../account-wishlist/AccountWishlist.html" class="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center text-deep-plum font-label text-label-sm"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">favorite_border</span><span>Wishlist</span></a>
+    <a href="../checkout/Checkout.html" class="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center text-deep-plum font-label text-label-sm"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_bag</span><span>Bag</span></a>
+    <a href="../account/Account.html" class="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center text-primary font-label text-label-sm"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span><span>Account</span></a>
+  </nav>
+
+
+</body></html>
