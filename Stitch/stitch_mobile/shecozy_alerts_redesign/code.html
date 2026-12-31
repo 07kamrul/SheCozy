@@ -1,0 +1,362 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SheCozy — Alerts</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#18632F',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'light-primary': '#6F2437',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#8C3B4E',
+        'light-on-primary-container': '#FFD9DE',
+        'light-secondary': '#7D535A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FEC6CF',
+        'light-on-secondary-container': '#49262D',
+        'light-tertiary': '#004A1D',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#18632F',
+        'light-on-tertiary-container': '#C5FFC9',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F7',
+        'light-on-background': '#221A1B',
+        'light-surface': '#FFF8F7',
+        'light-surface-dim': '#E6D6D8',
+        'light-surface-bright': '#FFF8F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0F1',
+        'light-surface-container': '#FAEAEB',
+        'light-surface-container-high': '#F4E4E6',
+        'light-surface-container-highest': '#EFDFE0',
+        'light-on-surface': '#221A1B',
+        'light-surface-variant': '#F6DCDF',
+        'light-on-surface-variant': '#544245',
+        'light-outline': '#867275',
+        'light-outline-variant': '#D9C1C3',
+        'light-inverse-surface': '#372E2F',
+        'light-inverse-on-surface': '#FDEDEE',
+        'light-inverse-primary': '#FFB2BF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB2BF',
+        'dark-on-primary': '#5C152A',
+        'dark-primary-container': '#8C3B4E',
+        'dark-on-primary-container': '#FFD9DE',
+        'dark-secondary': '#EFB9C1',
+        'dark-on-secondary': '#49262D',
+        'dark-secondary-container': '#653E45',
+        'dark-on-secondary-container': '#FFD9DE',
+        'dark-tertiary': '#8DD797',
+        'dark-on-tertiary': '#003915',
+        'dark-tertiary-container': '#18632F',
+        'dark-on-tertiary-container': '#C5FFC9',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#191113',
+        'dark-on-background': '#EFDFE0',
+        'dark-surface': '#191113',
+        'dark-surface-dim': '#191113',
+        'dark-surface-bright': '#403738',
+        'dark-surface-container-lowest': '#130C0D',
+        'dark-surface-container-low': '#221A1B',
+        'dark-surface-container': '#261D1F',
+        'dark-surface-container-high': '#312829',
+        'dark-surface-container-highest': '#3C3234',
+        'dark-on-surface': '#EFDFE0',
+        'dark-surface-variant': '#544245',
+        'dark-on-surface-variant': '#D9C1C3',
+        'dark-outline': '#A18B8E',
+        'dark-outline-variant': '#544245',
+        'dark-inverse-surface': '#EFDFE0',
+        'dark-inverse-on-surface': '#372E2F',
+        'dark-inverse-primary': '#974356',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Playfair"', 'sans-serif'],
+        'headline': ['"Playfair"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['17px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '23px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-light-surface flex flex-col relative pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant/40 px-page-margin py-gutter-md flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Alerts</h1>
+        <span id="unread-pill" class="px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">3 new</span>
+      </div>
+      <button id="mark-all-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full bg-light-surface-container-low text-light-primary hover:bg-light-surface-container transition-colors duration-state-change font-label text-label-md">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">done_all</span>
+        <span data-design-text-token="label-md">Mark all read</span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin pt-gutter-lg flex flex-col gap-gutter-md">
+
+      <!-- Filter Chips -->
+      <div class="flex items-center gap-gutter-sm overflow-x-auto pb-1">
+        <button type="button" data-filter="all" class="filter-chip px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">All updates</button>
+        <button type="button" data-filter="unread" class="filter-chip px-gutter-md py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant/50 font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">Unread</button>
+        <button type="button" data-filter="orders" class="filter-chip px-gutter-md py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant/50 font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">Orders</button>
+      </div>
+
+      <!-- Notification List -->
+      <div id="notif-list" class="flex flex-col gap-gutter-sm">
+
+        <!-- Unread: Order received SC100144 -->
+        <a href="../order-detail/OrderDetail.html" data-unread="true" data-category="orders" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="notif-card rounded-lg bg-light-surface-container-lowest border border-light-primary/30 p-gutter-md flex items-start gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <span class="w-10 h-10 rounded-md bg-light-secondary-container text-light-on-secondary-container inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
+          </span>
+          <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Order received</span>
+              <span class="unread-dot w-2 h-2 rounded-full bg-light-primary shrink-0" aria-label="Unread"></span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Your COD order <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">SC100144</span> has been received. We will confirm by phone shortly.</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">31 Dec 2026 · 04:42</span>
+          </div>
+        </a>
+
+        <!-- Unread: Order shipped SC100133 -->
+        <a href="../order-detail/OrderDetail.html" data-unread="true" data-category="orders" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="notif-card rounded-lg bg-light-surface-container-lowest border border-light-primary/30 p-gutter-md flex items-start gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <span class="w-10 h-10 rounded-md bg-light-secondary-container text-light-on-secondary-container inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+          </span>
+          <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Order shipped</span>
+              <span class="unread-dot w-2 h-2 rounded-full bg-light-primary shrink-0" aria-label="Unread"></span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Parcel <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">SC100133</span> is on the way in a plain unmarked box via Steadfast.</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">31 Dec 2026 · 00:06</span>
+          </div>
+        </a>
+
+        <!-- Unread: Return/exchange update SCR100001 -->
+        <a href="../return-policy/ReturnPolicy.html" data-unread="true" data-category="returns" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="notif-card rounded-lg bg-light-surface-container-lowest border border-light-primary/30 p-gutter-md flex items-start gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <span class="w-10 h-10 rounded-md bg-light-tertiary-container text-light-on-tertiary-container inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">assignment_return</span>
+          </span>
+          <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Return/exchange update</span>
+              <span class="unread-dot w-2 h-2 rounded-full bg-light-primary shrink-0" aria-label="Unread"></span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Request <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">SCR100001</span> has been approved. Pickup details sent by SMS.</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">30 Dec 2026 · 21:06</span>
+          </div>
+        </a>
+
+        <!-- Read: Order delivered SC100129 -->
+        <a href="../order-detail/OrderDetail.html" data-unread="false" data-category="orders" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="notif-card rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/50 p-gutter-md flex items-start gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <span class="w-10 h-10 rounded-md bg-light-surface-container text-light-on-surface-variant inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+          </span>
+          <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Order delivered</span>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Order <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">SC100129</span> was delivered. Need a different size? Request an exchange within 3 days.</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">30 Dec 2026 · 03:06</span>
+          </div>
+        </a>
+
+        <!-- Read: Order confirmed SC100133 -->
+        <a href="../order-detail/OrderDetail.html" data-unread="false" data-category="orders" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="notif-card rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/50 p-gutter-md flex items-start gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <span class="w-10 h-10 rounded-md bg-light-surface-container text-light-on-surface-variant inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+          </span>
+          <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Order confirmed</span>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Order <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">SC100133</span> was confirmed by phone and is now being packed.</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">29 Dec 2026 · 15:06</span>
+          </div>
+        </a>
+
+        <!-- Read: Order received SC100133 -->
+        <a href="../order-detail/OrderDetail.html" data-unread="false" data-category="orders" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="notif-card rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/50 p-gutter-md flex items-start gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+          <span class="w-10 h-10 rounded-md bg-light-surface-container text-light-on-surface-variant inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+          </span>
+          <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Order received</span>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">We received your order <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">SC100133</span> (COD ৳1,340).</p>
+            <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">29 Dec 2026 · 03:06</span>
+          </div>
+        </a>
+
+      </div>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 bg-light-surface-container-low border-t border-light-outline-variant/60 px-gutter-xs py-gutter-sm">
+      <ul class="grid grid-cols-5 items-center">
+        <li class="min-w-0">
+          <a href="../home/Home.html" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface min-w-0">
+            <span class="inline-flex items-center justify-center px-gutter-lg py-1 rounded-full">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="../categories/Categories.html" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface min-w-0">
+            <span class="inline-flex items-center justify-center px-gutter-lg py-1 rounded-full">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">grid_view</span>
+            </span>
+            <span class="font-label text-label-sm truncate max-w-full" data-design-text-token="label-sm">Categories</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="../cart/Cart.html" class="relative flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface min-w-0">
+            <span class="relative inline-flex items-center justify-center px-gutter-lg py-1 rounded-full">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">shopping_bag</span>
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="absolute -top-0.5 right-2 min-w-4 h-4 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm inline-flex items-center justify-center tabular-nums" data-design-text-token="label-sm">4</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Cart</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="Notifications.html" aria-current="page" class="relative flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-primary min-w-0">
+            <span class="relative inline-flex items-center justify-center px-gutter-lg py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+              <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">notifications</span>
+              <span id="nav-alerts-badge" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="absolute -top-0.5 right-2 min-w-4 h-4 px-1 rounded-full bg-light-error text-light-on-error font-label text-label-sm inline-flex items-center justify-center tabular-nums" data-design-text-token="label-sm">3</span>
+            </span>
+            <span class="font-label text-label-sm font-semibold" data-design-text-token="label-sm">Alerts</span>
+          </a>
+        </li>
+        <li class="min-w-0">
+          <a href="../account/Account.html" class="flex flex-col items-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface min-w-0">
+            <span class="inline-flex items-center justify-center px-gutter-lg py-1 rounded-full">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+            </span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Account</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+  <script>
+    const markAllBtn = document.getElementById('mark-all-btn');
+    const unreadPill = document.getElementById('unread-pill');
+    const navBadge = document.getElementById('nav-alerts-badge');
+
+    markAllBtn.addEventListener('click', () => {
+      document.querySelectorAll('.notif-card').forEach(card => {
+        card.dataset.unread = 'false';
+        card.classList.remove('border-light-primary/30');
+        card.classList.add('border-light-outline-variant/50');
+        const dot = card.querySelector('.unread-dot');
+        if (dot) dot.remove();
+      });
+      unreadPill.textContent = '0 new';
+      if (navBadge) navBadge.hidden = true;
+    });
+
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.filter-chip').forEach(c => {
+          c.classList.remove('bg-light-primary', 'text-light-on-primary');
+          c.classList.add('bg-light-surface-container-low', 'text-light-on-surface-variant', 'border', 'border-light-outline-variant/50');
+        });
+        chip.classList.add('bg-light-primary', 'text-light-on-primary');
+        chip.classList.remove('bg-light-surface-container-low', 'text-light-on-surface-variant', 'border', 'border-light-outline-variant/50');
+
+        const filter = chip.dataset.filter;
+        document.querySelectorAll('.notif-card').forEach(card => {
+          if (filter === 'all') card.hidden = false;
+          else if (filter === 'unread') card.hidden = card.dataset.unread !== 'true';
+          else if (filter === 'orders') card.hidden = card.dataset.category !== 'orders';
+        });
+      });
+    });
+  </script>
+
+
+</body></html>
