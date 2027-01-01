@@ -183,9 +183,11 @@
 <div
   class="mt-4 inline-flex flex-wrap items-center gap-2 rounded-[6px] border border-[#fce7f3] bg-[#fff8fa] px-3 py-1.5 text-[11.5px] font-medium text-[#e11d48]"
 >
-  <span class="size-2 rounded-full bg-[#16a34a]" aria-hidden="true"></span>
-  <span>👁️ {{ viewers() }} {{ i18n.locale() === 'bn' ? 'জন এখন দেখছেন' : 'person viewing now' }}</span>
-  <span class="text-[#d1d5db]">|</span>
+  @if (viewers() > 1) {
+    <span class="size-2 rounded-full bg-[#16a34a]" aria-hidden="true"></span>
+    <span>👁️ {{ viewers() }} {{ i18n.locale() === 'bn' ? 'জন এখন দেখছেন' : 'people viewing now' }}</span>
+    <span class="text-[#d1d5db]">|</span>
+  }
   <span>🔥 {{ views() }} {{ i18n.locale() === 'bn' ? 'মোট ভিউ' : 'total views' }}</span>
 </div>
 

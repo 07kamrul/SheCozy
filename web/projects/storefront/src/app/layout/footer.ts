@@ -21,7 +21,6 @@ interface FooterLink {
 const USEFUL_LINKS: readonly FooterLink[] = [
   { path: '/terms-conditions', label: 'footer.terms' },
   { path: '/privacy-policy', label: 'footer.privacy' },
-  { path: '/seller-policy', en: 'Seller Policy', bn: 'সেলার পলিসি' },
   { path: '/return-policy', label: 'footer.returns' },
   { path: '/support-policy', en: 'Support Policy', bn: 'সাপোর্ট পলিসি' },
   { path: '/faq', label: 'footer.faq' },
@@ -205,16 +204,6 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
               {{ method.label | t }}
             </li>
           }
-          <li
-            class="rounded-[4px] border border-[#d1d5db] bg-white px-2.5 py-1 text-[11px] font-bold text-[#222222]"
-          >
-            Nagad
-          </li>
-          <li
-            class="rounded-[4px] border border-[#d1d5db] bg-white px-2.5 py-1 text-[11px] font-bold text-[#222222]"
-          >
-            Rocket
-          </li>
         </ul>
       </div>
     </footer>

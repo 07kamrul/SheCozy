@@ -89,6 +89,7 @@ describe('colours saved in admin', () => {
     store.load({ color_button: '#205060' });
     TestBed.tick();
     expect(css()).toContain('--color-brand-500:#205060');
+    expect(css()).toContain('--color-bs-pink:#205060');
 
     store.load({});
     TestBed.tick();

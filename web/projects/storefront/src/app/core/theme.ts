@@ -15,6 +15,16 @@ const BLACK = '#000000';
 /** WCAG AA: normal text, and large text or icons. */
 const AA_TEXT = 4.5;
 const AA_LARGE = 3;
+const BUTTON_TOKENS = [
+  'pink',
+  'search',
+  'util',
+  'modal',
+  'cta',
+  'cta-end',
+  'checkout',
+  'confirm',
+] as const;
 const STYLE_ID = 'brand-theme';
 
 type Rgb = readonly [number, number, number];
@@ -82,6 +92,17 @@ export function themeTokens(brand: BrandColors): Readonly<Record<string, string>
   };
 }
 
+/** The fixed pinks of the shop design, in the colours of a store that changed its own. */
+function designTokens(brand: BrandColors): Readonly<Record<string, string>> {
+  const { color_button: button, color_dark: dark, color_soft: soft } = brand;
+  return {
+    ...(button !== DEFAULT_BRAND.color_button &&
+      Object.fromEntries(BUTTON_TOKENS.map((name) => [`--color-bs-${name}`, button]))),
+    ...(dark !== DEFAULT_BRAND.color_dark && { '--color-bs-hover': dark }),
+    ...(soft !== DEFAULT_BRAND.color_soft && { '--color-bs-soft-pink': soft }),
+  };
+}
+
 /** What would be hard to read with these colours, in words for the admin. */
 export function contrastProblems(brand: BrandColors): string[] {
   const token = themeTokens(brand);
@@ -108,7 +129,7 @@ export function contrastProblems(brand: BrandColors): string[] {
 
 function showColors(doc: Document, brand: Brand): void {
   const defaults = themeTokens(DEFAULT_BRAND);
-  const changed = Object.entries(themeTokens(brand)).filter(
+  const changed = Object.entries({ ...themeTokens(brand), ...designTokens(brand) }).filter(
     ([name, value]) => defaults[name] !== value,
   );
   const existing = doc.getElementById(STYLE_ID);

@@ -56,16 +56,16 @@ describe('OrderTotalsComponent', () => {
   it('names every line and the usual zones in Bangla', () => {
     TestBed.inject(I18nStore).set('bn');
     expect(lines(TOTALS, 'Inside Dhaka')).toEqual([
-      'সাবটোটাল ৳650',
-      'ছাড় (EID10) −৳50',
-      'ডেলিভারি (ঢাকার ভেতরে) ৳70',
-      'সর্বমোট ৳670',
+      'সাবটোটাল ৳৬৫০',
+      'ছাড় (EID10) −৳৫০',
+      'ডেলিভারি (ঢাকার ভেতরে) ৳৭০',
+      'সর্বমোট ৳৬৭০',
     ]);
   });
 
   it('keeps the name of a zone that the shop added itself', () => {
     TestBed.inject(I18nStore).set('bn');
-    expect(lines(TOTALS, 'Hill Tracts')[2]).toBe('ডেলিভারি (Hill Tracts) ৳70');
+    expect(lines(TOTALS, 'Hill Tracts')[2]).toBe('ডেলিভারি (Hill Tracts) ৳৭০');
   });
 
   it('leaves out a discount of nothing and calls a charge of nothing free', () => {

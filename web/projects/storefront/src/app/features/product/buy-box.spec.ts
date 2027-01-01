@@ -238,9 +238,9 @@ describe('BuyBoxComponent', () => {
     expect(orderText(box)).toContain('Size: 34B, Color: Rose');
   });
 
-  it('shows live viewing count and total views in the social-proof bar', async () => {
-    expect((await create()).textContent).toContain('1 person viewing now');
-    expect((await create({ active_viewers: 3 })).textContent).toContain('3 person viewing now');
+  it('counts the viewers only when the shopper is not the only one', async () => {
+    expect((await create()).textContent).not.toContain('viewing now');
+    expect((await create({ active_viewers: 3 })).textContent).toContain('3 people viewing now');
   });
 
   it('brings the shopper back to the product after signing in to save it', async () => {

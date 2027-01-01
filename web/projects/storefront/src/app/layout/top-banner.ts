@@ -10,6 +10,7 @@ import {
 
 import { I18nStore } from '../core/i18n.store';
 import { PaymentMethodStore } from '../core/payment-methods';
+import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent } from '../shared/icon';
 
@@ -53,6 +54,7 @@ export class TopBannerComponent {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly i18n = inject(I18nStore);
   private readonly paymentMethods = inject(PaymentMethodStore);
+  private readonly settings = inject(SettingsStore).settings;
   protected readonly dismissed = signal(this.readDismissed());
   /** Names bKash only while the checkout takes it. */
   protected readonly pay = computed(() => {
@@ -60,11 +62,21 @@ export class TopBannerComponent {
     const promised = PROMISED.filter(({ value }) => available.includes(value));
     return this.i18n.list(promised.map(({ label }) => this.i18n.t(label)));
   });
-  protected readonly marqueeText = computed(() =>
-    this.i18n.locale() === 'bn'
-      ? `ক্যাশ অন ডেলিভারি  •  ১০০% গোপনীয় প্যাকেজিং  •  📷 ছবি দিয়ে সার্চ করুন  •  ⚡ ১ ক্লিকেই অর্ডার করুন  •  ${this.i18n.t('banner.promo', { pay: this.pay() })}`
-      : `Cash on Delivery  •  100% Confidential Packaging  •  📷 Search by Image Available  •  ⚡ Order in 1 Click  •  ${this.i18n.t('banner.promo', { pay: this.pay() })}`,
-  );
+  /** Promises only what the shop has switched on. */
+  protected readonly marqueeText = computed(() => {
+    const { i18n } = this;
+    const cash = this.paymentMethods.available().includes('cod');
+    return [
+      cash && i18n.pick('Cash on Delivery', 'ক্যাশ অন ডেলিভারি'),
+      i18n.pick('100% Confidential Packaging', '১০০% গোপনীয় প্যাকেজিং'),
+      this.settings().features.image_search &&
+        i18n.pick('📷 Search by Image Available', '📷 ছবি দিয়ে সার্চ করুন'),
+      i18n.pick('⚡ Order in 1 Click', '⚡ ১ ক্লিকেই অর্ডার করুন'),
+      i18n.t('banner.promo', { pay: this.pay() }),
+    ]
+      .filter(Boolean)
+      .join('  •  ');
+  });
 
   protected dismiss(): void {
     this.dismissed.set(true);
