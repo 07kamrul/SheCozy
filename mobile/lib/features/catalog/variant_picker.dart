@@ -52,7 +52,10 @@ class VariantPicker extends StatelessWidget {
                     value.label,
                     style: isValueAvailable(product, value.id)
                         ? null
-                        : const TextStyle(decoration: TextDecoration.lineThrough, color: Colors.black45),
+                        : TextStyle(
+                            decoration: TextDecoration.lineThrough,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
                   ),
                   selected: selection[attr.id] == value.id,
                   onSelected: (_) => onSelectValue(attr.id, value.id),

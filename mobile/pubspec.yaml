@@ -66,6 +66,30 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # The licence has to travel with the fonts.
+  assets:
+    - fonts/OFL.txt
+
+  fonts:
+    - family: CozyDisplay
+      fonts:
+        - asset: fonts/CozyDisplay-SemiBold.ttf
+          weight: 600
+    - family: Poppins
+      fonts:
+        - asset: fonts/Poppins-Regular.ttf
+          weight: 400
+        - asset: fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: fonts/Poppins-SemiBold.ttf
+          weight: 600
+    - family: RedHatMono
+      fonts:
+        - asset: fonts/RedHatMono-Medium.ttf
+          weight: 500
+        - asset: fonts/RedHatMono-SemiBold.ttf
+          weight: 600
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

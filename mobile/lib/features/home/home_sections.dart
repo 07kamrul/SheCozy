@@ -99,7 +99,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                     height: 6,
                     margin: const EdgeInsets.symmetric(horizontal: 2),
                     decoration: BoxDecoration(
-                      color: i == _index ? Theme.of(context).colorScheme.primary : Colors.black26,
+                      color: i == _index ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),

@@ -4,12 +4,15 @@ import 'package:shecozy_app/core/models.dart';
 
 /// One page of products with the facets the backend computed for the query.
 class ProductPage {
-  const ProductPage({required this.items, required this.page, required this.hasMore, this.facets = Facets.empty, this.total = 0});
+  const ProductPage({required this.items, required this.page, required this.hasMore, this.facets = Facets.empty, this.total = 0, this.title});
   final List<ProductCard> items;
   final int page;
   final bool hasMore;
   final int total;
   final Facets facets;
+
+  /// The name of the collection these products are in.
+  final String? title;
 }
 
 class PagedList<T> {
@@ -48,6 +51,18 @@ class CatalogRepository {
       hasMore: res.hasMore,
       total: res.total,
       facets: Facets.fromJson(res.facets),
+    );
+  }
+
+  /// The products of a campaign, in pages.
+  Future<ProductPage> collection(String slug, {int page = 1}) async {
+    final res = await _api.getPage('/collections/${_seg(slug)}', query: {'page': '$page'}, itemsKey: 'products');
+    return ProductPage(
+      items: jList(res.items, ProductCard.fromJson),
+      page: res.page,
+      hasMore: res.hasMore,
+      total: res.total,
+      title: jStrOrNull(res.data, 'name'),
     );
   }
 

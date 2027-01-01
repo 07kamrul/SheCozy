@@ -6,6 +6,7 @@ import 'package:shecozy_app/core/load_status.dart';
 import 'package:shecozy_app/core/models.dart';
 import 'package:shecozy_app/core/widgets/common.dart';
 import 'package:shecozy_app/core/widgets/product_tile.dart';
+import 'package:shecozy_app/core/widgets/shecozy_chrome.dart';
 import 'package:shecozy_app/data/account_repository.dart';
 import 'package:shecozy_app/features/account/address_form_page.dart';
 import 'package:shecozy_app/features/account/wishlist_cubit.dart';
@@ -17,7 +18,7 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(leading: const SheCozyBackButton(), title: const Text('Profile')),
       body: AsyncLoader<AppUser>(
         load: () => context.read<AccountRepository>().me(),
         builder: (context, user, _) => _ProfileForm(user: user),
@@ -143,7 +144,7 @@ class _AddressesPageState extends State<AddressesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Addresses')),
+      appBar: AppBar(leading: const SheCozyBackButton(), title: const Text('Addresses')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _edit,
         icon: const Icon(Icons.add_location_alt_outlined),
@@ -184,8 +185,26 @@ class WishlistPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final savedCount = context.select<WishlistCubit, int>((c) => c.state.items.length);
     return Scaffold(
-      appBar: AppBar(title: const Text('Wishlist')),
+      appBar: AppBar(
+        leading: const SheCozyBackButton(),
+        title: const Text('Wishlist'),
+        actions: [
+          if (savedCount > 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: Center(
+                child: Text(
+                  '$savedCount saved',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: BlocBuilder<WishlistCubit, WishlistState>(
         builder: (context, state) {
           final cubit = context.read<WishlistCubit>();

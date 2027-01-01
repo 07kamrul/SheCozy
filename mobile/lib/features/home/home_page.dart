@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:shecozy_app/app/theme.dart';
 import 'package:shecozy_app/core/load_status.dart';
 import 'package:shecozy_app/core/models.dart';
 import 'package:shecozy_app/core/widgets/common.dart';
 import 'package:shecozy_app/core/widgets/product_tile.dart';
+import 'package:shecozy_app/core/widgets/shecozy_chrome.dart';
 import 'package:shecozy_app/data/catalog_repository.dart';
 import 'package:shecozy_app/features/catalog/product_list_cubit.dart';
 import 'package:shecozy_app/features/home/home_cubit.dart';
@@ -68,10 +70,20 @@ class _HomeViewState extends State<_HomeView> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('SheCozy'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: StatusPill(
+              label: 'Plain-box COD',
+              tone: StatusPillTone.success,
+              icon: Icons.verified_user_outlined,
+            ),
+          ),
+        ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
+          preferredSize: const Size.fromHeight(60),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: _SearchBarButton(onCamera: () => Navigator.of(context).pushNamed('/image-search')),
           ),
         ),
@@ -164,21 +176,32 @@ class _SearchBarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(24),
+      color: cs.surfaceContainerLow,
+      shape: StadiumBorder(side: BorderSide(color: context.cozy.cardBorder)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(24),
+        customBorder: const StadiumBorder(),
         onTap: () => Navigator.of(context).pushNamed('/search'),
         child: SizedBox(
           height: 44,
           child: Row(
             children: [
-              const SizedBox(width: 12),
-              const Icon(Icons.search),
-              const SizedBox(width: 8),
-              const Expanded(child: Text('Search bras, nighties, brands…')),
-              IconButton(tooltip: 'Search by image', icon: const Icon(Icons.photo_camera_outlined), onPressed: onCamera),
+              const SizedBox(width: 14),
+              Icon(Icons.search, size: 20, color: cs.onSurfaceVariant),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Search bras, nighties, brands…',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Search by image',
+                icon: Icon(Icons.photo_camera_outlined, size: 20, color: cs.primary),
+                onPressed: onCamera,
+              ),
             ],
           ),
         ),

@@ -17,6 +17,10 @@ commercial use, but the font files may not be sold on their own, and the licence
 
 "Playfair Display" is a reserved name: a changed copy, even one with fewer letters, may not carry it. Ours is renamed.
 
+The mobile app carries its own copies in `mobile/fonts`, with their licence in [OFL.txt](../mobile/fonts/OFL.txt): Cozy
+Display (headings), Poppins (text, 2020 The Poppins Project Authors) and Red Hat Mono (codes and phone numbers, 2024 The
+Red Hat Project Authors).
+
 ## Icons and pictures
 
 | What | Licence | What we do |

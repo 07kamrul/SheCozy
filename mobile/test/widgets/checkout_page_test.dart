@@ -34,7 +34,7 @@ List<Map<String, Object?>> _place(int id, String name) => [
     ];
 
 /// A server that answers each order with the next of [answers]; null means the answer gets lost.
-FakeServer _server(List<FakeReply?> answers) {
+FakeServer _server(List<FakeReply?> answers, {FakeHandler? quote}) {
   var next = 0;
   return FakeServer({
     'GET /locations/divisions': (_) => ok(_place(1, 'Dhaka')),
@@ -42,6 +42,7 @@ FakeServer _server(List<FakeReply?> answers) {
     'GET /locations/areas': (_) => ok(_place(9, 'Tongi')),
     'POST /auth/otp/request': (_) => ok({}),
     'POST /auth/otp/checkout-verify': (_) => ok({'otp_token': 'phone-is-verified'}),
+    'POST /checkout/quote': ?quote,
     'POST /orders': (_) => answers[next++] ?? (throw http.ClientException('Connection closed')),
   });
 }
@@ -76,7 +77,84 @@ Future<void> _press(WidgetTester tester, String name) async {
   await settle(tester, 12);
 }
 
+FakeReply _quote({String fee = '110.00', String total = '1410.00', String discount = '0.00', String? couponError}) => ok({
+      'subtotal': '1300.00',
+      'discount_total': discount,
+      'shipping_fee': fee,
+      'grand_total': total,
+      'coupon_error': couponError,
+    });
+
+Map<String, dynamic> _lastQuote(FakeServer server) =>
+    jsonDecode(server.calls.lastWhere((r) => r.url.path.endsWith('/checkout/quote')).body) as Map<String, dynamic>;
+
 void main() {
+  testWidgets('shows the total of the server for the chosen area, not a guess', (tester) async {
+    final server = _server([], quote: (_) => _quote());
+    await _openCheckout(tester, server);
+    await settle(tester, 12);
+
+    expect(_lastQuote(server)['area_id'], 9);
+    expect(_lastQuote(server)['items'], [
+      {'variant_id': 7, 'qty': 2},
+    ]);
+    expect(find.text('৳1410'), findsWidgets);
+    expect(find.text('৳1360'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Delivery'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('৳110'), findsOneWidget);
+  });
+
+  testWidgets('shows only the price of the items until the area is chosen', (tester) async {
+    final server = _server([], quote: (_) => _quote());
+    await pumpScreen(tester, server, CheckoutPage(api: server.api));
+    tester.element(find.byType(CheckoutPage)).read<CartBloc>().add(
+        const CartItemAdded(CartLine(variantId: 7, title: 'Soft bra', price: '650.00', qty: 2)));
+    await settle(tester, 12);
+
+    expect(find.text('৳1300'), findsOneWidget);
+    expect(find.text('Plus delivery, once you choose your area'), findsOneWidget);
+    expect(server.callKeys, isNot(contains('POST /checkout/quote')));
+  });
+
+  testWidgets('works out the total again for a coupon and says why it was refused', (tester) async {
+    final server = _server([], quote: (r) => r.body.contains('SAVE10')
+        ? _quote(couponError: 'This coupon has expired')
+        : _quote());
+    await _openCheckout(tester, server);
+    final coupon = find.widgetWithText(TextFormField, 'Coupon code (optional)');
+    await tester.scrollUntilVisible(coupon, 200, scrollable: find.byType(Scrollable).first);
+    await tester.enterText(coupon, 'SAVE10');
+    await settle(tester, 16);
+
+    expect(_lastQuote(server)['coupon_code'], 'SAVE10');
+    expect(find.text('This coupon has expired'), findsOneWidget);
+  });
+
+  testWidgets('shows no made-up total when the server cannot work it out, and can try again', (tester) async {
+    var isDown = true;
+    final server = _server([],
+        quote: (_) => isDown ? const FakeReply(null, status: 503, error: 'Maintenance') : _quote());
+    await _openCheckout(tester, server);
+    await settle(tester, 12);
+    expect(find.text('৳1300'), findsWidgets);
+    final retry = find.text('Try again');
+    await tester.scrollUntilVisible(retry, 200, scrollable: find.byType(Scrollable).first);
+    isDown = false;
+    await tester.tap(retry);
+    await settle(tester, 16);
+    expect(find.text('৳1410'), findsWidgets);
+  });
+
+  testWidgets('opens the thank-you page of the new order', (tester) async {
+    final server = _server([
+      ok({'order': {'code': 'SC100009'}}),
+    ]);
+    await _openCheckout(tester, server);
+    await _press(tester, 'Place COD order');
+
+    expect(find.text('route:/order/SC100009/success'), findsOneWidget);
+  });
+
   testWidgets('sends the items and a key with the order, then empties the bag', (tester) async {
     final server = _server([ok({})]);
     final cart = await _openCheckout(tester, server);

@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:shecozy_app/core/models.dart';
 import 'package:shecozy_app/features/auth/login_page.dart';
+import 'package:shecozy_app/features/cart/cart_bloc.dart';
 import 'package:shecozy_app/features/catalog/product_list_page.dart';
 import 'package:shecozy_app/features/catalog/product_page.dart';
 import 'package:shecozy_app/features/content/content_pages.dart';
@@ -86,8 +88,12 @@ void main() {
 
     testWidgets('buy now adds to cart and opens checkout', (tester) async {
       await pumpScreen(tester, FakeServer(productRoutes()), const ProductPage(slug: 'lace-bra'));
+      final cart = tester.element(find.text('Buy now')).read<CartBloc>();
       await tester.tap(find.text('Buy now'));
       await settle(tester);
+      // The cart shows the option on a line of its own.
+      expect(cart.state.lines.single.title, 'Lace Bra');
+      expect(cart.state.lines.single.variantLabel, isNotEmpty);
       expect(find.text('route:/checkout'), findsOneWidget);
     });
 

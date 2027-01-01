@@ -10,3 +10,4 @@ export 'package:shecozy_app/core/models/home.dart';
 export 'package:shecozy_app/core/models/order.dart';
 export 'package:shecozy_app/core/models/product.dart';
 export 'package:shecozy_app/core/models/product_query.dart';
+export 'package:shecozy_app/core/models/quote.dart';

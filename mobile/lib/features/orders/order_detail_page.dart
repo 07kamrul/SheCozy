@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:shecozy_app/app/theme.dart';
 import 'package:shecozy_app/core/api.dart';
 import 'package:shecozy_app/core/models.dart';
 import 'package:shecozy_app/core/widgets/common.dart';
+import 'package:shecozy_app/core/widgets/shecozy_chrome.dart';
 import 'package:shecozy_app/data/order_repository.dart';
 import 'package:shecozy_app/features/orders/order_widgets.dart';
 
@@ -15,7 +17,10 @@ class OrderDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Order $code')),
+      appBar: AppBar(
+        leading: const SheCozyBackButton(),
+        title: Text('Order $code'),
+      ),
       body: AsyncLoader<OrderDetail>(
         load: () => context.read<OrderRepository>().myOrder(code),
         builder: (context, order, reload) => OrderDetailView(order: order, onChanged: reload),
@@ -61,44 +66,97 @@ class OrderDetailView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final canAct = onChanged != null;
+    final tone = switch (order.status.toLowerCase()) {
+      'delivered' => StatusPillTone.success,
+      'cancelled' || 'returned' => StatusPillTone.neutral,
+      _ => StatusPillTone.primary,
+    };
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
-        Row(
-          children: [
-            Expanded(child: Text(order.code, style: theme.textTheme.titleLarge)),
-            Chip(label: Text(humanize(order.status))),
-          ],
-        ),
-        if (order.createdAt != null) Text('Placed ${dateTime(order.createdAt)}'),
-        if (order.paymentMethod.isNotEmpty || order.paymentStatus.isNotEmpty)
-          Text('Payment: ${order.paymentMethod.toUpperCase()} · ${humanize(order.paymentStatus)}'),
-        if (order.address.isNotEmpty) Text('Deliver to: ${order.address}'),
-        const SizedBox(height: 16),
-        Text('Status', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        StatusTimeline(status: order.status, history: order.history),
-        for (final s in order.shipments)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.local_shipping_outlined),
-            title: Text('${s.courier} · ${humanize(s.status)}'),
-            subtitle: s.trackingCode == null ? null : Text('Tracking: ${s.trackingCode}'),
+        SheCozyCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      order.code,
+                      style: SheCozyTheme.mono(context, fontSize: 16, weight: FontWeight.w600),
+                    ),
+                  ),
+                  StatusPill(label: humanize(order.status), tone: tone),
+                ],
+              ),
+              if (order.createdAt != null) ...[
+                const SizedBox(height: 6),
+                Text('Placed ${dateTime(order.createdAt)}', style: theme.textTheme.bodySmall),
+              ],
+              if (order.paymentMethod.isNotEmpty || order.paymentStatus.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Payment: ${order.paymentMethod.toUpperCase()} · ${humanize(order.paymentStatus)}',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+              if (order.address.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text('Deliver to: ${order.address}', style: theme.textTheme.bodyMedium),
+              ],
+            ],
           ),
-        const SizedBox(height: 8),
+        ),
+        const SizedBox(height: 12),
+        SheCozyCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Order status', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 10),
+              StatusTimeline(status: order.status, history: order.history),
+              for (final s in order.shipments) ...[
+                const Divider(height: 20),
+                Row(
+                  children: [
+                    Icon(Icons.local_shipping_outlined, size: 18, color: theme.colorScheme.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${s.courier} · ${humanize(s.status)}', style: theme.textTheme.titleMedium),
+                          if (s.trackingCode != null)
+                            Text('Tracking: ${s.trackingCode}', style: SheCozyTheme.mono(context)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         OrderItemsCard(order: order),
-        if (canAct && order.canCancel)
+        if (canAct && order.canCancel) ...[
+          const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () => _cancel(context),
             icon: const Icon(Icons.cancel_outlined),
             label: const Text('Cancel order'),
           ),
-        if (canAct && order.canRequestReturn)
+        ],
+        if (canAct && order.canRequestReturn) ...[
+          const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () => _requestReturn(context),
             icon: const Icon(Icons.assignment_return_outlined),
             label: const Text('Return or exchange'),
           ),
+        ],
       ],
     );
   }

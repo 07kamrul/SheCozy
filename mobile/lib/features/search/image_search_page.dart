@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shecozy_app/core/load_status.dart';
 import 'package:shecozy_app/core/models.dart';
 import 'package:shecozy_app/core/widgets/common.dart';
+import 'package:shecozy_app/core/widgets/shecozy_chrome.dart';
 import 'package:shecozy_app/data/catalog_repository.dart';
 
 /// Max edge length sent to the server; keeps uploads small on mobile data.
@@ -75,37 +76,67 @@ class _ImageSearchPageState extends State<ImageSearchPage> {
   @override
   Widget build(BuildContext context) {
     final preview = _preview;
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Search by image')),
+      appBar: AppBar(
+        leading: const SheCozyBackButton(),
+        title: const Text('Search by image'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('Take or choose a photo of an item to find similar products.'),
+          SheCozyCard(
+            color: cs.surfaceContainerLowest,
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(color: cs.secondaryContainer, shape: BoxShape.circle),
+                  child: Icon(Icons.photo_camera_outlined, color: cs.onSecondaryContainer, size: 26),
+                ),
+                const SizedBox(height: 12),
+                Text('Find similar styles', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 6),
+                Text(
+                  'Take or choose a photo of an item to find similar products.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _status == LoadStatus.loading ? null : () => _search(ImageSource.camera),
+                        icon: const Icon(Icons.photo_camera, size: 18),
+                        label: const Text('Camera'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _status == LoadStatus.loading ? null : () => _search(ImageSource.gallery),
+                        icon: const Icon(Icons.photo_library_outlined, size: 18),
+                        label: const Text('Gallery'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _status == LoadStatus.loading ? null : () => _search(ImageSource.camera),
-                  icon: const Icon(Icons.photo_camera),
-                  label: const Text('Camera'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _status == LoadStatus.loading ? null : () => _search(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Gallery'),
-                ),
-              ),
-            ],
+          const DiscreetTrustBanner(
+            icon: Icons.lock_outline,
+            text: 'Your photos are used only to match products and are never saved or shared.',
           ),
           if (preview != null) ...[
             const SizedBox(height: 16),
             ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.memory(Uint8List.fromList(preview), height: 160, fit: BoxFit.cover),
+              borderRadius: BorderRadius.circular(16),
+              child: Image.memory(Uint8List.fromList(preview), height: 180, fit: BoxFit.cover),
             ),
           ],
           const SizedBox(height: 16),

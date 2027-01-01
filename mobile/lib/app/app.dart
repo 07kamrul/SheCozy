@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:shecozy_app/app/app_router.dart';
+import 'package:shecozy_app/app/theme.dart';
 import 'package:shecozy_app/core/api.dart';
 import 'package:shecozy_app/core/external.dart';
 import 'package:shecozy_app/core/push_service.dart';
@@ -18,8 +19,8 @@ import 'package:shecozy_app/features/cart/cart_bloc.dart';
 import 'package:shecozy_app/features/notifications/notifications_cubit.dart';
 import 'package:shecozy_app/features/settings/settings_cubit.dart';
 
-/// SheCozy berry-rose brand colour.
-const Color brandColor = Color(0xFFD81B60);
+/// SheCozy deep berry-burgundy brand colour (matches Stitch design system).
+const Color brandColor = Color(0xFF6F2437);
 
 /// Composition root: repositories, global blocs and the router.
 class SheCozyApp extends StatefulWidget {
@@ -94,7 +95,8 @@ class _SheCozyAppState extends State<SheCozyApp> {
           listener: _onAuthChanged,
           child: MaterialApp(
             title: 'SheCozy',
-            theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: brandColor), useMaterial3: true),
+            theme: SheCozyTheme.light(),
+            darkTheme: SheCozyTheme.dark(),
             initialRoute: '/',
             onGenerateRoute: _router.onGenerateRoute,
           ),

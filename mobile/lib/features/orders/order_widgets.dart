@@ -57,7 +57,7 @@ class _Step extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Colors.black26;
+    final muted = Theme.of(context).colorScheme.outlineVariant;
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,

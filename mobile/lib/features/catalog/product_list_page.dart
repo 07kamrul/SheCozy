@@ -5,6 +5,7 @@ import 'package:shecozy_app/core/load_status.dart';
 import 'package:shecozy_app/core/models.dart';
 import 'package:shecozy_app/core/widgets/common.dart';
 import 'package:shecozy_app/core/widgets/product_tile.dart';
+import 'package:shecozy_app/core/widgets/shecozy_chrome.dart';
 import 'package:shecozy_app/data/catalog_repository.dart';
 import 'package:shecozy_app/features/catalog/filter_sheet.dart';
 import 'package:shecozy_app/features/catalog/product_list_cubit.dart';
@@ -30,12 +31,16 @@ class ProductListPage extends StatelessWidget {
       create: (context) => ProductListCubit(context.read<CatalogRepository>(), query)..load(),
       child: Scaffold(
         appBar: AppBar(
+          leading: const SheCozyBackButton(),
           title: Text(title),
           actions: [
-            IconButton(
-              tooltip: 'Search',
-              icon: const Icon(Icons.search),
-              onPressed: () => Navigator.of(context).pushNamed('/search'),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: SheCozyIconButton(
+                tooltip: 'Search',
+                icon: Icons.search,
+                onPressed: () => Navigator.of(context).pushNamed('/search'),
+              ),
             ),
           ],
         ),
@@ -47,7 +52,10 @@ class ProductListPage extends StatelessWidget {
 
 /// Body of a listing: filter/sort bar plus results. Needs a [ProductListCubit] above it.
 class ProductListView extends StatelessWidget {
-  const ProductListView({super.key});
+  const ProductListView({super.key, this.canFilter = true});
+
+  /// Collections have no filters and no sorting.
+  final bool canFilter;
 
   Future<void> _openFilters(BuildContext context) async {
     final cubit = context.read<ProductListCubit>();
@@ -70,29 +78,42 @@ class ProductListView extends StatelessWidget {
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       state.status == LoadStatus.success ? '${state.total} products' : '',
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                     ),
                   ),
-                  TextButton.icon(
-                    onPressed: () => _openSort(context),
-                    icon: const Icon(Icons.sort),
-                    label: Text(state.query.sort.label),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _openFilters(context),
-                    icon: Badge(
-                      isLabelVisible: filters > 0,
-                      label: Text('$filters'),
-                      child: const Icon(Icons.tune),
+                  if (canFilter) ...[
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      onPressed: () => _openSort(context),
+                      icon: const Icon(Icons.sort, size: 16),
+                      label: Text(state.query.sort.label),
                     ),
-                    label: const Text('Filter'),
-                  ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      onPressed: () => _openFilters(context),
+                      icon: Badge(
+                        isLabelVisible: filters > 0,
+                        label: Text('$filters'),
+                        child: const Icon(Icons.tune, size: 16),
+                      ),
+                      label: const Text('Filter'),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -113,7 +134,7 @@ class ProductListView extends StatelessWidget {
       case LoadStatus.success:
         if (state.items.isEmpty) {
           return EmptyView(
-            message: 'No products match these filters.',
+            message: canFilter ? 'No products match these filters.' : 'No products here yet.',
             icon: Icons.search_off,
             action: state.query.activeFilterCount > 0
                 ? OutlinedButton(

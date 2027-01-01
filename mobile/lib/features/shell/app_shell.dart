@@ -48,28 +48,37 @@ class _AppShellState extends State<AppShell> {
         children: const [HomePage(), CategoriesPage(), CartPage(), NotificationsPage(), AccountPage()],
       ),
       floatingActionButton: _tab == ShellTab.home ? const WhatsAppButton() : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab.index,
-        onDestinationSelected: _select,
-        destinations: [
-          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          const NavigationDestination(
-            icon: Icon(Icons.category_outlined),
-            selectedIcon: Icon(Icons.category),
-            label: 'Categories',
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.6)),
           ),
-          NavigationDestination(
-            key: const Key('nav-cart'),
-            icon: badged(Icons.shopping_bag_outlined, cartCount),
-            label: 'Cart',
-          ),
-          NavigationDestination(
-            key: const Key('nav-notifications'),
-            icon: badged(Icons.notifications_none, unread),
-            label: 'Alerts',
-          ),
-          const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
-        ],
+        ),
+        child: NavigationBar(
+          selectedIndex: _tab.index,
+          onDestinationSelected: _select,
+          destinations: [
+            const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+            const NavigationDestination(
+              icon: Icon(Icons.grid_view_outlined),
+              selectedIcon: Icon(Icons.grid_view),
+              label: 'Categories',
+            ),
+            NavigationDestination(
+              key: const Key('nav-cart'),
+              icon: badged(Icons.shopping_bag_outlined, cartCount),
+              selectedIcon: badged(Icons.shopping_bag, cartCount),
+              label: 'Cart',
+            ),
+            NavigationDestination(
+              key: const Key('nav-notifications'),
+              icon: badged(Icons.notifications_none, unread),
+              selectedIcon: badged(Icons.notifications, unread),
+              label: 'Alerts',
+            ),
+            const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
+          ],
+        ),
       ),
     );
   }

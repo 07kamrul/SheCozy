@@ -37,7 +37,9 @@ class WishlistButton extends StatelessWidget {
     return IconButton(
       tooltip: isSaved ? 'Remove from wishlist' : 'Add to wishlist',
       visualDensity: compact ? VisualDensity.compact : null,
-      style: compact ? IconButton.styleFrom(backgroundColor: Colors.white70) : null,
+      style: compact ? IconButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest.withValues(alpha: 0.7),
+            ) : null,
       onPressed: () => toggleWishlist(context, product),
       icon: icon,
     );

@@ -37,12 +37,16 @@ class ApiPage {
     this.limit = 24,
     this.total = 0,
     this.facets = const {},
+    this.data = const {},
   });
   final List<dynamic> items;
   final int page;
   final int limit;
   final int total;
   final Map<String, dynamic> facets;
+
+  /// What came around the items when `data` is an object, such as the name of a collection.
+  final Map<String, dynamic> data;
 
   bool get hasMore => page * limit < total;
 }
@@ -110,12 +114,16 @@ class ApiClient {
   Future<dynamic> get(String path, {Map<String, String>? query, Map<String, String>? headers}) async =>
       (await _send(() async => _client.get(_uri(path, query), headers: {...await _headers(), ...?headers})))['data'];
 
-  /// GET a paginated list, keeping `meta` (total, facets) alongside the items.
-  Future<ApiPage> getPage(String path, {Map<String, String>? query}) async {
+  /// GET a paginated list, keeping `meta` (total, facets) alongside the items. With [itemsKey] the list is that
+  /// field of `data`.
+  Future<ApiPage> getPage(String path, {Map<String, String>? query, String? itemsKey}) async {
     final env = await _send(() async => _client.get(_uri(path, query), headers: await _headers()));
     final meta = env['meta'] is Map<String, dynamic> ? env['meta'] as Map<String, dynamic> : const <String, dynamic>{};
+    final data = _asMap(env['data']);
+    final items = itemsKey == null ? env['data'] : data[itemsKey];
     return ApiPage(
-      items: env['data'] is List ? env['data'] as List<dynamic> : const [],
+      items: items is List<dynamic> ? items : const [],
+      data: data,
       page: (meta['page'] as num?)?.toInt() ?? 1,
       limit: (meta['limit'] as num?)?.toInt() ?? 24,
       total: (meta['total'] as num?)?.toInt() ?? 0,

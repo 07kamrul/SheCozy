@@ -3,17 +3,21 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:shecozy_app/core/models.dart';
 import 'package:shecozy_app/core/widgets/common.dart';
+import 'package:shecozy_app/core/widgets/shecozy_chrome.dart';
 import 'package:shecozy_app/data/catalog_repository.dart';
 import 'package:shecozy_app/data/content_repository.dart';
 
-/// `/blog`: post list.
+/// `/blog`: Stitch Fit & Care Journal with featured lead article and horizontal list cards.
 class BlogListPage extends StatelessWidget {
   const BlogListPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Blog')),
+      appBar: AppBar(
+        leading: const SheCozyBackButton(),
+        title: const Text('Fit & Care Journal'),
+      ),
       body: AsyncLoader<PagedList<BlogPost>>(
         load: () => context.read<ContentRepository>().posts(),
         builder: (context, page, reload) {
@@ -21,10 +25,11 @@ class BlogListPage extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView.separated(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               itemCount: page.items.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, i) => _PostCard(post: page.items[i]),
+              itemBuilder: (context, i) =>
+                  i == 0 ? _FeaturedPostCard(post: page.items[i]) : _CompactPostCard(post: page.items[i]),
             ),
           );
         },
@@ -33,39 +38,73 @@ class BlogListPage extends StatelessWidget {
   }
 }
 
-class _PostCard extends StatelessWidget {
-  const _PostCard({required this.post});
+class _FeaturedPostCard extends StatelessWidget {
+  const _FeaturedPostCard({required this.post});
   final BlogPost post;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: () => Navigator.of(context).pushNamed('/blog/${post.slug}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (post.coverUrl != null)
-              AspectRatio(aspectRatio: 16 / 9, child: NetImage(post.coverUrl, icon: Icons.article_outlined)),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(post.title, style: theme.textTheme.titleMedium),
-                  if (post.publishedAt != null) Text(shortDate(post.publishedAt), style: theme.textTheme.bodySmall),
-                  if (post.excerpt != null) ...[
-                    const SizedBox(height: 4),
-                    Text(post.excerpt!, maxLines: 3, overflow: TextOverflow.ellipsis),
-                  ],
+    return SheCozyCard(
+      padding: EdgeInsets.zero,
+      onTap: () => Navigator.of(context).pushNamed('/blog/${post.slug}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (post.coverUrl != null)
+            SizedBox(height: 180, child: NetImage(post.coverUrl, icon: Icons.article_outlined)),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (post.publishedAt != null) ...[
+                  Text(shortDate(post.publishedAt), style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 6),
                 ],
-              ),
+                Text(post.title, style: theme.textTheme.headlineMedium),
+                if (post.excerpt != null) ...[
+                  const SizedBox(height: 6),
+                  Text(post.excerpt!, maxLines: 3, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
+                ],
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompactPostCard extends StatelessWidget {
+  const _CompactPostCard({required this.post});
+  final BlogPost post;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SheCozyCard(
+      padding: const EdgeInsets.all(12),
+      onTap: () => Navigator.of(context).pushNamed('/blog/${post.slug}'),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox.square(dimension: 76, child: NetImage(post.coverUrl, icon: Icons.article_outlined)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (post.publishedAt != null) Text(shortDate(post.publishedAt), style: theme.textTheme.bodySmall),
+                const SizedBox(height: 4),
+                Text(post.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
+        ],
       ),
     );
   }
@@ -79,22 +118,34 @@ class BlogDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Blog')),
+      appBar: AppBar(
+        leading: const SheCozyBackButton(),
+        title: const Text('Journal'),
+      ),
       body: AsyncLoader<BlogPost>(
         load: () => context.read<ContentRepository>().post(slug),
         builder: (context, post, _) => ListView(
+          padding: const EdgeInsets.only(bottom: 28),
           children: [
             if (post.coverUrl != null)
-              AspectRatio(aspectRatio: 16 / 9, child: NetImage(post.coverUrl, icon: Icons.article_outlined)),
+              SizedBox(height: 210, child: NetImage(post.coverUrl, icon: Icons.article_outlined)),
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(post.title, style: Theme.of(context).textTheme.headlineSmall),
-                  if (post.publishedAt != null) Text(shortDate(post.publishedAt)),
-                  const SizedBox(height: 12),
+                  if (post.publishedAt != null) ...[
+                    Text(shortDate(post.publishedAt), style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: 6),
+                  ],
+                  Text(post.title, style: Theme.of(context).textTheme.headlineLarge),
+                  const SizedBox(height: 14),
                   HtmlText(post.contentHtml),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pushNamed('/page/size-guide'),
+                    child: const Text('Open size guide'),
+                  ),
                 ],
               ),
             ),
@@ -105,29 +156,49 @@ class BlogDetailPage extends StatelessWidget {
   }
 }
 
-/// `/faq`: grouped, expandable questions.
+/// `/faq`: grouped Stitch accordion cards.
 class FaqPage extends StatelessWidget {
   const FaqPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('FAQ')),
+      appBar: AppBar(
+        leading: const SheCozyBackButton(),
+        title: const Text('FAQ'),
+      ),
       body: AsyncLoader<List<FaqGroup>>(
         load: () => context.read<ContentRepository>().faqs(),
         builder: (context, groups, _) {
           if (groups.isEmpty) return const EmptyView(message: 'No FAQs yet.', icon: Icons.help_outline);
           return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
               for (final g in groups) ...[
-                SectionHeader(title: humanize(g.group)),
-                for (final item in g.items)
-                  ExpansionTile(
-                    title: Text(item.question),
-                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                    children: [HtmlText(item.answer)],
+                Padding(
+                  padding: const EdgeInsets.only(top: 14, bottom: 8),
+                  child: Text(humanize(g.group), style: theme.textTheme.titleLarge),
+                ),
+                SheCozyCard(
+                  padding: EdgeInsets.zero,
+                  child: Theme(
+                    data: theme.copyWith(dividerColor: Colors.transparent),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < g.items.length; i++) ...[
+                          if (i > 0) const Divider(),
+                          ExpansionTile(
+                            title: Text(g.items[i].question, style: theme.textTheme.titleMedium),
+                            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                            children: [HtmlText(g.items[i].answer)],
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
+                ),
               ],
             ],
           );
@@ -137,7 +208,7 @@ class FaqPage extends StatelessWidget {
   }
 }
 
-/// `/page/<slug>`: CMS page (about, policies...).
+/// `/page/<slug>`: CMS page (about-us, size-guide, return-policy, privacy-policy, terms).
 class CmsPageScreen extends StatelessWidget {
   const CmsPageScreen({super.key, required this.slug});
   final String slug;
@@ -146,10 +217,45 @@ class CmsPageScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AsyncLoader<CmsPage>(
       load: () => context.read<ContentRepository>().page(slug),
-      frame: (context, child) => Scaffold(appBar: AppBar(), body: child),
+      frame: (context, child) => Scaffold(
+        appBar: AppBar(leading: const SheCozyBackButton()),
+        body: child,
+      ),
       builder: (context, page, _) => Scaffold(
-        appBar: AppBar(title: Text(page.title)),
-        body: ListView(padding: const EdgeInsets.all(16), children: [HtmlText(page.contentHtml)]),
+        appBar: AppBar(
+          leading: const SheCozyBackButton(),
+          title: Text(page.title),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          children: [
+            if (slug == 'return-policy') ...[
+              const DiscreetTrustBanner(
+                icon: Icons.schedule,
+                usePrimaryIcon: true,
+                text: 'Request a return or exchange within 3 days of delivery.',
+              ),
+              const SizedBox(height: 14),
+            ],
+            SheCozyCard(
+              padding: const EdgeInsets.all(16),
+              child: HtmlText(page.contentHtml),
+            ),
+            if (slug == 'about-us') ...[
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pushNamed('/faq'),
+                child: const Text('Browse FAQ'),
+              ),
+            ] else if (slug == 'return-policy') ...[
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pushNamed('/orders'),
+                child: const Text('Open my orders'),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

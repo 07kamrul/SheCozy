@@ -4,12 +4,22 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shecozy_app/core/load_status.dart';
 import 'package:shecozy_app/core/models.dart';
 import 'package:shecozy_app/core/widgets/common.dart';
+import 'package:shecozy_app/core/widgets/shecozy_chrome.dart';
 import 'package:shecozy_app/features/auth/auth_bloc.dart';
 import 'package:shecozy_app/features/notifications/notifications_cubit.dart';
 
-/// Notifications tab: inbox with mark-read / mark-all-read.
-class NotificationsPage extends StatelessWidget {
+enum _AlertFilter { all, unread, orders }
+
+/// Alerts tab: Stitch inbox with filter chips, unread dots, and mark-all-read.
+class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
+
+  @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  _AlertFilter _filter = _AlertFilter.all;
 
   @override
   Widget build(BuildContext context) {
@@ -22,10 +32,22 @@ class NotificationsPage extends StatelessWidget {
         final cubit = context.read<NotificationsCubit>();
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Notifications'),
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Flexible(child: Text('Alerts', overflow: TextOverflow.ellipsis)),
+                if (signedIn && state.unread > 0) ...[
+                  const SizedBox(width: 8),
+                  StatusPill(label: '${state.unread} new'),
+                ],
+              ],
+            ),
             actions: [
               if (signedIn && state.unread > 0)
-                TextButton(onPressed: cubit.markAllRead, child: const Text('Mark all read')),
+                TextButton(
+                  onPressed: cubit.markAllRead,
+                  child: const Text('Mark all read'),
+                ),
             ],
           ),
           body: !signedIn
@@ -60,37 +82,119 @@ class NotificationsPage extends StatelessWidget {
             ]),
           );
         }
+        final filtered = switch (_filter) {
+          _AlertFilter.all => state.items,
+          _AlertFilter.unread => state.items.where((n) => !n.isRead).toList(),
+          _AlertFilter.orders =>
+            state.items.where((n) => (n.route ?? '').startsWith('/order/')).toList(),
+        };
         return RefreshIndicator(
           onRefresh: cubit.load,
-          child: ListView.separated(
-            itemCount: state.items.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, i) => _NotificationTile(notification: state.items[i]),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(top: 12, bottom: 24),
+            children: [
+              FilterChipStrip<_AlertFilter>(
+                items: _AlertFilter.values,
+                selected: _filter,
+                labelOf: (f) => switch (f) {
+                  _AlertFilter.all => 'All updates',
+                  _AlertFilter.unread => 'Unread',
+                  _AlertFilter.orders => 'Orders',
+                },
+                onSelected: (f) => setState(() => _filter = f),
+              ),
+              const SizedBox(height: 12),
+              if (filtered.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: EmptyView(message: 'No alerts in this filter.', icon: Icons.notifications_none),
+                )
+              else
+                for (final n in filtered)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: _NotificationCard(notification: n),
+                  ),
+            ],
           ),
         );
     }
   }
 }
 
-class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({required this.notification});
+class _NotificationCard extends StatelessWidget {
+  const _NotificationCard({required this.notification});
   final AppNotification notification;
 
   @override
   Widget build(BuildContext context) {
     final n = notification;
     final theme = Theme.of(context);
-    return ListTile(
-      tileColor: n.isRead ? null : theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
-      leading: Icon(n.isRead ? Icons.notifications_none : Icons.notifications_active, color: theme.colorScheme.primary),
-      title: Text(n.title, style: TextStyle(fontWeight: n.isRead ? FontWeight.normal : FontWeight.bold)),
-      subtitle: Text([n.body, dateTime(n.createdAt)].where((s) => s.isNotEmpty).join('\n')),
-      isThreeLine: n.createdAt != null,
+    final cs = theme.colorScheme;
+    final unread = !n.isRead;
+
+    return SheCozyCard(
+      highlighted: unread,
+      padding: const EdgeInsets.all(14),
       onTap: () {
         context.read<NotificationsCubit>().markRead(n.id);
         final route = n.route;
         if (route != null) Navigator.of(context).pushNamed(route);
       },
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: unread ? cs.secondaryContainer : cs.surfaceContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              unread ? Icons.notifications_active_outlined : Icons.notifications_none,
+              size: 20,
+              color: unread ? cs.onSecondaryContainer : cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        n.title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: unread ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    if (unread)
+                      Container(
+                        width: 8,
+                        height: 8,
+                        margin: const EdgeInsets.only(left: 8),
+                        decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+                      ),
+                  ],
+                ),
+                if (n.body.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(n.body, style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                ],
+                if (n.createdAt != null) ...[
+                  const SizedBox(height: 6),
+                  Text(dateTime(n.createdAt), style: theme.textTheme.bodySmall),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

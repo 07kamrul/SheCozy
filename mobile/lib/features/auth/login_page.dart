@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:shecozy_app/app/theme.dart';
 import 'package:shecozy_app/core/format.dart';
+import 'package:shecozy_app/core/widgets/shecozy_chrome.dart';
 import 'package:shecozy_app/features/auth/auth_bloc.dart';
 
 const int kOtpLength = 6;
@@ -63,63 +65,88 @@ class _LoginPageState extends State<LoginPage> {
         final busy = state.status == AuthStatus.requestingCode || state.status == AuthStatus.signingIn;
         final error = state.error;
         return Scaffold(
-          appBar: AppBar(title: const Text('Sign in')),
+          appBar: AppBar(
+            leading: const SheCozyBackButton(),
+            title: const Text('Sign in'),
+          ),
           body: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(16),
             children: [
-              Text(
-                onCodeStep ? 'Enter the 6-digit code sent to ${state.phone}' : 'Sign in with your mobile number',
-                style: Theme.of(context).textTheme.titleMedium,
+              SheCozyCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      onCodeStep ? 'Enter verification code' : 'Sign in with your mobile number',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    if (onCodeStep) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Enter the 6-digit code sent to ${state.phone}',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    if (!onCodeStep)
+                      TextField(
+                        key: const Key('login-phone'),
+                        controller: _phone,
+                        style: SheCozyTheme.mono(context, fontSize: 15),
+                        keyboardType: TextInputType.phone,
+                        decoration: InputDecoration(
+                          labelText: 'Mobile number',
+                          hintText: '01XXXXXXXXX',
+                          errorText: _phoneError,
+                        ),
+                        onSubmitted: (_) => _requestCode(),
+                      )
+                    else ...[
+                      TextField(
+                        key: const Key('login-code'),
+                        controller: _code,
+                        style: SheCozyTheme.mono(context, fontSize: 16),
+                        keyboardType: TextInputType.number,
+                        maxLength: kOtpLength,
+                        autofocus: true,
+                        decoration: const InputDecoration(labelText: 'Verification code'),
+                        onSubmitted: (_) => _verify(state.phone ?? ''),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _name,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(labelText: 'Your name (new customers)'),
+                      ),
+                    ],
+                    if (error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    ],
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: busy ? null : (onCodeStep ? () => _verify(state.phone ?? '') : _requestCode),
+                      child: busy
+                          ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                          : Text(onCodeStep ? 'Verify & sign in' : 'Send code'),
+                    ),
+                    if (onCodeStep) ...[
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: busy ? null : () => context.read<AuthBloc>().add(const AuthCodeReset()),
+                        child: const Text('Change number'),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
-              if (!onCodeStep)
-                TextField(
-                  key: const Key('login-phone'),
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(
-                    labelText: 'Mobile number',
-                    hintText: '01XXXXXXXXX',
-                    errorText: _phoneError,
-                    border: const OutlineInputBorder(),
-                  ),
-                  onSubmitted: (_) => _requestCode(),
-                )
-              else ...[
-                TextField(
-                  key: const Key('login-code'),
-                  controller: _code,
-                  keyboardType: TextInputType.number,
-                  maxLength: kOtpLength,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Verification code', border: OutlineInputBorder()),
-                  onSubmitted: (_) => _verify(state.phone ?? ''),
-                ),
-                TextField(
-                  controller: _name,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Your name (new customers)',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ],
-              if (error != null) ...[
-                const SizedBox(height: 12),
-                Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              ],
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: busy ? null : (onCodeStep ? () => _verify(state.phone ?? '') : _requestCode),
-                child: busy
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(onCodeStep ? 'Verify & sign in' : 'Send code'),
+              const SizedBox(height: 14),
+              const DiscreetTrustBanner(
+                text: 'We only use your number for order updates and discreet delivery confirmation.',
               ),
-              if (onCodeStep)
-                TextButton(
-                  onPressed: busy ? null : () => context.read<AuthBloc>().add(const AuthCodeReset()),
-                  child: const Text('Change number'),
-                ),
             ],
           ),
         );

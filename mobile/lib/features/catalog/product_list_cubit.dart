@@ -17,6 +17,7 @@ class ProductListState extends Equatable {
     this.total = 0,
     this.facets = Facets.empty,
     this.error,
+    this.title,
   });
   final ProductQuery query;
   final LoadStatus status;
@@ -28,6 +29,9 @@ class ProductListState extends Equatable {
   final Facets facets;
   final String? error;
 
+  /// The name of the collection, once loaded.
+  final String? title;
+
   ProductListState copyWith({
     ProductQuery? query,
     LoadStatus? status,
@@ -38,6 +42,7 @@ class ProductListState extends Equatable {
     int? total,
     Facets? facets,
     String? Function()? error,
+    String? title,
   }) =>
       ProductListState(
         query: query ?? this.query,
@@ -49,16 +54,25 @@ class ProductListState extends Equatable {
         total: total ?? this.total,
         facets: facets ?? this.facets,
         error: error == null ? this.error : error(),
+        title: title ?? this.title,
       );
 
   @override
-  List<Object?> get props => [query, status, items, page, hasMore, isLoadingMore, total, facets, error];
+  List<Object?> get props => [query, status, items, page, hasMore, isLoadingMore, total, facets, error, title];
 }
 
 /// Paginated, filterable product listing (category, search results, "more to love").
 class ProductListCubit extends Cubit<ProductListState> {
-  ProductListCubit(this._repo, ProductQuery query) : super(ProductListState(query: query));
-  final CatalogRepository _repo;
+  ProductListCubit(CatalogRepository repo, ProductQuery query)
+      : _fetch = ((query, page) => repo.products(query, page: page)),
+        super(ProductListState(query: query));
+
+  /// The products of a campaign. They come in the order of the shop, without filters.
+  ProductListCubit.collection(CatalogRepository repo, String slug)
+      : _fetch = ((_, page) => repo.collection(slug, page: page)),
+        super(const ProductListState(query: ProductQuery()));
+
+  final Future<ProductPage> Function(ProductQuery query, int page) _fetch;
 
   /// Facets from the unfiltered first page, so options do not vanish as filters narrow.
   Facets _baseFacets = Facets.empty;
@@ -66,7 +80,7 @@ class ProductListCubit extends Cubit<ProductListState> {
   Future<void> load() async {
     emit(state.copyWith(status: LoadStatus.loading, error: () => null));
     try {
-      final page = await _repo.products(state.query);
+      final page = await _fetch(state.query, 1);
       if (_baseFacets.isEmpty) _baseFacets = page.facets;
       emit(state.copyWith(
         status: LoadStatus.success,
@@ -74,6 +88,7 @@ class ProductListCubit extends Cubit<ProductListState> {
         page: page.page,
         hasMore: page.hasMore,
         total: page.total,
+        title: page.title,
         facets: _baseFacets.isEmpty ? page.facets : _baseFacets,
       ));
     } on ApiException catch (e) {
@@ -86,7 +101,7 @@ class ProductListCubit extends Cubit<ProductListState> {
     if (!state.hasMore || state.isLoadingMore || state.status != LoadStatus.success) return;
     emit(state.copyWith(isLoadingMore: true));
     try {
-      final page = await _repo.products(state.query, page: state.page + 1);
+      final page = await _fetch(state.query, state.page + 1);
       emit(state.copyWith(
         items: List.unmodifiable([...state.items, ...page.items]),
         page: page.page,

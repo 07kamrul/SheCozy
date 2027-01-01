@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shecozy_app/core/format.dart';
 import 'package:shecozy_app/core/load_status.dart';
 
-const Color kPlaceholderColor = Color(0xFFF5E3E8);
-
 /// Network image with a soft placeholder and a graceful error fallback.
 class NetImage extends StatelessWidget {
   const NetImage(this.url, {super.key, this.fit = BoxFit.cover, this.icon = Icons.checkroom});
@@ -15,7 +13,8 @@ class NetImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = ColoredBox(color: kPlaceholderColor, child: Center(child: Icon(icon, color: Colors.black26)));
+    final cs = Theme.of(context).colorScheme;
+    final placeholder = ColoredBox(color: cs.surfaceContainer, child: Center(child: Icon(icon, color: cs.outline)));
     final src = url;
     if (src == null || src.isEmpty) return placeholder;
     return CachedNetworkImage(
@@ -41,7 +40,7 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_outlined, size: 48, color: Colors.black38),
+            Icon(Icons.cloud_off_outlined, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             if (onRetry != null) ...[
@@ -70,7 +69,7 @@ class EmptyView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: Colors.black38),
+            Icon(icon, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             if (action != null) ...[const SizedBox(height: 12), action!],
@@ -147,13 +146,20 @@ class PriceText extends StatelessWidget {
       children: [
         Text(
           taka(price),
-          style: (large ? theme.textTheme.titleLarge : theme.textTheme.bodyMedium)
-              ?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.bold),
+          style: (large ? theme.textTheme.headlineMedium : theme.textTheme.titleMedium)?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
         if (showCompare)
           Text(
             taka(compare),
-            style: theme.textTheme.bodySmall?.copyWith(decoration: TextDecoration.lineThrough, color: Colors.black45),
+            style: theme.textTheme.bodySmall?.copyWith(
+              decoration: TextDecoration.lineThrough,
+              color: theme.colorScheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
       ],
     );
@@ -170,10 +176,10 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 16, 4, 8),
+      padding: const EdgeInsets.fromLTRB(16, 20, 8, 10),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
           if (trailing != null) Flexible(child: trailing!),
           if (onViewAll != null) TextButton(onPressed: onViewAll, child: const Text('View all')),
         ],
