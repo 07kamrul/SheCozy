@@ -2,7 +2,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Public storefront origin used for share links.
-const String kWebBase = String.fromEnvironment('SC_WEB_BASE', defaultValue: 'https://shecozy.com.bd');
+const String kWebBase = String.fromEnvironment('SC_WEB_BASE', defaultValue: 'https://www.shecozybd.com');
 
 /// Platform side effects (browser, WhatsApp, share sheet) behind one seam so
 /// widget tests can substitute a fake.

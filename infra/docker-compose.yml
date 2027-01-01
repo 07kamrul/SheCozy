@@ -45,7 +45,10 @@ services:
       SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
       CONTACT_RECIPIENT: ${CONTACT_RECIPIENT:-}
       SC_COURIER_WEBHOOK_SECRET: ${SC_COURIER_WEBHOOK_SECRET:?set SC_COURIER_WEBHOOK_SECRET in infra/.env}
-      SC_STOREFRONT_URL: ${SC_STOREFRONT_URL:-http://localhost}
+      SC_CORS_ORIGINS: '${SC_CORS_ORIGINS:-["https://www.shecozybd.com","https://shecozybd.com","https://admin.shecozybd.com"]}'
+      SC_STOREFRONT_URL: ${SC_STOREFRONT_URL:-https://www.shecozybd.com}
+      SC_SITE_URL: ${SC_SITE_URL:-https://www.shecozybd.com}
+      SC_API_PUBLIC_URL: ${SC_API_PUBLIC_URL:-https://api.shecozybd.com}
       SC_TRUSTED_PROXIES: ${SC_TRUSTED_PROXIES:-}
       # true loads the copied catalog in backend/datastored as unpublished drafts (backend/scripts/catalog_sync.sh)
       SC_CATALOG_SYNC_ON_START: ${SC_CATALOG_SYNC_ON_START:-false}
@@ -80,6 +83,7 @@ services:
       SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
       CONTACT_RECIPIENT: ${CONTACT_RECIPIENT:-}
       SC_COURIER_WEBHOOK_SECRET: ${SC_COURIER_WEBHOOK_SECRET:?set SC_COURIER_WEBHOOK_SECRET in infra/.env}
+      SC_STOREFRONT_URL: ${SC_STOREFRONT_URL:-https://www.shecozybd.com}
     volumes: [media:/app/uploads]
     restart: unless-stopped
 
@@ -89,6 +93,8 @@ services:
       dockerfile: web/Dockerfile
     depends_on: [api]
     environment:
+      SC_API_ORIGIN: ${SC_API_ORIGIN:-http://api:8000}
+      SC_ALLOWED_HOSTS: ${SC_ALLOWED_HOSTS:-www.shecozybd.com,shecozybd.com,*.shecozybd.com}
       SC_TRUSTED_PROXIES: ${SC_TRUSTED_PROXIES:-}
     ports: ["80:8080"]
     restart: unless-stopped

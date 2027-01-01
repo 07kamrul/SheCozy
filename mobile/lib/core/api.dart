@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// API base URL, configurable with `--dart-define=SC_API_BASE=https://...`.
+/// API base URL, configurable with `--dart-define=SC_API_BASE=https://api.shecozybd.com`.
 /// Android emulators reach the host machine on 10.0.2.2.
 const String kDefaultApiBase = String.fromEnvironment(
   'SC_API_BASE',

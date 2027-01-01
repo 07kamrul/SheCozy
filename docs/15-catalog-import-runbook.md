@@ -90,12 +90,12 @@ images back. Old orders and drafts show a placeholder picture instead.
 If you use Cloudflare or another CDN, purge its cache now. Browsers may keep an image for up to 7 days.
 
 ```bash
-./catalog_check.sh https://shecozy.anshintech.dpdns.org
+./catalog_check.sh https://www.shecozybd.com
 ```
 
 It only reads. It fails if a copied product, photo or text is still public, or if a copied image still opens, and
 it opens up to 20 of your products and all their images. Give it a number to also require that many products on sale:
-`./catalog_check.sh https://shecozy.anshintech.dpdns.org 30`.
+`./catalog_check.sh https://www.shecozybd.com 30`.
 
 The images also stay in this git repository and in the API's Docker image (`/app/datastored`). The website does
 not serve them from there, but keep both private.

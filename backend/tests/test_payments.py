@@ -187,7 +187,7 @@ async def test_sslcommerz_initiate_success_uses_discreet_descriptor(monkeypatch)
         init={"status": "SUCCESS", "GatewayPageURL": "https://ssl/pay", "sessionkey": "SK"}))
     assert await SslCommerzProvider().initiate(CTX) == ("https://ssl/pay", "SK")
     body = calls[0].content.decode()
-    assert "product_name=Apparel" in body and "cus_email=customer%40shecozy.com.bd" in body
+    assert "product_name=Apparel" in body and "cus_email=customer%40shecozybd.com" in body
 
 
 async def test_sslcommerz_initiate_failure_raises(monkeypatch):

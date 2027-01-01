@@ -9,7 +9,7 @@ STORE_KEY = "store"  # rows in the settings table
 WHATSAPP_KEY = "whatsapp_number"
 
 STORE_NAME = "SheCozy"
-STORE_DOMAIN = "shecozy.com.bd"
+STORE_DOMAIN = "shecozybd.com"
 
 # What a new shop starts with (app.seed) and what fills the gaps of an older one (scripts.refresh_store).
 STORE_CONTACTS: dict[str, str] = {
