@@ -28,17 +28,28 @@ const LANGUAGES: readonly Language[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (compact()) {
-      <button
-        type="button"
-        class="inline-flex h-11 items-center rounded-full px-2.5 font-bangla-label text-xs font-semibold text-plum transition hover:border-brand-500 hover:text-brand-600 lg:border lg:border-line lg:px-3.5"
-        [lang]="other().code"
-        (click)="i18n.set(other().code)"
+      <div
+        class="inline-flex items-center rounded-full border border-[#e5e7ef] bg-[#f3f4f8] p-[2px] font-bangla-label text-[11px] font-semibold"
+        role="group"
+        [attr.aria-label]="'header.language' | t"
       >
-        {{ other().name }}
-      </button>
+        @for (language of languages; track language.code) {
+          @let on = i18n.locale() === language.code;
+          <button
+            type="button"
+            class="rounded-full px-2.5 py-0.5 leading-tight transition"
+            [class]="on ? 'bg-bs-util text-white shadow-xs' : 'text-[#222222] hover:text-bs-util'"
+            [lang]="language.code"
+            [attr.aria-pressed]="on"
+            (click)="i18n.set(language.code)"
+          >
+            {{ language.name }}
+          </button>
+        }
+      </div>
     } @else {
       <div
-        class="inline-flex items-center rounded-full bg-brand-50 p-0.5 font-bangla-label text-xs font-semibold"
+        class="inline-flex items-center rounded-full border border-[#e5e7ef] bg-[#f3f4f8] p-[2px] font-bangla-label text-xs font-semibold"
         role="group"
         [attr.aria-label]="'header.language' | t"
       >
@@ -47,7 +58,7 @@ const LANGUAGES: readonly Language[] = [
           <button
             type="button"
             class="rounded-full px-3 py-1 transition"
-            [class]="on ? 'bg-white text-brand-600 shadow-sm' : 'text-ink hover:text-brand-600'"
+            [class]="on ? 'bg-bs-util text-white shadow-xs' : 'text-ink hover:text-bs-util'"
             [lang]="language.code"
             [attr.aria-pressed]="on"
             (click)="i18n.set(language.code)"

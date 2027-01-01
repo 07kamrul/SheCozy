@@ -49,7 +49,7 @@ export interface ReturnRequestInput {
   lines: { order_item_id: number; qty: number }[];
 }
 
-export type SortKey = 'newest' | 'price_asc' | 'price_desc' | 'best_selling' | 'rating';
+export type SortKey = 'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'best_selling' | 'rating';
 
 export interface ProductQuery {
   category?: string | null;

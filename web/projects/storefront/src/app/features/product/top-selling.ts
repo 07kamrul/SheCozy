@@ -7,7 +7,6 @@ import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { TakaPipe } from '../../core/format';
 import { I18nStore } from '../../core/i18n.store';
 import { CatalogService } from '../../core/services';
-import { TPipe } from '../../core/t.pipe';
 
 export const TOP_SELLING_COUNT = 6;
 
@@ -22,17 +21,24 @@ export function topSellingExcluding(
 /** D3: compact best-seller list for the desktop PDP sidebar. */
 @Component({
   selector: 'sc-top-selling',
-  imports: [RouterLink, TPipe, TakaPipe],
+  imports: [RouterLink, TakaPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (products.isLoading() || items().length) {
-      <section class="card-soft p-5" aria-labelledby="top-selling-heading">
-        <h2 id="top-selling-heading" class="mb-4 text-xl">{{ 'header.bestSellers' | t }}</h2>
-        <ul class="space-y-4">
+      <section
+        class="rounded-[4px] border border-[#f0f0f3] bg-white shadow-sm"
+        aria-labelledby="top-selling-heading"
+      >
+        <div class="border-b border-[#eeeeee] px-4 py-3">
+          <h2 id="top-selling-heading" class="text-[15px] font-bold text-ink">
+            {{ i18n.locale() === 'bn' ? 'বেস্ট সেলিং' : 'Top Selling' }}
+          </h2>
+        </div>
+        <ul class="divide-y divide-[#f0f1f6] px-4">
           @if (products.isLoading()) {
             @for (i of skeletons; track i) {
-              <li class="flex gap-3">
-                <div class="skeleton h-20 w-15 shrink-0"></div>
+              <li class="flex gap-3 py-3">
+                <div class="skeleton size-16 shrink-0 rounded-[4px]"></div>
                 <div class="flex-1 space-y-2 pt-1">
                   <div class="skeleton h-3"></div>
                   <div class="skeleton h-3 w-1/2"></div>
@@ -41,19 +47,19 @@ export function topSellingExcluding(
             }
           } @else {
             @for (p of items(); track p.id) {
-              <li>
+              <li class="py-3">
                 <a [routerLink]="['/product', p.slug]" class="group flex items-center gap-3">
                   <img
                     [src]="p.image_url || placeholder"
                     alt=""
-                    class="h-20 w-15 shrink-0 rounded-md bg-brand-50 object-cover"
+                    class="size-16 shrink-0 rounded-[4px] bg-[#f8f9fa] object-cover"
                     loading="lazy"
                   />
-                  <span class="min-w-0 text-sm">
-                    <span class="line-clamp-2 transition group-hover:text-brand-600">{{
+                  <span class="min-w-0 text-[13px]">
+                    <span class="line-clamp-2 font-medium text-ink transition group-hover:text-bs-pink">{{
                       i18n.pick(p.name_en, p.name_bn)
                     }}</span>
-                    <span class="mt-0.5 block font-bold text-brand-600">{{ p.price | taka }}</span>
+                    <span class="mt-1 block font-bold text-bs-pink">{{ p.price | taka }}</span>
                   </span>
                 </a>
               </li>

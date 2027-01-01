@@ -19,14 +19,14 @@ import { TPipe } from '../../core/t.pipe';
 import { IconComponent } from '../../shared/icon';
 import { parseVideoUrl } from './video-embed';
 
-const SLIDE = 'relative aspect-[3/4] shrink-0 snap-start overflow-hidden';
+const SLIDE = 'relative aspect-square shrink-0 snap-start overflow-hidden';
 /** On phones the edge of the next photo stays in sight, so that it is clear there are more. */
 const ONE_OF_MANY = ' w-[calc(100%-1.5rem)] md:w-full';
 const ONLY_ONE = ' w-full';
 const ARROW =
-  'absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow-md transition hover:bg-white hover:text-brand-600 md:flex';
+  'absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#222222] shadow-md transition hover:bg-bs-pink hover:text-white md:flex';
 const THUMB =
-  'aspect-[3/4] w-[calc((100%-1.5rem)/4)] shrink-0 overflow-hidden rounded-md border-2 transition';
+  'aspect-square size-[60px] shrink-0 overflow-hidden rounded-[4px] border-2 transition';
 
 /**
  * Photos of a product, swiped with a finger or moved with arrows and small photos. A mouse enlarges the part
@@ -38,11 +38,14 @@ const THUMB =
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section [attr.aria-label]="'product.photos' | t: { name: name() }">
-      <div class="relative -mx-4 sm:mx-0">
+    <section
+      class="flex flex-col gap-3 md:flex-row-reverse md:items-start"
+      [attr.aria-label]="'product.photos' | t: { name: name() }"
+    >
+      <div class="relative min-w-0 flex-1">
         <div
           #track
-          class="no-scrollbar flex snap-x snap-mandatory gap-1.5 overflow-x-auto scroll-smooth sm:rounded-card sm:border sm:border-line md:gap-0"
+          class="no-scrollbar flex snap-x snap-mandatory gap-1.5 overflow-x-auto scroll-smooth rounded-[4px] border border-[#eeeeee] md:gap-0"
           role="group"
           tabindex="0"
           [attr.aria-label]="'product.photos' | t: { name: name() }"
@@ -133,12 +136,15 @@ const THUMB =
       </div>
 
       @if (count() > 1) {
-        <div class="mt-4">
-          <div #thumbs class="no-scrollbar relative flex gap-2 overflow-x-auto scroll-smooth">
+        <div class="md:w-[68px] md:shrink-0">
+          <div
+            #thumbs
+            class="no-scrollbar relative flex gap-2 overflow-x-auto scroll-smooth md:max-h-[440px] md:flex-col md:overflow-y-auto"
+          >
             @for (photo of photos(); track photo.id; let i = $index) {
               <button
                 type="button"
-                [class]="thumb + (i === index() ? ' border-brand-500' : idle)"
+                [class]="thumb + (i === index() ? ' border-bs-pink' : idle)"
                 [attr.aria-label]="'option.photo' | t: { n: i + 1 }"
                 [attr.aria-current]="i === index()"
                 (click)="go(i)"

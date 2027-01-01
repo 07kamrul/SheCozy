@@ -105,29 +105,31 @@ describe('HomePage', () => {
   it('keeps the categories below the banner when admin has no section for them', async () => {
     const sections = [section(1, 'product_grid', 'Eid picks')];
     const fixture = await create(of({ banners: [], sections }));
-    expect(headings(fixture).slice(0, 2)).toEqual(['Shop by Style', 'Eid picks']);
+    expect(headings(fixture).slice(0, 2)).toEqual(['Top Categories', 'Eid picks']);
   });
 
   it('waits for the answer instead of showing sections nobody has set up', async () => {
     const fixture = await create(NEVER);
-    expect(headings(fixture)).not.toContain('New Arrivals');
+    expect(headings(fixture)).not.toContain('New Arrival');
   });
 
   it('has sections of its own for a shop without any', async () => {
     const fixture = await create(of({ banners: [], sections: [] }));
     expect(headings(fixture).slice(0, 4)).toEqual([
-      'New Arrivals',
-      'Trending',
-      'Shop by Style',
+      'Top Categories',
       'More to Love',
+      'New Arrival',
+      'Featured Products',
     ]);
   });
 
   it('leaves out a section without products', async () => {
-    catalog.products.mockImplementation((query) => of(page(query.sold ? [] : [PRODUCT])));
+    catalog.products.mockImplementation((query) =>
+      of(page(query.sort === 'best_selling' ? [] : [PRODUCT])),
+    );
     const fixture = await create(of({ banners: [], sections: [] }));
-    expect(headings(fixture)).not.toContain('Trending');
-    expect(headings(fixture)).toContain('New Arrivals');
+    expect(headings(fixture)).not.toContain('Featured Products');
+    expect(headings(fixture)).toContain('New Arrival');
   });
 
   it('says that new products are coming while nothing is on sale', async () => {

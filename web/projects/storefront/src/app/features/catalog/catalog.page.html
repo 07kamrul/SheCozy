@@ -33,53 +33,118 @@
     }
   </sc-page-head>
 
-  <div class="container-sc pt-6 sm:pt-8">
-    <div class="mb-6 flex items-center gap-3 lg:justify-end">
-      <button
-        type="button"
-        class="btn-outline flex-1 sm:flex-none lg:hidden"
-        (click)="filtersOpen.set(true)"
-      >
-        <sc-icon name="sliders-horizontal" class="size-4" />
-        {{ 'filter.title' | t }}
-        @if (filterCount()) {
-          <span
-            class="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1 text-[11px] text-white"
-            >{{ filterCount() }}</span
-          >
-        }
-      </button>
-      <label class="hidden text-xs font-bold text-plum lg:block" for="sort">{{
-        'sort.label' | t
-      }}</label>
-      <select
-        id="sort"
-        class="input h-11 flex-1 rounded-full py-0 text-sm font-semibold sm:w-auto sm:flex-none"
-        [attr.aria-label]="'sort.label' | t"
-        (change)="setSort($any($event.target).value)"
-      >
-        @for (key of sortKeys; track key) {
-          <option [value]="key" [selected]="key === sortKey()">
-            {{ i18n.t($any('sort.' + key)) }}
-          </option>
-        }
-      </select>
-    </div>
-
-    <div class="flex gap-6">
+  <div class="container-sc py-5 sm:py-6">
+    <div class="flex gap-5">
+      <!-- Left white sidebar: Categories tree + Price/Size/Color filters -->
       <aside
-        class="card no-scrollbar hidden w-64 shrink-0 bg-brand-50 p-5 self-start lg:sticky lg:top-36 lg:block lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto"
+        class="no-scrollbar hidden w-64 shrink-0 space-y-4 self-start lg:sticky lg:top-28 lg:block lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto"
         [attr.aria-label]="'filter.title' | t"
       >
-        <sc-filters-panel
-          [facets]="facets()"
-          [selection]="selection()"
-          (changed)="applyFilters($event)"
-          (clear)="clearFilters()"
-        />
+        @if (allCategories().length) {
+          <div class="rounded-[4px] border border-[#f0f0f3] bg-white p-4 shadow-sm">
+            <h2 class="mb-2.5 border-b border-[#eeeeee] pb-2 text-[14px] font-bold text-ink">
+              {{ 'home.allCategories' | t }}
+            </h2>
+            <ul class="space-y-1 text-[13px]">
+              @for (cat of allCategories(); track cat.id) {
+                <li>
+                  <a
+                    [routerLink]="['/category', cat.slug]"
+                    class="block rounded px-2 py-1 font-medium transition hover:bg-brand-100 hover:text-bs-pink"
+                    [class]="cat.slug === slug() ? 'bg-brand-100 font-bold text-bs-pink' : 'text-ink'"
+                    >{{ name(cat) }}</a
+                  >
+                  @if (cat.children.length) {
+                    <ul class="ml-3 mt-0.5 space-y-0.5 border-l border-[#eeeeee] pl-2">
+                      @for (child of cat.children; track child.id) {
+                        <li>
+                          <a
+                            [routerLink]="['/category', child.slug]"
+                            class="block rounded px-2 py-1 text-[12.5px] transition hover:bg-brand-100 hover:text-bs-pink"
+                            [class]="
+                              child.slug === slug()
+                                ? 'bg-brand-100 font-bold text-bs-pink'
+                                : 'text-[#555555]'
+                            "
+                            >{{ name(child) }}</a
+                          >
+                        </li>
+                      }
+                    </ul>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        <div class="rounded-[4px] border border-[#f0f0f3] bg-white p-4 shadow-sm">
+          <sc-filters-panel
+            [facets]="facets()"
+            [selection]="selection()"
+            (changed)="applyFilters($event)"
+            (clear)="clearFilters()"
+          />
+        </div>
       </aside>
 
       <div class="min-w-0 flex-1">
+        <!-- Top control bar: Brands dropdown + Sort By dropdown + Mobile filter toggle -->
+        <div
+          class="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-[4px] border border-[#f0f0f3] bg-white px-3.5 py-2.5 shadow-sm"
+        >
+          <p class="text-[13px] font-semibold text-[#555555]">
+            {{ heading() }}
+            @if (countText(); as count) {
+              <span class="ml-1 font-normal text-[#888888]">({{ count }})</span>
+            }
+          </p>
+
+          <div class="flex flex-wrap items-center gap-2">
+            @if (facets()?.brands?.length) {
+              <select
+                class="input h-9 w-auto rounded-[4px] py-0 text-[12.5px] font-medium"
+                aria-label="Brands"
+                [value]="activeBrand()"
+                (change)="setBrand($any($event.target).value)"
+              >
+                <option value="">All Brands</option>
+                @for (b of facets()?.brands ?? []; track b.slug) {
+                  <option [value]="b.slug">{{ b.name }}</option>
+                }
+              </select>
+            }
+
+            <select
+              id="sort"
+              class="input h-9 w-auto rounded-[4px] py-0 text-[12.5px] font-medium"
+              [attr.aria-label]="'sort.label' | t"
+              (change)="setSort($any($event.target).value)"
+            >
+              @for (key of sortKeys; track key) {
+                <option [value]="key" [selected]="key === sortKey()">
+                  {{ sortLabel(key) }}
+                </option>
+              }
+            </select>
+
+            <button
+              type="button"
+              class="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-[#e5e7eb] bg-white px-3 text-[12.5px] font-semibold text-ink transition hover:border-bs-pink hover:text-bs-pink lg:hidden"
+              (click)="filtersOpen.set(true)"
+            >
+              <sc-icon name="sliders-horizontal" class="size-4" />
+              {{ 'filter.title' | t }}
+              @if (filterCount()) {
+                <span
+                  class="flex h-4 min-w-4 items-center justify-center rounded-full bg-bs-pink px-1 text-[10px] font-bold text-white"
+                  >{{ filterCount() }}</span
+                >
+              }
+            </button>
+          </div>
+        </div>
+
         @if (results.error()) {
           <sc-error [message]="errorText()" (retry)="results.reload()" />
         } @else if (results.hasValue() && total() === 0) {

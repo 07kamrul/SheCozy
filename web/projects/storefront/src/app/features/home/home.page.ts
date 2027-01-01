@@ -18,7 +18,6 @@ import { CatalogService } from '../../core/services';
 import { SettingsStore } from '../../core/settings.store';
 import { StructuredData, organizationJsonLd, websiteJsonLd } from '../../core/structured-data';
 import { ProductGridComponent } from '../../shared/product-grid';
-import { RecentlyViewedComponent } from '../../shared/recently-viewed';
 import { ComingSoonComponent } from './coming-soon';
 import { buildTopCategoryTiles } from './home-helpers';
 import { HomeHeroComponent } from './home-hero';
@@ -27,7 +26,6 @@ import { MomentTilesComponent } from './moment-tiles';
 import { MoreToLoveComponent } from './more-to-love';
 import { ProductSectionComponent } from './product-section';
 import { SectionProducts } from './section-products';
-import { SizeHelpComponent } from './size-help';
 import { StyleTilesComponent } from './style-tiles';
 
 const NOTHING_SET_UP: HomePayload = { banners: [], sections: [] };
@@ -35,7 +33,7 @@ const NOTHING_SET_UP: HomePayload = { banners: [], sections: [] };
 const sectionsOf = (home: HomePayload): readonly HomeSection[] =>
   home.sections.length ? home.sections : DEFAULT_SECTIONS;
 
-/** Banner or welcome, then the sections in the order an admin gave them under Homepage sections. */
+/** Banner carousel, Top Categories + live clock, More to Love, New Arrival, Featured Products, and category showcases. */
 @Component({
   selector: 'sc-home-page',
   imports: [
@@ -46,55 +44,61 @@ const sectionsOf = (home: HomePayload): readonly HomeSection[] =>
     MoreToLoveComponent,
     ProductGridComponent,
     ProductSectionComponent,
-    RecentlyViewedComponent,
-    SizeHelpComponent,
     StyleTilesComponent,
   ],
   providers: [SectionProducts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (home(); as page) {
-      <sc-home-hero [banners]="page.banners" [sideBanners]="page.side_banners ?? []" />
-    } @else {
-      <div class="skeleton h-[26rem] rounded-none"></div>
-    }
+    <div class="pb-10">
+      @if (home(); as page) {
+        <sc-home-hero [banners]="page.banners" [sideBanners]="page.side_banners ?? []" />
+      } @else {
+        <div class="container-sc pt-3">
+          <div class="skeleton h-48 rounded-[4px] lg:h-64"></div>
+        </div>
+      }
 
-    @if (hasNothingOnSale$ | async) {
-      <sc-coming-soon />
-    }
-    @if (home() && !hasStyleSection() && styles().length) {
-      <sc-style-tiles [title]="i18n.t('home.shopByStyle')" [categories]="styles()" />
-    }
+      @if (hasNothingOnSale$ | async) {
+        <sc-coming-soon />
+      }
+      @if (home() && !hasStyleSection() && styles().length) {
+        <sc-style-tiles
+          [title]="i18n.locale() === 'bn' ? 'টপ ক্যাটাগরি' : 'Top Categories'"
+          [categories]="styles()"
+        />
+      }
 
-    @for (s of sections(); track s.id) {
-      @switch (s.type) {
-        @case ('banner_slider') {}
-        @case ('category_tiles') {
-          @if (s.config.tiles) {
-            <sc-moment-tiles [title]="titleOf(s)" [saved]="s.config.tiles" [categories]="tree()" />
-          } @else if (styles().length) {
-            <sc-style-tiles [title]="titleOf(s)" [categories]="styles()" />
+      @for (s of sections(); track s.id) {
+        @switch (s.type) {
+          @case ('banner_slider') {}
+          @case ('category_tiles') {
+            @if (s.config.tiles) {
+              <sc-moment-tiles
+                [title]="titleOf(s)"
+                [saved]="s.config.tiles"
+                [categories]="tree()"
+              />
+            } @else if (styles().length) {
+              <sc-style-tiles [title]="titleOf(s)" [categories]="styles()" />
+            }
           }
-        }
-        @case ('more_to_love') {
-          @defer (on viewport; hydrate on viewport) {
-            <sc-more-to-love [section]="s" [page]="products.first(s) | async" />
-          } @placeholder {
-            <sc-product-grid class="container-sc mt-12 block" [loading]="true" />
+          @case ('more_to_love') {
+            @defer (on viewport; hydrate on viewport) {
+              <sc-more-to-love [section]="s" [page]="products.first(s) | async" />
+            } @placeholder {
+              <sc-product-grid class="container-sc mt-4 block" [loading]="true" />
+            }
           }
-        }
-        @default {
-          @defer (on viewport; hydrate on viewport) {
-            <sc-product-section [section]="s" [page]="products.first(s) | async" />
-          } @placeholder {
-            <sc-product-grid class="container-sc mt-12 block" [loading]="true" [expected]="5" />
+          @default {
+            @defer (on viewport; hydrate on viewport) {
+              <sc-product-section [section]="s" [page]="products.first(s) | async" />
+            } @placeholder {
+              <sc-product-grid class="container-sc mt-4 block" [loading]="true" [expected]="6" />
+            }
           }
         }
       }
-    }
-
-    <sc-size-help />
-    <div class="container-sc"><sc-recently-viewed /></div>
+    </div>
   `,
 })
 export class HomePage {

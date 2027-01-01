@@ -1,37 +1,44 @@
-import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  PLATFORM_ID,
+  afterNextRender,
   inject,
   signal,
 } from '@angular/core';
 
-import { IconComponent } from '../../shared/icon';
 import { ClockParts, formatClock } from './home-helpers';
 
-/** The time at the visitor's place, small and quiet beside a heading. */
+/** LED-style digital clock beside Top Categories matching #brashop-led-clock on brashopbd.com. */
 @Component({
   selector: 'sc-live-clock',
-  imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span class="flex min-h-5 items-center gap-1.5 text-sm tabular-nums text-muted">
-      @if (clock(); as c) {
-        <sc-icon name="clock" class="size-4" />{{ c.hm }}{{ c.sec }} {{ c.ampm }}
-      }
-    </span>
+    @if (clock(); as c) {
+      <div
+        class="inline-flex items-center gap-1 font-mono tabular-nums select-none"
+        aria-label="Current local time"
+      >
+        <span class="text-[22px] font-bold leading-none tracking-tight text-bs-pink">{{
+          c.hm
+        }}</span>
+        <span class="flex flex-col leading-none">
+          <span class="text-[9px] font-bold text-[#231f20]">{{ c.ampm }}</span>
+          <span class="text-[11px] font-bold text-bs-pink">{{ c.sec }}</span>
+        </span>
+      </div>
+    }
   `,
 })
 export class LiveClockComponent {
-  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly clock = signal<ClockParts | null>(null);
 
   constructor() {
-    if (!this.isBrowser) return;
-    this.clock.set(formatClock(new Date()));
-    const id = setInterval(() => this.clock.set(formatClock(new Date())), 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(id));
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      this.clock.set(formatClock(new Date()));
+      const id = setInterval(() => this.clock.set(formatClock(new Date())), 1000);
+      destroyRef.onDestroy(() => clearInterval(id));
+    });
   }
 }

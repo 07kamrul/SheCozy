@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, input, linkedSignal, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
@@ -16,38 +16,83 @@ import { SocialButtonsComponent } from './social-buttons';
 
 @Component({
   selector: 'sc-login-page',
-  imports: [StoreLogoComponent, PasswordPanelComponent, SocialButtonsComponent],
+  imports: [RouterLink, StoreLogoComponent, PasswordPanelComponent, SocialButtonsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      class="flex min-h-[80vh] items-center justify-center bg-linear-to-br from-brand-100 via-brand-50 to-brand-100 px-4 py-12 sm:py-20"
-    >
-      <div class="card w-full max-w-[26rem] p-6 shadow-md sm:p-8">
+    <div class="flex min-h-[80vh] items-center justify-center bg-cream px-4 py-10 sm:py-16">
+      <div
+        class="w-full max-w-[27rem] rounded-[8px] border border-[#f0f0f3] bg-white p-6 shadow-lg sm:p-8"
+      >
         <sc-store-logo class="justify-center" />
-        <h1 class="mt-5 text-center text-2xl">Log in or sign up</h1>
+        <h1 class="mt-4 text-center text-[22px] font-bold text-ink">
+          {{ isRegister() ? 'Create an account' : 'Login to your account' }}
+        </h1>
+
+        <div class="mt-4 grid grid-cols-2 rounded-[6px] bg-[#f3f4f8] p-1 text-xs font-bold">
+          <a
+            routerLink="/users/login"
+            class="rounded-[4px] py-2 text-center transition"
+            [class]="!isRegister() ? 'bg-bs-pink text-white shadow-xs' : 'text-[#555555] hover:text-bs-pink'"
+          >
+            Login
+          </a>
+          <a
+            routerLink="/users/registration"
+            class="rounded-[4px] py-2 text-center transition"
+            [class]="isRegister() ? 'bg-bs-pink text-white shadow-xs' : 'text-[#555555] hover:text-bs-pink'"
+          >
+            Sign Up
+          </a>
+        </div>
 
         @if (usePassword()) {
           <sc-password-panel (signedIn)="finish()" />
         } @else if (step() === 'phone') {
-          <p class="mt-2 text-center text-sm text-muted">
-            We'll text you a one-time code. No password needed.
+          <p class="mt-3 text-center text-xs text-muted">
+            {{
+              isRegister()
+                ? 'Sign up with your Bangladesh mobile number or email.'
+                : 'Enter your Bangladesh mobile number to receive a one-time code.'
+            }}
           </p>
-          <form class="mt-5 space-y-4" (submit)="$event.preventDefault(); sendCode()">
+          <form class="mt-4 space-y-4" (submit)="$event.preventDefault(); sendCode()">
+            @if (isRegister()) {
+              <label class="block">
+                <span class="label">Full Name</span>
+                <input
+                  class="input"
+                  autocomplete="name"
+                  placeholder="Full Name"
+                  maxlength="80"
+                  [value]="fullName()"
+                  (input)="fullName.set($any($event.target).value)"
+                />
+              </label>
+            }
             <label class="block">
               <span class="label">Mobile number</span>
-              <input
-                class="input"
-                type="tel"
-                inputmode="tel"
-                autocomplete="tel"
-                placeholder="01XXXXXXXXX"
-                maxlength="16"
-                [value]="phone()"
-                (input)="phone.set($any($event.target).value)"
-              />
+              <div class="flex">
+                <span
+                  class="inline-flex items-center rounded-l-[0.5rem] border border-r-0 border-field bg-[#f8f9fa] px-3 text-sm font-semibold text-ink"
+                  >+88</span
+                >
+                <input
+                  class="input rounded-l-none"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  placeholder="01XXXXXXXXX"
+                  maxlength="16"
+                  [value]="phone()"
+                  (input)="phone.set($any($event.target).value)"
+                />
+              </div>
             </label>
-            <button class="btn-primary w-full" [disabled]="busy()">
-              {{ busy() ? 'Sending…' : 'Send code' }}
+            <button
+              class="btn w-full rounded-[6px] bg-bs-pink text-white hover:bg-bs-hover"
+              [disabled]="busy()"
+            >
+              {{ busy() ? 'Sending…' : isRegister() ? 'Create Account' : 'Send code' }}
             </button>
           </form>
         } @else {
@@ -101,10 +146,16 @@ import { SocialButtonsComponent } from './social-buttons';
         }
         <button
           type="button"
-          class="btn-outline mt-6 w-full"
+          class="mt-4 w-full text-right text-xs font-semibold text-bs-pink underline"
           (click)="usePassword.set(!usePassword())"
         >
-          {{ usePassword() ? 'Use a one-time SMS code instead' : 'Use password instead' }}
+          {{
+            usePassword()
+              ? 'Use Phone OTP Instead'
+              : isRegister()
+                ? 'Or Use Email / Password for Sign Up'
+                : 'Or Use Email / Password to Login'
+          }}
         </button>
         <sc-social-buttons (signedIn)="finish()" />
         <p class="mt-6 text-center text-xs text-muted">
@@ -122,7 +173,9 @@ export class LoginPage {
   private readonly brand = inject(SettingsStore).brand;
 
   readonly returnUrl = input<string | undefined>();
+  readonly mode = input<'login' | 'register'>('login');
 
+  protected readonly isRegister = linkedSignal(() => this.mode() === 'register');
   protected readonly usePassword = signal(false);
   protected readonly step = signal<'phone' | 'code'>('phone');
   protected readonly phone = signal('');

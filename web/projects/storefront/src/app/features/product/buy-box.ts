@@ -1,4 +1,4 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -25,7 +25,6 @@ import { SettingsStore } from '../../core/settings.store';
 import { normalizeWhatsappNumber, whatsappLink } from '../../core/share-links';
 import { TPipe } from '../../core/t.pipe';
 import { WishlistStore } from '../../core/wishlist.store';
-import { PromisesComponent } from '../../layout/promises';
 import { IconComponent } from '../../shared/icon';
 import { InViewDirective } from '../../shared/in-view.directive';
 import { OptionChoice, OptionPickerComponent } from '../../shared/option-picker';
@@ -47,12 +46,10 @@ const LOW_STOCK = 5;
 @Component({
   selector: 'sc-buy-box',
   imports: [
-    NgTemplateOutlet,
     IconComponent,
     InViewDirective,
     OptionPickerComponent,
     OptionsDialogComponent,
-    PromisesComponent,
     QtyStepperComponent,
     ShareButtonsComponent,
     SizeChartDialogComponent,
@@ -176,7 +173,7 @@ export class BuyBoxComponent {
     if (!variant.in_stock || this.cart.busy()) return; // a second tap must not add it again
     const isAdded = await this.cart.add(variant.id, this.qty());
     this.waiting.set(null);
-    if (!isAdded || button !== 'product.buyNow') return;
+    if (!isAdded) return;
     this.cart.drawerOpen.set(false);
     void this.router.navigate(['/checkout']);
   }

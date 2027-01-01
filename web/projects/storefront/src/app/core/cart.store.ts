@@ -64,6 +64,16 @@ export class CartStore {
     );
   }
 
+  setVariant(itemId: number, variantId: number): Promise<boolean> {
+    return this.run(async () =>
+      this.apply(
+        await firstValueFrom(
+          this.api.patch<Cart>(`/cart/items/${itemId}`, { variant_id: variantId }),
+        ),
+      ),
+    );
+  }
+
   remove(itemId: number): Promise<boolean> {
     return this.run(async () =>
       this.apply(await firstValueFrom(this.api.delete<Cart>(`/cart/items/${itemId}`))),

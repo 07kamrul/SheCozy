@@ -112,6 +112,6 @@ describe('colours saved in admin', () => {
   );
 
   it('are stored in lower case so equal colours stay equal', () => {
-    expect(brandFromSettings({ color_button: '#9D2F5C' })).toEqual(DEFAULT_BRAND);
+    expect(brandFromSettings({ color_button: '#CF006B' })).toEqual(DEFAULT_BRAND);
   });
 });

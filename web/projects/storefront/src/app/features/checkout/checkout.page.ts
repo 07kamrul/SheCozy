@@ -10,28 +10,34 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
-import { Address, PaymentMethod } from '../../core/api.types';
-import { AuthStore } from '../../core/auth.store';
-import { CartStore } from '../../core/cart.store';
-import { TakaPipe } from '../../core/format';
-import { TPipe } from '../../core/t.pipe';
 import { AffiliateRef } from '../../core/affiliate-ref';
 import { Analytics } from '../../core/analytics.service';
 import { itemsFromCart } from '../../core/analytics-events';
+import { Address, Area, CartLine, PaymentMethod } from '../../core/api.types';
+import { AuthStore } from '../../core/auth.store';
+import { CartStore } from '../../core/cart.store';
+import { DeliveryStore } from '../../core/delivery.store';
+import { TakaPipe } from '../../core/format';
+import { I18nStore } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
-import { AccountService, OrderService } from '../../core/services';
+import { AccountService, LocationService, OrderService } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { AreaPickerComponent } from '../../shared/area-picker';
 import { IconComponent } from '../../shared/icon';
-import { OrderTotalsComponent } from '../../shared/order-totals';
-import { QtyStepperComponent } from '../../shared/qty-stepper';
 import { EmptyStateComponent } from '../../shared/state-views';
 import { AutofillBoxComponent } from './autofill-box';
 import { CheckoutErrors, localPhone, normalizePhone, validateCheckout } from './checkout.logic';
 import { OrderDraft, OrderPlacement } from './order-placement';
 import { OtpBoxComponent } from './otp-box';
 import { PaymentOptionsComponent, choiceBox } from './payment-options';
+import { findQuickAreas } from './quick-order';
 import { parseOrderText } from './smart-autofill';
+
+const SHIPPING_ZONES = [
+  { zone: 'outside_dhaka', labelEn: 'Outside Dhaka Delivery', labelBn: 'ঢাকা সিটির বাইরে ডেলিভারি' },
+  { zone: 'inside_dhaka', labelEn: 'Inside Dhaka Delivery', labelBn: 'ঢাকা সিটির ভিতরে ডেলিভারি' },
+] as const;
 
 @Component({
   selector: 'sc-checkout-page',
@@ -40,10 +46,8 @@ import { parseOrderText } from './smart-autofill';
     AutofillBoxComponent,
     EmptyStateComponent,
     IconComponent,
-    OrderTotalsComponent,
     OtpBoxComponent,
     PaymentOptionsComponent,
-    QtyStepperComponent,
     RouterLink,
     TakaPipe,
     TPipe,
@@ -56,33 +60,45 @@ export class CheckoutPage {
   private readonly auth = inject(AuthStore);
   private readonly orders = inject(OrderService);
   private readonly account = inject(AccountService);
+  private readonly locations = inject(LocationService);
+  private readonly delivery = inject(DeliveryStore);
   private readonly affiliateRef = inject(AffiliateRef);
   private readonly toasts = inject(Toasts);
+  protected readonly i18n = inject(I18nStore);
   protected readonly cart = inject(CartStore);
   protected readonly placement = inject(OrderPlacement);
   protected readonly box = choiceBox;
   protected readonly isLoggedIn = this.auth.isLoggedIn;
+  protected readonly shippingZones = SHIPPING_ZONES;
 
   protected readonly name = signal(this.auth.user()?.full_name ?? '');
   protected readonly phone = signal(localPhone(this.auth.user()?.phone));
   protected readonly email = signal(this.auth.user()?.email ?? '');
+  protected readonly zone = signal<string>('outside_dhaka');
   protected readonly areaId = signal<number | null>(null);
+  protected readonly showAreaPicker = signal(false);
   protected readonly addressLine = signal('');
   protected readonly landmark = signal('');
   protected readonly note = signal('');
   protected readonly method = signal<PaymentMethod>('cod');
   protected readonly savedAddressId = signal<number | null>(null);
   protected readonly couponDraft = signal('');
+  private readonly quickAreas = signal<Readonly<Record<string, number | null>>>({});
 
   protected readonly attempted = signal(false);
 
+  protected readonly effectiveAreaId = computed(() =>
+    this.showAreaPicker()
+      ? this.areaId()
+      : (this.areaId() ?? this.quickAreas()[this.zone()] ?? null),
+  );
   protected readonly normalizedPhone = computed(() => normalizePhone(this.phone()));
   protected readonly errors = computed<CheckoutErrors>(() =>
     validateCheckout({
       name: this.name(),
       phone: this.phone(),
       email: this.email(),
-      areaId: this.areaId(),
+      areaId: this.effectiveAreaId(),
       addressLine: this.addressLine(),
     }),
   );
@@ -94,7 +110,7 @@ export class CheckoutPage {
 
   protected readonly quote = rxResource({
     params: () => {
-      const area = this.areaId();
+      const area = this.effectiveAreaId();
       const c = this.cart.cart();
       if (!area || !c || c.items.length === 0) return undefined;
       return {
@@ -111,6 +127,7 @@ export class CheckoutPage {
 
   constructor() {
     inject(Seo).set('Checkout');
+    void findQuickAreas(this.locations).then((areas) => this.quickAreas.set(areas));
     const analytics = inject(Analytics);
     let checkoutTracked = false;
     effect(() => {
@@ -135,6 +152,68 @@ export class CheckoutPage {
     });
   }
 
+  protected selectZone(zone: string): void {
+    this.zone.set(zone);
+    this.savedAddressId.set(null);
+    this.areaId.set(null);
+  }
+
+  protected useZoneOf(area: Area): void {
+    const zone = this.delivery.zones().find(({ id }) => id === area.shipping_zone_id);
+    if (zone) this.zone.set(zone.code);
+  }
+
+  protected feeOf(zone: string): string {
+    return (
+      this.delivery.zones().find((z) => z.code === zone)?.base_fee ??
+      (zone === 'inside_dhaka' ? '70' : '120')
+    );
+  }
+
+  protected sizesFor(line: CartLine): string[] {
+    const seen = new Set<string>();
+    for (const v of line.sibling_variants ?? []) {
+      if (v.size) seen.add(v.size);
+    }
+    return [...seen];
+  }
+
+  protected colorsFor(line: CartLine): string[] {
+    const seen = new Set<string>();
+    for (const v of line.sibling_variants ?? []) {
+      if (v.color) seen.add(v.color);
+    }
+    return [...seen];
+  }
+
+  protected currentSize(line: CartLine): string {
+    return line.sibling_variants?.find((v) => v.id === line.variant_id)?.size ?? '';
+  }
+
+  protected currentColor(line: CartLine): string {
+    return line.sibling_variants?.find((v) => v.id === line.variant_id)?.color ?? '';
+  }
+
+  protected changeSize(line: CartLine, size: string): void {
+    const siblings = line.sibling_variants ?? [];
+    const curColor = this.currentColor(line);
+    const match =
+      siblings.find((v) => v.size === size && v.color === curColor && v.in_stock) ??
+      siblings.find((v) => v.size === size && v.in_stock) ??
+      siblings.find((v) => v.size === size);
+    if (match && match.id !== line.variant_id) void this.cart.setVariant(line.id, match.id);
+  }
+
+  protected changeColor(line: CartLine, color: string): void {
+    const siblings = line.sibling_variants ?? [];
+    const curSize = this.currentSize(line);
+    const match =
+      siblings.find((v) => v.color === color && v.size === curSize && v.in_stock) ??
+      siblings.find((v) => v.color === color && v.in_stock) ??
+      siblings.find((v) => v.color === color);
+    if (match && match.id !== line.variant_id) void this.cart.setVariant(line.id, match.id);
+  }
+
   protected useAddress(a: Address): void {
     this.savedAddressId.set(a.id);
     this.name.set(a.recipient_name);
@@ -147,6 +226,7 @@ export class CheckoutPage {
   protected useNewAddress(): void {
     this.savedAddressId.set(null);
     this.areaId.set(null);
+    this.showAreaPicker.set(true);
     this.addressLine.set('');
     this.landmark.set('');
   }
@@ -208,7 +288,7 @@ export class CheckoutPage {
         email: this.email().trim() || null,
       },
       address: {
-        area_id: this.areaId()!,
+        area_id: this.effectiveAreaId()!,
         address_line: this.addressLine().trim(),
         landmark: this.landmark().trim() || null,
       },

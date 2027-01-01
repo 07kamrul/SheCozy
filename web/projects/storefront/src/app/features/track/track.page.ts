@@ -83,7 +83,7 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as 
     } @else {
       <div class="container-sc max-w-lg py-10 sm:py-16">
         <form
-          class="card-soft space-y-4 p-6 sm:p-8"
+          class="space-y-4 rounded-[4px] border border-[#f0f0f3] bg-white p-6 shadow-sm sm:p-8"
           novalidate
           (submit)="$event.preventDefault(); track()"
         >

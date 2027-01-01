@@ -40,7 +40,6 @@ import { WishlistStore } from '../../core/wishlist.store';
 import { IconComponent } from '../../shared/icon';
 import { BreadcrumbComponent } from '../../shared/page-head';
 import { ProductRowComponent } from '../../shared/product-row';
-import { RecentlyViewedComponent } from '../../shared/recently-viewed';
 import { ErrorStateComponent } from '../../shared/state-views';
 import { NotFoundPage } from '../content/not-found.page';
 import { BuyBoxComponent } from './buy-box';
@@ -65,7 +64,6 @@ const NO_PHOTO: ProductImage = { id: 0, url: PLACEHOLDER_IMAGE, alt: null, color
     ProductQaComponent,
     ProductRowComponent,
     ProductTabsComponent,
-    RecentlyViewedComponent,
     TPipe,
     TopSellingComponent,
   ],

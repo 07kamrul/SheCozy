@@ -15,54 +15,55 @@ import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
 import { StructuredData, breadcrumbJsonLd, faqJsonLd } from '../../core/structured-data';
 import { TPipe } from '../../core/t.pipe';
-import { IconComponent } from '../../shared/icon';
 import { ErrorStateComponent } from '../../shared/state-views';
 import { faqsIn } from './faq-groups';
 
 @Component({
   selector: 'sc-faq-page',
-  imports: [ErrorStateComponent, IconComponent, RouterLink, TPipe],
+  imports: [ErrorStateComponent, RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-sc max-w-[52rem] py-6 lg:py-8">
-      <h1 class="page-title">{{ 'faq.title' | t }}</h1>
-      <p class="mt-1 mb-8 text-muted">{{ 'faq.about' | t }}</p>
-      @if (faqs.error()) {
-        <sc-error [message]="'faq.failed' | t" (retry)="faqs.reload()" />
-      } @else if (!faqs.hasValue()) {
-        <div class="space-y-3">
-          @for (i of [1, 2, 3, 4]; track i) {
-            <div class="skeleton h-16 rounded-card"></div>
+    <div class="container-sc max-w-5xl py-6 lg:py-8">
+      <div class="rounded-[4px] border border-[#f0f0f3] bg-white p-5 shadow-sm sm:p-8">
+        <h1 class="mb-2 border-b border-[#eeeeee] pb-3 text-2xl font-bold text-ink">
+          {{ 'faq.title' | t }}
+        </h1>
+        <p class="mb-6 text-sm text-muted">{{ 'faq.about' | t }}</p>
+        @if (faqs.error()) {
+          <sc-error [message]="'faq.failed' | t" (retry)="faqs.reload()" />
+        } @else if (!faqs.hasValue()) {
+          <div class="space-y-3">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="skeleton h-16 rounded-[4px]"></div>
+            }
+          </div>
+        } @else {
+          @for (group of groups(); track group.group) {
+            <section class="mb-7 last:mb-0">
+              <h2 class="mb-3 text-lg font-bold text-bs-pink first-letter:uppercase">
+                {{ group.group }}
+              </h2>
+              <div class="space-y-4">
+                @for (item of group.items; track item.id) {
+                  <div class="border-b border-[#f0f1f6] pb-4 last:border-b-0">
+                    <h3 class="text-[15px] font-bold text-ink">{{ item.question_en }}</h3>
+                    <div class="prose-sc mt-1.5 text-sm text-[#444444]" [innerHTML]="item.answer_en"></div>
+                  </div>
+                }
+              </div>
+            </section>
+          } @empty {
+            <p class="text-muted">{{ 'faq.empty' | t }}</p>
           }
-        </div>
-      } @else {
-        @for (group of groups(); track group.group) {
-          <section class="mb-8">
-            <h2 class="mb-3 text-2xl first-letter:uppercase">{{ group.group }}</h2>
-            <div class="space-y-3">
-              @for (item of group.items; track item.id) {
-                <details class="group rounded-card border border-line bg-brand-50 px-4 sm:px-5">
-                  <summary
-                    class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-base font-bold hover:text-brand-600 [&::-webkit-details-marker]:hidden"
-                  >
-                    {{ item.question_en }}
-                    <sc-icon
-                      name="chevron-down"
-                      class="size-5 shrink-0 text-brand-500 transition-transform group-open:rotate-180"
-                    />
-                  </summary>
-                  <div class="prose-sc pb-2 text-sm" [innerHTML]="item.answer_en"></div>
-                </details>
-              }
-            </div>
-          </section>
-        } @empty {
-          <p class="text-muted">{{ 'faq.empty' | t }}</p>
         }
-      }
-      <div class="card-soft mt-8 flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
-        <h2 class="card-title text-base">{{ 'faq.more' | t }}</h2>
-        <a routerLink="/contact" class="btn-primary">{{ 'faq.contact' | t }}</a>
+        <div
+          class="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[6px] border border-[#f8bbd0] bg-[#fff8fb] p-4 sm:p-5"
+        >
+          <h2 class="text-base font-bold text-ink">{{ 'faq.more' | t }}</h2>
+          <a routerLink="/contact" class="btn rounded-[4px] bg-bs-pink text-white hover:bg-bs-hover">{{
+            'faq.contact' | t
+          }}</a>
+        </div>
       </div>
     </div>
   `,

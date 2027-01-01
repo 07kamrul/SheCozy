@@ -32,33 +32,36 @@ import { defaultSizeChart } from './default-size-chart';
     >
       <div class="absolute inset-0 bg-ink/50" (click)="closed.emit()"></div>
       <div
-        class="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-lg bg-white p-5 sm:rounded-lg sm:p-7"
+        class="relative max-h-[90dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-[12px] bg-white shadow-xl sm:rounded-[12px]"
       >
-        <button
-          type="button"
-          class="icon-btn absolute right-2 top-2"
-          [attr.aria-label]="'common.close' | t"
-          (click)="closed.emit()"
-        >
-          <sc-icon name="x" class="size-6" />
-        </button>
-        <h2 id="size-chart-title" class="pr-10 text-2xl leading-tight sm:text-3xl">
-          {{ chart()?.name || ('sizeChart.title' | t) }}
-        </h2>
+        <div class="flex items-center justify-between bg-bs-modal px-5 py-3.5 text-white">
+          <h2 id="size-chart-title" class="text-[17px] font-bold text-white">
+            {{ chart()?.name || 'Size Guide / সাইজ চার্ট (Inch)' }}
+          </h2>
+          <button
+            type="button"
+            class="flex size-8 items-center justify-center rounded-full text-white/90 transition hover:bg-white/20 hover:text-white"
+            [attr.aria-label]="'common.close' | t"
+            (click)="closed.emit()"
+          >
+            <sc-icon name="x" class="size-5" />
+          </button>
+        </div>
 
+        <div class="p-5 sm:p-6">
         @if (tabs().length > 1) {
           <div
             scTabList
             role="tablist"
-            class="mt-5 flex gap-1 rounded-full bg-brand-50 p-1"
+            class="flex gap-1 rounded-[8px] bg-[#f8f9fa] p-1"
             aria-labelledby="size-chart-title"
           >
             @for (item of tabs(); track item.title; let i = $index) {
               <button
                 type="button"
                 role="tab"
-                class="min-h-10 flex-1 rounded-full px-2 text-sm font-semibold transition"
-                [class]="i === open() ? 'bg-brand-500 text-white' : 'hover:text-brand-600'"
+                class="min-h-9 flex-1 rounded-[6px] px-2 text-sm font-semibold transition"
+                [class]="i === open() ? 'bg-bs-modal text-white shadow-xs' : 'text-ink hover:text-bs-modal'"
                 [id]="'size-tab-' + i"
                 aria-controls="size-panel"
                 [attr.aria-selected]="i === open()"
@@ -74,12 +77,12 @@ import { defaultSizeChart } from './default-size-chart';
         @if (tab(); as table) {
           <div
             id="size-panel"
-            class="mt-4 overflow-x-auto rounded-lg border border-line"
+            class="mt-4 overflow-x-auto rounded-[8px] border border-[#f8bbd0]"
             [attr.role]="tabs().length > 1 ? 'tabpanel' : null"
             [attr.aria-labelledby]="tabs().length > 1 ? 'size-tab-' + open() : null"
           >
             <table class="w-full text-center text-sm">
-              <thead class="bg-brand-50">
+              <thead class="bg-[#fff0f5] text-[#c2185b]">
                 <tr>
                   <th scope="col" class="px-2 py-3 font-semibold">{{ 'sizeChart.size' | t }}</th>
                   @for (column of table.columns; track $index) {
@@ -87,14 +90,14 @@ import { defaultSizeChart } from './default-size-chart';
                   }
                 </tr>
               </thead>
-              <tbody class="divide-y divide-line">
+              <tbody class="divide-y divide-[#f0f1f6]">
                 @for (row of table.rows; track $index) {
                   <tr>
                     @for (cell of row; track $index) {
                       @if ($first) {
-                        <th scope="row" class="px-2 py-3 font-semibold">{{ cell }}</th>
+                        <th scope="row" class="px-2 py-2.5 font-semibold text-ink">{{ cell }}</th>
                       } @else {
-                        <td class="px-2 py-3 tabular-nums">{{ cell }}</td>
+                        <td class="px-2 py-2.5 tabular-nums text-[#444444]">{{ cell }}</td>
                       }
                     }
                   </tr>
@@ -110,11 +113,12 @@ import { defaultSizeChart } from './default-size-chart';
           {{ 'sizeChart.tip' | t }}
           <a
             routerLink="/page/size-guide"
-            class="font-semibold text-brand-600 underline underline-offset-4"
+            class="font-semibold text-bs-modal underline underline-offset-4"
             (click)="closed.emit()"
             >{{ 'sizeChart.howTo' | t }}</a
           >
         </p>
+        </div>
       </div>
     </div>
   `,

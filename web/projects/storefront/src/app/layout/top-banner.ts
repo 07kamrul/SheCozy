@@ -19,7 +19,7 @@ const PROMISED = [
   { value: 'bkash', label: 'pay.bkash' },
 ] as const;
 
-/** Dismissible announcement strip on plum, above the header. */
+/** Dismissible scrolling bilingual marquee announcement bar, matching brashopbd.com. */
 @Component({
   selector: 'sc-top-banner',
   imports: [IconComponent, TPipe],
@@ -27,20 +27,23 @@ const PROMISED = [
   template: `
     @if (!dismissed()) {
       <div
-        class="relative bg-plum text-white [&_:focus-visible]:outline-white"
+        class="relative flex h-[36px] items-center overflow-hidden bg-linear-to-r from-bs-cta via-bs-pink to-bs-cta-end text-white [&_:focus-visible]:outline-white lg:h-[35px]"
         role="region"
         [attr.aria-label]="'banner.label' | t"
       >
-        <div class="container-sc flex min-h-9 items-center justify-center pr-12 text-center">
-          <p class="py-2 text-xs font-bold">{{ 'banner.promo' | t: { pay: pay() } }}</p>
+        <div class="w-full overflow-hidden pr-9">
+          <div class="bs-marquee-track items-center gap-10 text-[13.5px] font-medium tracking-[0.3px]">
+            <span class="px-4">{{ marqueeText() }}</span>
+            <span class="px-4" aria-hidden="true">{{ marqueeText() }}</span>
+          </div>
         </div>
         <button
           type="button"
-          class="absolute right-1 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full transition hover:bg-white/15"
+          class="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-black/80 transition hover:bg-white/20 hover:text-white"
           [attr.aria-label]="'banner.dismiss' | t"
           (click)="dismiss()"
         >
-          <sc-icon name="x" class="size-4" />
+          <sc-icon name="x" class="size-3.5" />
         </button>
       </div>
     }
@@ -57,6 +60,12 @@ export class TopBannerComponent {
     const promised = PROMISED.filter(({ value }) => available.includes(value));
     return this.i18n.list(promised.map(({ label }) => this.i18n.t(label)));
   });
+  protected readonly marqueeText = computed(
+    () =>
+      'Cash on Delivery  •  100% Confidential Packaging  •  📷 Search by Image Available  •  ⚡ Order in 1 Click  •  ' +
+      'ক্যাশ অন ডেলিভারি  •  ১০০% গোপনীয় প্যাকেজিং  •  📷 ছবি দিয়ে সার্চ করুন  •  ⚡ ১ ক্লিকেই অর্ডার করুন  •  ' +
+      this.i18n.t('banner.promo', { pay: this.pay() }),
+  );
 
   protected dismiss(): void {
     this.dismissed.set(true);

@@ -3,8 +3,8 @@ import { isBrandImage } from '../../core/brand';
 import { ProductQuery, SortKey } from '../../core/services';
 import { IconName, isIconName } from '../../shared/icon';
 
-const LIST_LIMIT = 10;
-const MORE_TO_LOVE_LIMIT = 20;
+const LIST_LIMIT = 12;
+const MORE_TO_LOVE_LIMIT = 60;
 const PRODUCT_TYPES: readonly HomeSection['type'][] = [
   'product_grid',
   'product_carousel',
@@ -21,36 +21,64 @@ export interface MomentTile {
   image_url: string | null;
 }
 
-/** Shown until an admin has set up the home page. */
+const CATEGORY_SHOWCASES: readonly [string, string, string][] = [
+  ['padded-bra', 'Padded Bra', 'প্যাডেড ব্রা'],
+  ['tops', 'Tops', 'টপস'],
+  ['strapless-bra', 'Strapless Bra', 'স্ট্র্যাপলেস ব্রা'],
+  ['push-up-bra', 'Push Up Bra', 'পুশ আপ ব্রা'],
+  ['silicon-bra', 'Silicon Bra', 'সিলিকন ব্রা'],
+  ['minimizer-bra', 'Minimizer Bra', 'মিনিমাইজার ব্রা'],
+  ['sports-bra', 'Sports Bra', 'স্পোর্টস ব্রা'],
+  ['nursing-bra', 'Nursing Bra', 'নার্সিং ব্রা'],
+  ['bra-panty-set', 'Bra Panty Set', 'ব্রা প্যান্টি সেট'],
+  ['panty', 'Panty', 'প্যান্টি'],
+  ['nightwear', 'Nightwear', 'নাইটওয়্যার'],
+  ['intimate-outfit', 'Intimate Outfit', 'ইন্টিমেট আউটফিট'],
+  ['bikini-set', 'Bikini Set', 'বিকিনি সেট'],
+  ['cotton-bra', 'Cotton Bra', 'কটন ব্রা'],
+  ['shapewear', 'Shapewear', 'শেপওয়্যার'],
+  ['stocking', 'Stocking', 'স্টকিং'],
+  ['body-suit', 'Body Suit', 'বডি স্যুট'],
+  ['accessories', 'Accessories', 'অ্যাক্সেসরিজ'],
+];
+
+/** Exact brashopbd.com homepage sequence: Top Categories, More to Love, New Arrival, Featured Products, and 18 Category Showcases. */
 export const DEFAULT_SECTIONS: readonly HomeSection[] = [
   {
     id: -1,
-    type: 'product_carousel',
-    title_en: 'New Arrivals',
-    title_bn: 'নতুন এসেছে',
-    config: { sort: 'newest', limit: 12 },
-  },
-  {
-    id: -2,
-    type: 'product_carousel',
-    title_en: 'Trending',
-    title_bn: 'এখন জনপ্রিয়',
-    config: { sort: 'best_selling', sold: true, limit: 12 },
-  },
-  {
-    id: -3,
     type: 'category_tiles',
-    title_en: 'Shop by Style',
-    title_bn: 'স্টাইল অনুযায়ী কিনুন',
+    title_en: 'Top Categories',
+    title_bn: 'টপ ক্যাটাগরি',
     config: {},
   },
   {
-    id: -4,
+    id: -2,
     type: 'more_to_love',
     title_en: 'More to Love',
     title_bn: 'আরও দেখুন',
-    config: { sort: 'newest', limit: 12 },
+    config: { sort: 'newest', limit: MORE_TO_LOVE_LIMIT },
   },
+  {
+    id: -3,
+    type: 'product_grid',
+    title_en: 'New Arrival',
+    title_bn: 'নতুন এসেছে',
+    config: { sort: 'newest', limit: LIST_LIMIT },
+  },
+  {
+    id: -4,
+    type: 'product_grid',
+    title_en: 'Featured Products',
+    title_bn: 'ফিচার্ড প্রোডাক্টস',
+    config: { sort: 'best_selling', limit: LIST_LIMIT },
+  },
+  ...CATEGORY_SHOWCASES.map(([slug, title_en, title_bn], idx) => ({
+    id: -(idx + 5),
+    type: 'product_grid' as const,
+    title_en,
+    title_bn,
+    config: { category: slug, sort: 'newest', limit: LIST_LIMIT },
+  })),
 ];
 
 export const showsProducts = (section: HomeSection): boolean =>

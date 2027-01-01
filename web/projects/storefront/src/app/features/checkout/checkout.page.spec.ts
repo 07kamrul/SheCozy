@@ -75,8 +75,13 @@ describe('CheckoutPage', () => {
       dt.textContent!.replace(/\s+/g, ' ').trim(),
     );
 
-  it('names the costs in the chosen language before and after the area is known', async () => {
-    expect(costs()).toEqual(['সাবটোটাল']);
+  it('names the costs in Bangla before and after the area is known', async () => {
+    expect(costs()).toEqual(['সাব-টোটাল', 'ডেলিভারি চার্জ']);
+    const toggle = [...root().querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Select specific delivery area'),
+    ) as HTMLButtonElement;
+    toggle.click();
+    await fixture.whenStable();
     for (const value of ['1', '11', '111']) {
       const list = [...root().querySelectorAll('sc-area-picker select')].find(
         (select) => !(select as HTMLSelectElement).value,
@@ -85,7 +90,7 @@ describe('CheckoutPage', () => {
       list.dispatchEvent(new Event('change'));
       await fixture.whenStable();
     }
-    expect(costs()).toEqual(['সাবটোটাল', 'ডেলিভারি (Inside Dhaka)', 'সর্বমোট']);
+    expect(costs()).toEqual(['সাব-টোটাল', 'ডেলিভারি চার্জ', 'টোটাল']);
   });
 });
 

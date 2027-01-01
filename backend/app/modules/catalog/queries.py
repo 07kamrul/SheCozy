@@ -214,6 +214,7 @@ def _selection_filters(query: ProductQuery, min_price: Any) -> list[Any]:
 def _apply_sort(stmt: Select[Any], sort: str, min_price: Any) -> Select[Any]:
     order = {
         "newest": [Product.published_at.desc().nulls_last(), Product.id.desc()],
+        "oldest": [Product.published_at.asc().nulls_last(), Product.id.asc()],
         "price_asc": [min_price.c.min_price.asc(), Product.id.desc()],
         "price_desc": [min_price.c.min_price.desc(), Product.id.desc()],
         "best_selling": [Product.sold_count.desc(), Product.id.desc()],

@@ -19,25 +19,30 @@ import { appendUnique, hasMore } from './load-more';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!page() || items().length) {
-      <section class="container-sc mt-12" [attr.aria-label]="title()">
-        <sc-section-head [title]="title()" />
-        <sc-product-grid [products]="items()" [loading]="!page()" [dense]="false" />
-        @if (isLoadingMore()) {
-          <!-- Reserve the next page's space so the footer doesn't jump (CLS). -->
-          <sc-product-grid class="mt-3 block sm:mt-4" [loading]="true" [dense]="false" />
-        }
-        @if (canLoadMore()) {
-          <div class="mt-9 flex justify-center">
-            <button
-              type="button"
-              class="btn-outline min-w-52"
-              [disabled]="isLoadingMore()"
-              (click)="loadMore()"
-            >
-              {{ (isLoadingMore() ? 'common.loading' : 'home.loadMore') | t }}
-            </button>
-          </div>
-        }
+      <section class="container-sc mt-4" [attr.aria-label]="title()">
+        <div class="rounded-[4px] bg-white px-2.5 py-4 shadow-sm md:px-4 md:py-3.5">
+          <sc-section-head
+            [title]="title()"
+            link="/shop"
+            [linkText]="i18n.locale() === 'bn' ? 'আরও দেখুন' : 'SEE MORE'"
+          />
+          <sc-product-grid [products]="items()" [loading]="!page()" [expected]="12" />
+          @if (isLoadingMore()) {
+            <sc-product-grid class="mt-2.5 block" [loading]="true" [expected]="12" />
+          }
+          @if (canLoadMore()) {
+            <div class="mt-6 flex justify-center">
+              <button
+                type="button"
+                class="btn rounded-[4px] border border-bs-pink bg-white px-8 text-bs-pink hover:bg-bs-pink hover:text-white"
+                [disabled]="isLoadingMore()"
+                (click)="loadMore()"
+              >
+                {{ (isLoadingMore() ? 'common.loading' : 'home.loadMore') | t }}
+              </button>
+            </div>
+          }
+        </div>
       </section>
     }
   `,

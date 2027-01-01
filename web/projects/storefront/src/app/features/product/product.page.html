@@ -5,74 +5,93 @@
     <sc-error [message]="errorText()" (retry)="product.reload()" />
   </div>
 } @else if (p(); as prod) {
-  <div class="container-sc pt-1 sm:pt-4">
+  <div class="container-sc py-4">
     <sc-breadcrumb [trail]="trail()" [current]="name()" />
-    <div class="mt-1 grid gap-5 sm:mt-3 md:grid-cols-2 md:gap-8">
-      <sc-product-gallery
-        class="min-w-0 md:sticky md:top-28 md:self-start"
-        [photos]="photos()"
-        [name]="name()"
-        [videoUrl]="prod.video_url"
-      >
-        <button
-          type="button"
-          class="flex size-12 items-center justify-center rounded-full bg-white/90 shadow-md transition hover:text-brand-500 active:scale-90 md:hidden"
-          [class.text-brand-400]="isSaved()"
-          [attr.aria-label]="(isSaved() ? 'card.unsave' : 'card.save') | t: { name: name() }"
-          [attr.aria-pressed]="isSaved()"
-          (click)="toggleWishlist(prod)"
+
+    <!-- Top White Card: Gallery Left (5/12) + Buy Box Right (7/12) -->
+    <div class="mt-2 rounded-[4px] border border-[#f0f0f3] bg-white p-3.5 shadow-sm lg:p-6">
+      <div class="grid gap-6 lg:grid-cols-12 lg:gap-8">
+        <sc-product-gallery
+          class="min-w-0 lg:col-span-5 lg:sticky lg:top-24 lg:self-start"
+          [photos]="photos()"
+          [name]="name()"
+          [videoUrl]="prod.video_url"
         >
-          <sc-icon name="heart" [filled]="isSaved()" class="size-6" />
-        </button>
-      </sc-product-gallery>
-      <sc-buy-box
-        class="min-w-0"
-        [product]="prod"
-        [(selection)]="selection"
-        (showReviews)="openReviews()"
-      />
+          <button
+            type="button"
+            class="flex size-10 items-center justify-center rounded-full bg-white/90 shadow-md transition hover:text-bs-pink active:scale-90 md:hidden"
+            [class.text-bs-pink]="isSaved()"
+            [attr.aria-label]="(isSaved() ? 'card.unsave' : 'card.save') | t: { name: name() }"
+            [attr.aria-pressed]="isSaved()"
+            (click)="toggleWishlist(prod)"
+          >
+            <sc-icon name="heart" [filled]="isSaved()" class="size-5" />
+          </button>
+        </sc-product-gallery>
+        <sc-buy-box
+          class="min-w-0 lg:col-span-7"
+          [product]="prod"
+          [(selection)]="selection"
+          (showReviews)="openReviews()"
+        />
+      </div>
     </div>
 
-    <div
-      class="mt-12 border-t border-line pt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:items-start lg:gap-14"
-    >
-      <div class="min-w-0">
-        <div #details class="scroll-mt-24 lg:scroll-mt-36">
-          <sc-product-tabs [product]="prod" [(tab)]="tab" />
-        </div>
-        <sc-product-qa [slug]="prod.slug" />
-      </div>
-      <aside class="hidden lg:sticky lg:top-36 lg:block">
+    <!-- Lower 2-Column Layout: Left Sidebar (Top Selling) + Right Main (Tabs, Related, Queries) -->
+    <div class="mt-5 grid gap-5 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:items-start">
+      <aside class="order-2 lg:order-1 lg:sticky lg:top-24">
         @defer (on viewport) {
           <sc-top-selling [excludeId]="prod.id" />
         } @placeholder {
-          <div class="h-96"></div>
+          <div class="h-96 rounded-[4px] bg-white"></div>
         }
       </aside>
-    </div>
 
-    @defer (on viewport; hydrate on viewport) {
-      @if (alsoLike().length) {
-        <section class="mt-14 sm:mt-20" aria-labelledby="also-like-heading">
-          <h2 id="also-like-heading" class="section-title">{{ 'product.youMayLike' | t }}</h2>
-          <sc-product-row [products]="alsoLike()" [label]="'product.youMayLike' | t" />
-        </section>
-      }
-    } @placeholder {
-      <div class="mt-14 h-80 sm:mt-20"></div>
-    }
-    <sc-recently-viewed [excludeId]="prod.id" />
+      <div class="order-1 min-w-0 space-y-5 lg:order-2">
+        <div
+          #details
+          class="scroll-mt-24 rounded-[4px] border border-[#f0f0f3] bg-white px-4 shadow-sm lg:scroll-mt-32 lg:px-6"
+        >
+          <sc-product-tabs [product]="prod" [(tab)]="tab" />
+        </div>
+
+        @defer (on viewport; hydrate on viewport) {
+          @if (alsoLike().length) {
+            <section
+              class="rounded-[4px] border border-[#f0f0f3] bg-white p-4 shadow-sm lg:p-5"
+              aria-labelledby="also-like-heading"
+            >
+              <div class="mb-3 border-b border-[#e5e7eb]">
+                <h2
+                  id="also-like-heading"
+                  class="-mb-px inline-block border-b-2 border-bs-pink pb-2 text-[16px] font-bold text-ink"
+                >
+                  {{ 'product.youMayLike' | t }}
+                </h2>
+              </div>
+              <sc-product-row [products]="alsoLike()" [label]="'product.youMayLike' | t" />
+            </section>
+          }
+        } @placeholder {
+          <div class="h-72 rounded-[4px] bg-white"></div>
+        }
+
+        <div class="rounded-[4px] border border-[#f0f0f3] bg-white p-4 shadow-sm lg:p-6">
+          <sc-product-qa [slug]="prod.slug" />
+        </div>
+      </div>
+    </div>
   </div>
 } @else {
-  <div class="container-sc pt-1 sm:pt-4" aria-hidden="true">
+  <div class="container-sc py-4" aria-hidden="true">
     <div class="skeleton my-1.5 h-5 w-48"></div>
-    <div class="mt-1 grid gap-5 sm:mt-3 md:grid-cols-2 md:gap-8">
-      <div class="skeleton -mx-4 aspect-[3/4] rounded-none sm:mx-0 sm:rounded-lg"></div>
-      <div class="space-y-4">
-        <div class="skeleton h-10 w-3/4"></div>
-        <div class="skeleton h-8 w-1/3"></div>
+    <div class="mt-2 grid gap-6 rounded-[4px] bg-white p-5 shadow-sm lg:grid-cols-12">
+      <div class="skeleton aspect-square rounded-[4px] lg:col-span-5"></div>
+      <div class="space-y-4 lg:col-span-7">
+        <div class="skeleton h-8 w-3/4"></div>
+        <div class="skeleton h-7 w-1/3"></div>
         <div class="skeleton h-24"></div>
-        <div class="skeleton h-12 rounded-full"></div>
+        <div class="skeleton h-11 rounded-[4px]"></div>
       </div>
     </div>
   </div>

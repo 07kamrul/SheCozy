@@ -34,22 +34,28 @@ import { NotFoundPage } from './not-found.page';
     } @else if (page.hasValue()) {
       <article>
         @let p = page.value();
-        <div class="container-sc max-w-[52rem] py-6 lg:py-8">
-          @if (slug() === 'about-us') {
-            <header
-              class="mb-8 grid items-center gap-6 rounded-xl border border-line bg-linear-to-br from-brand-100 via-white to-brand-100 p-5 sm:grid-cols-2 sm:p-8"
-            >
-              <h1 class="text-4xl lg:text-5xl">{{ i18n.pick(p.title_en, p.title_bn) }}</h1>
-              <img
-                [src]="hero"
-                alt=""
-                class="aspect-4/3 w-full rounded-card border border-line object-cover"
-              />
-            </header>
-          } @else {
-            <h1 class="page-title mb-6">{{ i18n.pick(p.title_en, p.title_bn) }}</h1>
-          }
-          <div class="prose-sc text-base" [innerHTML]="i18n.pick(p.content_en, p.content_bn)"></div>
+        <div class="container-sc max-w-5xl py-6 lg:py-8">
+          <div class="rounded-[4px] border border-[#f0f0f3] bg-white p-5 shadow-sm sm:p-8">
+            @if (slug() === 'about-us') {
+              <header
+                class="mb-6 grid items-center gap-6 rounded-[8px] border border-[#f8bbd0] bg-[#fff8fb] p-5 sm:grid-cols-2 sm:p-7"
+              >
+                <h1 class="text-3xl font-bold text-ink lg:text-4xl">
+                  {{ i18n.pick(p.title_en, p.title_bn) }}
+                </h1>
+                <img
+                  [src]="hero"
+                  alt=""
+                  class="aspect-4/3 w-full rounded-[6px] border border-[#f0f0f3] object-cover"
+                />
+              </header>
+            } @else {
+              <h1 class="mb-6 border-b border-[#eeeeee] pb-3 text-2xl font-bold text-ink">
+                {{ i18n.pick(p.title_en, p.title_bn) }}
+              </h1>
+            }
+            <div class="prose-sc text-[15px]" [innerHTML]="i18n.pick(p.content_en, p.content_bn)"></div>
+          </div>
         </div>
       </article>
     } @else {

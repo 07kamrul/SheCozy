@@ -38,106 +38,130 @@ const PAGE_SIZE = 12;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-sc flex flex-wrap items-end justify-between gap-4 pt-6 lg:pt-8">
-      <div>
-        <h1 class="page-title">{{ 'blog.title' | t }}</h1>
-        <p class="mt-1 text-muted">{{ 'blog.about' | t }}</p>
-      </div>
-      <form
-        class="flex w-full max-w-md gap-2"
-        role="search"
-        (submit)="search($event, searchBox.value)"
-      >
-        <input
-          #searchBox
-          type="search"
-          class="input min-w-0 flex-1 rounded-full"
-          [attr.aria-label]="'blog.searchPlaceholder' | t"
-          [placeholder]="'blog.searchPlaceholder' | t"
-          [value]="activeQuery() ?? ''"
-        />
-        <button type="submit" class="btn-primary shrink-0">{{ 'blog.search' | t }}</button>
-      </form>
-    </div>
-    <div class="container-sc pt-6">
-      @if (categories().length) {
-        <div
-          class="no-scrollbar -mx-4 mb-7 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
-          role="group"
-          [attr.aria-label]="'blog.topics' | t"
-        >
-          @for (topic of topics(); track topic.slug) {
-            @let isOpen = activeCategory() === topic.slug;
-            <button
-              type="button"
-              class="chip"
-              [class]="isOpen ? 'border-brand-500 bg-brand-500 text-white hover:text-white' : ''"
-              [attr.aria-pressed]="isOpen"
-              (click)="selectCategory(topic.slug)"
+    <div class="min-h-[80vh] bg-bs-blog-bg pb-12 pt-6 lg:pt-8">
+      <div class="container-sc">
+        <!-- Topic pills + Pill Search Bar matching brashopbd.com /blog -->
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+          @if (categories().length) {
+            <div
+              class="no-scrollbar flex gap-2 overflow-x-auto sm:flex-wrap"
+              role="group"
+              [attr.aria-label]="'blog.topics' | t"
             >
-              {{ topic.name }}
-            </button>
-          }
-        </div>
-      }
-
-      @if (posts.error()) {
-        <sc-error [message]="'blog.failed' | t" (retry)="posts.reload()" />
-      } @else if (!posts.hasValue()) {
-        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          @for (i of [1, 2, 3]; track i) {
-            <div class="skeleton h-96 rounded-card"></div>
-          }
-        </div>
-      } @else if (posts.value().items.length === 0) {
-        <sc-empty
-          icon="book-open"
-          [title]="'blog.none' | t"
-          [text]="(activeCategory() || activeQuery() ? 'blog.noneMatch' : 'blog.noneYet') | t"
-        />
-      } @else {
-        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          @for (p of posts.value().items; track p.id) {
-            <a
-              [routerLink]="['/blog', p.slug]"
-              class="card group flex flex-col overflow-hidden transition hover:shadow-md"
-            >
-              <img
-                [src]="p.cover_url || placeholder"
-                [alt]="p.title"
-                class="aspect-video w-full bg-brand-50 object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                loading="lazy"
-              />
-              <div class="relative flex flex-1 flex-col bg-white p-5 sm:p-6">
-                @if (p.published_at) {
-                  <p class="text-xs font-bold text-brand-500">
-                    {{ p.published_at | date: 'd MMM y' }}
-                  </p>
-                }
-                <h2
-                  class="mt-1 line-clamp-2 font-sans text-xl leading-snug font-bold group-hover:text-brand-600"
+              @for (topic of topics(); track topic.slug) {
+                @let isOpen = activeCategory() === topic.slug;
+                <button
+                  type="button"
+                  class="inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-xs font-bold transition"
+                  [class]="
+                    isOpen
+                      ? 'border-bs-cta bg-bs-cta text-white'
+                      : 'border-[#efe7ed] bg-white text-[#444444] hover:border-bs-cta hover:text-bs-cta'
+                  "
+                  [attr.aria-pressed]="isOpen"
+                  (click)="selectCategory(topic.slug)"
                 >
-                  {{ p.title }}
-                </h2>
-                @if (p.excerpt) {
-                  <p class="mt-2 line-clamp-3 text-sm text-muted">{{ p.excerpt }}</p>
-                }
-                <span
-                  class="mt-auto inline-flex items-center gap-1 pt-4 text-xs font-bold text-brand-500"
-                  >{{ 'blog.read' | t }} <sc-icon name="arrow-right" class="size-3.5"
-                /></span>
-              </div>
-            </a>
+                  {{ topic.name }}
+                </button>
+              }
+            </div>
+          } @else {
+            <h1 class="text-2xl font-bold text-ink">{{ 'blog.title' | t }}</h1>
           }
+
+          <form
+            class="flex w-full max-w-xs gap-2"
+            role="search"
+            (submit)="search($event, searchBox.value)"
+          >
+            <input
+              #searchBox
+              type="search"
+              class="input h-9 min-w-0 flex-1 rounded-full border-[#efe7ed] bg-white px-4 text-xs"
+              [attr.aria-label]="'blog.searchPlaceholder' | t"
+              placeholder="Search articles..."
+              [value]="activeQuery() ?? ''"
+            />
+            <button
+              type="submit"
+              class="btn h-9 shrink-0 rounded-full bg-bs-cta px-4 text-xs text-white hover:bg-bs-hover"
+            >
+              {{ 'blog.search' | t }}
+            </button>
+          </form>
         </div>
-        <sc-pagination
-          class="mt-8 block"
-          [page]="currentPage()"
-          [total]="posts.value().meta.total"
-          [limit]="pageSize"
-          (pageChange)="goTo($event)"
-        />
-      }
+
+        @if (posts.error()) {
+          <sc-error [message]="'blog.failed' | t" (retry)="posts.reload()" />
+        } @else if (!posts.hasValue()) {
+          <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            @for (i of [1, 2, 3]; track i) {
+              <div class="skeleton h-44 rounded-[12px]"></div>
+            }
+          </div>
+        } @else if (posts.value().items.length === 0) {
+          <sc-empty
+            icon="book-open"
+            [title]="'blog.none' | t"
+            [text]="(activeCategory() || activeQuery() ? 'blog.noneMatch' : 'blog.noneYet') | t"
+          />
+        } @else {
+          <!-- 3-Column Horizontal Cards (.bs-hz-card): 45% square image left + pink badge, date, title, excerpt, Read Article right -->
+          <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            @for (p of posts.value().items; track p.id) {
+              <a
+                [routerLink]="['/blog', p.slug]"
+                class="group flex overflow-hidden rounded-[12px] border border-[#efe7ed] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)] transition duration-200 hover:-translate-y-[3px] hover:border-[#f7c6dc] hover:shadow-md"
+              >
+                <div class="relative w-[45%] shrink-0 overflow-hidden bg-[#f8f9fa]">
+                  <img
+                    [src]="p.cover_url || placeholder"
+                    [alt]="p.title"
+                    class="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="flex min-w-0 flex-1 flex-col p-3.5 sm:p-4">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    @if (p.category_name) {
+                      <span
+                        class="rounded-full bg-[#fde6f0] px-2 py-0.5 text-[10px] font-bold text-bs-cta"
+                        >{{ p.category_name }}</span
+                      >
+                    }
+                    @if (p.published_at) {
+                      <span class="text-[11px] text-[#777777]">
+                        {{ p.published_at | date: 'd MMM y' }}
+                      </span>
+                    }
+                  </div>
+                  <h2
+                    class="mt-1.5 line-clamp-2 font-sans text-[14px] font-bold leading-snug text-ink group-hover:text-bs-cta"
+                  >
+                    {{ p.title }}
+                  </h2>
+                  @if (p.excerpt) {
+                    <p class="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-[#666666]">
+                      {{ p.excerpt }}
+                    </p>
+                  }
+                  <span
+                    class="mt-auto inline-flex items-center gap-1 pt-2.5 text-[11.5px] font-bold text-bs-cta"
+                    >Read Article <sc-icon name="arrow-right" class="size-3"
+                  /></span>
+                </div>
+              </a>
+            }
+          </div>
+          <sc-pagination
+            class="mt-8 block"
+            [page]="currentPage()"
+            [total]="posts.value().meta.total"
+            [limit]="pageSize"
+            (pageChange)="goTo($event)"
+          />
+        }
+      </div>
     </div>
   `,
 })

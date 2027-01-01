@@ -44,34 +44,32 @@ import { unitKey } from './unit';
       >
         <div class="absolute inset-0 bg-ink/50" (click)="store.close()"></div>
         <div
-          class="relative max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-lg bg-white sm:rounded-lg"
+          class="relative max-h-[92dvh] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-t-[8px] bg-white shadow-xl sm:rounded-[8px]"
         >
           <button
             type="button"
-            class="icon-btn absolute right-2 top-2 z-10 bg-white/90"
+            class="icon-btn absolute right-2 top-2 z-10 size-9 bg-white/90"
             [attr.aria-label]="'common.close' | t"
             (click)="store.close()"
           >
-            <sc-icon name="x" class="size-6" />
+            <sc-icon name="x" class="size-5" />
           </button>
 
-          <div
-            class="grid grid-cols-[6.5rem_1fr] gap-x-4 gap-y-5 p-5 sm:grid-cols-[15rem_1fr] sm:gap-x-7 sm:p-6"
-          >
-            <div class="sm:row-span-2">
-              <div class="aspect-[3/4] overflow-hidden rounded-md bg-brand-50">
-                <img [src]="photo().url" [alt]="name()" class="size-full object-cover" />
-              </div>
+          <div class="grid gap-5 p-4 sm:grid-cols-2 sm:p-5">
+            <!-- Left: vertical 60px thumbnails + 1:1 main photo -->
+            <div class="flex flex-col-reverse gap-2.5 sm:flex-row">
               @if (photos().length > 1) {
-                <div class="no-scrollbar mt-3 hidden gap-2 overflow-x-auto p-0.5 sm:flex">
+                <div
+                  class="no-scrollbar flex gap-2 overflow-x-auto sm:max-h-[340px] sm:w-[68px] sm:shrink-0 sm:flex-col sm:overflow-y-auto"
+                >
                   @for (image of photos(); track image.id; let i = $index) {
                     <button
                       type="button"
-                      class="h-16 w-12 shrink-0 overflow-hidden rounded-md border-2 transition"
+                      class="size-[60px] shrink-0 overflow-hidden rounded-[4px] border-2 transition"
                       [class]="
                         i === active()
-                          ? 'border-brand-500'
-                          : 'border-transparent hover:border-brand-200'
+                          ? 'border-bs-pink'
+                          : 'border-[#e5e7eb] hover:border-brand-300'
                       "
                       [attr.aria-label]="'option.photo' | t: { n: i + 1 }"
                       [attr.aria-pressed]="i === active()"
@@ -82,23 +80,30 @@ import { unitKey } from './unit';
                   }
                 </div>
               }
+              <div class="relative aspect-square flex-1 overflow-hidden rounded-[4px] bg-[#f8f9fa]">
+                <img [src]="photo().url" [alt]="name()" class="size-full object-cover" />
+              </div>
             </div>
 
-            <div class="min-w-0 pr-9">
-              <h2 class="text-xl leading-snug sm:text-2xl">{{ name() }}</h2>
-              <p class="mt-1.5 text-lg font-semibold text-brand-600">
-                {{ unitPrice() | taka }}
-                <span class="text-xs font-normal text-muted">/ {{ unitKey(p.unit) | t }}</span>
-              </p>
-              <a
-                [routerLink]="['/product', p.slug]"
-                class="mt-1 inline-block py-1 text-sm font-semibold text-brand-600 underline underline-offset-4"
-                (click)="store.close()"
-                >{{ 'option.details' | t }}</a
-              >
-            </div>
+            <!-- Right: Title, Price, Variants, Quantity, Total Price, Add to cart -->
+            <div class="min-w-0 space-y-4">
+              <div class="pr-8">
+                <h2 class="text-[20px] font-semibold leading-snug text-ink">{{ name() }}</h2>
+                <a
+                  [routerLink]="['/product', p.slug]"
+                  class="mt-1 inline-block text-xs font-semibold text-bs-pink hover:underline"
+                  (click)="store.close()"
+                  >{{ 'option.details' | t }}</a
+                >
+              </div>
+              <hr class="border-[#eeeeee]" />
+              <div class="flex items-baseline gap-2">
+                <span class="text-xs font-medium text-[#666666]">Price:</span>
+                <span class="text-[22px] font-semibold text-bs-pink">{{ unitPrice() | taka }}</span>
+                <span class="text-xs text-[#666666]">/ {{ unitKey(p.unit) | t }}</span>
+              </div>
+              <hr class="border-[#eeeeee]" />
 
-            <div class="col-span-2 min-w-0 space-y-5 sm:col-span-1">
               <sc-option-picker
                 [attributes]="p.attributes"
                 [variants]="p.variants"
@@ -110,29 +115,38 @@ import { unitKey } from './unit';
                   {{ 'product.outOfStock' | t }}
                 </p>
               }
-              <div class="flex items-center justify-between gap-3">
+
+              <div class="flex items-center gap-4">
+                <span class="text-xs font-medium text-[#666666]">Quantity:</span>
                 <sc-qty-stepper
                   [qty]="qty()"
                   [max]="variant()?.available ?? most"
                   (qtyChange)="qty.set($event)"
                 />
-                <p class="text-right">
-                  <span class="block text-xs text-muted">{{ 'product.totalPrice' | t }}</span>
-                  <span class="text-lg font-semibold">{{ totalPrice() | taka }}</span>
-                </p>
+                @if (variant(); as chosen) {
+                  <span class="text-xs text-[#666666]">({{ chosen.available }} available)</span>
+                }
               </div>
-              <div class="grid grid-cols-2 gap-2">
+
+              <hr class="border-[#eeeeee]" />
+              <div class="flex items-baseline gap-3">
+                <span class="text-xs font-medium text-[#666666]">{{ 'product.totalPrice' | t }}:</span>
+                <span class="text-[20px] font-semibold text-bs-pink">{{ totalPrice() | taka }}</span>
+              </div>
+
+              <div class="flex gap-2.5 pt-1">
                 <button
                   type="button"
-                  class="btn-outline"
+                  class="btn flex-1 rounded-[4px] bg-bs-pink text-white hover:bg-bs-hover"
                   [disabled]="!canAdd() || cart.busy()"
                   (click)="add(false)"
                 >
+                  <sc-icon name="shopping-bag" class="size-4" />
                   {{ (variant() ? 'product.addToCart' : 'option.choose') | t }}
                 </button>
                 <button
                   type="button"
-                  class="btn-primary"
+                  class="btn rounded-[4px] border border-bs-pink bg-[#fff0f5] px-4 text-bs-pink hover:bg-bs-pink hover:text-white"
                   [disabled]="!canAdd() || cart.busy()"
                   (click)="add(true)"
                 >

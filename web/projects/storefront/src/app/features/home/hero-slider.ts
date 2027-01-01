@@ -37,7 +37,7 @@ const ARROW =
     >
       <div
         #track
-        class="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-lg bg-brand-50"
+        class="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-[4px] bg-white shadow-sm"
         (scroll)="follow()"
       >
         @for (banner of banners(); track banner.id; let i = $index) {
@@ -57,8 +57,8 @@ const ARROW =
                   [alt]="banner.title || ('home.offer' | t)"
                   [attr.loading]="i ? 'lazy' : 'eager'"
                   [attr.fetchpriority]="i ? null : 'high'"
-                  class="w-full object-cover sm:aspect-[16/5]"
-                  [class]="hasPhonePictures() ? 'aspect-square' : 'aspect-[16/7]'"
+                  class="w-full object-cover lg:aspect-[1400/240]"
+                  [class]="hasPhonePictures() ? 'aspect-[16/9]' : 'aspect-[16/7]'"
                 />
               </picture>
             </sc-banner-link>
@@ -83,11 +83,11 @@ const ARROW =
         >
           <sc-icon name="chevron-right" />
         </button>
-        <div class="mt-2 flex items-center justify-center">
+        <div class="absolute inset-x-0 bottom-2 z-10 flex items-center justify-center">
           @for (banner of banners(); track banner.id; let i = $index) {
             <button
               type="button"
-              class="group flex h-8 items-center px-1.5"
+              class="group flex h-6 items-center px-1"
               [attr.aria-label]="'slider.show' | t: { n: i + 1 }"
               [attr.aria-current]="i === index()"
               (click)="go(i)"
@@ -95,18 +95,18 @@ const ARROW =
               <span
                 class="block h-2 rounded-full transition-all"
                 [class]="
-                  i === index() ? 'w-7 bg-brand-500' : 'w-3 bg-brand-300 group-hover:bg-brand-400'
+                  i === index() ? 'w-6 bg-bs-pink' : 'w-2 bg-white/80 shadow-xs group-hover:bg-white'
                 "
               ></span>
             </button>
           }
           <button
             type="button"
-            class="ml-1 flex size-8 items-center justify-center rounded-full text-muted transition hover:bg-brand-50 hover:text-brand-600"
+            class="ml-1 flex size-6 items-center justify-center rounded-full bg-white/80 text-[#222222] shadow-xs transition hover:bg-white hover:text-bs-pink"
             [attr.aria-label]="(isPlaying() ? 'slider.pause' : 'slider.play') | t"
             (click)="isPlaying.set(!isPlaying())"
           >
-            <sc-icon [name]="isPlaying() ? 'pause' : 'play'" class="size-4" />
+            <sc-icon [name]="isPlaying() ? 'pause' : 'play'" class="size-3.5" />
           </button>
         </div>
       }

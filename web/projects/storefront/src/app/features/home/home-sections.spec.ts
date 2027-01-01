@@ -37,10 +37,10 @@ describe('sectionQuery', () => {
   });
 
   it('falls back to the newest products, and to best sellers under "More to love"', () => {
-    expect(sectionQuery(section('product_grid'))).toMatchObject({ sort: 'newest', limit: 10 });
+    expect(sectionQuery(section('product_grid'))).toMatchObject({ sort: 'newest', limit: 12 });
     expect(sectionQuery(section('more_to_love'))).toMatchObject({
       sort: 'best_selling',
-      limit: 20,
+      limit: 60,
     });
   });
 });

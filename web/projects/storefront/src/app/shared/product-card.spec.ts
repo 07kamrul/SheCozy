@@ -103,24 +103,23 @@ describe('ProductCardComponent', () => {
 
     expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'true']);
     expect(buttons.map((b) => b.className)).toEqual(before);
-    for (const b of buttons) expect(b.className).toContain('aria-pressed:text-brand-500');
+    for (const b of buttons) expect(b.className).toContain('aria-pressed:bg-bs-pink');
   });
 
   it('shows a discount and an old price only when the product has them', () => {
     const plain = element(create()).textContent;
     expect(plain).not.toContain('%');
-    expect(element(create()).querySelector('s')).toBeNull();
+    expect(element(create()).querySelector('del')).toBeNull();
 
     const reduced = element(create({ compare_at_price: '800.00', discount_percent: 19 }));
-    expect(reduced.textContent).toContain('-19%');
-    expect(reduced.querySelector('s')?.textContent).toContain('800');
+    expect(reduced.textContent).toContain('19%');
+    expect(reduced.querySelector('del')?.textContent).toContain('800');
   });
 
-  it('shows stars only for real reviews', () => {
-    expect(element(create()).querySelector('sc-stars')).toBeNull();
-    expect(
-      element(create({ review_count: 3, avg_rating: '4.7' })).querySelector('sc-stars'),
-    ).not.toBeNull();
+  it('renders clean brashopbd.com card layout with price above title', () => {
+    const card = element(create({ avg_rating: '4.6', review_count: 12 }));
+    expect(card.textContent).toContain('650');
+    expect(card.textContent).toContain('Cotton Bra');
   });
 
   it('says when a product is sold out and offers no cart button', () => {

@@ -7,10 +7,11 @@ from typing import Literal, overload
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.errors import AppError, Conflict, NotFound
 from app.modules.cart.models import Cart, CartItem
-from app.modules.catalog.models import ProductVariant
+from app.modules.catalog.models import AttributeValue, ProductVariant
 from app.modules.inventory.service import available_map
 from app.modules.promotions.coupons import CouponResult, PricedLine, evaluate_coupon
 from app.modules.promotions.pricing import campaign_discounts, effective_price
@@ -18,6 +19,15 @@ from app.modules.users.models import User
 
 MAX_QTY_PER_LINE = 10
 ZERO = Decimal("0")
+
+
+class CartVariantOption(BaseModel):
+    id: int
+    label: str
+    size: str | None = None
+    color: str | None = None
+    available: int
+    in_stock: bool
 
 
 class CartLineOut(BaseModel):
@@ -35,6 +45,7 @@ class CartLineOut(BaseModel):
     line_total: Decimal
     available: int
     warning: str | None
+    sibling_variants: list[CartVariantOption] = []
 
 
 class CartOut(BaseModel):
@@ -96,10 +107,47 @@ def variant_photo(variant: ProductVariant) -> str | None:
     return photo.url if photo else None
 
 
+def _attr_value(variant: ProductVariant, code: str) -> str | None:
+    for val in variant.values:
+        if val.attribute and val.attribute.code == code:
+            return val.label_en
+    return None
+
+
+async def _sibling_options(db: AsyncSession, product_ids: set[int]) -> dict[int, list[CartVariantOption]]:
+    if not product_ids:
+        return {}
+    rows = (
+        await db.execute(
+            select(ProductVariant)
+            .where(ProductVariant.product_id.in_(product_ids), ProductVariant.is_active.is_(True))
+            .options(selectinload(ProductVariant.values).selectinload(AttributeValue.attribute))
+            .order_by(ProductVariant.id)
+        )
+    ).scalars().all()
+    stock = await available_map(db, [v.id for v in rows])
+    by_product: dict[int, list[CartVariantOption]] = {}
+    for v in rows:
+        avail = stock.get(v.id, 0)
+        by_product.setdefault(v.product_id, []).append(
+            CartVariantOption(
+                id=v.id,
+                label=v.label,
+                size=_attr_value(v, "size"),
+                color=_attr_value(v, "color"),
+                available=avail,
+                in_stock=avail > 0,
+            )
+        )
+    return by_product
+
+
 async def price_lines(db: AsyncSession, items: list[CartItem]) -> PricedCart:
     variants = {i.variant_id: i.variant for i in items}
     stock = await available_map(db, variants.keys())
-    discounts = await campaign_discounts(db, [v.product_id for v in variants.values()])
+    product_ids = {v.product_id for v in variants.values()}
+    discounts = await campaign_discounts(db, list(product_ids))
+    siblings = await _sibling_options(db, product_ids)
     lines, priced = [], []
     for item in items:
         v = item.variant
@@ -117,7 +165,7 @@ async def price_lines(db: AsyncSession, items: list[CartItem]) -> PricedCart:
             id=item.id or 0, variant_id=v.id, product_id=p.id, product_slug=p.slug, product_name=p.name_en,
             variant_label=v.label, sku=v.sku, image_url=variant_photo(v),
             unit_price=price.price, compare_at_price=price.compare_at, qty=item.qty, line_total=line_total,
-            available=available, warning=warning,
+            available=available, warning=warning, sibling_variants=siblings.get(p.id, []),
         ))
         priced.append(PricedLine(product_id=p.id, category_ids=tuple(c.id for c in p.categories),
                                  line_total=line_total))
@@ -172,17 +220,49 @@ async def add_item(db: AsyncSession, cart: Cart, variant_id: int, qty: int) -> N
     await db.commit()
 
 
-async def set_qty(db: AsyncSession, cart: Cart, item_id: int, qty: int) -> None:
+async def update_item(
+    db: AsyncSession, cart: Cart, item_id: int, qty: int | None = None, variant_id: int | None = None
+) -> None:
     item = next((i for i in cart.items if i.id == item_id), None)
     if item is None:
         raise NotFound("Item not found in cart")
-    if qty > MAX_QTY_PER_LINE:
+    target_qty = qty if qty is not None else item.qty
+    if variant_id is not None and variant_id != item.variant_id:
+        target = await _sellable_variant(db, variant_id)
+        if target.product_id != item.variant.product_id:
+            raise AppError("Option must belong to the same product", code="INVALID_VARIANT")
+        existing = next((i for i in cart.items if i.variant_id == variant_id and i.id != item.id), None)
+        merged_qty = (existing.qty if existing else 0) + target_qty
+        if merged_qty > MAX_QTY_PER_LINE:
+            raise AppError(f"You can order at most {MAX_QTY_PER_LINE} of one item", code="QTY_LIMIT")
+        available = (await available_map(db, [variant_id])).get(variant_id, 0)
+        if merged_qty > available:
+            raise Conflict(
+                f"Only {available} available" if available else "This option is out of stock",
+                code="OUT_OF_STOCK",
+                details={"available": available},
+            )
+        if existing:
+            existing.qty = merged_qty
+            cart.items.remove(item)
+        else:
+            item.variant_id = variant_id
+            item.variant = target
+            item.qty = target_qty
+        await db.commit()
+        return
+
+    if target_qty > MAX_QTY_PER_LINE:
         raise AppError(f"You can order at most {MAX_QTY_PER_LINE} of one item", code="QTY_LIMIT")
     available = (await available_map(db, [item.variant_id])).get(item.variant_id, 0)
-    if qty > available:
+    if target_qty > available:
         raise Conflict(f"Only {available} available", code="OUT_OF_STOCK", details={"available": available})
-    item.qty = qty
+    item.qty = target_qty
     await db.commit()
+
+
+async def set_qty(db: AsyncSession, cart: Cart, item_id: int, qty: int) -> None:
+    await update_item(db, cart, item_id, qty=qty)
 
 
 async def remove_item(db: AsyncSession, cart: Cart, item_id: int) -> None:

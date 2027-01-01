@@ -23,7 +23,8 @@ class AddItemIn(BaseModel):
 
 
 class QtyIn(BaseModel):
-    qty: int = Field(ge=1, le=service.MAX_QTY_PER_LINE)
+    qty: int | None = Field(None, ge=1, le=service.MAX_QTY_PER_LINE)
+    variant_id: int | None = Field(None, ge=1)
 
 
 class CouponIn(BaseModel):
@@ -61,8 +62,10 @@ async def add_item(body: AddItemIn, db: DbSession, user: OptionalUser, token: Ca
 async def update_item(
     item_id: int, body: QtyIn, db: DbSession, user: OptionalUser, token: CartToken = None
 ) -> dict:
+    if body.qty is None and body.variant_id is None:
+        raise AppError("Provide qty or variant_id to update", code="INVALID_UPDATE")
     cart = await service.get_cart(db, token, user)
-    await service.set_qty(db, cart, item_id, body.qty)
+    await service.update_item(db, cart, item_id, qty=body.qty, variant_id=body.variant_id)
     return await _cart_view(db, cart.token, user)
 
 

@@ -11,7 +11,7 @@ MAX_PRODUCT_IDS = 50
 PRODUCT_IDS_PATTERN = rf"^\d{{1,12}}(,\d{{1,12}}){{0,{MAX_PRODUCT_IDS - 1}}}$"
 HTTPS_URL_PATTERN = r"^https://[^\s/$.?#][^\s]*$"
 VideoUrl = Annotated[str | None, Field(max_length=500, pattern=HTTPS_URL_PATTERN)]
-SortKey = Literal["newest", "price_asc", "price_desc", "best_selling", "rating"]
+SortKey = Literal["newest", "oldest", "price_asc", "price_desc", "best_selling", "rating"]
 
 
 # ---------- shared ----------

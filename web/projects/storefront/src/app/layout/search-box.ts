@@ -24,85 +24,139 @@ const MIN_QUERY = 2;
 const DEBOUNCE_MS = 250;
 const BLUR_CLOSE_MS = 150;
 const EMPTY: Suggestions = { products: [], categories: [] };
+const POPULAR_TERMS = [
+  'teenager bra',
+  'padded bra',
+  'push up bra',
+  'strapless bra',
+  'silicon bra',
+  'bra panty set',
+  'cotton bra',
+  'nightwear',
+  'panty',
+  'shapewear',
+] as const;
 
 @Component({
   selector: 'sc-search-box',
   imports: [IconComponent, RouterLink, TakaPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form class="relative w-full" role="search" (submit)="submit($event)">
-      <input
-        #box
-        type="search"
-        name="q"
-        class="input h-11 rounded-full pl-12 [&::-webkit-search-cancel-button]:hidden"
-        [class.pr-12]="imageSearchEnabled()"
-        [placeholder]="'search.placeholder' | t"
-        autocomplete="off"
-        enterkeyhint="search"
-        [attr.aria-label]="'search.label' | t"
-        [value]="query()"
-        (input)="onInput(box.value)"
-        (focus)="open.set(true)"
-        (blur)="closeSoon()"
-        (keydown.escape)="open.set(false)"
-      />
+    <form class="relative flex w-full items-center" role="search" (submit)="submit($event)">
+      <div class="relative flex flex-1 items-center">
+        <input
+          #box
+          type="search"
+          name="q"
+          class="h-[36px] w-full rounded-l-[22px] border border-r-0 border-[#e2e5ec] bg-white pl-4 text-[12px] text-ink outline-none transition placeholder:text-[#888888] focus:border-bs-search [&::-webkit-search-cancel-button]:hidden"
+          [class.pr-9]="imageSearchEnabled()"
+          [class.pr-3]="!imageSearchEnabled()"
+          [placeholder]="'search.placeholder' | t"
+          autocomplete="off"
+          enterkeyhint="search"
+          [attr.aria-label]="'search.label' | t"
+          [value]="query()"
+          (input)="onInput(box.value)"
+          (focus)="open.set(true)"
+          (blur)="closeSoon()"
+          (keydown.escape)="open.set(false)"
+        />
+        @if (imageSearchEnabled()) {
+          <button
+            type="button"
+            class="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-[#555555] transition hover:text-bs-search"
+            [attr.aria-label]="'search.byPhoto' | t"
+            [title]="'search.byPhoto' | t"
+            (click)="imageSearch.show()"
+          >
+            <sc-icon name="camera" class="size-[17px]" />
+          </button>
+        }
+      </div>
       <button
         type="submit"
-        class="absolute left-0 top-0 flex size-11 items-center justify-center rounded-full text-brand-500 transition hover:text-brand-700"
+        class="flex h-[36px] w-12 shrink-0 items-center justify-center rounded-r-[22px] bg-bs-search text-white transition hover:bg-bs-cta"
         [attr.aria-label]="'search.submit' | t"
       >
-        <sc-icon name="search" />
+        <sc-icon name="search" class="size-4" />
       </button>
-      @if (imageSearchEnabled()) {
-        <button
-          type="button"
-          class="absolute right-0 top-0 flex size-11 items-center justify-center rounded-full text-muted transition hover:text-brand-600"
-          [attr.aria-label]="'search.byPhoto' | t"
-          [title]="'search.byPhoto' | t"
-          (click)="imageSearch.show()"
-        >
-          <sc-icon name="camera" />
-        </button>
-      }
 
       @if (open() && hasResults()) {
         <div
-          class="absolute left-0 right-0 top-full z-50 mt-2 max-h-[70vh] min-w-72 overflow-auto rounded-md border border-line bg-white p-2 shadow-xl"
+          class="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-[70vh] min-w-[300px] overflow-auto rounded-[6px] border border-[#eeeeee] bg-white shadow-xl"
         >
+          @if (popularMatches().length) {
+            <div class="border-b border-[#f0f1f6] px-3 py-2">
+              <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#888888]">
+                Popular Suggestions
+              </p>
+              <ul class="space-y-0.5">
+                @for (term of popularMatches(); track term) {
+                  <li>
+                    <a
+                      routerLink="/search"
+                      [queryParams]="{ q: term }"
+                      class="block rounded px-2 py-1 text-[12.5px] text-ink transition hover:bg-brand-100 hover:text-bs-pink"
+                      (mousedown)="$event.preventDefault()"
+                      (click)="open.set(false)"
+                    >
+                      {{ term }}
+                    </a>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
           @if (results().categories.length) {
-            <div class="mb-1 border-b border-line pb-1">
-              @for (c of results().categories; track c.slug) {
+            <div class="border-b border-[#f0f1f6] px-3 py-2">
+              <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#888888]">
+                Category Suggestions
+              </p>
+              <ul class="space-y-0.5">
+                @for (c of results().categories; track c.slug) {
+                  <li>
+                    <a
+                      [routerLink]="['/category', c.slug]"
+                      class="block rounded px-2 py-1 text-[12.5px] font-medium text-ink transition hover:bg-brand-100 hover:text-bs-pink"
+                      (mousedown)="$event.preventDefault()"
+                      (click)="open.set(false)"
+                    >
+                      {{ c.name }}
+                    </a>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          @if (results().products.length) {
+            <div class="px-3 py-2">
+              <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#888888]">
+                Products
+              </p>
+              @for (p of results().products; track p.slug) {
                 <a
-                  [routerLink]="['/category', c.slug]"
-                  class="block rounded-md px-3 py-2 text-sm hover:bg-brand-50"
+                  [routerLink]="['/product', p.slug]"
+                  class="flex items-center gap-2.5 rounded px-1.5 py-1.5 transition hover:bg-brand-100"
                   (mousedown)="$event.preventDefault()"
                   (click)="open.set(false)"
                 >
-                  {{ 'search.in' | t }}
-                  <span class="font-semibold text-brand-600">{{ c.name }}</span>
+                  <img
+                    [src]="p.image_url || placeholder"
+                    alt=""
+                    class="size-11 shrink-0 rounded-[4px] object-cover"
+                    loading="lazy"
+                  />
+                  <div class="min-w-0 flex-1">
+                    <span class="line-clamp-2 block text-[12.5px] font-medium text-ink">{{
+                      p.name
+                    }}</span>
+                    @if (p.price) {
+                      <span class="text-[12.5px] font-bold text-bs-pink">{{ p.price | taka }}</span>
+                    }
+                  </div>
                 </a>
               }
             </div>
-          }
-          @for (p of results().products; track p.slug) {
-            <a
-              [routerLink]="['/product', p.slug]"
-              class="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-brand-50"
-              (mousedown)="$event.preventDefault()"
-              (click)="open.set(false)"
-            >
-              <img
-                [src]="p.image_url || placeholder"
-                alt=""
-                class="h-14 w-11 rounded object-cover"
-                loading="lazy"
-              />
-              <span class="line-clamp-2 flex-1 text-sm">{{ p.name }}</span>
-              @if (p.price) {
-                <span class="text-sm font-semibold">{{ p.price | taka }}</span>
-              }
-            </a>
           }
         </div>
       }
@@ -122,8 +176,17 @@ export class SearchBoxComponent {
   protected readonly query = signal('');
   protected readonly open = signal(false);
   protected readonly results = signal<Suggestions>(EMPTY);
+  protected readonly popularMatches = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    if (q.length < MIN_QUERY) return [];
+    return POPULAR_TERMS.filter((term) => term.includes(q)).slice(0, 4);
+  });
   protected readonly hasResults = computed(
-    () => this.results().products.length + this.results().categories.length > 0,
+    () =>
+      this.popularMatches().length +
+        this.results().products.length +
+        this.results().categories.length >
+      0,
   );
 
   constructor() {

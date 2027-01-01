@@ -34,12 +34,13 @@ import { NotFoundPage } from '../content/not-found.page';
 import { FiltersDialogComponent } from './filters-dialog';
 import { FilterSelection, FiltersPanelComponent, activeFilters } from './filters-panel';
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 12;
 const SORT_KEYS: readonly SortKey[] = [
   'newest',
-  'best_selling',
+  'oldest',
   'price_asc',
   'price_desc',
+  'best_selling',
   'rating',
 ];
 const NO_FILTERS = {
@@ -272,6 +273,18 @@ export class CatalogPage {
 
   protected clearFilters(): void {
     this.navigate(NO_FILTERS);
+  }
+
+  protected readonly allCategories = computed(() => this.tree());
+  protected readonly activeBrand = computed(() => this.selection().brand[0] ?? '');
+
+  protected setBrand(slug: string): void {
+    this.navigate({ brand: slug || null, page: null });
+  }
+
+  protected sortLabel(key: SortKey): string {
+    if (key === 'oldest') return this.i18n.locale() === 'bn' ? 'পুরাতন' : 'Oldest';
+    return this.i18n.t(`sort.${key}` as MessageKey);
   }
 
   protected setSort(value: string): void {

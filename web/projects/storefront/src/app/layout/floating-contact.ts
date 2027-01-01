@@ -13,11 +13,11 @@ import { TPipe } from '../core/t.pipe';
 import { IconComponent } from '../shared/icon';
 
 const ROUND =
-  'flex size-13 items-center justify-center rounded-full text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl';
+  'flex size-[55px] items-center justify-center rounded-full shadow-[0_3px_10px_rgba(0,0,0,0.25)] transition hover:scale-105 lg:size-[65px]';
 
 /**
- * Floating WhatsApp (S8) + optional Messenger (S16) buttons, bottom-right above the mobile nav. On small
- * screens the WhatsApp one steps aside while a product page has its own "Order on WhatsApp".
+ * Floating WhatsApp FAB (white circular button with green WhatsApp icon) + optional Messenger widget,
+ * positioned to match brashopbd.com (.whatsapp-float).
  */
 @Component({
   selector: 'sc-floating-contact',
@@ -26,7 +26,7 @@ const ROUND =
   template: `
     @if (whatsapp() || messenger()) {
       <div
-        class="fixed right-4 z-30 flex flex-col gap-3 transition-[bottom] lg:bottom-6 lg:right-6"
+        class="fixed right-[15px] z-30 flex flex-col gap-3 transition-[bottom] lg:bottom-[20%] lg:right-5"
         [class]="page.stickyBarVisible() ? 'bottom-36' : 'bottom-20'"
       >
         @if (messenger(); as href) {
@@ -34,10 +34,10 @@ const ROUND =
             [href]="href"
             target="_blank"
             rel="noopener noreferrer"
-            [class]="round + ' bg-[#0866c6]'"
+            [class]="round + ' bg-[#0866c6] text-white'"
             [attr.aria-label]="'contact.messenger' | t"
           >
-            <sc-icon name="messenger" class="size-7" />
+            <sc-icon name="messenger" class="size-7 lg:size-8" />
           </a>
         }
         @if (whatsapp(); as href) {
@@ -45,10 +45,10 @@ const ROUND =
             [href]="href"
             target="_blank"
             rel="noopener noreferrer"
-            [class]="round + ' bg-whatsapp' + (page.hasOrderButton() ? ' max-lg:hidden' : '')"
+            [class]="round + ' bg-white text-[#25d366]' + (page.hasOrderButton() ? ' max-lg:hidden' : '')"
             [attr.aria-label]="'contact.whatsapp' | t"
           >
-            <sc-icon name="whatsapp" class="size-7" />
+            <sc-icon name="whatsapp" class="size-8 lg:size-9" />
           </a>
         }
       </div>

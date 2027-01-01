@@ -145,22 +145,24 @@ describe('BuyBoxComponent', () => {
   it('colours the heart of a saved product, and only then', async () => {
     const box = await create();
     const heart = find(box, 'Add to wishlist')!;
-    const colours = (): string[] =>
-      [...heart.classList].filter((name) => ['text-plum', 'text-brand-500'].includes(name));
-    expect(colours()).toEqual(['text-plum']);
+    expect(heart.getAttribute('aria-pressed')).toBe('false');
+    expect(heart.classList.contains('text-bs-pink')).toBe(false);
 
     wishlist.ids.set(new Set([PRODUCT.id]));
     await fixture.whenStable();
-    expect(colours()).toEqual(['text-brand-500']); // both at once would leave it plum
+    expect(heart.getAttribute('aria-pressed')).toBe('true');
+    expect(heart.classList.contains('text-bs-pink')).toBe(true);
     wishlist.ids.set(new Set());
   });
 
-  it('puts the chosen option and quantity in the cart', async () => {
+  it('puts the chosen option and quantity in the cart and routes to checkout', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const box = await create();
     await press(box, '36B');
     await press(box, 'One more');
     await press(box, 'Add to bag');
     expect(cart.add).toHaveBeenCalledWith(6, 2);
+    expect(navigate).toHaveBeenCalledWith(['/checkout']);
   });
 
   it('asks for a missing size first and then goes on with what was pressed', async () => {
@@ -236,9 +238,9 @@ describe('BuyBoxComponent', () => {
     expect(orderText(box)).toContain('Size: 34B, Color: Rose');
   });
 
-  it('says how many are looking only when someone else is', async () => {
-    expect((await create()).textContent).not.toContain('viewing now');
-    expect((await create({ active_viewers: 3 })).textContent).toContain('3 viewing now');
+  it('shows live viewing count and total views in the social-proof bar', async () => {
+    expect((await create()).textContent).toContain('1 person viewing now');
+    expect((await create({ active_viewers: 3 })).textContent).toContain('3 person viewing now');
   });
 
   it('brings the shopper back to the product after signing in to save it', async () => {

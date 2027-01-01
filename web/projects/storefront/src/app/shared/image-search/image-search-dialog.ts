@@ -33,54 +33,77 @@ type Step = 'pick' | 'crop' | 'results';
       >
         <div class="absolute inset-0 bg-plum/50" (click)="close()"></div>
         <div
-          class="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-lg bg-white p-5 shadow-xl sm:rounded-lg"
+          class="relative max-h-[92vh] w-full overflow-y-auto rounded-[12px] border border-[#f0f0f0] bg-white p-4 shadow-[0_10px_30px_rgba(0,0,0,0.16)]"
+          [class]="step() === 'pick' ? 'max-w-[310px]' : 'max-w-lg'"
         >
-          <div class="mb-3 flex items-center justify-between">
-            <h2 class="text-xl">Search by photo</h2>
-            <button type="button" class="icon-btn -mr-2" aria-label="Close" (click)="close()">
-              <sc-icon name="x" />
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-[15px] font-bold text-[#111111]">Search by image</h2>
+            <button
+              type="button"
+              class="flex size-7 items-center justify-center rounded-full text-[#777777] transition hover:bg-gray-100 hover:text-[#111111]"
+              aria-label="Close"
+              (click)="close()"
+            >
+              <sc-icon name="x" class="size-4" />
             </button>
           </div>
 
           @switch (step()) {
             @case ('pick') {
+              <p class="mb-3 text-[12px] leading-snug text-[#666666]">
+                Find what you love with better prices by using an image search
+              </p>
               <div
-                class="rounded-md border-2 border-dashed p-6 text-center transition"
-                [class]="dragging() ? 'border-brand-500 bg-brand-50' : 'border-line'"
+                class="rounded-[8px] border-[1.5px] border-dashed px-3 py-[22px] text-center transition"
+                [class]="
+                  dragging()
+                    ? 'border-bs-cta bg-[#fff0f6]'
+                    : 'border-[#dcdcdc] bg-[#f8f9fa]'
+                "
                 (dragover)="onDragOver($event)"
                 (dragleave)="dragging.set(false)"
                 (drop)="onDrop($event)"
               >
-                <sc-icon name="camera" class="mx-auto size-10 text-brand-400" />
-                <p class="mt-2 text-sm text-muted">
-                  Drag a photo here, paste one (Ctrl+V), or choose below.
-                </p>
-                <div class="mt-4 flex flex-wrap justify-center gap-3">
-                  <button type="button" class="btn-primary" (click)="upload.click()">
-                    Upload a photo
-                  </button>
-                  <button type="button" class="btn-outline" (click)="camera.click()">
-                    Take a photo
-                  </button>
-                </div>
-                <input
-                  #upload
-                  type="file"
-                  class="hidden"
-                  tabindex="-1"
-                  accept="image/jpeg,image/png,image/webp"
-                  (change)="onFile($event)"
-                />
-                <input
-                  #camera
-                  type="file"
-                  class="hidden"
-                  tabindex="-1"
-                  accept="image/*"
-                  capture="environment"
-                  (change)="onFile($event)"
-                />
+                <sc-icon name="camera" class="mx-auto size-8 text-[#888888]" />
+                <p class="mt-2 text-[12.5px] text-[#888888]">Drag an image here</p>
               </div>
+              <div class="mt-3 flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  class="inline-flex h-[30px] items-center justify-center rounded-[20px] bg-bs-modal px-3.5 text-[11.5px] font-semibold text-white transition hover:bg-[#c80059]"
+                  (click)="upload.click()"
+                >
+                  Upload a photo
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex h-[30px] items-center justify-center gap-1 rounded-[20px] bg-[#1f2937] px-3.5 text-[11.5px] font-semibold text-white transition hover:bg-[#111111]"
+                  (click)="camera.click()"
+                >
+                  <sc-icon name="camera" class="size-3.5" />
+                  Take a photo
+                </button>
+              </div>
+              <p class="mt-3 text-center text-[11px] text-[#777777]">
+                *For a quick search hit CTRL+V to paste an image into the search box
+              </p>
+              <input
+                #upload
+                type="file"
+                class="hidden"
+                tabindex="-1"
+                accept="image/jpeg,image/png,image/webp"
+                (change)="onFile($event)"
+              />
+              <input
+                #camera
+                type="file"
+                class="hidden"
+                tabindex="-1"
+                accept="image/*"
+                capture="environment"
+                (change)="onFile($event)"
+              />
             }
             @case ('crop') {
               @if (canvas(); as c) {

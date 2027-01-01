@@ -42,16 +42,25 @@ import { attributeLabels } from './compare-rows';
       } @else if (!details.hasValue()) {
         <div class="skeleton h-72"></div>
       } @else {
-        <div class="card relative overflow-x-auto">
+        <div class="mb-3 flex justify-end">
+          <button
+            type="button"
+            class="btn rounded-[4px] border border-bs-pink bg-[#fff0f5] px-4 py-1.5 text-xs font-bold text-bs-pink hover:bg-bs-pink hover:text-white"
+            (click)="compare.clear()"
+          >
+            Reset Compare List
+          </button>
+        </div>
+        <div class="relative overflow-x-auto rounded-[4px] border border-[#f0f0f3] bg-white shadow-sm">
           <table class="w-full min-w-[40rem] border-collapse text-sm">
-            <thead class="bg-brand-100">
+            <thead class="bg-[#fff0f5]">
               <tr>
                 <td class="w-28 p-4 lg:w-44"></td>
                 @for (p of products(); track p.id) {
                   <th scope="col" class="min-w-40 p-4 text-left align-top">
                     <a [routerLink]="['/product', p.slug]" class="block max-w-48">
                       <span
-                        class="relative mb-3 block aspect-[3/4] overflow-hidden rounded-md bg-white"
+                        class="relative mb-3 block aspect-square overflow-hidden rounded-[4px] bg-white"
                       >
                         <img
                           [ngSrc]="p.images[0]?.url || placeholder"
@@ -61,13 +70,13 @@ import { attributeLabels } from './compare-rows';
                           class="object-cover"
                         />
                       </span>
-                      <span class="text-base font-bold text-plum hover:text-brand-600">{{
+                      <span class="text-sm font-semibold text-ink hover:text-bs-pink">{{
                         i18n.pick(p.name_en, p.name_bn)
                       }}</span>
                     </a>
                     <button
                       type="button"
-                      class="mt-1 min-h-8 text-xs font-bold text-muted underline underline-offset-4 hover:text-brand-600"
+                      class="mt-1 min-h-8 text-xs font-bold text-muted underline underline-offset-4 hover:text-bs-pink"
                       (click)="compare.remove(p.id)"
                     >
                       {{ 'compare.remove' | t }}

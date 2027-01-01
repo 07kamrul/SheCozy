@@ -3,32 +3,26 @@ import { Params } from '@angular/router';
 
 import { HomeSection, Paged, ProductCard } from '../../core/api.types';
 import { I18nStore } from '../../core/i18n.store';
-import { TPipe } from '../../core/t.pipe';
 import { ProductGridComponent } from '../../shared/product-grid';
-import { ProductRowComponent } from '../../shared/product-row';
 import { SectionHeadComponent } from '../../shared/section-head';
 
-const ROW_TYPES: readonly HomeSection['type'][] = ['product_carousel', 'flash_deal'];
-
-/** Products chosen by the settings of a home section, as a row to swipe or as a grid. */
+/** White boxed 6-column product grid section matching brashopbd.com homepage showcases. */
 @Component({
   selector: 'sc-product-section',
-  imports: [ProductGridComponent, ProductRowComponent, SectionHeadComponent, TPipe],
+  imports: [ProductGridComponent, SectionHeadComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!page() || page()?.items?.length) {
-      <section class="container-sc mt-12" [attr.aria-label]="title() || null">
-        <sc-section-head
-          [title]="title()"
-          [link]="allLink()"
-          [params]="allParams()"
-          [linkText]="'home.viewAll' | t"
-        />
-        @if (isRow()) {
-          <sc-product-row [products]="page()?.items ?? null" [label]="title()" />
-        } @else {
-          <sc-product-grid [products]="page()?.items ?? []" [loading]="!page()" />
-        }
+      <section class="container-sc mt-4" [attr.aria-label]="title() || null">
+        <div class="rounded-[4px] bg-white px-2.5 py-4 shadow-sm md:px-4 md:py-3.5">
+          <sc-section-head
+            [title]="title()"
+            [link]="allLink()"
+            [params]="allParams()"
+            [linkText]="seeMoreLabel()"
+          />
+          <sc-product-grid [products]="page()?.items ?? []" [loading]="!page()" [expected]="12" />
+        </div>
       </section>
     }
   `,
@@ -43,7 +37,9 @@ export class ProductSectionComponent {
   protected readonly title = computed(() =>
     this.i18n.pick(this.section().title_en ?? '', this.section().title_bn),
   );
-  protected readonly isRow = computed(() => ROW_TYPES.includes(this.section().type));
+  protected readonly seeMoreLabel = computed(() =>
+    this.i18n.locale() === 'bn' ? 'আরও দেখুন' : 'SEE MORE',
+  );
   protected readonly allLink = computed(() => {
     const { category } = this.section().config;
     return category ? ['/category', category] : '/shop';

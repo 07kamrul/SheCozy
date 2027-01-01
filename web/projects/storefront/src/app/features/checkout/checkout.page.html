@@ -1,151 +1,377 @@
 <div class="container-sc py-6 lg:py-8">
-  <h1 class="page-title mb-6">{{ 'checkout.title' | t }}</h1>
   @let c = cart.cart();
   @if (!c || c.items.length === 0) {
     <sc-empty title="Your bag is empty" text="Add something you love before checking out." ctaLink="/shop" />
   } @else {
-    <form class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8" novalidate (submit)="$event.preventDefault(); placeOrder()">
-      <div class="space-y-6">
-        @if (!isLoggedIn()) {
-          <p class="rounded-md border border-line bg-brand-100 px-4 py-3 text-sm">
-            Have an account? <a routerLink="/login" [queryParams]="{ returnUrl: '/checkout' }" class="font-bold text-brand-500 underline">Log in</a>
-            for faster checkout — or continue as a guest.
-          </p>
-        }
+    <div
+      class="mx-auto max-w-[1200px] rounded-[20px] border border-[#e5e7eb] bg-white p-5 shadow-[0_6px_24px_rgba(0,0,0,0.06)] sm:p-7 lg:p-9"
+    >
+      @if (!isLoggedIn()) {
+        <p class="mb-5 rounded-[10px] border border-[#f8bbd0] bg-[#fff8fb] px-4 py-2.5 text-sm text-ink">
+          {{ i18n.locale() === 'bn' ? 'আগে থেকেই কাস্টমার?' : 'Returning customer?' }}
+          <a
+            routerLink="/users/login"
+            [queryParams]="{ returnUrl: '/checkout' }"
+            class="ml-1 font-bold text-bs-pink underline"
+            >{{ i18n.locale() === 'bn' ? 'লগ ইন করুন' : 'Log in' }}</a
+          >
+        </p>
+      }
 
-        <!-- Saved addresses -->
-        @if (savedAddresses.hasValue() && savedAddresses.value().length) {
-          <section class="card p-5 sm:p-6">
-            <h2 class="card-title mb-4">Saved addresses</h2>
-            <div class="grid gap-3 sm:grid-cols-2">
-              @for (a of savedAddresses.value(); track a.id) {
-                <button type="button" class="text-left" [attr.aria-pressed]="savedAddressId() === a.id"
-                        [class]="box(savedAddressId() === a.id)" (click)="useAddress(a)">
-                  <span>
-                    <b class="block">{{ a.label }} · {{ a.recipient_name }}</b>
-                    <span class="text-xs text-muted">{{ a.address_line }}</span>
-                  </span>
+      <form
+        class="grid gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-10"
+        novalidate
+        (submit)="$event.preventDefault(); placeOrder()"
+      >
+        <!-- Left column: Billing Details, Shipping Method, Payment Method -->
+        <div class="space-y-6 lg:border-r lg:border-[#e5e7eb] lg:pr-10">
+          <div>
+            <h1 class="mb-4 text-[20px] font-bold text-ink">
+              {{ i18n.locale() === 'bn' ? 'বিলিং ডিটেইল' : 'Billing Details (বিলিং ডিটেইল)' }}
+            </h1>
+
+            @if (savedAddresses.hasValue() && savedAddresses.value().length) {
+              <div class="mb-4 grid gap-2.5 sm:grid-cols-2">
+                @for (a of savedAddresses.value(); track a.id) {
+                  <button
+                    type="button"
+                    class="rounded-[10px] border p-3 text-left text-xs transition"
+                    [class]="
+                      savedAddressId() === a.id
+                        ? 'border-bs-checkout bg-[#fff8fb]'
+                        : 'border-[#e5e7eb] bg-white hover:border-bs-pink'
+                    "
+                    [attr.aria-pressed]="savedAddressId() === a.id"
+                    (click)="useAddress(a)"
+                  >
+                    <b class="block text-ink">{{ a.label }} · {{ a.recipient_name }}</b>
+                    <span class="text-muted">{{ a.address_line }}</span>
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="rounded-[10px] border border-dashed border-bs-pink px-3 py-2 text-xs font-bold text-bs-pink transition hover:bg-[#fff8fb] sm:col-span-2"
+                  (click)="useNewAddress()"
+                >
+                  + Use a new address
                 </button>
-              }
-              <button type="button" class="min-h-11 rounded-full border border-dashed border-brand-300 px-4 text-xs font-bold text-brand-500 transition hover:bg-brand-100 sm:col-span-2"
-                      [class.bg-brand-100]="savedAddressId() === null" (click)="useNewAddress()">+ Use a new address</button>
+              </div>
+            }
+
+            <sc-autofill-box class="mb-4 block" (filled)="applyAutofill($event)" />
+
+            <div class="space-y-3.5">
+              <label class="block">
+                <span class="label">আপনার নাম লিখুন *</span>
+                <input
+                  class="input rounded-[0.65rem] border-[#d1d5db] focus:border-bs-checkout focus:ring-[#fff0f5]"
+                  autocomplete="name"
+                  maxlength="80"
+                  placeholder="Full Name"
+                  [value]="name()"
+                  (input)="name.set($any($event.target).value)"
+                />
+                @if (attempted() && errors().name) {
+                  <span class="field-error">{{ errors().name }}</span>
+                }
+              </label>
+
+              <label class="block">
+                <span class="label">আপনার মোবাইল নাম্বার লিখুন *</span>
+                <input
+                  class="input rounded-[0.65rem] border-[#d1d5db] focus:border-bs-checkout focus:ring-[#fff0f5]"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  placeholder="01XXXXXXXXX"
+                  maxlength="16"
+                  [value]="phone()"
+                  (input)="phone.set($any($event.target).value)"
+                />
+                @if (attempted() && errors().phone) {
+                  <span class="field-error">{{ errors().phone }}</span>
+                }
+              </label>
+
+              <label class="block">
+                <span class="label">সম্পূর্ণ ঠিকানা *</span>
+                <textarea
+                  class="input min-h-20 rounded-[0.65rem] border-[#d1d5db] focus:border-bs-checkout focus:ring-[#fff0f5]"
+                  autocomplete="street-address"
+                  maxlength="255"
+                  placeholder="House, Road, Unit/Flat, Area, District"
+                  [value]="addressLine()"
+                  (input)="addressLine.set($any($event.target).value)"
+                ></textarea>
+                @if (attempted() && errors().addressLine) {
+                  <span class="field-error">{{ errors().addressLine }}</span>
+                }
+              </label>
             </div>
-          </section>
-        }
-
-        <section class="card space-y-4 p-5 sm:p-6">
-          <h2 class="card-title">{{ 'checkout.delivery' | t }}</h2>
-          <sc-autofill-box (filled)="applyAutofill($event)" />
-          <div class="grid gap-4 sm:grid-cols-2">
-            <label class="block">
-              <span class="label">Full name *</span>
-              <input class="input" autocomplete="name" maxlength="80" [value]="name()" (input)="name.set($any($event.target).value)" />
-              @if (attempted() && errors().name) { <span class="field-error">{{ errors().name }}</span> }
-            </label>
-            <label class="block">
-              <span class="label">Mobile number *</span>
-              <input class="input" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="16"
-                     [value]="phone()" (input)="phone.set($any($event.target).value)" />
-              @if (attempted() && errors().phone) { <span class="field-error">{{ errors().phone }}</span> }
-            </label>
           </div>
-          <label class="block">
-            <span class="label">Email (optional, for receipts)</span>
-            <input class="input" type="email" autocomplete="email" maxlength="120" [value]="email()" (input)="email.set($any($event.target).value)" />
-            @if (attempted() && errors().email) { <span class="field-error">{{ errors().email }}</span> }
-          </label>
 
-          @if (savedAddressId() === null) {
-            <sc-area-picker [(areaId)]="areaId" [invalid]="attempted()" />
-          }
-          <label class="block">
-            <span class="label">Full address *</span>
-            <textarea class="input min-h-20" autocomplete="street-address" maxlength="255" placeholder="House, road, block, area"
-                      [value]="addressLine()" (input)="addressLine.set($any($event.target).value)"></textarea>
-            @if (attempted() && errors().addressLine) { <span class="field-error">{{ errors().addressLine }}</span> }
-          </label>
-          <div class="grid gap-4 sm:grid-cols-2">
-            <label class="block">
-              <span class="label">Landmark (optional)</span>
-              <input class="input" maxlength="120" [value]="landmark()" (input)="landmark.set($any($event.target).value)" />
-            </label>
-            <label class="block">
-              <span class="label">Order note (optional)</span>
-              <input class="input" maxlength="500" placeholder="e.g. call before delivery" [value]="note()" (input)="note.set($any($event.target).value)" />
-            </label>
-          </div>
-        </section>
-
-        <section class="card p-5 sm:p-6">
-          <h2 class="card-title mb-4">{{ 'checkout.payment' | t }}</h2>
-          <sc-payment-options [(method)]="method" />
-        </section>
-      </div>
-
-      <aside class="card-soft h-fit space-y-5 p-5 sm:p-6 lg:sticky lg:top-40">
-        <h2 class="card-title">{{ 'checkout.summary' | t }}</h2>
-        <ul class="max-h-96 divide-y divide-line overflow-auto text-sm">
-          @for (line of c.items; track line.id) {
-            <li class="py-3 first:pt-0">
-              <div class="flex justify-between gap-3">
-                <div class="min-w-0">
-                  <p class="line-clamp-2 font-bold">{{ line.product_name }}</p>
-                  <p class="text-xs text-muted">{{ line.variant_label }}</p>
-                </div>
-                <span class="shrink-0 font-bold">{{ line.line_total | taka }}</span>
-              </div>
-              @if (line.warning) {
-                <p class="text-xs font-bold text-warning">{{ line.warning }}</p>
+          <!-- Shipping Method Radios (Outside Dhaka ৳120 / Inside Dhaka ৳70) -->
+          <div>
+            <h2 class="mb-3 text-[15px] font-bold text-ink">
+              {{ i18n.locale() === 'bn' ? 'শিপিং পদ্ধতি নির্বাচন করুন' : 'Shipping Method (শিপিং পদ্ধতি নির্বাচন করুন)' }}
+            </h2>
+            <div class="space-y-2.5" role="radiogroup" aria-label="Shipping method">
+              @for (option of shippingZones; track option.zone) {
+                <label
+                  class="flex cursor-pointer items-center justify-between gap-3 rounded-[10px] border px-4 py-3 text-sm font-semibold transition"
+                  [class]="
+                    zone() === option.zone
+                      ? 'border-bs-checkout bg-[#fff8fb] text-ink'
+                      : 'border-[#e5e7eb] bg-white text-ink hover:border-bs-pink'
+                  "
+                >
+                  <span class="flex items-center gap-2.5">
+                    <input
+                      type="radio"
+                      name="checkoutZone"
+                      class="size-4 accent-bs-checkout"
+                      [checked]="zone() === option.zone"
+                      (change)="selectZone(option.zone)"
+                    />
+                    <span>{{ option.labelBn }}</span>
+                  </span>
+                  <span class="font-bold text-bs-pink">{{ feeOf(option.zone) | taka }}</span>
+                </label>
               }
-              <div class="mt-2 flex items-center gap-1">
-                <sc-qty-stepper [qty]="line.qty" [max]="line.available" [disabled]="cart.busy()"
-                                (qtyChange)="cart.setQty(line.id, $event)" />
-                <button type="button" class="icon-btn hover:bg-white" [disabled]="cart.busy()"
-                        [attr.aria-label]="'cart.remove' | t: { name: line.product_name }" (click)="cart.remove(line.id)">
-                  <sc-icon name="trash" class="size-[18px]" />
-                </button>
-              </div>
-            </li>
-          }
-        </ul>
-        <div class="border-t border-line pt-4">
-          <div class="flex gap-2">
-            <input type="text" class="input min-w-0 flex-1" maxlength="40" [attr.aria-label]="'cart.coupon' | t"
-                   [placeholder]="'checkout.couponPlaceholder' | t"
-                   [value]="couponDraft()" (input)="couponDraft.set($any($event.target).value)" />
-            <button type="button" class="btn-quiet shrink-0 px-5" [disabled]="cart.busy() || !couponDraft().trim()"
-                    (click)="applyCoupon()">{{ 'checkout.applyCoupon' | t }}</button>
+            </div>
+
+            @if (savedAddressId() === null) {
+              <button
+                type="button"
+                class="mt-2 text-xs font-semibold text-bs-pink underline"
+                (click)="showAreaPicker.set(!showAreaPicker())"
+              >
+                {{ showAreaPicker() ? 'Hide specific area picker' : 'Select specific delivery area (optional)' }}
+              </button>
+              @if (showAreaPicker()) {
+                <sc-area-picker
+                  class="mt-2 block"
+                  [(areaId)]="areaId"
+                  [invalid]="attempted()"
+                  (picked)="useZoneOf($event)"
+                />
+              }
+            }
           </div>
-          @if (c.coupon_code) {
-            <p class="mt-2 flex items-center justify-between text-xs font-bold text-success">
-              <span>{{ 'cart.couponApplied' | t: { code: c.coupon_code } }}</span>
-              <button type="button" class="min-h-8 underline" (click)="removeCoupon()">{{ 'checkout.removeCoupon' | t }}</button>
-            </p>
-          }
-        </div>
-        <div class="border-t border-line pt-4">
-          @if (quote.hasValue()) {
-            @let q = quote.value();
-            <sc-order-totals [totals]="q" [zone]="q.zone" />
-            <p class="mt-1 text-xs text-muted">Estimated delivery: {{ q.est_days_min }}–{{ q.est_days_max }} days</p>
-            @if (q.coupon_error) { <p class="field-error">{{ q.coupon_error }}</p> }
-          } @else {
-            <dl class="text-sm"><div class="flex justify-between"><dt class="text-muted">{{ 'cart.subtotal' | t }}</dt><dd>{{ c.subtotal | taka }}</dd></div></dl>
-            <p class="mt-2 text-xs text-muted">{{ quote.isLoading() ? 'Calculating delivery…' : 'Choose your area to see the delivery charge.' }}</p>
-            @if (quote.error()) { <p class="field-error">Could not calculate delivery. Please try again.</p> }
-          }
+
+          <!-- Payment Method Radios -->
+          <div>
+            <h2 class="mb-3 text-[15px] font-bold text-ink">
+              {{ i18n.locale() === 'bn' ? 'পেমেন্ট পদ্ধতি নির্বাচন করুন' : 'Payment Method (পেমেন্ট পদ্ধতি নির্বাচন করুন)' }}
+            </h2>
+            <sc-payment-options [(method)]="method" />
+          </div>
         </div>
 
-        @if (placement.otpStep()) {
-          <sc-otp-box [(code)]="placement.otpCode" [debugCode]="placement.otpDebug()" [busy]="placement.busy()"
-                      (confirmed)="verifyCodeAndPlace()" (resend)="resendCode()" />
-        } @else {
-          <button class="btn-primary w-full" [disabled]="placement.busy() || cart.busy()">
-            {{ placement.busy() ? 'Placing order…' : method() === 'cod' ? 'Confirm order' : 'Continue to payment' }}
-          </button>
-        }
-        <p class="text-center text-xs text-muted">Plain, private packaging. Your details are never shared.</p>
-      </aside>
-    </form>
+        <!-- Right column: Product Details with inline Size/Color selects, Coupon, Totals & Confirm CTA -->
+        <aside class="flex flex-col space-y-5">
+          <h2 class="text-[20px] font-bold text-ink">
+            {{ i18n.locale() === 'bn' ? 'প্রোডাক্ট ডিটেইল' : 'Product Details (প্রোডাক্ট ডিটেইল)' }}
+          </h2>
+
+          <ul class="divide-y divide-[#eeeeee] rounded-[12px] border border-[#e5e7eb] px-4">
+            @for (line of c.items; track line.id) {
+              <li class="py-3.5">
+                <div class="flex items-start gap-3">
+                  @if (line.image_url) {
+                    <img
+                      [src]="line.image_url"
+                      [alt]="line.product_name"
+                      class="size-14 shrink-0 rounded-[6px] border border-[#f0f1f6] object-cover"
+                    />
+                  }
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-start justify-between gap-2">
+                      <p class="line-clamp-2 text-[13.5px] font-semibold text-ink">
+                        {{ line.product_name }}
+                      </p>
+                      <button
+                        type="button"
+                        class="flex size-6 shrink-0 items-center justify-center rounded-full text-[#888888] transition hover:bg-brand-100 hover:text-bs-pink"
+                        [disabled]="cart.busy()"
+                        [attr.aria-label]="'cart.remove' | t: { name: line.product_name }"
+                        (click)="cart.remove(line.id)"
+                      >
+                        <sc-icon name="x" class="size-3.5" />
+                      </button>
+                    </div>
+
+                    <!-- Inline Size & Color selects + 26x26 qty stepper -->
+                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                      @if (sizesFor(line).length > 1) {
+                        <select
+                          aria-label="Size"
+                          class="h-[26px] rounded-[6px] border border-[#f0c2d6] bg-[#fff8fb] px-2 text-[11.5px] font-semibold text-ink outline-none focus:border-bs-checkout"
+                          [disabled]="cart.busy()"
+                          [value]="currentSize(line)"
+                          (change)="changeSize(line, $any($event.target).value)"
+                        >
+                          @for (sz of sizesFor(line); track sz) {
+                            <option [value]="sz" [selected]="sz === currentSize(line)">
+                              Size: {{ sz }}
+                            </option>
+                          }
+                        </select>
+                      }
+                      @if (colorsFor(line).length > 1) {
+                        <select
+                          aria-label="Color"
+                          class="h-[26px] rounded-[6px] border border-[#f0c2d6] bg-[#fff8fb] px-2 text-[11.5px] font-semibold text-ink outline-none focus:border-bs-checkout"
+                          [disabled]="cart.busy()"
+                          [value]="currentColor(line)"
+                          (change)="changeColor(line, $any($event.target).value)"
+                        >
+                          @for (col of colorsFor(line); track col) {
+                            <option [value]="col" [selected]="col === currentColor(line)">
+                              Color: {{ col }}
+                            </option>
+                          }
+                        </select>
+                      }
+                      @if (sizesFor(line).length <= 1 && colorsFor(line).length <= 1 && line.variant_label) {
+                        <span class="text-xs text-muted">{{ line.variant_label }}</span>
+                      }
+                    </div>
+
+                    <div class="mt-2.5 flex items-center justify-between gap-2">
+                      <div class="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          class="flex size-[26px] items-center justify-center rounded-[5px] border border-[#e5e7eb] bg-[#f8f9fa] text-xs font-bold text-ink transition hover:border-bs-pink hover:text-bs-pink disabled:opacity-40"
+                          [disabled]="cart.busy() || line.qty <= 1"
+                          (click)="cart.setQty(line.id, line.qty - 1)"
+                        >
+                          −
+                        </button>
+                        <span class="min-w-6 text-center text-xs font-bold tabular-nums">{{
+                          line.qty
+                        }}</span>
+                        <button
+                          type="button"
+                          class="flex size-[26px] items-center justify-center rounded-[5px] border border-[#e5e7eb] bg-[#f8f9fa] text-xs font-bold text-ink transition hover:border-bs-pink hover:text-bs-pink disabled:opacity-40"
+                          [disabled]="cart.busy() || line.qty >= line.available"
+                          (click)="cart.setQty(line.id, line.qty + 1)"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <span class="text-sm font-bold text-bs-pink tabular-nums">{{
+                        line.line_total | taka
+                      }}</span>
+                    </div>
+
+                    @if (line.warning) {
+                      <p class="mt-1 text-xs font-bold text-warning">{{ line.warning }}</p>
+                    }
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+
+          <!-- Coupon -->
+          <div>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                class="input h-10 min-w-0 flex-1 rounded-[8px] border-[#d1d5db] text-sm focus:border-bs-checkout"
+                maxlength="40"
+                [attr.aria-label]="'cart.coupon' | t"
+                placeholder="Have coupon code? Enter here"
+                [value]="couponDraft()"
+                (input)="couponDraft.set($any($event.target).value)"
+              />
+              <button
+                type="button"
+                class="btn h-10 shrink-0 rounded-[8px] bg-[#231f20] px-5 text-white hover:bg-bs-pink"
+                [disabled]="cart.busy() || !couponDraft().trim()"
+                (click)="applyCoupon()"
+              >
+                {{ 'checkout.applyCoupon' | t }}
+              </button>
+            </div>
+            @if (c.coupon_code) {
+              <p class="mt-2 flex items-center justify-between text-xs font-bold text-success">
+                <span>{{ 'cart.couponApplied' | t: { code: c.coupon_code } }}</span>
+                <button type="button" class="underline" (click)="removeCoupon()">
+                  {{ 'checkout.removeCoupon' | t }}
+                </button>
+              </p>
+            }
+          </div>
+
+          <!-- Totals Breakdown -->
+          <div class="rounded-[12px] border border-[#f0f1f6] bg-[#fff8fb] p-4">
+            @if (quote.hasValue()) {
+              @let q = quote.value();
+              <dl class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <dt class="text-[#555555]">সাব-টোটাল</dt>
+                  <dd class="font-semibold tabular-nums">{{ q.subtotal | taka }}</dd>
+                </div>
+                @if (+q.discount_total > 0) {
+                  <div class="flex justify-between text-success">
+                    <dt>ডিসকাউন্ট</dt>
+                    <dd class="font-semibold tabular-nums">−{{ q.discount_total | taka }}</dd>
+                  </div>
+                }
+                <div class="flex justify-between">
+                  <dt class="text-[#555555]">ডেলিভারি চার্জ</dt>
+                  <dd class="font-semibold tabular-nums">{{ q.shipping_fee | taka }}</dd>
+                </div>
+                <div class="flex justify-between border-t border-[#f0c2d6] pt-2.5 text-base font-bold">
+                  <dt class="text-ink">টোটাল</dt>
+                  <dd class="text-bs-pink tabular-nums">{{ q.grand_total | taka }}</dd>
+                </div>
+              </dl>
+              @if (q.coupon_error) {
+                <p class="field-error mt-1">{{ q.coupon_error }}</p>
+              }
+            } @else {
+              <dl class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <dt class="text-[#555555]">সাব-টোটাল</dt>
+                  <dd class="font-semibold tabular-nums">{{ c.subtotal | taka }}</dd>
+                </div>
+                <div class="flex justify-between">
+                  <dt class="text-[#555555]">ডেলিভারি চার্জ</dt>
+                  <dd class="font-semibold tabular-nums">{{ feeOf(zone()) | taka }}</dd>
+                </div>
+              </dl>
+            }
+          </div>
+
+          @if (placement.otpStep()) {
+            <sc-otp-box
+              [(code)]="placement.otpCode"
+              [debugCode]="placement.otpDebug()"
+              [busy]="placement.busy()"
+              (confirmed)="verifyCodeAndPlace()"
+              (resend)="resendCode()"
+            />
+          } @else {
+            <button
+              type="submit"
+              class="btn h-12 w-full rounded-[10px] bg-bs-confirm text-[15px] font-bold text-white shadow-md transition hover:bg-bs-hover"
+              [disabled]="placement.busy() || cart.busy()"
+            >
+              {{
+                placement.busy()
+                  ? 'অর্ডার প্রসেস হচ্ছে…'
+                  : 'অর্ডার টি কনফার্ম করুন'
+              }}
+            </button>
+          }
+          <p class="text-center text-xs text-muted">
+            ১০০% গোপনীয় প্যাকেজিং • আপনার তথ্য সম্পূর্ণ নিরাপদ।
+          </p>
+        </aside>
+      </form>
+    </div>
   }
 </div>

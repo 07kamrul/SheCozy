@@ -42,6 +42,10 @@ export class CompareStore {
     this.save(this._ids().filter((id) => id !== productId));
   }
 
+  clear(): void {
+    this.save([]);
+  }
+
   /** Drops the products the shop no longer has. */
   keepOnly(existing: readonly number[]): void {
     const ids = this._ids().filter((id) => existing.includes(id));

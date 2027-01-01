@@ -179,6 +179,15 @@ export interface Review {
   created_at: string | null;
 }
 
+export interface CartVariantOption {
+  id: number;
+  label: string;
+  size: string | null;
+  color: string | null;
+  available: number;
+  in_stock: boolean;
+}
+
 export interface CartLine {
   id: number;
   variant_id: number;
@@ -194,6 +203,7 @@ export interface CartLine {
   line_total: string;
   available: number;
   warning: string | null;
+  sibling_variants?: CartVariantOption[];
 }
 
 export interface Cart {
@@ -451,6 +461,7 @@ export interface BlogPostSummary {
   excerpt: string | null;
   cover_url: string | null;
   published_at: string | null;
+  category_name?: string | null;
 }
 
 export interface BlogPost extends BlogPostSummary {
