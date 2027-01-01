@@ -18,12 +18,12 @@ import { QuickAddStore } from './quick-add.store';
  * card that nobody has saved, and the old colour would win.
  */
 const HOV_BTN =
-  'relative z-10 flex size-8 items-center justify-center rounded-full bg-white text-[#222222] shadow-sm transition ' +
-  'hover:bg-bs-pink hover:text-white aria-pressed:bg-bs-pink aria-pressed:text-white';
+  'relative z-10 flex size-9 items-center justify-center rounded-full border border-line/40 bg-white/92 text-plum shadow-sm backdrop-blur-xs transition duration-200 ' +
+  'hover:border-brand-500 hover:bg-brand-500 hover:text-white aria-pressed:border-brand-500 aria-pressed:bg-brand-500 aria-pressed:text-white';
 
 /**
- * brashopbd.com `.aiz-card-box` product card: 1:1 square image, top-left OFF badge,
- * top-right hover action stack (wishlist, compare, quick-add modal), price above 2-line title.
+ * Editorial luxury product card: 4:5 portrait framing, soft blush photo backdrop, frosted
+ * discount pill, circular floating action buttons, desktop hover Quick Add pill, and tabular BDT price.
  */
 @Component({
   selector: 'sc-product-card',
@@ -33,38 +33,35 @@ const HOV_BTN =
   template: `
     @let p = product();
     <article
-      class="group relative flex h-full flex-col overflow-hidden rounded-[4px] border border-[#f0f0f3] bg-white transition hover:shadow-md"
+      class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line/55 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg"
     >
-      <div class="relative aspect-square overflow-hidden bg-[#f8f9fa]">
+      <div class="relative aspect-[4/5] overflow-hidden bg-brand-50">
         <img
           [ngSrc]="image()"
           [alt]="name()"
           fill
           [priority]="priority()"
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 15rem"
-          class="object-cover transition duration-500 ease-out group-hover:scale-[1.03]"
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 18rem"
+          class="object-cover transition duration-500 ease-out group-hover:scale-[1.04]"
           [class.opacity-60]="!p.in_stock"
         />
         @if (p.discount_percent > 0) {
           <span
-            class="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-[3px] bg-white/95 px-1.5 py-0.5 text-[10px] font-bold text-[#222222] shadow-xs"
+            class="absolute left-2.5 top-2.5 inline-flex items-center rounded-full bg-brand-500 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-white shadow-sm tabular-nums"
           >
-            OFF
-            <span class="rounded-[2px] bg-bs-pink px-1 py-px text-white"
-              >{{ p.discount_percent }}%</span
-            >
+            -{{ p.discount_percent }}%
           </span>
         }
         @if (!p.in_stock) {
           <span
-            class="absolute bottom-2 left-2 rounded-[3px] bg-white/95 px-2 py-0.5 text-[11px] font-bold text-[#222222] shadow-xs"
+            class="absolute bottom-2.5 left-2.5 rounded-full bg-plum/85 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-xs"
             >{{ 'product.outOfStock' | t }}</span
           >
         }
 
-        <!-- Top-right hover action stack (.aiz-p-hov-icon) -->
+        <!-- Top-right floating action stack -->
         <div
-          class="absolute right-2 top-2 flex flex-col gap-1.5 transition duration-200 lg:translate-x-2 lg:opacity-0 lg:group-focus-within:translate-x-0 lg:group-focus-within:opacity-100 lg:group-hover:translate-x-0 lg:group-hover:opacity-100"
+          class="absolute right-2.5 top-2.5 flex flex-col gap-1.5 transition duration-200 lg:translate-x-1.5 lg:opacity-0 lg:group-focus-within:translate-x-0 lg:group-focus-within:opacity-100 lg:group-hover:translate-x-0 lg:group-hover:opacity-100"
         >
           <button
             type="button"
@@ -112,22 +109,34 @@ const HOV_BTN =
         </div>
       </div>
 
-      <div class="flex flex-1 flex-col p-2 text-left md:p-3">
-        <p class="flex flex-wrap items-baseline gap-x-1.5 text-[15px] tabular-nums">
-          @if (p.compare_at_price && +p.compare_at_price > +p.price) {
-            <del class="text-[13px] font-semibold text-[#888888]">{{
-              p.compare_at_price | taka
-            }}</del>
-          }
-          <span class="font-bold text-bs-pink">{{ p.price | taka }}</span>
-        </p>
-        <h3 class="mt-1 line-clamp-2 min-h-[35px] text-[13px] font-semibold leading-[1.4] text-ink">
+      <div class="flex flex-1 flex-col p-3 text-left sm:p-3.5">
+        <h3
+          class="line-clamp-2 min-h-[2.5rem] text-[13.5px] font-semibold leading-[1.45] text-plum"
+        >
           <a
             [routerLink]="['/product', p.slug]"
-            class="transition-colors after:absolute after:inset-0 group-hover:text-bs-pink"
+            class="transition-colors after:absolute after:inset-0 group-hover:text-brand-500"
             >{{ name() }}</a
           >
         </h3>
+        <div class="mt-auto flex flex-wrap items-baseline justify-between gap-2 pt-2">
+          <p class="flex flex-wrap items-baseline gap-x-1.5 text-[15px] tabular-nums">
+            <span class="font-bold text-brand-500">{{ p.price | taka }}</span>
+            @if (p.compare_at_price && +p.compare_at_price > +p.price) {
+              <del class="text-[12.5px] font-medium text-gray-400">{{
+                p.compare_at_price | taka
+              }}</del>
+            }
+          </p>
+          @if (p.review_count > 0) {
+            <span
+              class="inline-flex items-center gap-0.5 text-[11.5px] font-semibold text-muted tabular-nums"
+            >
+              <sc-icon name="star" [filled]="true" class="size-3.5 text-champagne" />
+              {{ (+p.avg_rating).toFixed(1) }}
+            </span>
+          }
+        </div>
       </div>
     </article>
   `,

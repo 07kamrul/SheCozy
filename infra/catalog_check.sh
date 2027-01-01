@@ -2,7 +2,7 @@
 # Read-only check of a running shop (safe to run against production): nothing that was copied from another
 # shop is public, and what is on sale works.
 # Usage: infra/catalog_check.sh [BASE_URL] [MIN_PRODUCTS] [SAMPLE_PRODUCTS]
-#   BASE_URL        default http://localhost:8000 (e.g. https://www.shecozybd.com)
+#   BASE_URL        default http://localhost:8000 (e.g. https://shecozybd.com)
 #   MIN_PRODUCTS    fail if fewer products are on sale (default 0: a shop without products yet is fine)
 #   SAMPLE_PRODUCTS product detail pages to open; every image on them must return 200 (default 20)
 set -uo pipefail

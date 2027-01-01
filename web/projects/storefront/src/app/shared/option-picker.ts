@@ -12,7 +12,7 @@ export interface OptionChoice {
 }
 
 const PILL =
-  'inline-flex h-11 min-w-13 items-center justify-center gap-2 border px-4 text-xs font-bold transition';
+  'inline-flex h-11 min-w-13 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold transition duration-200';
 
 /** Buttons for size, colour and any other option of a product. Sold-out ones can be chosen for a stock alert. */
 @Component({
@@ -23,9 +23,9 @@ const PILL =
   template: `
     @for (option of options(); track option.id) {
       <fieldset>
-        <legend class="mb-2 text-base font-bold text-ink">
+        <legend class="mb-2.5 text-sm font-semibold text-plum">
           {{ i18n.pick(option.name_en, option.name_bn) }}:
-          <span class="text-muted">{{ chosenName(option) }}</span>
+          <span class="font-medium text-brand-500">{{ chosenName(option) }}</span>
         </legend>
         <div class="flex flex-wrap gap-2">
           @for (value of option.values; track value.id) {
@@ -36,12 +36,11 @@ const PILL =
               type="button"
               [class]="
                 pill +
-                (value.color_hex ? ' rounded-full' : ' rounded-sm') +
                 (on
-                  ? ' border-brand-500 bg-brand-100 text-ink ring-1 ring-brand-500'
+                  ? ' border-brand-500 bg-brand-500 text-white shadow-sm'
                   : available
-                    ? ' border-line bg-white hover:border-brand-500 hover:text-brand-600'
-                    : ' border-dashed border-field bg-transparent text-muted') +
+                    ? ' border-line/85 bg-white text-plum hover:border-brand-400 hover:bg-brand-50 hover:text-brand-500'
+                    : ' border-dashed border-line bg-brand-50/40 text-muted') +
                 (available ? '' : ' line-through')
               "
               [attr.aria-label]="label"
@@ -50,7 +49,7 @@ const PILL =
             >
               @if (value.color_hex) {
                 <span
-                  class="size-4 shrink-0 rounded-full border border-field"
+                  class="size-4 shrink-0 rounded-full border border-black/15 shadow-xs"
                   [style.background-color]="value.color_hex"
                 ></span>
               }

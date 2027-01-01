@@ -7,10 +7,10 @@ import { PAYMENT_OPTIONS } from './checkout.logic';
 /** Look of a radio button in a box: blush with a strong edge when it is the chosen one. */
 export function choiceBox(isChosen: boolean): string {
   return (
-    'flex cursor-pointer gap-3 rounded-md border p-4 text-sm transition ' +
+    'flex cursor-pointer gap-3 rounded-2xl border p-4 text-sm transition ' +
     (isChosen
-      ? 'border-brand-500 bg-brand-100 ring-1 ring-brand-500'
-      : 'border-line bg-brand-50 hover:border-brand-300')
+      ? 'border-brand-500 bg-brand-100/75 ring-1 ring-brand-500/40'
+      : 'border-line/70 bg-white hover:border-brand-300 hover:bg-brand-50/50')
   );
 }
 

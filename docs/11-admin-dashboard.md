@@ -1,6 +1,6 @@
 # 11 — Admin Dashboard Specification
 
-App: `admin.shecozy.com.bd` (Angular Material SPA). The layout has a collapsible left sidebar, a top bar (global search for order code, phone or SKU; notifications bell; profile) and responsive tables. Every list has server-side search, filters, sorting, pagination, column chooser and CSV export.
+App: `https://shecozybd.com/admin` (Angular SPA, served by the storefront's server). The layout has a collapsible left sidebar, a top bar (global search for order code, phone or SKU; notifications bell; profile) and responsive tables. Every list has server-side search, filters, sorting, pagination, column chooser and CSV export.
 
 ## 1. Roles & permission matrix (defaults; editable)
 

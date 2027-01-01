@@ -19,22 +19,24 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
   },
   template: `
     <div class="flex min-h-screen bg-cream">
-      <!-- Deep Plum Stitch Sidebar -->
+      <!-- Luxury Rose-Plum Operations Sidebar -->
       <aside
-        class="fixed inset-y-0 left-0 z-30 flex w-60 -translate-x-full flex-col bg-sidebar text-on-sidebar transition-transform duration-200 lg:translate-x-0"
+        class="fixed inset-y-0 left-0 z-30 flex w-64 -translate-x-full flex-col bg-linear-to-b from-[#2c1721] via-sidebar to-[#3f2330] text-on-sidebar shadow-xl transition-transform duration-200 lg:translate-x-0"
         [class.translate-x-0]="menuOpen()"
         aria-label="Admin navigation"
       >
-        <div class="flex h-16 items-center justify-between px-4">
-          <a routerLink="/" class="flex items-center gap-2 text-lg font-bold tracking-tight text-white">
-            <span>{{ brand().name_en }}</span>
-            <span class="rounded-md bg-brand-400 px-2 py-0.5 text-[11px] font-bold text-white">
+        <div class="flex h-16 items-center justify-between border-b border-white/10 px-5">
+          <a routerLink="/" class="flex items-center gap-2.5 text-white">
+            <span class="font-serif text-xl font-semibold tracking-tight">{{ brand().name_en }}</span>
+            <span
+              class="rounded-full border border-champagne/40 bg-champagne/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-champagne"
+            >
               Admin
             </span>
           </a>
           <button
             type="button"
-            class="rounded-md p-1.5 text-on-sidebar-muted hover:bg-sidebar-active hover:text-white lg:hidden"
+            class="rounded-lg p-1.5 text-on-sidebar-muted hover:bg-sidebar-active hover:text-white lg:hidden"
             aria-label="Close navigation menu"
             (click)="menuOpen.set(false)"
           >
@@ -43,7 +45,7 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
         </div>
 
         <!-- Sidebar menu filter -->
-        <div class="px-3 pb-3">
+        <div class="px-3.5 py-3.5">
           <div class="relative">
             <sca-icon
               name="search"
@@ -52,7 +54,7 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
             />
             <input
               type="search"
-              class="w-full rounded-lg border border-white/10 bg-sidebar-active/90 py-2 pl-9 pr-3 text-xs text-on-sidebar placeholder:text-on-sidebar-muted focus:border-brand-300 focus:outline-none focus:ring-1 focus:ring-brand-300"
+              class="w-full rounded-xl border border-white/10 bg-white/8 py-2 pl-9 pr-3 text-xs text-on-sidebar placeholder:text-on-sidebar-muted/80 focus:border-champagne/60 focus:bg-white/12 focus:outline-none focus:ring-1 focus:ring-champagne/50"
               placeholder="Search in menu…"
               aria-label="Filter navigation menu"
               [value]="menuQuery()"
@@ -61,19 +63,19 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
           </div>
         </div>
 
-        <nav class="no-scrollbar flex-1 space-y-1 overflow-y-auto px-2.5 pb-6">
+        <nav class="no-scrollbar flex-1 space-y-1 overflow-y-auto px-3 pb-6">
           @for (group of filteredNav(); track group.label) {
             <p
-              class="px-3 pb-1 pt-3.5 text-[10px] font-bold uppercase tracking-widest text-on-sidebar-muted/80"
+              class="px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-[0.16em] text-champagne/75"
             >
               {{ group.label }}
             </p>
             @for (item of group.items; track item.path) {
               <a
                 [routerLink]="item.path"
-                routerLinkActive="bg-sidebar-active text-white font-semibold shadow-[inset_2px_0_0_0_#f9dbdf]"
+                routerLinkActive="bg-white/12 text-white font-semibold shadow-[inset_3px_0_0_0_#c49a6c]"
                 [routerLinkActiveOptions]="{ exact: item.path === '/' || item.path === '/orders/new' }"
-                class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-on-sidebar/85 transition hover:bg-sidebar-active/60 hover:text-white"
+                class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-on-sidebar/80 transition hover:bg-white/8 hover:text-white"
               >
                 <sca-icon [name]="item.icon" [size]="16" class="opacity-85" />
                 <span class="truncate">{{ item.label }}</span>
@@ -87,20 +89,20 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
 
       @if (menuOpen()) {
         <div
-          class="fixed inset-0 z-20 bg-black/45 backdrop-blur-[1px] lg:hidden"
+          class="fixed inset-0 z-20 bg-plum/50 backdrop-blur-[2px] lg:hidden"
           (click)="menuOpen.set(false)"
         ></div>
       }
 
       <!-- Content Shell -->
-      <div class="flex min-w-0 flex-1 flex-col lg:pl-60">
+      <div class="flex min-w-0 flex-1 flex-col lg:pl-64">
         <header
-          class="sticky top-0 z-10 flex h-16 items-center justify-between gap-3 border-b border-line/70 bg-white/95 px-4 backdrop-blur-sm lg:px-6"
+          class="sticky top-0 z-10 flex h-16 items-center justify-between gap-3 border-b border-line/65 bg-white/90 px-4 shadow-[0_4px_20px_-10px_rgba(56,33,44,0.1)] backdrop-blur-md lg:px-7"
         >
           <div class="flex flex-1 items-center gap-3">
             <button
               type="button"
-              class="rounded-lg p-2 text-ink hover:bg-surface-low lg:hidden"
+              class="rounded-xl p-2 text-plum hover:bg-surface-low lg:hidden"
               aria-label="Open menu"
               (click)="menuOpen.set(true)"
             >
@@ -114,11 +116,11 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
               <sca-icon
                 name="search"
                 [size]="16"
-                class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted/70"
+                class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted/70"
               />
               <input
                 type="search"
-                class="input w-full py-2 pl-9 text-xs sm:text-sm"
+                class="input w-full rounded-full bg-surface-low/70 py-2 pl-10 text-xs focus:bg-white sm:text-sm"
                 placeholder="Jump to order (SC…), phone (01…), or product…"
                 aria-label="Global quick search"
                 [value]="quickQuery()"
@@ -131,21 +133,28 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
             @if (canCreateOrder()) {
               <a
                 routerLink="/orders/new"
-                class="hidden items-center gap-1 rounded-full bg-brand-100 px-3.5 py-1.5 text-xs font-bold text-brand-500 transition hover:bg-brand-200 md:inline-flex"
+                class="hidden items-center gap-1.5 rounded-full bg-brand-500 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-400 md:inline-flex"
               >
                 <sca-icon name="plus" [size]="13" />
                 <span>POS Order</span>
               </a>
             }
-            <span class="hidden text-xs font-semibold text-ink xl:inline-block">
-              {{ auth.user()?.full_name || auth.user()?.email }}
-            </span>
+            <div class="hidden items-center gap-2 xl:inline-flex">
+              <span
+                class="flex size-7 items-center justify-center rounded-full bg-brand-100 text-[11px] font-bold text-brand-500"
+              >
+                {{ (auth.user()?.full_name || auth.user()?.email || 'S').slice(0, 1).toUpperCase() }}
+              </span>
+              <span class="text-xs font-semibold text-plum">
+                {{ auth.user()?.full_name || auth.user()?.email }}
+              </span>
+            </div>
             @if (storeLink.home(); as store) {
               <a
                 [href]="store"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 text-xs font-semibold text-brand-500 hover:underline sm:text-sm"
+                class="inline-flex items-center gap-1 rounded-full border border-line/80 bg-surface-low/70 px-3 py-1.5 text-xs font-semibold text-brand-500 transition hover:border-brand-300 hover:bg-brand-50"
               >
                 <span>View store</span>
                 <sca-icon name="external" [size]="13" />
@@ -153,7 +162,7 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
             }
             <button
               type="button"
-              class="btn-outline px-3 py-1.5 text-xs font-semibold text-ink"
+              class="btn-outline rounded-full px-3.5 py-1.5 text-xs font-semibold text-plum"
               (click)="logout()"
             >
               Log out
@@ -161,7 +170,7 @@ import { filterNav, resolveQuickSearch, visibleNav } from './nav';
           </div>
         </header>
 
-        <main class="flex-1 p-4 lg:p-6">
+        <main class="flex-1 p-5 lg:p-7">
           <div class="mx-auto w-full max-w-[1440px]">
             <router-outlet />
           </div>

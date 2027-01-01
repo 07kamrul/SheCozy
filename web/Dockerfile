@@ -1,4 +1,5 @@
-# SheCozy storefront: Angular SSR served by Node, proxying /api and /media to the API container.
+# SheCozy web: the storefront (Angular SSR served by Node) and the admin dashboard under /admin.
+# Proxies /api and /media to the API container.
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY web/package.json web/package-lock.json ./
@@ -10,7 +11,7 @@ RUN --mount=type=cache,target=/root/.npm \
       --fetch-retry-maxtimeout=120000 \
       --fetch-timeout=300000
 COPY web/ .
-RUN npx ng build storefront --configuration production
+RUN npx ng build storefront --configuration production && npx ng build admin --configuration production
 
 FROM node:22-alpine
 ENV NODE_ENV=production \
@@ -18,6 +19,7 @@ ENV NODE_ENV=production \
     SC_API_ORIGIN=http://api:8000
 WORKDIR /app
 COPY --from=build /app/dist/storefront ./dist/storefront
+COPY --from=build /app/dist/admin/browser ./dist/admin/browser
 COPY web/entrypoint.sh ./entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 USER node

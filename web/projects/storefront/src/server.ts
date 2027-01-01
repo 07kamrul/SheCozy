@@ -9,11 +9,13 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { join } from 'node:path';
 
+import { adminSite } from './admin-site';
 import { PageVisitor } from './app/core/interceptors';
 import { fetchSeoDocument } from './seo-proxy';
 import { trustedProxies } from './trusted-proxies';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
+const adminDistFolder = join(import.meta.dirname, '../../admin/browser');
 
 const app = express();
 app.set('trust proxy', trustedProxies(process.env['SC_TRUSTED_PROXIES']));
@@ -22,7 +24,7 @@ app.set('trust proxy', trustedProxies(process.env['SC_TRUSTED_PROXIES']));
  * healthchecks work; add public domains via SC_ALLOWED_HOSTS (comma-separated).
  */
 const LOOPBACK_HOSTS = ['localhost', '127.0.0.1'];
-const DEFAULT_ALLOWED_HOSTS = ['www.shecozybd.com', 'shecozybd.com', '*.shecozybd.com'];
+const DEFAULT_ALLOWED_HOSTS = ['shecozybd.com', 'www.shecozybd.com', '*.shecozybd.com'];
 const envAllowedHosts = (process.env['SC_ALLOWED_HOSTS'] ?? '')
   .split(',')
   .map((host) => host.trim())
@@ -108,6 +110,9 @@ app.get(['/sitemap.xml', '/robots.txt'], async (req, res) => {
     .set({ 'Content-Type': doc.contentType, 'Cache-Control': doc.cacheControl })
     .send(doc.body);
 });
+
+/** The staff dashboard is an app of its own (ng build admin) on the shop's address. */
+app.use('/admin', adminSite(adminDistFolder));
 
 /**
  * Serve static files from /browser

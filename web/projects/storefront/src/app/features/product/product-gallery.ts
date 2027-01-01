@@ -19,14 +19,14 @@ import { TPipe } from '../../core/t.pipe';
 import { IconComponent } from '../../shared/icon';
 import { parseVideoUrl } from './video-embed';
 
-const SLIDE = 'relative aspect-square shrink-0 snap-start overflow-hidden';
+const SLIDE = 'relative aspect-[4/5] shrink-0 snap-start overflow-hidden';
 /** On phones the edge of the next photo stays in sight, so that it is clear there are more. */
 const ONE_OF_MANY = ' w-[calc(100%-1.5rem)] md:w-full';
 const ONLY_ONE = ' w-full';
 const ARROW =
-  'absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#222222] shadow-md transition hover:bg-bs-pink hover:text-white md:flex';
+  'absolute top-1/2 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 bg-white/90 text-plum shadow-md backdrop-blur-xs transition hover:bg-brand-500 hover:text-white md:flex';
 const THUMB =
-  'aspect-square size-[60px] shrink-0 overflow-hidden rounded-[4px] border-2 transition';
+  'aspect-[4/5] w-[60px] shrink-0 overflow-hidden rounded-xl border-2 transition duration-200';
 
 /**
  * Photos of a product, swiped with a finger or moved with arrows and small photos. A mouse enlarges the part
@@ -45,7 +45,7 @@ const THUMB =
       <div class="relative min-w-0 flex-1">
         <div
           #track
-          class="no-scrollbar flex snap-x snap-mandatory gap-1.5 overflow-x-auto scroll-smooth rounded-[4px] border border-[#eeeeee] md:gap-0"
+          class="no-scrollbar flex snap-x snap-mandatory gap-1.5 overflow-x-auto scroll-smooth rounded-2xl border border-line/55 bg-brand-50 md:gap-0"
           role="group"
           tabindex="0"
           [attr.aria-label]="'product.photos' | t: { name: name() }"
@@ -144,7 +144,7 @@ const THUMB =
             @for (photo of photos(); track photo.id; let i = $index) {
               <button
                 type="button"
-                [class]="thumb + (i === index() ? ' border-bs-pink' : idle)"
+                [class]="thumb + (i === index() ? ' border-brand-500 shadow-xs' : idle)"
                 [attr.aria-label]="'option.photo' | t: { n: i + 1 }"
                 [attr.aria-current]="i === index()"
                 (click)="go(i)"

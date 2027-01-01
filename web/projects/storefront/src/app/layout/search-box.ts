@@ -49,7 +49,7 @@ const POPULAR_TERMS = [
           #box
           type="search"
           name="q"
-          class="h-[36px] w-full rounded-l-[22px] border border-r-0 border-[#e2e5ec] bg-white pl-4 text-[12px] text-ink outline-none transition placeholder:text-[#888888] focus:border-bs-search [&::-webkit-search-cancel-button]:hidden"
+          class="h-10 w-full rounded-l-full border border-r-0 border-line/85 bg-brand-50/70 pl-4 text-[12.5px] text-ink outline-none transition duration-200 placeholder:text-gray-400 focus:border-brand-500 focus:bg-white [&::-webkit-search-cancel-button]:hidden"
           [class.pr-9]="imageSearchEnabled()"
           [class.pr-3]="!imageSearchEnabled()"
           [placeholder]="'search.placeholder' | t"
@@ -65,18 +65,18 @@ const POPULAR_TERMS = [
         @if (imageSearchEnabled()) {
           <button
             type="button"
-            class="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-[#555555] transition hover:text-bs-search"
+            class="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-brand-100 hover:text-brand-500"
             [attr.aria-label]="'search.byPhoto' | t"
             [title]="'search.byPhoto' | t"
             (click)="imageSearch.show()"
           >
-            <sc-icon name="camera" class="size-[17px]" />
+            <sc-icon name="camera" class="size-[16px]" />
           </button>
         }
       </div>
       <button
         type="submit"
-        class="flex h-[36px] w-12 shrink-0 items-center justify-center rounded-r-[22px] bg-bs-search text-white transition hover:bg-bs-cta"
+        class="flex h-10 w-11 shrink-0 items-center justify-center rounded-r-full bg-brand-500 text-white transition hover:bg-brand-600"
         [attr.aria-label]="'search.submit' | t"
       >
         <sc-icon name="search" class="size-4" />
@@ -84,11 +84,11 @@ const POPULAR_TERMS = [
 
       @if (open() && hasResults()) {
         <div
-          class="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-[70vh] min-w-[300px] overflow-auto rounded-[6px] border border-[#eeeeee] bg-white shadow-xl"
+          class="absolute left-0 right-0 top-full z-50 mt-2 max-h-[70vh] min-w-[310px] overflow-auto rounded-2xl border border-line/70 bg-white shadow-xl"
         >
           @if (popularMatches().length) {
-            <div class="border-b border-[#f0f1f6] px-3 py-2">
-              <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#888888]">
+            <div class="border-b border-line/45 px-3.5 py-2.5">
+              <p class="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-muted">
                 {{ i18n.locale() === 'bn' ? 'জনপ্রিয় সার্চ' : 'Popular Suggestions' }}
               </p>
               <ul class="space-y-0.5">
@@ -97,7 +97,7 @@ const POPULAR_TERMS = [
                     <a
                       routerLink="/search"
                       [queryParams]="{ q: term }"
-                      class="block rounded px-2 py-1 text-[12.5px] text-ink transition hover:bg-brand-100 hover:text-bs-pink"
+                      class="block rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink transition hover:bg-brand-100/75 hover:text-brand-500"
                       (mousedown)="$event.preventDefault()"
                       (click)="open.set(false)"
                     >
@@ -109,8 +109,8 @@ const POPULAR_TERMS = [
             </div>
           }
           @if (results().categories.length) {
-            <div class="border-b border-[#f0f1f6] px-3 py-2">
-              <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#888888]">
+            <div class="border-b border-line/45 px-3.5 py-2.5">
+              <p class="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-muted">
                 {{ i18n.locale() === 'bn' ? 'ক্যাটাগরি' : 'Category Suggestions' }}
               </p>
               <ul class="space-y-0.5">
@@ -118,7 +118,7 @@ const POPULAR_TERMS = [
                   <li>
                     <a
                       [routerLink]="['/category', c.slug]"
-                      class="block rounded px-2 py-1 text-[12.5px] font-medium text-ink transition hover:bg-brand-100 hover:text-bs-pink"
+                      class="block rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-ink transition hover:bg-brand-100/75 hover:text-brand-500"
                       (mousedown)="$event.preventDefault()"
                       (click)="open.set(false)"
                     >
@@ -130,21 +130,21 @@ const POPULAR_TERMS = [
             </div>
           }
           @if (results().products.length) {
-            <div class="px-3 py-2">
-              <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#888888]">
+            <div class="px-3.5 py-2.5">
+              <p class="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-muted">
                 {{ i18n.locale() === 'bn' ? 'পণ্যসমূহ' : 'Products' }}
               </p>
               @for (p of results().products; track p.slug) {
                 <a
                   [routerLink]="['/product', p.slug]"
-                  class="flex items-center gap-2.5 rounded px-1.5 py-1.5 transition hover:bg-brand-100"
+                  class="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-brand-100/70"
                   (mousedown)="$event.preventDefault()"
                   (click)="open.set(false)"
                 >
                   <img
                     [src]="p.image_url || placeholder"
                     alt=""
-                    class="size-11 shrink-0 rounded-[4px] object-cover"
+                    class="size-12 shrink-0 rounded-xl bg-brand-50 object-cover"
                     loading="lazy"
                   />
                   <div class="min-w-0 flex-1">
@@ -152,7 +152,9 @@ const POPULAR_TERMS = [
                       p.name
                     }}</span>
                     @if (p.price) {
-                      <span class="text-[12.5px] font-bold text-bs-pink">{{ p.price | taka }}</span>
+                      <span class="text-[12.5px] font-bold text-brand-500 tabular-nums">{{
+                        p.price | taka
+                      }}</span>
                     }
                   </div>
                 </a>

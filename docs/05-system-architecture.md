@@ -12,14 +12,14 @@
 ```mermaid
 flowchart LR
   subgraph Clients
-    W[Angular Storefront SSR<br/>shecozy.com.bd]
-    AD[Angular Admin SPA<br/>admin.shecozy.com.bd]
+    W[Angular Storefront SSR<br/>shecozybd.com]
+    AD[Angular Admin SPA<br/>shecozybd.com/admin]
     M[Flutter App<br/>Android / iOS]
   end
   CDN[Cloudflare CDN + WAF]
   W & AD & M --> CDN
   CDN --> NGINX[Nginx / Traefik reverse proxy]
-  NGINX --> SSR[Node SSR server<br/>Angular storefront]
+  NGINX --> SSR[Node SSR server<br/>Angular storefront + admin files]
   NGINX --> API[FastAPI API<br/>/api/v1]
   SSR --> API
   API --> PG[(PostgreSQL 16<br/>+ pgvector, pg_trgm)]

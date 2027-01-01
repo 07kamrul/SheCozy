@@ -63,8 +63,7 @@ Migrations run as a one-off container before new API containers start (expand/co
 ```
 Cloudflare (DNS, CDN, WAF, TLS) ──► VPS 4 vCPU / 8 GB (Docker Compose)
                                       ├─ traefik (TLS origin certs, routing)
-                                      ├─ storefront-ssr (Node) ×2
-                                      ├─ admin (static, nginx)
+                                      ├─ storefront-ssr (Node, also serves /admin) ×2
                                       ├─ api (uvicorn workers) ×2
                                       ├─ worker (celery) + beat
                                       ├─ redis
@@ -74,7 +73,7 @@ Monitoring: Sentry, Grafana Cloud (free tier) / Uptime Kuma, log shipping
 ```
 - Secrets: kept in the `.env` on the server (root-only, 0600) or Doppler/Infisical. Never committed. A `.env.example` lives in the repo.
 - Mobile: Fastlane + GitHub Actions to build and upload to Play Console internal track / TestFlight. Flavors dev/staging/prod.
-- Domains: `shecozy.com.bd` (storefront), `admin.`, `api.`, `cdn.`. A `.com.bd` domain is registered through BTCL or a reseller. Also secure `shecozy.com` if available.
+- Domains: `shecozybd.com` (storefront, with the admin under `/admin`), `api.`, `cdn.`. A `.com.bd` domain is registered through BTCL or a reseller. Also secure `shecozy.com` if available.
 
 ## 5. Operational cost estimate (monthly, after launch, est.)
 

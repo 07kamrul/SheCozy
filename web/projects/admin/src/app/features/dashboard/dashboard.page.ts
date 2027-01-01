@@ -23,41 +23,46 @@ const RANGES: { value: DashboardRange; label: string }[] = [
   imports: [RouterLink, DatePipe, TakaPipe, StatusBadgeComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <h1 class="text-2xl font-bold tracking-tight text-ink">Dashboard</h1>
-        @if (auth.can('orders.write')) {
-          <a routerLink="/orders/new" class="btn-primary py-1.5 text-xs">
-            <sca-icon name="plus" [size]="14" />
-            <span>New Order (POS)</span>
-          </a>
-        }
-        @if (auth.can('products.write')) {
-          <a routerLink="/products/new" class="btn-outline py-1.5 text-xs">
-            <sca-icon name="plus" [size]="14" />
-            <span>New Product</span>
-          </a>
-        }
-        @if (auth.can('reports.read')) {
-          <a routerLink="/reports" class="btn-outline py-1.5 text-xs text-ink">
-            Reports &amp; P&amp;L
-          </a>
-        }
+    <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-400">
+          Operations Overview
+        </p>
+        <div class="mt-1 flex flex-wrap items-center gap-3">
+          <h1 class="admin-display text-3xl">Dashboard</h1>
+          @if (auth.can('orders.write')) {
+            <a routerLink="/orders/new" class="btn-primary rounded-full py-1.5 text-xs">
+              <sca-icon name="plus" [size]="14" />
+              <span>New Order (POS)</span>
+            </a>
+          }
+          @if (auth.can('products.write')) {
+            <a routerLink="/products/new" class="btn-outline rounded-full py-1.5 text-xs">
+              <sca-icon name="plus" [size]="14" />
+              <span>New Product</span>
+            </a>
+          }
+          @if (auth.can('reports.read')) {
+            <a routerLink="/reports" class="btn-outline rounded-full py-1.5 text-xs text-plum">
+              Reports &amp; P&amp;L
+            </a>
+          }
+        </div>
       </div>
 
       <div
-        class="inline-flex rounded-lg border border-line bg-white p-1 shadow-[0_1px_2px_rgba(56,33,44,0.04)]"
+        class="inline-flex rounded-full border border-line/80 bg-white p-1 shadow-sm"
         role="group"
         aria-label="Date range"
       >
         @for (r of ranges; track r.value) {
           <button
             type="button"
-            class="rounded-md px-3.5 py-1.5 text-xs font-semibold transition"
+            class="rounded-full px-4 py-1.5 text-xs font-semibold transition"
             [class]="
               range() === r.value
                 ? 'bg-brand-500 text-white shadow-xs'
-                : 'text-muted hover:text-ink'
+                : 'text-muted hover:text-plum'
             "
             [attr.aria-pressed]="range() === r.value"
             (click)="selectRange(r.value)"
@@ -124,11 +129,17 @@ const RANGES: { value: DashboardRange; label: string }[] = [
       <!-- Row 1 KPIs (up to 4) -->
       <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         @for (k of primaryKpis(); track k.key) {
-          <div class="card p-5">
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">
+          <div
+            class="card relative overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:border-brand-300/70 hover:shadow-md"
+          >
+            <div
+              class="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-brand-500 via-brand-400 to-champagne"
+              aria-hidden="true"
+            ></div>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
               {{ k.label }}
             </p>
-            <p class="mt-2 text-2xl font-bold tracking-tight text-ink tabular-nums">
+            <p class="mt-2.5 text-3xl font-bold tracking-tight text-plum tabular-nums">
               {{ k.value }}
             </p>
           </div>
@@ -137,13 +148,13 @@ const RANGES: { value: DashboardRange; label: string }[] = [
 
       <!-- Row 2 KPIs (remaining metrics, e.g. Delivered rate, Refusal rate, Pending) -->
       @if (secondaryKpis().length) {
-        <div class="mb-5 grid gap-4 sm:grid-cols-3">
+        <div class="mb-6 grid gap-4 sm:grid-cols-3">
           @for (k of secondaryKpis(); track k.key) {
-            <div class="card p-5">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            <div class="card p-5 transition hover:border-brand-300/70">
+              <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
                 {{ k.label }}
               </p>
-              <p class="mt-2 text-2xl font-bold tracking-tight text-ink tabular-nums">
+              <p class="mt-2 text-2xl font-bold tracking-tight text-plum tabular-nums">
                 {{ k.value }}
               </p>
             </div>
@@ -152,16 +163,20 @@ const RANGES: { value: DashboardRange; label: string }[] = [
       }
 
       <!-- Revenue Bar Chart + Orders by Status -->
-      <div class="grid gap-4 lg:grid-cols-3">
-        <section class="card p-5 lg:col-span-2">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-base font-bold text-ink">
-              Revenue · {{ s.period.date_from | date: 'd MMM' }} –
-              {{ s.period.date_to | date: 'd MMM' }}
-            </h2>
+      <div class="grid gap-5 lg:grid-cols-3">
+        <section class="card p-6 lg:col-span-2">
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="admin-display text-lg">
+                Revenue · {{ s.period.date_from | date: 'd MMM' }} –
+                {{ s.period.date_to | date: 'd MMM' }}
+              </h2>
+            </div>
             <p class="text-xs font-medium text-muted">
               @if (hoveredBar(); as b) {
-                <span class="rounded-full bg-brand-50 px-2.5 py-1 font-semibold text-brand-500">
+                <span
+                  class="rounded-full border border-brand-200 bg-brand-50 px-3 py-1 font-semibold text-brand-500"
+                >
                   {{ b.label }} · {{ b.title }}
                 </span>
               } @else {
@@ -172,11 +187,32 @@ const RANGES: { value: DashboardRange; label: string }[] = [
           @if (bars().length) {
             <svg
               [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight"
-              class="h-60 w-full"
+              class="h-64 w-full"
               role="img"
               aria-label="Revenue by day"
               (mouseleave)="hoveredBar.set(null)"
             >
+              <defs>
+                <linearGradient id="revBarGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#7f1a39" />
+                  <stop offset="100%" stop-color="#b24d69" />
+                </linearGradient>
+                <linearGradient id="revBarHover" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#591027" />
+                  <stop offset="100%" stop-color="#7f1a39" />
+                </linearGradient>
+              </defs>
+              @for (lineY of [40, 95, 150, 200]; track lineY) {
+                <line
+                  x1="0"
+                  [attr.y1]="lineY"
+                  [attr.x2]="chartWidth"
+                  [attr.y2]="lineY"
+                  stroke="#dcc0c3"
+                  stroke-opacity="0.45"
+                  stroke-dasharray="4 4"
+                />
+              }
               @for (b of bars(); track b.label) {
                 <g (mouseenter)="hoveredBar.set(b)">
                   <rect
@@ -184,12 +220,10 @@ const RANGES: { value: DashboardRange; label: string }[] = [
                     [attr.y]="b.y"
                     [attr.width]="b.width"
                     [attr.height]="b.height"
-                    rx="4"
-                    class="cursor-pointer transition-colors"
-                    [class]="
-                      hoveredBar()?.label === b.label
-                        ? 'fill-brand-500'
-                        : 'fill-brand-400 hover:fill-brand-500'
+                    rx="6"
+                    class="cursor-pointer transition-opacity"
+                    [attr.fill]="
+                      hoveredBar()?.label === b.label ? 'url(#revBarHover)' : 'url(#revBarGrad)'
                     "
                   >
                     <title>{{ b.label }}: {{ b.title }}</title>
@@ -212,19 +246,27 @@ const RANGES: { value: DashboardRange; label: string }[] = [
           }
         </section>
 
-        <section class="card p-5">
-          <h2 class="mb-4 text-base font-bold text-ink">Orders by status</h2>
-          <ul class="space-y-2.5">
+        <section class="card p-6">
+          <h2 class="admin-display mb-5 text-lg">Orders by status</h2>
+          <ul class="space-y-3">
             @for (row of statusRows(); track row.status) {
-              <li class="flex items-center justify-between gap-2">
-                <a
-                  routerLink="/orders"
-                  [queryParams]="{ status: row.status }"
-                  class="transition hover:opacity-80"
-                >
-                  <sca-status [value]="row.status" />
-                </a>
-                <span class="text-sm font-bold tabular-nums text-ink">{{ row.count }}</span>
+              <li class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <a
+                    routerLink="/orders"
+                    [queryParams]="{ status: row.status }"
+                    class="transition hover:opacity-80"
+                  >
+                    <sca-status [value]="row.status" />
+                  </a>
+                  <span class="text-sm font-bold tabular-nums text-plum">{{ row.count }}</span>
+                </div>
+                <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-container">
+                  <div
+                    class="h-full rounded-full bg-linear-to-r from-brand-500 to-brand-400"
+                    [style.width.%]="statusShare(row.count)"
+                  ></div>
+                </div>
               </li>
             } @empty {
               <li class="py-4 text-center text-sm text-muted">No orders yet.</li>
@@ -330,6 +372,13 @@ export class DashboardPage {
           .sort((a, b) => b.count - a.count)
       : [],
   );
+  private readonly statusTotal = computed(() =>
+    this.statusRows().reduce((sum, row) => sum + row.count, 0),
+  );
+  protected statusShare(count: number): number {
+    const total = this.statusTotal();
+    return total > 0 ? Math.max(4, Math.round((count / total) * 100)) : 0;
+  }
 
   protected readonly alerts = computed(() => {
     if (!this.summary.hasValue()) return [];

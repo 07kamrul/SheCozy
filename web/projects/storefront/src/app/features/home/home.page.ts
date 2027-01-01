@@ -49,12 +49,12 @@ const sectionsOf = (home: HomePayload): readonly HomeSection[] =>
   providers: [SectionProducts],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="pb-10">
+    <div class="pb-14">
       @if (home(); as page) {
         <sc-home-hero [banners]="page.banners" [sideBanners]="page.side_banners ?? []" />
       } @else {
-        <div class="container-sc pt-3">
-          <div class="skeleton h-48 rounded-[4px] lg:h-64"></div>
+        <div class="container-sc pt-5">
+          <div class="skeleton h-52 rounded-3xl lg:h-72"></div>
         </div>
       }
 
@@ -63,7 +63,7 @@ const sectionsOf = (home: HomePayload): readonly HomeSection[] =>
       }
       @if (home() && !hasStyleSection() && styles().length) {
         <sc-style-tiles
-          [title]="i18n.locale() === 'bn' ? 'টপ ক্যাটাগরি' : 'Top Categories'"
+          [title]="i18n.locale() === 'bn' ? 'টপ ক্যাটাগরি' : 'Curated Categories'"
           [categories]="styles()"
         />
       }
@@ -86,14 +86,14 @@ const sectionsOf = (home: HomePayload): readonly HomeSection[] =>
             @defer (on viewport; hydrate on viewport) {
               <sc-more-to-love [section]="s" [page]="products.first(s) | async" />
             } @placeholder {
-              <sc-product-grid class="container-sc mt-4 block" [loading]="true" />
+              <sc-product-grid class="container-sc mt-8 block" [loading]="true" />
             }
           }
           @default {
             @defer (on viewport; hydrate on viewport) {
               <sc-product-section [section]="s" [page]="products.first(s) | async" />
             } @placeholder {
-              <sc-product-grid class="container-sc mt-4 block" [loading]="true" [expected]="6" />
+              <sc-product-grid class="container-sc mt-8 block" [loading]="true" [expected]="5" />
             }
           }
         }

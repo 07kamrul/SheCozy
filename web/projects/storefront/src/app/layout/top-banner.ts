@@ -20,7 +20,7 @@ const PROMISED = [
   { value: 'bkash', label: 'pay.bkash' },
 ] as const;
 
-/** Dismissible scrolling bilingual marquee announcement bar, matching brashopbd.com. */
+/** Dismissible editorial announcement ribbon in deep Velvet Plum with champagne accents. */
 @Component({
   selector: 'sc-top-banner',
   imports: [IconComponent, TPipe],
@@ -28,19 +28,21 @@ const PROMISED = [
   template: `
     @if (!dismissed()) {
       <div
-        class="relative flex h-[36px] items-center overflow-hidden bg-linear-to-r from-bs-cta via-bs-pink to-bs-cta-end text-white [&_:focus-visible]:outline-white lg:h-[35px]"
+        class="relative flex h-[36px] items-center overflow-hidden border-b border-white/10 bg-plum text-brand-50 [&_:focus-visible]:outline-white"
         role="region"
         [attr.aria-label]="'banner.label' | t"
       >
         <div class="w-full overflow-hidden pr-9">
-          <div class="bs-marquee-track items-center gap-10 text-[13.5px] font-medium tracking-[0.3px]">
+          <div
+            class="bs-marquee-track items-center gap-12 text-[12.5px] font-medium tracking-[0.04em]"
+          >
             <span class="px-4">{{ marqueeText() }}</span>
             <span class="px-4" aria-hidden="true">{{ marqueeText() }}</span>
           </div>
         </div>
         <button
           type="button"
-          class="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-black/80 transition hover:bg-white/20 hover:text-white"
+          class="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-white/75 transition hover:bg-white/15 hover:text-white"
           [attr.aria-label]="'banner.dismiss' | t"
           (click)="dismiss()"
         >

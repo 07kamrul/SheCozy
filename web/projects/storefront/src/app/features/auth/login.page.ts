@@ -20,35 +20,45 @@ import { SocialButtonsComponent } from './social-buttons';
   imports: [RouterLink, StoreLogoComponent, PasswordPanelComponent, SocialButtonsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex min-h-[80vh] items-center justify-center bg-cream px-4 py-10 sm:py-16">
+    <div
+      class="flex min-h-[82vh] items-center justify-center bg-linear-to-b from-brand-100/75 via-cream to-cream px-4 py-12 sm:py-16"
+    >
       <div
-        class="w-full max-w-[27rem] rounded-[8px] border border-[#f0f0f3] bg-white p-6 shadow-lg sm:p-8"
+        class="w-full max-w-[28rem] rounded-3xl border border-line/65 bg-white p-7 shadow-lg sm:p-9"
       >
         <sc-store-logo class="justify-center" />
-        <h1 class="mt-4 text-center text-[22px] font-bold text-ink">
+        <h1 class="mt-5 text-center font-serif text-2xl font-semibold text-plum">
           {{
             isRegister()
               ? i18n.locale() === 'bn'
                 ? 'নতুন অ্যাকাউন্ট তৈরি করুন'
-                : 'Create an account'
+                : 'Create your account'
               : i18n.locale() === 'bn'
                 ? 'আপনার অ্যাকাউন্টে লগইন করুন'
-                : 'Login to your account'
+                : 'Welcome back'
           }}
         </h1>
 
-        <div class="mt-4 grid grid-cols-2 rounded-[6px] bg-[#f3f4f8] p-1 text-xs font-bold">
+        <div class="mt-5 grid grid-cols-2 rounded-full border border-line/60 bg-brand-50 p-1 text-xs font-semibold">
           <a
             routerLink="/users/login"
-            class="rounded-[4px] py-2 text-center transition"
-            [class]="!isRegister() ? 'bg-bs-pink text-white shadow-xs' : 'text-[#555555] hover:text-bs-pink'"
+            class="rounded-full py-2 text-center transition"
+            [class]="
+              !isRegister()
+                ? 'bg-brand-500 text-white shadow-sm'
+                : 'text-muted hover:text-brand-500'
+            "
           >
             {{ i18n.locale() === 'bn' ? 'লগইন' : 'Login' }}
           </a>
           <a
             routerLink="/users/registration"
-            class="rounded-[4px] py-2 text-center transition"
-            [class]="isRegister() ? 'bg-bs-pink text-white shadow-xs' : 'text-[#555555] hover:text-bs-pink'"
+            class="rounded-full py-2 text-center transition"
+            [class]="
+              isRegister()
+                ? 'bg-brand-500 text-white shadow-sm'
+                : 'text-muted hover:text-brand-500'
+            "
           >
             {{ i18n.locale() === 'bn' ? 'সাইন আপ' : 'Sign Up' }}
           </a>
@@ -57,7 +67,7 @@ import { SocialButtonsComponent } from './social-buttons';
         @if (usePassword()) {
           <sc-password-panel (signedIn)="finish()" />
         } @else if (step() === 'phone') {
-          <p class="mt-3 text-center text-xs text-muted">
+          <p class="mt-4 text-center text-xs leading-relaxed text-muted">
             {{
               isRegister()
                 ? i18n.locale() === 'bn'
@@ -68,7 +78,7 @@ import { SocialButtonsComponent } from './social-buttons';
                   : 'Enter your Bangladesh mobile number to receive a one-time code.'
             }}
           </p>
-          <form class="mt-4 space-y-4" (submit)="$event.preventDefault(); sendCode()">
+          <form class="mt-5 space-y-4" (submit)="$event.preventDefault(); sendCode()">
             @if (isRegister()) {
               <label class="block">
                 <span class="label">{{ i18n.locale() === 'bn' ? 'পূর্ণ নাম' : 'Full Name' }}</span>
@@ -88,7 +98,7 @@ import { SocialButtonsComponent } from './social-buttons';
               }}</span>
               <div class="flex">
                 <span
-                  class="inline-flex items-center rounded-l-[0.5rem] border border-r-0 border-field bg-[#f8f9fa] px-3 text-sm font-semibold text-ink"
+                  class="inline-flex items-center rounded-l-xl border border-r-0 border-line bg-brand-50 px-3.5 text-sm font-semibold text-plum"
                   >+88</span
                 >
                 <input
@@ -103,10 +113,7 @@ import { SocialButtonsComponent } from './social-buttons';
                 />
               </div>
             </label>
-            <button
-              class="btn w-full rounded-[6px] bg-bs-pink text-white hover:bg-bs-hover"
-              [disabled]="busy()"
-            >
+            <button class="btn-primary h-12 w-full" [disabled]="busy()">
               {{
                 busy()
                   ? i18n.locale() === 'bn'
@@ -124,11 +131,11 @@ import { SocialButtonsComponent } from './social-buttons';
           </form>
         } @else {
           <form class="mt-5 space-y-4" (submit)="$event.preventDefault(); verify()">
-            <p class="text-sm">
+            <p class="text-sm text-plum">
               Code sent to <b>{{ phone() }}</b>
               <button
                 type="button"
-                class="ml-2 font-bold text-brand-500 underline"
+                class="ml-2 font-semibold text-brand-500 underline underline-offset-4"
                 (click)="step.set('phone')"
               >
                 Change
@@ -140,7 +147,7 @@ import { SocialButtonsComponent } from './social-buttons';
             <label class="block">
               <span class="label">Verification code</span>
               <input
-                class="input text-center text-lg tracking-[0.5em]"
+                class="input text-center font-mono text-lg tracking-[0.5em]"
                 inputmode="numeric"
                 autocomplete="one-time-code"
                 maxlength="8"
@@ -158,12 +165,12 @@ import { SocialButtonsComponent } from './social-buttons';
                 (input)="fullName.set($any($event.target).value)"
               />
             </label>
-            <button class="btn-primary w-full" [disabled]="busy()">
+            <button class="btn-primary h-12 w-full" [disabled]="busy()">
               {{ busy() ? 'Verifying…' : 'Continue' }}
             </button>
             <button
               type="button"
-              class="w-full text-sm font-bold text-muted hover:text-brand-600"
+              class="w-full text-sm font-semibold text-muted transition hover:text-brand-500"
               [disabled]="busy()"
               (click)="sendCode()"
             >
@@ -173,7 +180,7 @@ import { SocialButtonsComponent } from './social-buttons';
         }
         <button
           type="button"
-          class="mt-4 w-full text-right text-xs font-semibold text-bs-pink underline"
+          class="mt-5 w-full text-center text-xs font-semibold text-brand-500 underline underline-offset-4"
           (click)="usePassword.set(!usePassword())"
         >
           {{
@@ -191,7 +198,7 @@ import { SocialButtonsComponent } from './social-buttons';
           }}
         </button>
         <sc-social-buttons (signedIn)="finish()" />
-        <p class="mt-6 text-center text-xs text-muted">
+        <p class="mt-6 text-center text-xs leading-relaxed text-muted">
           By continuing you agree to our terms and privacy policy. Your number is never shared.
         </p>
       </div>

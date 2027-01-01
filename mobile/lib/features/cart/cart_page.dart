@@ -53,41 +53,36 @@ class CartPage extends StatelessWidget {
                   _CartLineCard(line: line),
                   const SizedBox(height: 12),
                 ],
-                const SizedBox(height: 4),
-                SheCozyCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text('Delivery', style: theme.textTheme.bodySmall)),
-                          Text('Worked out at checkout', style: theme.textTheme.bodySmall),
-                        ],
-                      ),
-                      const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider()),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Subtotal', style: theme.textTheme.titleMedium),
-                          Text(
-                            taka(subtotal.toStringAsFixed(2)),
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              color: cs.primary,
-                              fontFeatures: const [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: () => Navigator.of(context).pushNamed('/checkout'),
-                        child: const Text('Checkout (COD)'),
-                      ),
-                    ],
-                  ),
-                ),
               ],
+            ),
+      bottomNavigationBar: lines.isEmpty
+          ? null
+          : StickyActionDock(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Subtotal', style: theme.textTheme.bodySmall),
+                        Text(
+                          taka(subtotal.toStringAsFixed(2)),
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            color: cs.primary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pushNamed('/checkout'),
+                    child: const Text('Checkout (COD)'),
+                  ),
+                ],
+              ),
             ),
     );
   }

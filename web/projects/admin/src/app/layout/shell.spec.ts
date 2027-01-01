@@ -70,7 +70,7 @@ describe('logging out', () => {
   it('ends the session and shows the sign-in page', async () => {
     await logOut();
 
-    expect(post).toHaveBeenCalledWith('/auth/logout', {});
+    expect(post).toHaveBeenCalledWith('/admin/auth/logout', {});
     expect(isLoggedIn()).toBe(false);
     expect(url()).toBe('/login');
   });
@@ -80,7 +80,7 @@ describe('logging out', () => {
 
     await logOut();
 
-    expect(post).not.toHaveBeenCalledWith('/auth/logout', {});
+    expect(post).not.toHaveBeenCalledWith('/admin/auth/logout', {});
     expect(isLoggedIn()).toBe(true);
     expect(url()).toBe('/upload');
   });
@@ -98,7 +98,7 @@ describe('logging out', () => {
   it('sends signed-in staff who open the sign-in page to the dashboard', async () => {
     await harness.navigateByUrl('/login');
 
-    expect(post).not.toHaveBeenCalledWith('/auth/logout', {});
+    expect(post).not.toHaveBeenCalledWith('/admin/auth/logout', {});
     expect(url()).toBe('/');
   });
 });

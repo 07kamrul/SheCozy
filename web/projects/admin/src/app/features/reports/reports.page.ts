@@ -49,10 +49,13 @@ function isoDate(d: Date): string {
   imports: [TakaPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-ink">Reports &amp; Analytics</h1>
-        <p class="mt-0.5 text-sm text-muted">
+        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-400">
+          Intelligence &amp; P&amp;L
+        </p>
+        <h1 class="admin-display mt-0.5 text-3xl">Reports &amp; Analytics</h1>
+        <p class="mt-1 text-sm text-muted">
           Track sales performance, payment mix, fulfillment, and Profit &amp; Loss.
         </p>
       </div>

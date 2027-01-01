@@ -60,6 +60,8 @@
     "!/**/*__*/**",
     "!/api/**",
     "!/media/**",
+    "!/admin",
+    "!/admin/**",
     "!/sitemap.xml",
     "!/robots.txt"
   ]

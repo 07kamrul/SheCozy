@@ -17,7 +17,8 @@ export function hasPermission(
 
 /**
  * Staff session: access token lives in memory only; the refresh token is the HttpOnly
- * `sc_refresh` cookie set by /admin/auth/login and rotated by /auth/refresh.
+ * `sc_staff_refresh` cookie set by /admin/auth/login and rotated by /admin/auth/refresh. The shop is on the
+ * same address and has a cookie of its own, so staff can be signed in to both.
  */
 @Injectable({ providedIn: 'root' })
 export class AdminAuth {
@@ -53,7 +54,7 @@ export class AdminAuth {
 
   /** Single-flight refresh: concurrent 401s share one request. */
   refresh(): Promise<boolean> {
-    this.refreshing ??= firstValueFrom(this.api.post<StaffTokenPair>('/auth/refresh', {}))
+    this.refreshing ??= firstValueFrom(this.api.post<StaffTokenPair>('/admin/auth/refresh', {}))
       .then((pair) => {
         if (pair.user.kind !== 'staff') throw new Error('Not a staff session');
         this.accessToken = pair.access_token;
@@ -71,7 +72,7 @@ export class AdminAuth {
 
   /** Fails, and stays signed in, when the server does not answer: the refresh cookie would still work. */
   async logout(): Promise<void> {
-    await firstValueFrom(this.api.post('/auth/logout', {}));
+    await firstValueFrom(this.api.post('/admin/auth/logout', {}));
     this.clear();
   }
 

@@ -203,7 +203,9 @@ async def issue_tokens(
     )
 
 
-async def rotate_refresh(db: AsyncSession, token: str, user_agent: str | None) -> TokenPair:
+async def rotate_refresh(
+    db: AsyncSession, token: str, user_agent: str | None, staff: bool = False
+) -> TokenPair:
     row = (
         await db.execute(
             select(RefreshToken).where(RefreshToken.token_hash == sha256(token)).with_for_update()
@@ -218,10 +220,12 @@ async def rotate_refresh(db: AsyncSession, token: str, user_agent: str | None) -
         raise Unauthorized("Session expired. Please log in again.", code="REFRESH_REUSED")
     if row.expires_at < now:
         raise Unauthorized("Session expired. Please log in again.", code="REFRESH_EXPIRED")
-    row.revoked_at = now
     user = await db.get(User, row.user_id)
     if user is None or user.status != "active":
         raise Unauthorized("This account is not active", code="ACCOUNT_INACTIVE")
+    if staff and user.kind != "staff":
+        raise Unauthorized("Session expired. Please log in again.", code="REFRESH_INVALID")
+    row.revoked_at = now
     return await issue_tokens(db, user, user_agent, family_id=row.family_id)
 
 

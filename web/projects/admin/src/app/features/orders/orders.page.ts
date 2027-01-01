@@ -37,15 +37,18 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-3">
-        <h1 class="text-2xl font-bold tracking-tight text-ink">Orders</h1>
-        @if (canWrite()) {
-          <a routerLink="/orders/new" class="btn-primary py-1.5 text-xs sm:text-sm">
-            <sca-icon name="plus" [size]="15" />
-            <span>New order (POS)</span>
-          </a>
-        }
+    <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-400">Fulfillment</p>
+        <div class="mt-0.5 flex flex-wrap items-center gap-3">
+          <h1 class="admin-display text-3xl">Orders</h1>
+          @if (canWrite()) {
+            <a routerLink="/orders/new" class="btn-primary rounded-full py-1.5 text-xs sm:text-sm">
+              <sca-icon name="plus" [size]="15" />
+              <span>New order (POS)</span>
+            </a>
+          }
+        </div>
       </div>
     </div>
 

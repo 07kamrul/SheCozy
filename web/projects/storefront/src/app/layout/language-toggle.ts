@@ -29,7 +29,7 @@ const LANGUAGES: readonly Language[] = [
   template: `
     @if (compact()) {
       <div
-        class="inline-flex items-center rounded-full border border-[#e5e7ef] bg-[#f3f4f8] p-[2px] font-bangla-label text-[11px] font-semibold"
+        class="inline-flex items-center rounded-full border border-line/70 bg-white p-[2px] font-bangla-label text-[11px] font-semibold shadow-xs"
         role="group"
         [attr.aria-label]="'header.language' | t"
       >
@@ -38,7 +38,7 @@ const LANGUAGES: readonly Language[] = [
           <button
             type="button"
             class="rounded-full px-2.5 py-0.5 leading-tight transition"
-            [class]="on ? 'bg-bs-util text-white shadow-xs' : 'text-[#222222] hover:text-bs-util'"
+            [class]="on ? 'bg-brand-500 text-white shadow-xs' : 'text-plum hover:text-brand-500'"
             [lang]="language.code"
             [attr.aria-pressed]="on"
             (click)="i18n.set(language.code)"
@@ -49,7 +49,7 @@ const LANGUAGES: readonly Language[] = [
       </div>
     } @else {
       <div
-        class="inline-flex items-center rounded-full border border-[#e5e7ef] bg-[#f3f4f8] p-[2px] font-bangla-label text-xs font-semibold"
+        class="inline-flex items-center rounded-full border border-line/70 bg-white p-[2px] font-bangla-label text-xs font-semibold shadow-xs"
         role="group"
         [attr.aria-label]="'header.language' | t"
       >
@@ -58,7 +58,7 @@ const LANGUAGES: readonly Language[] = [
           <button
             type="button"
             class="rounded-full px-3 py-1 transition"
-            [class]="on ? 'bg-bs-util text-white shadow-xs' : 'text-ink hover:text-bs-util'"
+            [class]="on ? 'bg-brand-500 text-white shadow-xs' : 'text-plum hover:text-brand-500'"
             [lang]="language.code"
             [attr.aria-pressed]="on"
             (click)="i18n.set(language.code)"

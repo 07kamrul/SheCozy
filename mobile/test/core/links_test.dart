@@ -9,7 +9,7 @@ void main() {
       const actions = ExternalActions();
       expect(
         actions.productUrl('lace-bra').toString(),
-        'https://www.shecozybd.com/product/lace-bra',
+        'https://shecozybd.com/product/lace-bra',
       );
     });
   });

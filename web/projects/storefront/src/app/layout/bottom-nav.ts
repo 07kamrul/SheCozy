@@ -7,19 +7,21 @@ import { NotificationsStore } from '../core/notifications.store';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent } from '../shared/icon';
 
-const ITEM = 'group flex flex-col items-center gap-0.5 py-1.5 text-[#555555] aria-[current=page]:text-bs-pink';
-const PILL = 'relative flex h-6 w-10 items-center justify-center rounded-full transition';
+const ITEM =
+  'group flex flex-col items-center gap-0.5 py-2 text-muted transition aria-[current=page]:font-semibold aria-[current=page]:text-brand-500';
+const PILL =
+  'relative flex h-7 w-12 items-center justify-center rounded-full transition duration-200 group-aria-[current=page]:bg-brand-100';
 const BADGE =
-  'absolute -top-1 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-bs-util px-1 text-[10px] font-bold text-white';
+  'absolute -top-0.5 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white shadow-xs tabular-nums';
 
-/** Bottom bar of phones and tablets: Home, Categories, elevated center Cart circle, Notifications, Account. */
+/** Frosted silk bottom navigation bar for phones & tablets, aligned with SheCozy mobile ergonomics. */
 @Component({
   selector: 'sc-bottom-nav',
   imports: [IconComponent, RouterLink, RouterLinkActive, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav
-      class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#e5e7eb] bg-white pb-[env(safe-area-inset-bottom)] text-[11px] font-medium shadow-lg lg:hidden"
+      class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line/65 bg-white/95 pb-[env(safe-area-inset-bottom)] text-[11px] font-medium shadow-[0_-8px_24px_-10px_rgba(42,22,31,0.14)] backdrop-blur-md lg:hidden"
       [attr.aria-label]="'nav.label' | t"
     >
       <a
@@ -36,14 +38,15 @@ const BADGE =
         >{{ 'nav.categories' | t }}
       </a>
       <a routerLink="/cart" routerLinkActive ariaCurrentWhenActive="page" [class]="item">
-        <span
-          class="-mt-[26px] flex size-10 items-center justify-center rounded-full border-4 border-white bg-bs-pink text-white shadow-[0_-5px_10px_rgba(0,0,0,0.15)]"
-        >
+        <span [class]="pill">
           <sc-icon name="shopping-bag" class="size-5" />
+          @if (cart.count() > 0) {
+            <span [class]="badge" aria-hidden="true">{{
+              cart.count() > 99 ? '99+' : cart.count()
+            }}</span>
+          }
         </span>
-        <span class="mt-0.5 font-semibold text-ink">
-          {{ 'nav.cart' | t }} ({{ cart.count() }})
-        </span>
+        <span>{{ 'nav.cart' | t }}</span>
       </a>
       @if (auth.isLoggedIn()) {
         <a routerLink="/notifications" routerLinkActive ariaCurrentWhenActive="page" [class]="item">
@@ -73,11 +76,7 @@ const BADGE =
         ariaCurrentWhenActive="page"
         [class]="item"
       >
-        <span
-          class="flex size-5 items-center justify-center rounded-full bg-[#e5e7eb] text-[#555555]"
-        >
-          <sc-icon name="user-round" class="size-3.5" />
-        </span>
+        <span [class]="pill"><sc-icon name="user-round" class="size-5" /></span>
         {{ 'nav.account' | t }}
       </a>
     </nav>

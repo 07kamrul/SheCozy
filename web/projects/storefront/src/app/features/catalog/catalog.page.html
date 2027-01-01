@@ -33,16 +33,18 @@
     }
   </sc-page-head>
 
-  <div class="container-sc py-5 sm:py-6">
-    <div class="flex gap-5">
-      <!-- Left white sidebar: Categories tree + Price/Size/Color filters -->
+  <div class="container-sc py-6 sm:py-8">
+    <div class="flex gap-6">
+      <!-- Left editorial filter atelier sidebar -->
       <aside
-        class="no-scrollbar hidden w-64 shrink-0 space-y-4 self-start lg:sticky lg:top-28 lg:block lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto"
+        class="no-scrollbar hidden w-68 shrink-0 space-y-5 self-start lg:sticky lg:top-28 lg:block lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto"
         [attr.aria-label]="'filter.title' | t"
       >
         @if (allCategories().length) {
-          <div class="rounded-[4px] border border-[#f0f0f3] bg-white p-4 shadow-sm">
-            <h2 class="mb-2.5 border-b border-[#eeeeee] pb-2 text-[14px] font-bold text-ink">
+          <div class="rounded-2xl border border-line/60 bg-white p-5 shadow-sm">
+            <h2
+              class="mb-3 border-b border-line/50 pb-2.5 font-serif text-base font-semibold text-plum"
+            >
               {{ 'home.allCategories' | t }}
             </h2>
             <ul class="space-y-1 text-[13px]">
@@ -50,21 +52,23 @@
                 <li>
                   <a
                     [routerLink]="['/category', cat.slug]"
-                    class="block rounded px-2 py-1 font-medium transition hover:bg-brand-100 hover:text-bs-pink"
-                    [class]="cat.slug === slug() ? 'bg-brand-100 font-bold text-bs-pink' : 'text-ink'"
+                    class="block rounded-xl px-3 py-1.5 font-medium transition hover:bg-brand-100/70 hover:text-brand-500"
+                    [class]="
+                      cat.slug === slug() ? 'bg-brand-100 font-semibold text-brand-500' : 'text-ink'
+                    "
                     >{{ name(cat) }}</a
                   >
                   @if (cat.children.length) {
-                    <ul class="ml-3 mt-0.5 space-y-0.5 border-l border-[#eeeeee] pl-2">
+                    <ul class="ml-3 mt-1 space-y-0.5 border-l border-line/60 pl-2.5">
                       @for (child of cat.children; track child.id) {
                         <li>
                           <a
                             [routerLink]="['/category', child.slug]"
-                            class="block rounded px-2 py-1 text-[12.5px] transition hover:bg-brand-100 hover:text-bs-pink"
+                            class="block rounded-lg px-2.5 py-1 text-[12.5px] transition hover:bg-brand-100/70 hover:text-brand-500"
                             [class]="
                               child.slug === slug()
-                                ? 'bg-brand-100 font-bold text-bs-pink'
-                                : 'text-[#555555]'
+                                ? 'bg-brand-100 font-semibold text-brand-500'
+                                : 'text-muted'
                             "
                             >{{ name(child) }}</a
                           >
@@ -78,7 +82,7 @@
           </div>
         }
 
-        <div class="rounded-[4px] border border-[#f0f0f3] bg-white p-4 shadow-sm">
+        <div class="rounded-2xl border border-line/60 bg-white p-5 shadow-sm">
           <sc-filters-panel
             [facets]="facets()"
             [selection]="selection()"
@@ -91,19 +95,19 @@
       <div class="min-w-0 flex-1">
         <!-- Top control bar: Brands dropdown + Sort By dropdown + Mobile filter toggle -->
         <div
-          class="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-[4px] border border-[#f0f0f3] bg-white px-3.5 py-2.5 shadow-sm"
+          class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/60 bg-white px-4 py-3 shadow-sm"
         >
-          <p class="text-[13px] font-semibold text-[#555555]">
+          <p class="text-[13.5px] font-semibold text-plum">
             {{ heading() }}
             @if (countText(); as count) {
-              <span class="ml-1 font-normal text-[#888888]">({{ count }})</span>
+              <span class="ml-1 font-normal text-muted">({{ count }})</span>
             }
           </p>
 
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2.5">
             @if (facets()?.brands?.length) {
               <select
-                class="input h-9 w-auto rounded-[4px] py-0 text-[12.5px] font-medium"
+                class="input h-9 w-auto rounded-full py-0 text-[12.5px] font-medium"
                 aria-label="Brands"
                 [value]="activeBrand()"
                 (change)="setBrand($any($event.target).value)"
@@ -117,7 +121,7 @@
 
             <select
               id="sort"
-              class="input h-9 w-auto rounded-[4px] py-0 text-[12.5px] font-medium"
+              class="input h-9 w-auto rounded-full py-0 text-[12.5px] font-medium"
               [attr.aria-label]="'sort.label' | t"
               (change)="setSort($any($event.target).value)"
             >
@@ -130,14 +134,14 @@
 
             <button
               type="button"
-              class="inline-flex h-9 items-center gap-1.5 rounded-[4px] border border-[#e5e7eb] bg-white px-3 text-[12.5px] font-semibold text-ink transition hover:border-bs-pink hover:text-bs-pink lg:hidden"
+              class="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-[12.5px] font-semibold text-plum transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-500 lg:hidden"
               (click)="filtersOpen.set(true)"
             >
               <sc-icon name="sliders-horizontal" class="size-4" />
               {{ 'filter.title' | t }}
               @if (filterCount()) {
                 <span
-                  class="flex h-4 min-w-4 items-center justify-center rounded-full bg-bs-pink px-1 text-[10px] font-bold text-white"
+                  class="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white"
                   >{{ filterCount() }}</span
                 >
               }

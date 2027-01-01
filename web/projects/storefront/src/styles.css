@@ -6,55 +6,62 @@
  * core/brand.ts (theme.spec.ts keeps both equal) and puts an admin's own colours on top of these.
  */
 @theme {
-  --color-cream: #edf1f7;
-  --color-brand-50: #fff9fb;
-  --color-brand-100: #fff0f5;
-  --color-brand-200: #f5c0d9;
-  --color-brand-300: #e778b0;
-  --color-brand-400: #cf006b;
-  --color-brand-500: #cf006b;
-  --color-brand-600: #a60056;
-  --color-brand-700: #920c51;
-  --color-brand-800: #561838;
-  --color-ink: #222222;
-  --color-plum: #231f20;
-  --color-muted: #535353;
-  --color-line: #deb8c9;
-  --color-field: #858585;
-  --color-gray-50: #e7ebf1;
-  --color-gray-100: #e1e5ea;
-  --color-gray-200: #d5d8dd;
-  --color-gray-300: #bcbfc4;
-  --color-gray-400: #676767;
-  --color-gray-500: #535353;
-  --color-gray-600: #3d3d3d;
-  --color-gray-700: #2f2f2f;
-  --color-gray-800: #1f1f1f;
-  --color-gray-900: #181818;
+  --color-cream: #fff8f7;
+  --color-brand-50: #fff9f9;
+  --color-brand-100: #fff0f1;
+  --color-brand-200: #e8ccd0;
+  --color-brand-300: #c696a0;
+  --color-brand-400: #8c3b4e;
+  --color-brand-500: #6f2437;
+  --color-brand-600: #591d2c;
+  --color-brand-700: #54212d;
+  --color-brand-800: #391d23;
+  --color-ink: #221a1b;
+  --color-plum: #2a161f;
+  --color-muted: #534c4d;
+  --color-line: #d6bfc2;
+  --color-field: #858182;
+  --color-gray-50: #f8f1f0;
+  --color-gray-100: #f2ebea;
+  --color-gray-200: #e4dddd;
+  --color-gray-300: #cac3c2;
+  --color-gray-400: #676162;
+  --color-gray-500: #534c4d;
+  --color-gray-600: #3d3536;
+  --color-gray-700: #2f2829;
+  --color-gray-800: #1f1718;
+  --color-gray-900: #181213;
 }
 
 @theme {
-  /* brashopbd.com accent & surface tokens */
-  --color-bs-pink: #ed0080;
-  --color-bs-hover: #231f20;
-  --color-bs-search: #ec008c;
-  --color-bs-util: #f03377;
-  --color-bs-modal: #e62e6b;
-  --color-bs-cta: #e60067;
-  --color-bs-cta-end: #ff3b8d;
-  --color-bs-checkout: #ff3d71;
-  --color-bs-confirm: #e01a6b;
-  --color-bs-blog-bg: #f7f4f6;
-  --color-bs-footer: #f2f3f8;
-  --color-bs-footer-bottom: #eaedf4;
-  --color-bs-soft-pink: #fff0f5;
-  --color-bs-soft-pink-border: #f8bbd0;
+  /* Editorial Luxury Rose-Plum & Warm Silk Ivory accent & surface tokens */
+  --color-champagne: #c49a6c;
+  --color-champagne-soft: #f7efe6;
+  --color-champagne-border: #e5d2bc;
+  --color-blush-deep: #f6dcdf;
+  --color-surface-elevated: #ffffff;
+
+  /* Semantic compatibility aliases mapped to Editorial Luxury tokens */
+  --color-bs-pink: #6f2437;
+  --color-bs-hover: #2a161f;
+  --color-bs-search: #6f2437;
+  --color-bs-util: #8c3b4e;
+  --color-bs-modal: #6f2437;
+  --color-bs-cta: #6f2437;
+  --color-bs-cta-end: #8c3b4e;
+  --color-bs-checkout: #6f2437;
+  --color-bs-confirm: #6f2437;
+  --color-bs-blog-bg: #fff8f7;
+  --color-bs-footer: #2a161f;
+  --color-bs-footer-bottom: #211018;
+  --color-bs-soft-pink: #fff0f1;
+  --color-bs-soft-pink-border: #e8ccd0;
 
   /* WhatsApp's own green is too light for white text. */
   --color-whatsapp: #0f7a5f;
 
   /* What a message means. The -soft ones go behind the text. */
-  --color-success: #1b6b46;
+  --color-success: #18632f;
   --color-success-soft: #e6f4ec;
   --color-warning: #8a5300;
   --color-warning-soft: #fff3dc;
@@ -65,23 +72,25 @@
     'Plus Jakarta Sans', 'Taka', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI',
     sans-serif;
   --font-serif:
-    'Plus Jakarta Sans', 'Taka', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI',
-    sans-serif;
+    'Cozy Display', 'Taka', 'Noto Sans Bengali', Georgia, 'Times New Roman', serif;
   --font-bangla-label: 'Bangla Label', 'Noto Sans Bengali', sans-serif;
 
-  --radius: 0.25rem;
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1.25rem;
-  --radius-btn: 0.375rem;
-  --radius-input: 0.5rem;
-  --radius-card: 0.25rem;
+  --radius: 0.75rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+  --radius-btn: 9999px;
+  --radius-input: 0.75rem;
+  --radius-card: 1rem;
 
-  --shadow-sm: 0 1px 3px rgb(0 0 0 / 0.06);
-  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 28px -6px rgb(0 0 0 / 0.14);
-  --shadow-xl: 0 18px 44px -10px rgb(0 0 0 / 0.18);
+  --shadow-sm: 0 2px 10px -2px rgb(42 22 31 / 0.05);
+  --shadow-md: 0 8px 26px -6px rgb(42 22 31 / 0.08);
+  --shadow-lg: 0 14px 36px -10px rgb(42 22 31 / 0.13);
+  --shadow-xl: 0 22px 48px -12px rgb(42 22 31 / 0.18);
+  --shadow-editorial: 0 8px 30px -8px rgb(42 22 31 / 0.07);
 }
 
 @keyframes bsMarquee {
@@ -162,43 +171,43 @@
   @apply mx-auto w-full max-w-[82.5rem] px-4 lg:px-8;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-btn px-6 py-2.5 text-sm font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+  @apply inline-flex items-center justify-center gap-2 rounded-btn px-6 py-2.5 text-sm font-semibold tracking-[0.01em] transition duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
   min-height: var(--btn-min-height);
 }
 @utility btn-primary {
-  @apply btn bg-brand-500 text-white hover:bg-brand-600;
+  @apply btn bg-brand-500 text-white shadow-[0_6px_18px_-4px_rgba(111,36,55,0.42)] hover:bg-brand-600 hover:shadow-[0_10px_24px_-4px_rgba(111,36,55,0.48)];
 }
 @utility btn-outline {
-  @apply btn border border-brand-500 bg-white text-brand-500 hover:bg-brand-100;
+  @apply btn border border-brand-500/80 bg-white text-brand-500 hover:border-brand-500 hover:bg-brand-100;
 }
 @utility btn-dark {
-  @apply btn bg-plum text-white hover:bg-brand-800;
+  @apply btn bg-plum text-white shadow-[0_6px_18px_-4px_rgba(42,22,31,0.35)] hover:bg-brand-700;
 }
 @utility btn-whatsapp {
-  @apply btn bg-whatsapp text-white hover:brightness-90;
+  @apply btn bg-whatsapp text-white shadow-[0_6px_18px_-4px_rgba(15,122,95,0.35)] hover:brightness-95;
 }
 /* Second choice beside a filled button. */
 @utility btn-quiet {
-  @apply btn border border-line bg-white text-ink hover:border-brand-500 hover:text-brand-600;
+  @apply btn border border-line/85 bg-white text-ink shadow-sm hover:border-brand-400 hover:bg-brand-50 hover:text-brand-600;
 }
 /* Round button that holds only an icon. */
 @utility icon-btn {
-  @apply relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-plum transition hover:bg-brand-100 hover:text-brand-600;
+  @apply relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-plum transition duration-200 hover:bg-brand-100 hover:text-brand-500;
 }
 /* Number on the corner of an icon button. */
 @utility count-badge {
-  @apply absolute top-0.5 right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-white;
+  @apply absolute top-0.5 right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1 text-[11px] font-bold text-white shadow-xs;
 }
 /* Link in the bar under the header. Put nav-link-active on the one for the open page. */
 @utility nav-link {
-  @apply inline-flex min-h-11 items-center gap-1 whitespace-nowrap border-b-2 border-transparent px-2 text-sm font-bold text-plum transition-colors hover:text-brand-600;
+  @apply inline-flex min-h-11 items-center gap-1 whitespace-nowrap border-b-2 border-transparent px-2 text-sm font-semibold text-plum transition-colors hover:text-brand-500;
 }
 @utility nav-link-active {
   @apply border-brand-500 text-brand-500;
 }
 /* Rounded label that is also a link, e.g. the shortcuts under the search field. */
 @utility chip {
-  @apply inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-4 text-xs font-bold text-ink transition hover:border-brand-300 hover:text-brand-600;
+  @apply inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line/80 bg-white px-4 text-xs font-semibold text-ink shadow-sm transition duration-200 hover:border-brand-400 hover:bg-brand-50 hover:text-brand-600;
 }
 @utility no-scrollbar {
   scrollbar-width: none;
@@ -208,7 +217,7 @@
 }
 @utility input {
   /* 16 px on phones, or iPhones zoom in when the field is tapped. */
-  @apply w-full rounded-input border border-field bg-white px-3.5 py-2.5 text-base text-ink outline-none transition placeholder:text-gray-400 focus:border-brand-500 focus:ring-3 focus:ring-brand-100 sm:text-sm;
+  @apply w-full rounded-input border border-field bg-white px-4 py-2.5 text-base text-ink outline-none transition duration-200 placeholder:text-gray-400 focus:border-brand-500 focus:ring-3 focus:ring-brand-100 sm:text-sm;
   /* The browser's own arrow would touch the round edge. */
   &:is(select) {
     @apply appearance-none pr-10;
@@ -219,37 +228,37 @@
   }
 }
 @utility label {
-  @apply mb-1.5 block text-xs font-bold text-ink;
+  @apply mb-1.5 block text-xs font-semibold tracking-[0.01em] text-plum;
 }
 @utility field-error {
-  @apply mt-1 block text-xs text-error;
+  @apply mt-1 block text-xs font-medium text-error;
 }
 @utility card {
-  @apply rounded-card border border-line bg-white;
+  @apply rounded-card border border-line/65 bg-white shadow-sm;
 }
 /* The same box in blush, for a summary or a next step. */
 @utility card-soft {
-  @apply rounded-card border border-line bg-brand-100;
+  @apply rounded-card border border-line/60 bg-brand-100/75;
 }
 /* Small rounded label, e.g. the state of an order. Add the colours. */
 @utility badge {
-  @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold;
+  @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold;
 }
 /* Heading inside a card. */
 @utility card-title {
-  @apply font-sans text-xl font-bold text-plum;
+  @apply font-serif text-xl font-semibold text-plum;
 }
 /* Page title on its own, without a band behind it. */
 @utility page-title {
-  @apply font-serif text-[2rem]/[2.375rem] font-semibold tracking-tight text-plum lg:text-4xl;
+  @apply font-serif text-[2rem]/[2.45rem] font-semibold tracking-tight text-plum lg:text-[2.5rem]/[2.95rem];
   font-synthesis: none;
 }
 @utility section-title {
-  @apply mb-6 font-serif text-2xl font-semibold text-plum;
+  @apply mb-6 font-serif text-2xl font-semibold tracking-tight text-plum sm:text-[1.75rem];
   font-synthesis: none;
 }
 @utility skeleton {
-  @apply animate-pulse rounded bg-gray-100;
+  @apply animate-pulse rounded-xl bg-brand-100/80;
 }
 @utility prose-sc {
   @apply text-[15px] leading-relaxed text-ink;

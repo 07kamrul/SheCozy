@@ -5,7 +5,7 @@ import { catchError, from, switchMap, throwError } from 'rxjs';
 import { API_BASE } from '@shecozy/core/api';
 import { AdminAuth } from './admin-auth';
 
-const NO_REFRESH_PATHS = ['/auth/refresh', '/auth/logout', '/admin/auth/login'];
+const NO_REFRESH_PATHS = ['/admin/auth/refresh', '/admin/auth/logout', '/admin/auth/login'];
 
 /** Adds the staff bearer token; on 401 refreshes once and replays the request. */
 export const adminAuthInterceptor: HttpInterceptorFn = (req, next) => {

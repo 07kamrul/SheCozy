@@ -9,36 +9,40 @@ import { SectionHeadComponent } from '../../shared/section-head';
 import { MAX_TOP_CATEGORY_TILES } from './home-helpers';
 import { LiveClockComponent } from './live-clock';
 
-/** Top Categories: 18 square/rounded cards (9x2 desktop, 4-col mobile) with LED live clock on desktop. */
+/** Curated category tiles with soft blush halos and editorial spacing. */
 @Component({
   selector: 'sc-style-tiles',
   imports: [CategoryArchComponent, LiveClockComponent, RouterLink, SectionHeadComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'mt-4 block' },
+  host: { class: 'mt-8 block' },
   template: `
     <section class="container-sc" [attr.aria-label]="title()">
-      <div class="rounded-[4px] bg-white px-2.5 py-3 shadow-sm md:px-4 md:py-3.5">
+      <div class="rounded-3xl border border-line/55 bg-white p-4 shadow-sm sm:p-6">
         <sc-section-head [title]="title()">
           <sc-live-clock class="hidden md:inline-flex" />
           <a
             routerLink="/categories"
-            class="inline-flex text-[12px] font-bold uppercase tracking-[0.5px] text-bs-pink md:hidden"
+            class="inline-flex rounded-full border border-line/80 bg-brand-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-brand-500 md:hidden"
             >{{ 'home.allCategories' | t }}</a
           >
         </sc-section-head>
-        <ul class="grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2.5 lg:grid-cols-9">
+        <ul class="grid grid-cols-3 gap-2.5 sm:grid-cols-5 sm:gap-3.5 lg:grid-cols-6 xl:grid-cols-9">
           @for (c of shown(); track c.id) {
             <li>
               <a
                 [routerLink]="['/category', c.slug]"
-                class="group flex h-[76px] flex-col items-center justify-center gap-1 rounded-[10px] border border-[#f0f0f3] bg-white p-1.5 text-center shadow-[0_2px_5px_rgba(0,0,0,0.04)] transition hover:border-bs-pink hover:shadow-md md:h-auto md:gap-2 md:p-2.5"
+                class="group flex h-full flex-col items-center justify-start gap-2 rounded-2xl border border-line/45 bg-brand-50/45 p-2.5 text-center transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-white hover:shadow-md sm:p-3"
               >
-                <sc-category-arch
-                  [category]="c"
-                  class="size-[30px] rounded-md bg-transparent md:size-[58px]"
-                />
+                <div
+                  class="flex size-14 items-center justify-center overflow-hidden rounded-full border border-line/50 bg-white p-1 shadow-xs transition group-hover:border-brand-300 md:size-16"
+                >
+                  <sc-category-arch
+                    [category]="c"
+                    class="size-full rounded-full bg-transparent"
+                  />
+                </div>
                 <span
-                  class="line-clamp-2 text-[10.5px] font-semibold leading-tight text-[#222222] group-hover:text-bs-pink md:text-[12px]"
+                  class="line-clamp-2 text-[11.5px] font-semibold leading-snug text-plum transition-colors group-hover:text-brand-500 md:text-[12px]"
                   >{{ i18n.pick(c.name_en, c.name_bn) }}</span
                 >
               </a>

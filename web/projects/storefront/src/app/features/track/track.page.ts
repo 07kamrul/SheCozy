@@ -81,21 +81,26 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as 
         </section>
       </div>
     } @else {
-      <div class="container-sc max-w-lg py-10 sm:py-16">
+      <div class="container-sc max-w-lg py-12 sm:py-20">
         <form
-          class="space-y-4 rounded-[4px] border border-[#f0f0f3] bg-white p-6 shadow-sm sm:p-8"
+          class="space-y-5 rounded-3xl border border-line/65 bg-white p-7 shadow-lg sm:p-9"
           novalidate
           (submit)="$event.preventDefault(); track()"
         >
-          <div>
+          <div class="text-center">
+            <span
+              class="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-brand-100 text-brand-500"
+            >
+              <sc-icon name="package-search" class="size-7" />
+            </span>
             <h1 class="page-title">{{ 'track.title' | t }}</h1>
-            <p class="mt-2 text-sm text-muted">{{ 'track.about' | t }}</p>
+            <p class="mt-2 text-sm leading-relaxed text-muted">{{ 'track.about' | t }}</p>
           </div>
           <label class="block">
             <span class="label">{{ 'track.code' | t }}</span>
             <input
               #codeField
-              class="input uppercase"
+              class="input font-mono uppercase"
               placeholder="SC100123"
               maxlength="20"
               [value]="orderCode()"
@@ -117,7 +122,7 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as 
           @if (error()) {
             <p class="field-error text-sm" role="alert">{{ error() }}</p>
           }
-          <button class="btn-primary w-full" [disabled]="loading()">
+          <button class="btn-primary h-12 w-full" [disabled]="loading()">
             {{ (loading() ? 'track.checking' : 'track.submit') | t }}
           </button>
         </form>

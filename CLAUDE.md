@@ -11,7 +11,7 @@ This repository uses modular AI coding and security rules under `rules/*.mdc`. B
 - **Backend (`backend/`)**: `@rules/10-python-fastapi.mdc`, `@rules/11-database-sqlalchemy-postgres.mdc`, `@rules/12-redis-and-celery.mdc`, `@rules/13-backend-testing-pytest.mdc`, `@rules/50-security-api-backend.mdc`
 - **Web (`web/projects/storefront`, `web/projects/admin`)**: `@rules/20-angular-typescript.mdc`, `@rules/21-tailwind-css-styling.mdc`, `@rules/22-web-testing-vitest.mdc`, `@rules/51-security-web-frontend.mdc`
 - **Mobile (`mobile/`)**: `@rules/30-flutter-dart-bloc.mdc`, `@rules/31-mobile-testing-flutter.mdc`, `@rules/52-security-mobile-flutter.mdc`
-- **Infra, Docker & CI (`infra/`, `.github/`, `Dockerfile*`, `nginx-admin.conf`)**: `@rules/40-docker-devops-ci.mdc`, `@rules/53-security-supply-chain-infra.mdc`
+- **Infra, Docker & CI (`infra/`, `.github/`, `Dockerfile*`)**: `@rules/40-docker-devops-ci.mdc`, `@rules/53-security-supply-chain-infra.mdc`
 
 ### Quick Verification Commands
 - **Backend** (from `backend/`):

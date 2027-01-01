@@ -21,7 +21,7 @@ alwaysApply: false
 - Never serialize secrets or internal server environment variables into Angular `TransferState` or HTML responses.
 - Keep `allowedHosts` and `SC_TRUSTED_PROXIES` properly configured to prevent Host-header poisoning during SSR.
 
-## 4. HTTP Security Headers & Nginx (`web/nginx-admin.conf`)
+## 4. HTTP Security Headers (admin: `web/projects/storefront/src/admin-site.ts`)
 - Enforce defensive headers at the reverse proxy/SSR layer:
   - `X-Content-Type-Options: nosniff`
   - `X-Frame-Options: DENY` (or `SAMEORIGIN` where needed)

@@ -32,7 +32,7 @@ const MAX_SIDE_BANNERS = 2;
         @for (side of sides(); track side.id) {
           <sc-banner-link
             [url]="side.link_url"
-            class="group relative aspect-[16/5] overflow-hidden rounded-lg bg-brand-50"
+            class="group relative aspect-[16/5] overflow-hidden rounded-2xl border border-line/50 bg-brand-50 shadow-sm transition duration-300 hover:shadow-md"
           >
             <img
               [ngSrc]="side.image_desktop"

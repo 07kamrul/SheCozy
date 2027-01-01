@@ -103,7 +103,7 @@ describe('ProductCardComponent', () => {
 
     expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'true']);
     expect(buttons.map((b) => b.className)).toEqual(before);
-    for (const b of buttons) expect(b.className).toContain('aria-pressed:bg-bs-pink');
+    for (const b of buttons) expect(b.className).toContain('aria-pressed:bg-brand-500');
   });
 
   it('shows a discount and an old price only when the product has them', () => {
@@ -116,10 +116,11 @@ describe('ProductCardComponent', () => {
     expect(reduced.querySelector('del')?.textContent).toContain('800');
   });
 
-  it('renders clean brashopbd.com card layout with price above title', () => {
+  it('renders editorial luxury card layout with title, price, and rating', () => {
     const card = element(create({ avg_rating: '4.6', review_count: 12 }));
     expect(card.textContent).toContain('650');
     expect(card.textContent).toContain('Cotton Bra');
+    expect(card.textContent).toContain('4.6');
   });
 
   it('says when a product is sold out and offers no cart button', () => {

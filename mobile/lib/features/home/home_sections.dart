@@ -67,46 +67,55 @@ class _BannerCarouselState extends State<BannerCarousel> {
   Widget build(BuildContext context) {
     if (widget.banners.isEmpty) return const SizedBox.shrink();
     final usePhoneArt = _hasPhoneArt && MediaQuery.sizeOf(context).width < kWideLayoutWidth;
-    return Column(
-      children: [
-        AspectRatio(
-          aspectRatio: usePhoneArt ? kPhoneBannerAspect : kWideBannerAspect,
-          child: PageView.builder(
-            controller: _controller,
-            itemCount: widget.banners.length,
-            onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (context, i) {
-              final b = widget.banners[i];
-              return GestureDetector(
-                onTap: () => openLink(context, b.linkUrl),
-                child: Semantics(
-                  label: b.title ?? 'Banner',
-                  child: NetImage(bannerImage(b, usePhoneArt: usePhoneArt), icon: Icons.image_outlined),
-                ),
-              );
-            },
-          ),
-        ),
-        if (widget.banners.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < widget.banners.length; i++)
-                  Container(
-                    width: i == _index ? 16 : 6,
-                    height: 6,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: i == _index ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant,
-                      borderRadius: BorderRadius.circular(3),
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: AspectRatio(
+              aspectRatio: usePhoneArt ? kPhoneBannerAspect : kWideBannerAspect,
+              child: PageView.builder(
+                controller: _controller,
+                itemCount: widget.banners.length,
+                onPageChanged: (i) => setState(() => _index = i),
+                itemBuilder: (context, i) {
+                  final b = widget.banners[i];
+                  return GestureDetector(
+                    onTap: () => openLink(context, b.linkUrl),
+                    child: Semantics(
+                      label: b.title ?? 'Banner',
+                      child: NetImage(bannerImage(b, usePhoneArt: usePhoneArt), icon: Icons.image_outlined),
                     ),
-                  ),
-              ],
+                  );
+                },
+              ),
             ),
           ),
-      ],
+          if (widget.banners.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < widget.banners.length; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOut,
+                      width: i == _index ? 20 : 6,
+                      height: 6,
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      decoration: BoxDecoration(
+                        color: i == _index ? cs.primary : cs.outlineVariant.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -138,7 +147,7 @@ class _SideBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(16),
         child: AspectRatio(
           aspectRatio: kWideBannerAspect,
           child: GestureDetector(
@@ -149,7 +158,7 @@ class _SideBanner extends StatelessWidget {
       );
 }
 
-/// Horizontal row of round category shortcuts.
+/// Horizontal row of round category shortcuts with soft blush rings.
 class CategoryTiles extends StatelessWidget {
   const CategoryTiles({super.key, required this.categories, this.title});
   final List<Category> categories;
@@ -158,29 +167,49 @@ class CategoryTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (categories.isEmpty) return const SizedBox.shrink();
+    final cs = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(title: title ?? 'Shop by category'),
         SizedBox(
-          height: 96,
+          height: 108,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: categories.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            separatorBuilder: (_, _) => const SizedBox(width: 14),
             itemBuilder: (context, i) {
               final c = categories[i];
               return InkWell(
+                borderRadius: BorderRadius.circular(16),
                 onTap: () => Navigator.of(context).pushNamed('/category/${c.slug}'),
                 child: SizedBox(
-                  width: 68,
+                  width: 72,
                   child: Column(
                     children: [
-                      ClipOval(child: SizedBox.square(dimension: 56, child: NetImage(c.imageUrl, icon: Icons.category))),
-                      const SizedBox(height: 4),
-                      Text(c.name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelSmall),
+                      Container(
+                        padding: const EdgeInsets.all(2.5),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: cs.surfaceContainerLowest,
+                          border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.65)),
+                        ),
+                        child: ClipOval(
+                          child: SizedBox.square(
+                            dimension: 58,
+                            child: NetImage(c.imageUrl, icon: Icons.category),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        c.name,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 11),
+                      ),
                     ],
                   ),
                 ),
@@ -223,14 +252,19 @@ class _FlashCountdownState extends State<FlashCountdown> {
     final left = widget.endsAt.difference(widget.clock());
     final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
-      decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(999)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         child: Text(
           left.isNegative ? 'Ended' : 'Ends in ${countdown(left)}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: scheme.onPrimary, fontFeatures: const [FontFeature.tabularFigures()]),
+          style: TextStyle(
+            color: scheme.onPrimary,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ),
     );

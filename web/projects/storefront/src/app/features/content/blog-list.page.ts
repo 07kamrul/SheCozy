@@ -38,36 +38,16 @@ const PAGE_SIZE = 12;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="min-h-[80vh] bg-bs-blog-bg pb-12 pt-6 lg:pt-8">
+    <div class="min-h-[80vh] bg-cream pb-14 pt-8 lg:pt-12">
       <div class="container-sc">
-        <!-- Topic pills + Pill Search Bar matching brashopbd.com /blog -->
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-          @if (categories().length) {
-            <div
-              class="no-scrollbar flex gap-2 overflow-x-auto sm:flex-wrap"
-              role="group"
-              [attr.aria-label]="'blog.topics' | t"
-            >
-              @for (topic of topics(); track topic.slug) {
-                @let isOpen = activeCategory() === topic.slug;
-                <button
-                  type="button"
-                  class="inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-xs font-bold transition"
-                  [class]="
-                    isOpen
-                      ? 'border-bs-cta bg-bs-cta text-white'
-                      : 'border-[#efe7ed] bg-white text-[#444444] hover:border-bs-cta hover:text-bs-cta'
-                  "
-                  [attr.aria-pressed]="isOpen"
-                  (click)="selectCategory(topic.slug)"
-                >
-                  {{ topic.name }}
-                </button>
-              }
-            </div>
-          } @else {
-            <h1 class="text-2xl font-bold text-ink">{{ 'blog.title' | t }}</h1>
-          }
+        <!-- Editorial Journal Header -->
+        <div class="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-line/60 pb-5">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-400">
+              {{ i18n.locale() === 'bn' ? 'শিকোজি জার্নাল' : 'The SheCozy Journal' }}
+            </p>
+            <h1 class="page-title mt-1">{{ 'blog.title' | t }}</h1>
+          </div>
 
           <form
             class="flex w-full max-w-xs gap-2"
@@ -77,26 +57,48 @@ const PAGE_SIZE = 12;
             <input
               #searchBox
               type="search"
-              class="input h-9 min-w-0 flex-1 rounded-full border-[#efe7ed] bg-white px-4 text-xs"
+              class="input h-10 min-w-0 flex-1 rounded-full bg-white px-4 text-xs"
               [attr.aria-label]="'blog.searchPlaceholder' | t"
               [placeholder]="i18n.locale() === 'bn' ? 'আর্টিকেল খুঁজুন...' : 'Search articles...'"
               [value]="activeQuery() ?? ''"
             />
-            <button
-              type="submit"
-              class="btn h-9 shrink-0 rounded-full bg-bs-cta px-4 text-xs text-white hover:bg-bs-hover"
-            >
+            <button type="submit" class="btn-primary h-10 shrink-0 px-5 text-xs">
               {{ 'blog.search' | t }}
             </button>
           </form>
         </div>
 
+        @if (categories().length) {
+          <div
+            class="no-scrollbar mb-7 flex gap-2 overflow-x-auto sm:flex-wrap"
+            role="group"
+            [attr.aria-label]="'blog.topics' | t"
+          >
+            @for (topic of topics(); track topic.slug) {
+              @let isOpen = activeCategory() === topic.slug;
+              <button
+                type="button"
+                class="inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-xs font-semibold transition"
+                [class]="
+                  isOpen
+                    ? 'border-brand-500 bg-brand-500 text-white shadow-sm'
+                    : 'border-line/70 bg-white text-plum hover:border-brand-300 hover:bg-brand-50 hover:text-brand-500'
+                "
+                [attr.aria-pressed]="isOpen"
+                (click)="selectCategory(topic.slug)"
+              >
+                {{ topic.name }}
+              </button>
+            }
+          </div>
+        }
+
         @if (posts.error()) {
           <sc-error [message]="'blog.failed' | t" (retry)="posts.reload()" />
         } @else if (!posts.hasValue()) {
-          <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             @for (i of [1, 2, 3]; track i) {
-              <div class="skeleton h-44 rounded-[12px]"></div>
+              <div class="skeleton h-52 rounded-2xl"></div>
             }
           </div>
         } @else if (posts.value().items.length === 0) {
@@ -106,14 +108,14 @@ const PAGE_SIZE = 12;
             [text]="(activeCategory() || activeQuery() ? 'blog.noneMatch' : 'blog.noneYet') | t"
           />
         } @else {
-          <!-- 3-Column Horizontal Cards (.bs-hz-card): 45% square image left + pink badge, date, title, excerpt, Read Article right -->
-          <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <!-- Editorial Journal Cards -->
+          <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             @for (p of posts.value().items; track p.id) {
               <a
                 [routerLink]="['/blog', p.slug]"
-                class="group flex overflow-hidden rounded-[12px] border border-[#efe7ed] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)] transition duration-200 hover:-translate-y-[3px] hover:border-[#f7c6dc] hover:shadow-md"
+                class="group flex overflow-hidden rounded-2xl border border-line/60 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg"
               >
-                <div class="relative w-[45%] shrink-0 overflow-hidden bg-[#f8f9fa]">
+                <div class="relative w-[44%] shrink-0 overflow-hidden bg-brand-50">
                   <img
                     [src]="p.cover_url || placeholder"
                     [alt]="p.title"
@@ -121,41 +123,41 @@ const PAGE_SIZE = 12;
                     loading="lazy"
                   />
                 </div>
-                <div class="flex min-w-0 flex-1 flex-col p-3.5 sm:p-4">
+                <div class="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
                   <div class="flex flex-wrap items-center gap-1.5">
                     @if (p.category_name) {
                       <span
-                        class="rounded-full bg-[#fde6f0] px-2 py-0.5 text-[10px] font-bold text-bs-cta"
+                        class="rounded-full bg-brand-100 px-2.5 py-0.5 text-[10px] font-semibold text-brand-500"
                         >{{ p.category_name }}</span
                       >
                     }
                     @if (p.published_at) {
-                      <span class="text-[11px] text-[#777777]">
+                      <span class="text-[11px] text-muted">
                         {{ p.published_at | date: 'd MMM y' }}
                       </span>
                     }
                   </div>
                   <h2
-                    class="mt-1.5 line-clamp-2 font-sans text-[14px] font-bold leading-snug text-ink group-hover:text-bs-cta"
+                    class="mt-2 line-clamp-2 font-serif text-base font-semibold leading-snug text-plum transition-colors group-hover:text-brand-500"
                   >
                     {{ p.title }}
                   </h2>
                   @if (p.excerpt) {
-                    <p class="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-[#666666]">
+                    <p class="mt-2 line-clamp-2 text-xs leading-relaxed text-muted">
                       {{ p.excerpt }}
                     </p>
                   }
                   <span
-                    class="mt-auto inline-flex items-center gap-1 pt-2.5 text-[11.5px] font-bold text-bs-cta"
+                    class="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-semibold text-brand-500"
                     >{{ i18n.locale() === 'bn' ? 'বিস্তারিত পড়ুন' : 'Read Article' }}
-                    <sc-icon name="arrow-right" class="size-3"
+                    <sc-icon name="arrow-right" class="size-3.5 transition-transform group-hover:translate-x-0.5"
                   /></span>
                 </div>
               </a>
             }
           </div>
           <sc-pagination
-            class="mt-8 block"
+            class="mt-10 block"
             [page]="currentPage()"
             [total]="posts.value().meta.total"
             [limit]="pageSize"

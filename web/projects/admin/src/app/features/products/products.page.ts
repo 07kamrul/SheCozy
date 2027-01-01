@@ -23,14 +23,17 @@ import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
   imports: [RouterLink, TakaPipe, PaginationComponent, StatusBadgeComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <h1 class="text-2xl font-bold tracking-tight text-ink">Products</h1>
-        @if (products.hasValue()) {
-          <span class="badge bg-surface-container text-muted tabular-nums">
-            {{ products.value().meta.total }} total
-          </span>
-        }
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-400">Catalog</p>
+        <div class="mt-0.5 flex flex-wrap items-center gap-2.5">
+          <h1 class="admin-display text-3xl">Products</h1>
+          @if (products.hasValue()) {
+            <span class="badge bg-brand-100/80 text-brand-500 tabular-nums">
+              {{ products.value().meta.total }} total
+            </span>
+          }
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <input

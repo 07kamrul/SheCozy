@@ -54,20 +54,20 @@ export class BreadcrumbComponent {
   imports: [BreadcrumbComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'block border-b border-line bg-brand-100',
+    class: 'block border-b border-line/60 bg-linear-to-b from-brand-100/85 to-cream',
   },
   template: `
     <div
-      class="container-sc grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 py-5 sm:gap-x-10 sm:py-8"
+      class="container-sc grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 py-6 sm:gap-x-10 sm:py-9"
       [class.max-w-3xl]="narrow()"
     >
       <div>
         <sc-breadcrumb [trail]="trail()" [current]="title()" />
-        <h1 class="page-title mt-1 wrap-break-word">
+        <h1 class="page-title mt-1.5 wrap-break-word">
           {{ title() }}
         </h1>
         @if (text(); as line) {
-          <p class="mt-1 max-w-2xl text-sm text-muted">{{ line }}</p>
+          <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{{ line }}</p>
         }
       </div>
       <!-- Beside the title; on a computer also beside the content below it. -->

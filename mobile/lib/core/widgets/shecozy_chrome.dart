@@ -59,7 +59,7 @@ class SheCozyBackButton extends StatelessWidget {
       );
 }
 
-/// Flat tonal card with 16px radius and 1px outlineVariant border.
+/// Editorial luxury card with 18px radius, subtle ambient shadow, and 1px outline border.
 class SheCozyCard extends StatelessWidget {
   const SheCozyCard({
     super.key,
@@ -67,7 +67,7 @@ class SheCozyCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.highlighted = false,
     this.color,
-    this.borderRadius = 16,
+    this.borderRadius = 18,
     this.onTap,
   });
 
@@ -87,11 +87,23 @@ class SheCozyCard extends StatelessWidget {
       side: BorderSide(color: highlighted ? cozy.highlightBorder : cozy.cardBorder),
     );
     final inner = Padding(padding: padding, child: child);
-    return Material(
-      color: color ?? cs.surfaceContainerLowest,
-      shape: shape,
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null ? inner : InkWell(onTap: onTap, child: inner),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(borderRadius),
+        boxShadow: [
+          BoxShadow(
+            color: cozy.ambientShadow,
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: color ?? cs.surfaceContainerLowest,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null ? inner : InkWell(onTap: onTap, child: inner),
+      ),
     );
   }
 }
@@ -136,7 +148,7 @@ class DiscreetTrustBanner extends StatelessWidget {
   }
 }
 
-/// Sticky bottom action dock for task flows (PDP, Checkout).
+/// Sticky bottom action dock for task flows (PDP, Checkout, Cart).
 class StickyActionDock extends StatelessWidget {
   const StickyActionDock({super.key, required this.child});
   final Widget child;
@@ -144,10 +156,18 @@ class StickyActionDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final cozy = context.cozy;
     return Container(
       decoration: BoxDecoration(
         color: cs.surfaceContainerLowest,
         border: Border(top: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.6))),
+        boxShadow: [
+          BoxShadow(
+            color: cozy.ambientShadow,
+            blurRadius: 18,
+            offset: const Offset(0, -6),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
@@ -259,6 +279,126 @@ class FilterChipStrip<T> extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Warm blush-ivory animated shimmer placeholder box for luxury loading skeletons.
+class SheCozySkeletonBox extends StatefulWidget {
+  const SheCozySkeletonBox({
+    super.key,
+    this.width,
+    this.height = 16,
+    this.borderRadius = 12,
+  });
+
+  final double? width;
+  final double height;
+  final double borderRadius;
+
+  @override
+  State<SheCozySkeletonBox> createState() => _SheCozySkeletonBoxState();
+}
+
+class _SheCozySkeletonBoxState extends State<SheCozySkeletonBox> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    if (reducedMotion) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cozy = context.cozy;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => Container(
+        width: widget.width,
+        height: widget.height,
+        decoration: BoxDecoration(
+          color: Color.lerp(cozy.shimmerBase, cozy.shimmerHighlight, _controller.value),
+          borderRadius: BorderRadius.circular(widget.borderRadius),
+        ),
+      ),
+    );
+  }
+}
+
+/// 5-step editorial order milestone progress stepper (Placed -> Confirmed -> Packed -> Shipped -> Delivered).
+class SheCozyOrderStepper extends StatelessWidget {
+  const SheCozyOrderStepper({super.key, required this.status});
+  final String status;
+
+  static const List<({String key, String label})> _steps = [
+    (key: 'pending', label: 'Placed'),
+    (key: 'confirmed', label: 'Confirmed'),
+    (key: 'processing', label: 'Packed'),
+    (key: 'shipped', label: 'Shipped'),
+    (key: 'delivered', label: 'Delivered'),
+  ];
+
+  int get _activeIndex {
+    final lower = status.toLowerCase();
+    final normalized = lower == 'in_transit' ? 'shipped' : lower;
+    return _steps.indexWhere((s) => s.key == normalized);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _activeIndex;
+    if (active < 0) return const SizedBox.shrink();
+    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return SheCozyCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      child: Row(
+        children: [
+          for (var i = 0; i < _steps.length; i++) ...[
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: i <= active ? cs.primary : cs.outlineVariant.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _steps[i].label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 10.5,
+                      fontWeight: i == active ? FontWeight.w700 : FontWeight.w500,
+                      color: i <= active ? cs.primary : cs.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (i < _steps.length - 1) const SizedBox(width: 6),
+          ],
+        ],
       ),
     );
   }

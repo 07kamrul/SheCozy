@@ -109,6 +109,8 @@ class OrderDetailView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
+        SheCozyOrderStepper(status: order.status),
+        const SizedBox(height: 12),
         SheCozyCard(
           padding: const EdgeInsets.all(16),
           child: Column(

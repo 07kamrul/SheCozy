@@ -14,27 +14,33 @@ import { IconComponent } from '../../shared/icon';
   imports: [IconComponent, NgOptimizedImage, RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="border-b border-line bg-linear-to-br from-brand-100 via-white to-brand-100">
-      <div class="container-sc grid items-center gap-8 py-8 lg:grid-cols-2 lg:py-12">
+    <section
+      class="relative overflow-hidden border-b border-line/60 bg-linear-to-br from-brand-100 via-cream to-champagne-soft/60"
+    >
+      <div class="container-sc grid items-center gap-10 py-10 lg:grid-cols-2 lg:py-16">
         <div>
-          <p class="badge border border-line bg-white text-plum">
+          <p
+            class="badge border border-champagne-border bg-white/90 text-plum shadow-xs"
+          >
             <sc-icon name="package" class="size-4 text-brand-500" />{{ 'hero.plainBox' | t }}
           </p>
-          <h1 class="mt-4 text-[2rem]/[2.375rem] tracking-tight lg:text-[2.75rem]/[3.25rem]">
+          <h1
+            class="mt-5 font-serif text-[2.25rem]/[2.65rem] font-semibold tracking-tight text-plum lg:text-[3.25rem]/[3.75rem]"
+          >
             {{ i18n.pick(brand().tagline_en, brand().tagline_bn) }}
           </h1>
-          <p class="mt-3 max-w-xl text-base">{{ 'hero.text' | t }}</p>
-          <div class="mt-6 flex flex-wrap gap-3">
+          <p class="mt-4 max-w-xl text-base leading-relaxed text-muted">{{ 'hero.text' | t }}</p>
+          <div class="mt-7 flex flex-wrap gap-3">
             <a routerLink="/shop" class="btn-primary px-8">
               {{ 'hero.shopNow' | t }}<sc-icon name="arrow-right" class="size-4" />
             </a>
-            <a routerLink="/page/size-guide" class="btn-quiet">
+            <a routerLink="/page/size-guide" class="btn-quiet px-6">
               <sc-icon name="ruler" class="size-4 text-brand-500" />{{ 'hero.findSize' | t }}
             </a>
           </div>
         </div>
         <div
-          class="relative aspect-[16/9] overflow-hidden rounded-xl border border-line bg-brand-50 shadow-md"
+          class="relative aspect-[16/10] overflow-hidden rounded-3xl border border-line/60 bg-brand-50 shadow-lg"
         >
           <img
             [ngSrc]="photo"

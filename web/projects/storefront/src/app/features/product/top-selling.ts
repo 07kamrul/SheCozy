@@ -26,40 +26,43 @@ export function topSellingExcluding(
   template: `
     @if (products.isLoading() || items().length) {
       <section
-        class="rounded-[4px] border border-[#f0f0f3] bg-white shadow-sm"
+        class="rounded-3xl border border-line/60 bg-white shadow-sm"
         aria-labelledby="top-selling-heading"
       >
-        <div class="border-b border-[#eeeeee] px-4 py-3">
-          <h2 id="top-selling-heading" class="text-[15px] font-bold text-ink">
+        <div class="border-b border-line/55 px-5 py-3.5">
+          <h2 id="top-selling-heading" class="font-serif text-base font-semibold text-plum">
             {{ i18n.locale() === 'bn' ? 'বেস্ট সেলিং' : 'Top Selling' }}
           </h2>
         </div>
-        <ul class="divide-y divide-[#f0f1f6] px-4">
+        <ul class="divide-y divide-line/45 px-5">
           @if (products.isLoading()) {
             @for (i of skeletons; track i) {
-              <li class="flex gap-3 py-3">
-                <div class="skeleton size-16 shrink-0 rounded-[4px]"></div>
+              <li class="flex gap-3 py-3.5">
+                <div class="skeleton h-20 w-16 shrink-0 rounded-xl"></div>
                 <div class="flex-1 space-y-2 pt-1">
-                  <div class="skeleton h-3"></div>
-                  <div class="skeleton h-3 w-1/2"></div>
+                  <div class="skeleton h-3 rounded-full"></div>
+                  <div class="skeleton h-3 w-1/2 rounded-full"></div>
                 </div>
               </li>
             }
           } @else {
             @for (p of items(); track p.id) {
-              <li class="py-3">
+              <li class="py-3.5">
                 <a [routerLink]="['/product', p.slug]" class="group flex items-center gap-3">
                   <img
                     [src]="p.image_url || placeholder"
                     alt=""
-                    class="size-16 shrink-0 rounded-[4px] bg-[#f8f9fa] object-cover"
+                    class="h-20 w-16 shrink-0 rounded-xl bg-brand-50 object-cover"
                     loading="lazy"
                   />
                   <span class="min-w-0 text-[13px]">
-                    <span class="line-clamp-2 font-medium text-ink transition group-hover:text-bs-pink">{{
-                      i18n.pick(p.name_en, p.name_bn)
+                    <span
+                      class="line-clamp-2 font-semibold text-plum transition group-hover:text-brand-500"
+                      >{{ i18n.pick(p.name_en, p.name_bn) }}</span
+                    >
+                    <span class="mt-1 block font-bold text-brand-500 tabular-nums">{{
+                      p.price | taka
                     }}</span>
-                    <span class="mt-1 block font-bold text-bs-pink">{{ p.price | taka }}</span>
                   </span>
                 </a>
               </li>

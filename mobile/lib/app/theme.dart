@@ -12,6 +12,11 @@ class SheCozyColors extends ThemeExtension<SheCozyColors> {
     required this.onWarning,
     required this.cardBorder,
     required this.highlightBorder,
+    required this.champagne,
+    required this.champagneSoft,
+    required this.shimmerBase,
+    required this.shimmerHighlight,
+    required this.ambientShadow,
   });
 
   final Color success;
@@ -22,6 +27,11 @@ class SheCozyColors extends ThemeExtension<SheCozyColors> {
   final Color onWarning;
   final Color cardBorder;
   final Color highlightBorder;
+  final Color champagne;
+  final Color champagneSoft;
+  final Color shimmerBase;
+  final Color shimmerHighlight;
+  final Color ambientShadow;
 
   static const SheCozyColors light = SheCozyColors(
     success: Color(0xFF18632F),
@@ -32,6 +42,11 @@ class SheCozyColors extends ThemeExtension<SheCozyColors> {
     onWarning: Color(0xFFFFFFFF),
     cardBorder: Color(0x80D9C1C3), // outlineVariant 50%
     highlightBorder: Color(0x596F2437), // primary 35%
+    champagne: Color(0xFFC49A6C),
+    champagneSoft: Color(0xFFF7EFE6),
+    shimmerBase: Color(0xFFF4E4E6),
+    shimmerHighlight: Color(0xFFFFF8F7),
+    ambientShadow: Color(0x122A161F),
   );
 
   static const SheCozyColors dark = SheCozyColors(
@@ -43,6 +58,11 @@ class SheCozyColors extends ThemeExtension<SheCozyColors> {
     onWarning: Color(0xFF191113),
     cardBorder: Color(0x80544245),
     highlightBorder: Color(0x66FFB2BF),
+    champagne: Color(0xFFE0BC93),
+    champagneSoft: Color(0xFF2E2421),
+    shimmerBase: Color(0xFF2B2022),
+    shimmerHighlight: Color(0xFF3C2E31),
+    ambientShadow: Color(0x33000000),
   );
 
   @override
@@ -55,6 +75,11 @@ class SheCozyColors extends ThemeExtension<SheCozyColors> {
     Color? onWarning,
     Color? cardBorder,
     Color? highlightBorder,
+    Color? champagne,
+    Color? champagneSoft,
+    Color? shimmerBase,
+    Color? shimmerHighlight,
+    Color? ambientShadow,
   }) =>
       SheCozyColors(
         success: success ?? this.success,
@@ -65,6 +90,11 @@ class SheCozyColors extends ThemeExtension<SheCozyColors> {
         onWarning: onWarning ?? this.onWarning,
         cardBorder: cardBorder ?? this.cardBorder,
         highlightBorder: highlightBorder ?? this.highlightBorder,
+        champagne: champagne ?? this.champagne,
+        champagneSoft: champagneSoft ?? this.champagneSoft,
+        shimmerBase: shimmerBase ?? this.shimmerBase,
+        shimmerHighlight: shimmerHighlight ?? this.shimmerHighlight,
+        ambientShadow: ambientShadow ?? this.ambientShadow,
       );
 
   @override
@@ -79,6 +109,11 @@ class SheCozyColors extends ThemeExtension<SheCozyColors> {
       onWarning: Color.lerp(onWarning, other.onWarning, t)!,
       cardBorder: Color.lerp(cardBorder, other.cardBorder, t)!,
       highlightBorder: Color.lerp(highlightBorder, other.highlightBorder, t)!,
+      champagne: Color.lerp(champagne, other.champagne, t)!,
+      champagneSoft: Color.lerp(champagneSoft, other.champagneSoft, t)!,
+      shimmerBase: Color.lerp(shimmerBase, other.shimmerBase, t)!,
+      shimmerHighlight: Color.lerp(shimmerHighlight, other.shimmerHighlight, t)!,
+      ambientShadow: Color.lerp(ambientShadow, other.ambientShadow, t)!,
     );
   }
 }
@@ -395,9 +430,26 @@ abstract final class SheCozyTheme {
           );
         }),
       ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: cs.surfaceContainerLowest,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        showDragHandle: true,
+        dragHandleColor: cs.outlineVariant,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: cs.surfaceContainerLowest,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        titleTextStyle: textTheme.headlineMedium,
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        backgroundColor: cs.inverseSurface,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: cs.onInverseSurface),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }

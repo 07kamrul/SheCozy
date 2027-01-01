@@ -27,7 +27,12 @@ class AccountPage extends StatelessWidget {
     final theme = Theme.of(context);
 
     Widget menuRow(String title, IconData icon, String route, {String? badge}) => ListTile(
-          leading: Icon(icon, color: cs.onSurfaceVariant, size: 22),
+          leading: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(color: cs.surfaceContainerLow, shape: BoxShape.circle),
+            child: Icon(icon, color: cs.primary, size: 19),
+          ),
           title: Text(title, style: theme.textTheme.bodyLarge),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -64,18 +69,37 @@ class AccountPage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
           if (auth.isSignedIn) ...[
-            SheCozyCard(
-              padding: const EdgeInsets.all(16),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  colors: [cs.primary, cs.primaryContainer],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: context.cozy.ambientShadow,
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
               child: Row(
                 children: [
                   Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(color: cs.secondaryContainer, shape: BoxShape.circle),
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: cs.onPrimary.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: cs.onPrimary.withValues(alpha: 0.3)),
+                    ),
                     child: Center(
                       child: Text(
                         'S',
-                        style: theme.textTheme.headlineMedium?.copyWith(color: cs.onSecondaryContainer),
+                        style: theme.textTheme.headlineMedium?.copyWith(color: cs.onPrimary),
                       ),
                     ),
                   ),
@@ -84,10 +108,16 @@ class AccountPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Signed in', style: theme.textTheme.titleMedium),
+                        Text(
+                          'SheCozy Member',
+                          style: theme.textTheme.titleMedium?.copyWith(color: cs.onPrimary),
+                        ),
                         if (auth.phone != null) ...[
-                          const SizedBox(height: 2),
-                          Text(auth.phone!, style: SheCozyTheme.mono(context, color: cs.onSurfaceVariant)),
+                          const SizedBox(height: 3),
+                          Text(
+                            auth.phone!,
+                            style: SheCozyTheme.mono(context, color: cs.onPrimaryContainer),
+                          ),
                         ],
                       ],
                     ),

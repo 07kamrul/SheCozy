@@ -12,7 +12,7 @@ All detailed, file-scoped coding and security standards live in [`rules/`](./rul
 | :--- | :--- | :--- |
 | `backend/` | REST API & Workers (`shecozy-api`) | Python 3.12+, FastAPI `>=0.115`, SQLAlchemy 2.0 (async), PostgreSQL 16 (`psycopg`), Alembic, Pydantic v2, Redis 7, Celery 5, `argon2-cffi`, `nh3`, `structlog`, Pytest, Ruff, Mypy, `uv` (`uv.lock`) |
 | `web/projects/storefront/` | Public Storefront (SSR + PWA) | Angular 22, TypeScript 6, Express 5 SSR, Tailwind CSS v4 (`@tailwindcss/postcss`), Angular Service Worker (`ngsw-config.json`), Vitest 5 (`sc-` selector prefix) |
-| `web/projects/admin/` | Staff Admin Dashboard (SPA) | Angular 22, TypeScript 6, Tailwind CSS v4, Nginx reverse proxy (`web/nginx-admin.conf`), Vitest 5 (`sca-` selector prefix) |
+| `web/projects/admin/` | Staff Admin Dashboard (SPA) | Angular 22, TypeScript 6, Tailwind CSS v4, served at `/admin` by the storefront's Express server (`web/projects/storefront/src/admin-site.ts`), Vitest 5 (`sca-` selector prefix) |
 | `mobile/` | Mobile App (`shecozy_app`) | Flutter, Dart `^3.14.0`, `flutter_bloc ^9`, `equatable`, `http`, `cached_network_image`, `shared_preferences`, `flutter_lints ^6`, `flutter_test` |
 | `infra/` | Containers & Ops Scripts | Docker Compose (`infra/docker-compose.yml`), `infra/.env.example`, `infra/smoke.sh`, `infra/catalog_check.sh` |
 | `.github/workflows/` | CI/CD Pipelines | GitHub Actions (`backend.yml`: Ruff, Pytest ≥80% coverage, full Docker Compose deploy rehearsal) |

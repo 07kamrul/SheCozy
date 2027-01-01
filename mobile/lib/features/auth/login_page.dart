@@ -70,10 +70,36 @@ class _LoginPageState extends State<LoginPage> {
             title: const Text('Sign in'),
           ),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
             children: [
+              Column(
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerLow,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: context.cozy.cardBorder),
+                    ),
+                    child: Icon(
+                      Icons.spa_outlined,
+                      size: 28,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('SheCozy', style: Theme.of(context).textTheme.displayLarge),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Comfort that feels like you',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
               SheCozyCard(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

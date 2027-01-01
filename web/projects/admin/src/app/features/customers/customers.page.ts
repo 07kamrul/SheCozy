@@ -13,11 +13,14 @@ import { StatusBadgeComponent } from '../../shared/ui';
   imports: [RouterLink, DatePipe, TakaPipe, PaginationComponent, StatusBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-bold tracking-tight text-ink">Customers</h1>
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-400">CRM</p>
+        <h1 class="admin-display mt-0.5 text-3xl">Customers</h1>
+      </div>
       <div class="flex flex-wrap items-center gap-2.5">
         <input
-          class="input w-full sm:w-64"
+          class="input w-full rounded-full sm:w-64"
           type="search"
           placeholder="Name, phone or email"
           aria-label="Search customers"
@@ -25,7 +28,7 @@ import { StatusBadgeComponent } from '../../shared/ui';
           (change)="q.set($any($event.target).value)"
         />
         <select
-          class="input w-full sm:w-36"
+          class="input w-full rounded-full sm:w-36"
           aria-label="Status"
           (change)="status.set($any($event.target).value)"
         >

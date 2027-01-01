@@ -146,12 +146,12 @@ describe('BuyBoxComponent', () => {
     const box = await create();
     const heart = find(box, 'Add to wishlist')!;
     expect(heart.getAttribute('aria-pressed')).toBe('false');
-    expect(heart.classList.contains('text-bs-pink')).toBe(false);
+    expect(heart.classList.contains('text-brand-500')).toBe(false);
 
     wishlist.ids.set(new Set([PRODUCT.id]));
     await fixture.whenStable();
     expect(heart.getAttribute('aria-pressed')).toBe('true');
-    expect(heart.classList.contains('text-bs-pink')).toBe(true);
+    expect(heart.classList.contains('text-brand-500')).toBe(true);
     wishlist.ids.set(new Set());
   });
 

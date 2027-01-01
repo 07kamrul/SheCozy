@@ -21,18 +21,22 @@ jobs:
       - run: npx ng build ${{ matrix.app }}
       - run: npx ng test ${{ matrix.app }} --watch=false
 
-  # The real nginx with the real settings: a browser must get the security headers on every kind of answer.
-  admin-image:
+  # The real image: the shop's server must also answer for the admin, with the security headers on every answer.
+  web-image:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f web/Dockerfile.admin -t shecozy-admin .
-      - run: docker run -d --name admin --add-host api:127.0.0.1 -p 127.0.0.1:8081:80 shecozy-admin
-      - name: Check the security headers of a page and of an error
+      - run: docker build -f web/Dockerfile -t shecozy-web .
+      - run: docker run -d --name web --add-host api:127.0.0.1 -p 127.0.0.1:8081:8080 shecozy-web
+      - name: Check the admin page, its scripts and the security headers
         run: |
-          timeout 30 sh -c 'until curl -sf -o /dev/null http://127.0.0.1:8081/; do sleep 1; done'
-          for path in /orders /api/v1/nothing-answers; do
+          timeout 30 sh -c 'until curl -sf -o /dev/null http://127.0.0.1:8081/admin; do sleep 1; done'
+          page="$(curl -sf http://127.0.0.1:8081/admin/orders)"
+          echo "$page" | grep -q '<base href="/admin/"'
+          script="$(echo "$page" | grep -oE 'main-[A-Z0-9]+\.js' | head -1)"
+          curl -sf -o /dev/null "http://127.0.0.1:8081/admin/$script"
+          for path in /admin/orders /admin/missing.js; do
             headers="$(curl -s -o /dev/null -D - "http://127.0.0.1:8081$path")"
             echo "$headers"
             for name in Content-Security-Policy X-Content-Type-Options X-Frame-Options Referrer-Policy X-Robots-Tag; do
@@ -40,4 +44,4 @@ jobs:
             done
           done
       - if: always()
-        run: docker logs admin | tail -50
+        run: docker logs web | tail -50

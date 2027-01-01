@@ -35,11 +35,14 @@ const ADJUSTMENT_TYPES: readonly AdjustmentType[] = [
     '(document:keydown.escape)': 'close()',
   },
   template: `
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-bold tracking-tight text-ink">Inventory</h1>
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-400">Stock &amp; Bins</p>
+        <h1 class="admin-display mt-0.5 text-3xl">Inventory</h1>
+      </div>
       <div class="flex flex-wrap items-center gap-3">
         <input
-          class="input w-full sm:w-64"
+          class="input w-full rounded-full sm:w-64"
           type="search"
           placeholder="Search SKU or product"
           aria-label="Search stock"
@@ -200,11 +203,11 @@ const ADJUSTMENT_TYPES: readonly AdjustmentType[] = [
 
     @if (active(); as r) {
       <div
-        class="fixed inset-0 z-40 flex justify-end bg-black/45 backdrop-blur-[1px]"
+        class="fixed inset-0 z-40 flex justify-end bg-plum/45 backdrop-blur-[2px]"
         (click)="close()"
       >
         <aside
-          class="flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
+          class="flex h-full w-full max-w-md flex-col rounded-l-3xl border-l border-line/60 bg-white shadow-2xl"
           (click)="$event.stopPropagation()"
           role="dialog"
           aria-modal="true"

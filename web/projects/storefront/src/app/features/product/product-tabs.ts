@@ -30,7 +30,7 @@ const TAB =
     <div
       scTabList
       role="tablist"
-      class="no-scrollbar flex overflow-x-auto border-b border-[#eeeeee]"
+      class="no-scrollbar flex overflow-x-auto border-b border-line/55"
       [attr.aria-label]="'product.details' | t"
     >
       @for (item of tabs(); track item.id) {
@@ -41,8 +41,8 @@ const TAB =
           [class]="
             look +
             (tab() === item.id
-              ? ' border-bs-pink text-bs-pink'
-              : ' border-transparent text-[#666666] hover:text-ink')
+              ? ' border-brand-500 text-brand-500'
+              : ' border-transparent text-muted hover:text-plum')
           "
           [attr.aria-controls]="'panel-' + item.id"
           [attr.aria-selected]="tab() === item.id"
@@ -58,7 +58,7 @@ const TAB =
       id="panel-description"
       role="tabpanel"
       aria-labelledby="tab-description"
-      class="space-y-5 py-5"
+      class="space-y-5 py-6"
       [hidden]="tab() !== 'description'"
     >
       @if (p.description_html) {
@@ -67,13 +67,13 @@ const TAB =
         <p class="max-w-2xl text-sm leading-relaxed text-muted">{{ fallbackSummary() }}</p>
       }
       @if (specs().length) {
-        <section class="max-w-2xl rounded-[6px] border border-[#f0f1f6] bg-[#f8f9fa] p-4">
-          <h2 class="text-sm font-bold text-ink">{{ 'product.details' | t }}</h2>
-          <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <section class="max-w-2xl rounded-2xl border border-line/55 bg-brand-50/70 p-5">
+          <h2 class="font-serif text-base font-semibold text-plum">{{ 'product.details' | t }}</h2>
+          <dl class="mt-3 grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
             @for (row of specs(); track row.label) {
-              <div class="flex flex-col border-b border-[#e5e7eb] pb-2 last:border-b-0">
+              <div class="flex flex-col border-b border-line/50 pb-2 last:border-b-0">
                 <dt class="text-xs font-semibold text-muted">{{ row.label }}</dt>
-                <dd class="font-medium text-ink">{{ row.value }}</dd>
+                <dd class="font-medium text-plum">{{ row.value }}</dd>
               </div>
             }
           </dl>

@@ -19,30 +19,28 @@ import { appendUnique, hasMore } from './load-more';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!page() || items().length) {
-      <section class="container-sc mt-4" [attr.aria-label]="title()">
-        <div class="rounded-[4px] bg-white px-2.5 py-4 shadow-sm md:px-4 md:py-3.5">
-          <sc-section-head
-            [title]="title()"
-            link="/shop"
-            [linkText]="i18n.locale() === 'bn' ? 'আরও দেখুন' : 'SEE MORE'"
-          />
-          <sc-product-grid [products]="items()" [loading]="!page()" [expected]="12" />
-          @if (isLoadingMore()) {
-            <sc-product-grid class="mt-2.5 block" [loading]="true" [expected]="12" />
-          }
-          @if (canLoadMore()) {
-            <div class="mt-6 flex justify-center">
-              <button
-                type="button"
-                class="btn rounded-[4px] border border-bs-pink bg-white px-8 text-bs-pink hover:bg-bs-pink hover:text-white"
-                [disabled]="isLoadingMore()"
-                (click)="loadMore()"
-              >
-                {{ (isLoadingMore() ? 'common.loading' : 'home.loadMore') | t }}
-              </button>
-            </div>
-          }
-        </div>
+      <section class="container-sc mt-10 sm:mt-12" [attr.aria-label]="title()">
+        <sc-section-head
+          [title]="title()"
+          link="/shop"
+          [linkText]="i18n.locale() === 'bn' ? 'আরও দেখুন' : 'EXPLORE ALL'"
+        />
+        <sc-product-grid [products]="items()" [loading]="!page()" [expected]="10" />
+        @if (isLoadingMore()) {
+          <sc-product-grid class="mt-4 block" [loading]="true" [expected]="10" />
+        }
+        @if (canLoadMore()) {
+          <div class="mt-8 flex justify-center">
+            <button
+              type="button"
+              class="btn-outline px-10"
+              [disabled]="isLoadingMore()"
+              (click)="loadMore()"
+            >
+              {{ (isLoadingMore() ? 'common.loading' : 'home.loadMore') | t }}
+            </button>
+          </div>
+        }
       </section>
     }
   `,
@@ -50,7 +48,7 @@ import { appendUnique, hasMore } from './load-more';
 export class MoreToLoveComponent {
   private readonly catalog = inject(CatalogService);
   private readonly toasts = inject(Toasts);
-  private readonly i18n = inject(I18nStore);
+  protected readonly i18n = inject(I18nStore);
 
   readonly section = input.required<HomeSection>();
   /** The first products, or null while they load. */

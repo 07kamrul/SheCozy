@@ -1,29 +1,29 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Params, RouterLink } from '@angular/router';
 
-/** Heading of a white boxed section matching brashopbd.com: 2px pink bottom-bordered title + uppercase SEE MORE or right slot. */
+/** Editorial luxury section heading with Cozy Display serif title and refined View All link. */
 @Component({
   selector: 'sc-section-head',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'mb-3 flex items-baseline justify-between gap-4 border-b border-[#e5e7eb]' },
+  host: { class: 'mb-5 flex items-end justify-between gap-4 border-b border-line/60 pb-3' },
   template: `
     <div class="min-w-0">
       @if (title()) {
         <h2
-          class="-mb-px inline-block border-b-2 border-bs-pink pb-2.5 font-sans text-[16px] font-bold leading-snug text-[#222222] sm:text-[18px]"
+          class="font-serif text-xl font-semibold leading-snug tracking-tight text-plum sm:text-[1.65rem]"
         >
           {{ title() }}
         </h2>
       }
     </div>
-    <div class="flex shrink-0 items-center gap-3 pb-2">
+    <div class="flex shrink-0 items-center gap-3">
       <ng-content />
       @if (link(); as to) {
         <a
           [routerLink]="to"
           [queryParams]="params()"
-          class="inline-flex shrink-0 items-center text-[13px] font-bold uppercase tracking-[0.5px] text-bs-pink transition hover:text-bs-hover"
+          class="inline-flex shrink-0 items-center gap-1 rounded-full border border-line/80 bg-white px-4 py-1.5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-brand-500 shadow-xs transition duration-200 hover:border-brand-500 hover:bg-brand-500 hover:text-white"
           [attr.aria-label]="linkText() + ': ' + title()"
         >
           {{ linkText() }}

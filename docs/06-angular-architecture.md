@@ -103,7 +103,7 @@ The SSR render mode is set per route in `app.routes.server.ts`:
 - **Accessibility:** CDK focus trap in dialogs, visible focus rings, color contrast ≥ 4.5:1 checked against the brand palette.
 
 ## 6. Admin specifics
-- Client-side SPA only (no SSR), served at `admin.` with `noindex`.
+- Client-side SPA only (no SSR), served at `/admin` by the storefront's server with `noindex`.
 - `permissionGuard('orders.read')` on routes, and a `*scHasPermission` directive to hide UI the user can't use.
 - A generic `DataTableComponent` (server-side pagination, sorting and filters through query params) is reused by every list page.
 - Image uploader uses presigned S3 uploads with progress and drag-reorder.

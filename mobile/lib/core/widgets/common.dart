@@ -26,7 +26,7 @@ class NetImage extends StatelessWidget {
   }
 }
 
-/// Friendly error with a retry button.
+/// Friendly error with a framed blush medallion and retry button.
 class ErrorView extends StatelessWidget {
   const ErrorView({super.key, required this.message, this.onRetry});
   final String message;
@@ -34,17 +34,28 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_outlined, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(color: cs.surfaceContainerLow, shape: BoxShape.circle),
+              child: Icon(Icons.cloud_off_outlined, size: 30, color: cs.primary),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+            ),
             if (onRetry != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               FilledButton(onPressed: onRetry, child: const Text('Retry')),
             ],
           ],
@@ -54,7 +65,7 @@ class ErrorView extends StatelessWidget {
   }
 }
 
-/// Centered empty-state message.
+/// Centered editorial empty-state message with framed blush medallion.
 class EmptyView extends StatelessWidget {
   const EmptyView({super.key, required this.message, this.icon = Icons.inbox_outlined, this.action});
   final String message;
@@ -63,16 +74,27 @@ class EmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            if (action != null) ...[const SizedBox(height: 12), action!],
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(color: cs.surfaceContainerLow, shape: BoxShape.circle),
+              child: Icon(icon, size: 30, color: cs.primary),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+            ),
+            if (action != null) ...[const SizedBox(height: 16), action!],
           ],
         ),
       ),
@@ -166,7 +188,7 @@ class PriceText extends StatelessWidget {
   }
 }
 
-/// Section heading with an optional trailing action.
+/// Editorial serif section heading with an optional trailing action.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({super.key, required this.title, this.trailing, this.onViewAll});
   final String title;
@@ -176,12 +198,23 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 8, 10),
+      padding: const EdgeInsets.fromLTRB(16, 24, 12, 12),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineMedium)),
           if (trailing != null) Flexible(child: trailing!),
-          if (onViewAll != null) TextButton(onPressed: onViewAll, child: const Text('View all')),
+          if (onViewAll != null)
+            TextButton(
+              onPressed: onViewAll,
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('View all'),
+                  SizedBox(width: 2),
+                  Icon(Icons.chevron_right, size: 16),
+                ],
+              ),
+            ),
         ],
       ),
     );

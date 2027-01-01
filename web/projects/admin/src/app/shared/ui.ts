@@ -46,7 +46,10 @@ export function statusTone(status: string | null | undefined): string {
 @Component({
   selector: 'sca-status',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span class="badge capitalize" [class]="tone()">{{ label() }}</span>`,
+  template: `<span class="badge capitalize" [class]="tone()">
+    <span class="size-1.5 rounded-full bg-current opacity-75" aria-hidden="true"></span>
+    {{ label() }}
+  </span>`,
 })
 export class StatusBadgeComponent {
   readonly value = input.required<string>();

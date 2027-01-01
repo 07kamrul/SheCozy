@@ -25,8 +25,9 @@ import { SearchBoxComponent } from './search-box';
 import { StoreLogoComponent } from './store-logo';
 
 /**
- * brashopbd.com-style header: Top utility bar (language pill, phone, wishlist/cart counts, login/signup, track order),
- * unified desktop logo + search + 1-Click Order pill + Blog ribbon + category nav, and compact mobile bar.
+ * Editorial luxury boutique header: soft silk utility bar (language toggle, track order, hotline,
+ * wishlist, bag with mini-cart, account), frosted sticky desktop navigation bar with rounded search,
+ * 1-Click Order pill, editorial Journal link, and refined mobile bar.
  */
 @Component({
   selector: 'sc-header',
@@ -45,38 +46,50 @@ import { StoreLogoComponent } from './store-logo';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- Top Utility Row -->
-    <div class="border-b border-[#f0f1f6] bg-white">
-      <div class="container-sc flex min-h-[30px] items-center justify-between gap-3 py-1">
-        <sc-language-toggle compact />
+    <!-- Top Utility Strip -->
+    <div class="border-b border-line/50 bg-brand-50/90">
+      <div class="container-sc flex min-h-[34px] items-center justify-between gap-3 py-1">
+        <div class="flex items-center gap-3">
+          <sc-language-toggle compact />
+          <span
+            class="hidden items-center gap-1.5 text-[11.5px] font-medium text-muted md:inline-flex"
+          >
+            <sc-icon name="package" class="size-3.5 text-brand-400" />
+            <span>{{
+              i18n.locale() === 'bn'
+                ? '১০০% গোপনীয় প্লেইন-বক্স ডেলিভারি'
+                : '100% Discreet Plain-Box Delivery'
+            }}</span>
+          </span>
+        </div>
 
-        <div class="flex items-center gap-3 text-[12.5px] font-semibold text-[#222222]">
+        <div class="flex items-center gap-3.5 text-[12px] font-semibold text-plum">
           <a
             routerLink="/track-order"
-            class="inline-flex items-center gap-1 transition hover:text-bs-util"
+            class="inline-flex items-center gap-1.5 transition hover:text-brand-500"
           >
-            <sc-icon name="package-search" class="size-3.5 text-bs-util" />
+            <sc-icon name="package-search" class="size-3.5 text-brand-400" />
             <span>{{ 'topbar.track' | t }}</span>
           </a>
 
           @if (brand().phone; as phone) {
             <a
               [href]="telLink(phone)"
-              class="hidden items-center gap-1 transition hover:text-bs-util lg:inline-flex"
+              class="hidden items-center gap-1.5 transition hover:text-brand-500 lg:inline-flex"
             >
-              <sc-icon name="phone" class="size-3.5 text-bs-util" />
+              <sc-icon name="phone" class="size-3.5 text-brand-400" />
               <span>{{ phone }}</span>
             </a>
           }
 
           <a
             routerLink="/account/wishlist"
-            class="hidden items-center gap-1 transition hover:text-bs-util lg:inline-flex"
+            class="hidden items-center gap-1.5 transition hover:text-brand-500 lg:inline-flex"
           >
-            <sc-icon name="heart" class="size-3.5 text-bs-util" />
+            <sc-icon name="heart" class="size-3.5 text-brand-400" />
             <span>{{ 'header.wishlist' | t }}</span>
             <span
-              class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-bs-util px-1 text-[10px] font-bold text-white"
+              class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-100 px-1 text-[10px] font-bold text-brand-500 tabular-nums"
               >{{ wishlist.ids().size }}</span
             >
           </a>
@@ -84,13 +97,13 @@ import { StoreLogoComponent } from './store-logo';
           <div class="group/cart relative hidden lg:block">
             <a
               routerLink="/cart"
-              class="inline-flex items-center gap-1 transition hover:text-bs-util"
+              class="inline-flex items-center gap-1.5 transition hover:text-brand-500"
               [attr.aria-label]="i18n.t('header.openCart', { count: cart.count() })"
             >
-              <sc-icon name="shopping-bag" class="size-3.5 text-bs-util" />
+              <sc-icon name="shopping-bag" class="size-3.5 text-brand-400" />
               <span>{{ 'nav.cart' | t }}</span>
               <span
-                class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-bs-util px-1 text-[10px] font-bold text-white"
+                class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white tabular-nums"
                 >{{ cart.count() }}</span
               >
             </a>
@@ -100,23 +113,23 @@ import { StoreLogoComponent } from './store-logo';
           @if (auth.isLoggedIn()) {
             <a
               routerLink="/account"
-              class="hidden items-center gap-1 transition hover:text-bs-util lg:inline-flex"
+              class="hidden items-center gap-1.5 transition hover:text-brand-500 lg:inline-flex"
             >
-              <sc-icon name="user-round" class="size-3.5 text-bs-util" />
+              <sc-icon name="user-round" class="size-3.5 text-brand-400" />
               <span>{{ 'header.account' | t }}</span>
             </a>
             <sc-notification-bell class="hidden lg:block" />
           } @else {
             <a
               routerLink="/users/login"
-              class="hidden items-center gap-1 transition hover:text-bs-util lg:inline-flex"
+              class="hidden items-center gap-1 transition hover:text-brand-500 lg:inline-flex"
             >
               <span>{{ 'header.signIn' | t }}</span>
             </a>
-            <span class="hidden text-[#d1d5db] lg:inline">|</span>
+            <span class="hidden text-line lg:inline">·</span>
             <a
               routerLink="/users/registration"
-              class="hidden items-center gap-1 transition hover:text-bs-util lg:inline-flex"
+              class="hidden items-center gap-1 text-brand-500 transition hover:text-brand-600 lg:inline-flex"
             >
               <span>{{ i18n.locale() === 'bn' ? 'সাইন আপ' : 'Sign Up' }}</span>
             </a>
@@ -125,27 +138,29 @@ import { StoreLogoComponent } from './store-logo';
       </div>
     </div>
 
-    <!-- Main Sticky Header -->
-    <header class="sticky top-0 z-40 border-b border-[#f0f0f0] bg-white shadow-xs">
+    <!-- Main Sticky Boutique Header -->
+    <header
+      class="sticky top-0 z-40 border-b border-line/60 bg-white/92 shadow-[0_4px_24px_-12px_rgba(42,22,31,0.12)] backdrop-blur-md"
+    >
       <!-- Desktop unified bar -->
       <div
-        class="container-sc hidden min-h-[63px] flex-wrap items-center gap-x-3 gap-y-2 py-2 lg:flex xl:flex-nowrap"
+        class="container-sc hidden min-h-[72px] flex-wrap items-center gap-x-4 gap-y-2 py-2.5 lg:flex xl:flex-nowrap"
       >
         <a routerLink="/" class="shrink-0"><sc-store-logo /></a>
 
-        <sc-search-box class="w-[240px] shrink-0 xl:w-[295px]" />
+        <sc-search-box class="w-[248px] shrink-0 xl:w-[300px]" />
 
         <a
           routerLink="/one-click-order"
-          class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-linear-to-br from-bs-cta to-bs-cta-end px-4 py-1.5 text-[13px] font-bold text-white shadow-[0_4px_12px_rgba(230,0,103,0.25)] transition hover:brightness-95"
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-linear-to-r from-brand-500 to-brand-400 px-4 py-2 text-[12.5px] font-semibold text-white shadow-[0_6px_18px_-4px_rgba(111,36,55,0.4)] transition duration-200 hover:brightness-105 active:scale-[0.98]"
         >
-          <sc-icon name="zap" class="size-3.5" />
+          <sc-icon name="zap" class="size-3.5 text-champagne-soft" />
           <span class="flex items-baseline gap-0.5 leading-none">
             @if (i18n.locale() === 'bn') {
-              <span class="text-[1.4em] font-black leading-none">১</span>
+              <span class="text-[1.25em] font-bold leading-none">১</span>
               <span>ক্লিকেই অর্ডার</span>
             } @else {
-              <span class="text-[1.3em] font-black leading-none">1</span>
+              <span class="text-[1.2em] font-bold leading-none">1</span>
               <span>-Click Order</span>
             }
           </span>
@@ -153,9 +168,9 @@ import { StoreLogoComponent } from './store-logo';
 
         <a
           routerLink="/blog"
-          class="inline-flex shrink-0 items-center gap-1.5 rounded-[4px] bg-bs-cta px-4 py-2 text-[11.5px] font-bold text-white shadow-xs transition hover:bg-bs-hover"
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line/80 bg-brand-50 px-3.5 py-2 text-[12px] font-semibold text-plum transition hover:border-brand-300 hover:bg-brand-100 hover:text-brand-500"
         >
-          <sc-icon name="book-open" class="size-3.5" />
+          <sc-icon name="book-open" class="size-3.5 text-brand-400" />
           <span>{{ 'header.blog' | t }}</span>
         </a>
 
@@ -163,11 +178,11 @@ import { StoreLogoComponent } from './store-logo';
       </div>
 
       <!-- Mobile compact bar -->
-      <div class="container-sc flex h-13 items-center justify-between gap-2 lg:hidden">
-        <div class="flex items-center gap-1">
+      <div class="container-sc flex h-14 items-center justify-between gap-2 lg:hidden">
+        <div class="flex items-center gap-1.5">
           <button
             type="button"
-            class="icon-btn -ml-2 size-9"
+            class="icon-btn -ml-2 size-10"
             [attr.aria-label]="'header.openMenu' | t"
             (click)="menuOpen.set(true)"
           >
@@ -176,23 +191,23 @@ import { StoreLogoComponent } from './store-logo';
           <a routerLink="/" class="min-w-0"><sc-store-logo /></a>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5">
           @if (imageSearchEnabled()) {
             <button
               type="button"
-              class="flex flex-col items-center justify-center px-1 text-bs-search"
+              class="inline-flex h-9 items-center gap-1 rounded-full border border-line/70 bg-brand-50 px-2.5 text-brand-500 transition hover:bg-brand-100"
               [attr.aria-label]="'search.byPhoto' | t"
               (click)="imageSearch.show()"
             >
-              <sc-icon name="camera" class="size-5" />
-              <span class="text-[9px] font-bold leading-none">{{
-                i18n.locale() === 'bn' ? 'ছবি দিয়ে খুঁজুন' : 'Search by image'
+              <sc-icon name="camera" class="size-4" />
+              <span class="text-[10.5px] font-semibold leading-none">{{
+                i18n.locale() === 'bn' ? 'ছবি সার্চ' : 'Visual'
               }}</span>
             </button>
           }
           <button
             type="button"
-            class="icon-btn size-9"
+            class="icon-btn size-10 bg-brand-50/70"
             [attr.aria-label]="'search.label' | t"
             (click)="mobileSearchOpen.set(!mobileSearchOpen())"
           >
@@ -202,32 +217,32 @@ import { StoreLogoComponent } from './store-logo';
       </div>
 
       @if (mobileSearchOpen()) {
-        <div class="container-sc border-t border-[#f0f1f6] py-2 lg:hidden">
+        <div class="container-sc border-t border-line/50 bg-brand-50/40 py-2.5 lg:hidden">
           <sc-search-box />
         </div>
       }
 
       <!-- Mobile horizontal category bar -->
       <nav
-        class="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-[#f0f0f0] bg-white px-3 py-2 lg:hidden"
+        class="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-line/45 bg-white/95 px-3 py-2 lg:hidden"
         [attr.aria-label]="'header.shortcuts' | t"
       >
         <a
           routerLink="/one-click-order"
-          class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-linear-to-br from-bs-cta to-bs-cta-end px-3 text-[11.5px] font-bold text-white shadow-xs"
+          class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-brand-500 px-3.5 text-[11.5px] font-semibold text-white shadow-sm"
         >
-          <sc-icon name="zap" class="size-3.5" />{{ 'header.oneClickOrder' | t }}
+          <sc-icon name="zap" class="size-3.5 text-champagne-soft" />{{ 'header.oneClickOrder' | t }}
         </a>
         <a
           routerLink="/blog"
-          class="inline-flex h-8 shrink-0 items-center gap-1 rounded-[4px] bg-bs-cta px-3 text-[11.5px] font-bold text-white"
+          class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-line/80 bg-brand-50 px-3 text-[11.5px] font-semibold text-plum"
         >
-          <sc-icon name="book-open" class="size-3.5" />{{ 'header.blog' | t }}
+          <sc-icon name="book-open" class="size-3.5 text-brand-400" />{{ 'header.blog' | t }}
         </a>
         @for (category of categories(); track category.id) {
           <a
             [routerLink]="['/category', category.slug]"
-            class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-[#e5e7eb] bg-[#f8f9fa] px-3 text-[11.5px] font-semibold text-[#222222]"
+            class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line/65 bg-white px-3.5 text-[11.5px] font-semibold text-ink transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-500"
             >{{ i18n.pick(category.name_en, category.name_bn) }}</a
           >
         }

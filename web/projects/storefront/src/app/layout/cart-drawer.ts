@@ -31,70 +31,75 @@ import { QtyStepperComponent } from '../shared/qty-stepper';
         [attr.aria-label]="'cart.title' | t"
         (scDialog)="close()"
       >
-        <div class="absolute inset-0 bg-ink/50" (click)="close()"></div>
+        <div class="absolute inset-0 bg-plum/45 backdrop-blur-[2px]" (click)="close()"></div>
         <aside
-          class="absolute inset-y-0 right-0 flex w-[26rem] max-w-[92vw] flex-col rounded-l-lg bg-white shadow-xl"
+          class="absolute inset-y-0 right-0 flex w-[27rem] max-w-[92vw] flex-col rounded-l-3xl border-l border-line/60 bg-white shadow-xl"
         >
-          <div class="flex items-center justify-between py-3 pl-5 pr-2">
-            <h2 class="text-2xl">{{ 'cart.title' | t }} ({{ store.count() }})</h2>
+          <div class="flex items-center justify-between border-b border-line/50 py-4 pl-6 pr-3">
+            <h2 class="font-serif text-2xl font-semibold text-plum">
+              {{ 'cart.title' | t }}
+              <span class="font-sans text-sm font-medium text-muted">({{ store.count() }})</span>
+            </h2>
             <button
               type="button"
               class="icon-btn"
               [attr.aria-label]="'cart.close' | t"
               (click)="close()"
             >
-              <sc-icon name="x" class="size-6" />
+              <sc-icon name="x" class="size-5" />
             </button>
           </div>
 
           @if (store.isEmpty()) {
-            <div class="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+            <div class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
               <span
-                class="flex size-20 items-center justify-center rounded-full bg-brand-50 text-brand-400"
+                class="flex size-20 items-center justify-center rounded-full bg-brand-100 text-brand-500"
               >
                 <sc-icon name="shopping-bag" class="size-9" />
               </span>
-              <p class="font-serif text-xl">{{ 'cart.empty' | t }}</p>
-              <button type="button" class="btn-primary" (click)="close()">
+              <p class="font-serif text-xl text-plum">{{ 'cart.empty' | t }}</p>
+              <button type="button" class="btn-primary px-8" (click)="close()">
                 {{ 'cart.start' | t }}
               </button>
             </div>
           } @else {
             @let c = store.cart()!;
-            <sc-free-delivery-note [cart]="c" class="mx-5 mb-2 block" />
-            <ul class="flex-1 divide-y divide-line overflow-y-auto overscroll-contain px-5">
+            <sc-free-delivery-note [cart]="c" class="mx-6 mt-4 mb-1 block" />
+            <ul class="flex-1 divide-y divide-line/50 overflow-y-auto overscroll-contain px-6">
               @for (line of c.items; track line.id) {
                 <li class="flex gap-4 py-4">
                   <img
                     [src]="line.image_url || placeholder"
                     [alt]="line.product_name"
-                    class="h-24 w-18 shrink-0 rounded-md object-cover"
+                    class="h-24 w-20 shrink-0 rounded-xl bg-brand-50 object-cover"
                     loading="lazy"
                   />
                   <div class="flex min-w-0 flex-1 flex-col">
                     <a
                       [routerLink]="['/product', line.product_slug]"
-                      class="line-clamp-2 text-sm font-medium hover:text-brand-600"
+                      class="line-clamp-2 text-sm font-semibold text-ink transition hover:text-brand-500"
                       (click)="close()"
                       >{{ line.product_name }}</a
                     >
-                    <span class="text-xs text-muted">{{ line.variant_label }}</span>
+                    <span class="mt-0.5 text-xs text-muted">{{ line.variant_label }}</span>
                     @if (line.warning) {
-                      <span class="text-xs font-semibold text-warning">{{ line.warning }}</span>
+                      <span class="mt-0.5 text-xs font-semibold text-warning">{{ line.warning }}</span>
                     }
-                    <div class="mt-auto flex items-center justify-between gap-2 pt-2">
+                    <div class="mt-auto flex items-center justify-between gap-2 pt-2.5">
                       <sc-qty-stepper
                         [qty]="line.qty"
                         [max]="line.available"
                         [disabled]="store.busy()"
                         (qtyChange)="store.setQty(line.id, $event)"
                       />
-                      <span class="text-sm font-semibold">{{ line.line_total | taka }}</span>
+                      <span class="text-sm font-bold text-brand-500 tabular-nums">{{
+                        line.line_total | taka
+                      }}</span>
                     </div>
                   </div>
                   <button
                     type="button"
-                    class="icon-btn -mr-3 -mt-2 text-muted"
+                    class="icon-btn -mr-3 -mt-2 size-9 text-muted hover:text-brand-500"
                     [disabled]="store.busy()"
                     [attr.aria-label]="'cart.remove' | t: { name: line.product_name }"
                     (click)="store.remove(line.id)"
@@ -104,19 +109,21 @@ import { QtyStepperComponent } from '../shared/qty-stepper';
                 </li>
               }
             </ul>
-            <div class="space-y-3 border-t border-line p-5">
-              <div class="flex justify-between">
-                <span>{{ 'cart.subtotal' | t }}</span><span class="font-semibold">{{
+            <div class="space-y-3 border-t border-line/60 bg-brand-50/70 p-6">
+              <div class="flex justify-between text-sm">
+                <span class="text-muted">{{ 'cart.subtotal' | t }}</span
+                ><span class="text-base font-bold text-plum tabular-nums">{{
                   c.subtotal | taka
                 }}</span>
               </div>
               @if (+c.discount > 0) {
-                <div class="flex justify-between text-success">
-                  <span>{{ 'cart.discount' | t }}</span><span>−{{ c.discount | taka }}</span>
+                <div class="flex justify-between text-sm font-medium text-success">
+                  <span>{{ 'cart.discount' | t }}</span
+                  ><span class="tabular-nums">−{{ c.discount | taka }}</span>
                 </div>
               }
               <p class="text-xs text-muted">{{ 'cart.deliveryLater' | t }}</p>
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
                 <a routerLink="/cart" class="btn-outline" (click)="close()">{{
                   'cart.view' | t
                 }}</a>

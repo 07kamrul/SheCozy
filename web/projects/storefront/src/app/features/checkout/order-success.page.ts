@@ -35,28 +35,44 @@ import { OrderTotalsComponent } from '../../shared/order-totals';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-sc max-w-2xl py-10 sm:py-16">
-      <section class="card-soft p-6 text-center sm:p-8">
+      <section
+        class="rounded-3xl border border-line/65 bg-linear-to-b from-brand-100/75 via-white to-white p-7 text-center shadow-md sm:p-10"
+      >
         <span
-          class="mx-auto flex size-16 items-center justify-center rounded-full bg-success-soft text-success"
+          class="mx-auto flex size-16 items-center justify-center rounded-full border border-success/20 bg-success-soft text-success shadow-sm"
           aria-hidden="true"
         >
           <sc-icon name="check" class="size-8" />
         </span>
         <h1 class="page-title mt-5">Thank you for your order!</h1>
-        <p class="mt-3">
-          Order <b>{{ code() }}</b>
+        <p class="mt-3 text-sm text-muted">
+          Order
+          <b
+            class="mx-1 rounded-full bg-brand-100 px-3 py-0.5 font-mono text-sm text-brand-500"
+            >{{ code() }}</b
+          >
           @if (order(); as o) {
-            · {{ paymentLabel(o.payment_method) }} ({{ o.grand_total | taka }})
+            · {{ paymentLabel(o.payment_method) }}
+            <span class="font-semibold text-plum tabular-nums">({{ o.grand_total | taka }})</span>
           }
         </p>
-        <div class="mt-5 rounded-md border border-line bg-white p-4 text-left text-sm">
-          <p class="font-bold">Packed in a plain box</p>
-          <p class="mt-1 text-muted">
-            We'll call or SMS you to confirm, then pack your order in plain, discreet packaging.
-          </p>
+        <div
+          class="mt-6 flex items-start gap-3 rounded-2xl border border-line/60 bg-brand-50/80 p-4 text-left text-sm"
+        >
+          <span
+            class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-brand-500 shadow-xs"
+          >
+            <sc-icon name="package" class="size-4" />
+          </span>
+          <div>
+            <p class="font-semibold text-plum">Packed discreetly in a plain box</p>
+            <p class="mt-0.5 text-xs leading-relaxed text-muted">
+              We'll call or SMS you to confirm, then pack your order in plain, confidential packaging.
+            </p>
+          </div>
         </div>
-        <div class="mt-6 flex flex-wrap justify-center gap-3">
-          <a routerLink="/track-order" [queryParams]="{ code: code() }" class="btn-primary"
+        <div class="mt-7 flex flex-wrap justify-center gap-3">
+          <a routerLink="/track-order" [queryParams]="{ code: code() }" class="btn-primary px-7"
             >Track order</a
           >
           <a routerLink="/shop" class="btn-quiet">Continue shopping</a>
@@ -67,15 +83,16 @@ import { OrderTotalsComponent } from '../../shared/order-totals';
       </section>
 
       @if (order(); as o) {
-        <section class="card mt-6 p-5 sm:p-6">
+        <section class="card mt-6 rounded-3xl p-6 sm:p-7">
           <h2 class="card-title">Order details</h2>
-          <div class="mt-3 grid gap-2 border-b border-line pb-5 text-sm sm:grid-cols-2">
+          <div class="mt-3 grid gap-2 border-b border-line/60 pb-5 text-sm sm:grid-cols-2">
             <p>
-              <span class="text-muted">Status:&ngsp;</span><b>{{ o.status | orderStatus }}</b>
+              <span class="text-muted">Status:&ngsp;</span
+              ><b class="text-plum">{{ o.status | orderStatus }}</b>
             </p>
             <p>
               <span class="text-muted">Payment:&ngsp;</span
-              ><b class="capitalize">{{ o.payment_status.replaceAll('_', ' ') }}</b>
+              ><b class="capitalize text-plum">{{ o.payment_status.replaceAll('_', ' ') }}</b>
             </p>
             <p class="sm:col-span-2">
               <span class="text-muted">Deliver to:</span> {{ o.customer_name }},
@@ -83,10 +100,10 @@ import { OrderTotalsComponent } from '../../shared/order-totals';
             </p>
           </div>
           <sc-order-items class="my-5" [items]="o.items" />
-          <sc-order-totals class="border-t border-line pt-4" [totals]="o" />
+          <sc-order-totals class="border-t border-line/60 pt-4" [totals]="o" />
         </section>
       } @else if (fetched.isLoading()) {
-        <div class="skeleton mt-6 h-48"></div>
+        <div class="skeleton mt-6 h-48 rounded-3xl"></div>
       }
     </div>
   `,

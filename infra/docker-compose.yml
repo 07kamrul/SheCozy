@@ -45,9 +45,9 @@ services:
       SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
       CONTACT_RECIPIENT: ${CONTACT_RECIPIENT:-}
       SC_COURIER_WEBHOOK_SECRET: ${SC_COURIER_WEBHOOK_SECRET:?set SC_COURIER_WEBHOOK_SECRET in infra/.env}
-      SC_CORS_ORIGINS: '${SC_CORS_ORIGINS:-["https://www.shecozybd.com","https://shecozybd.com","https://admin.shecozybd.com"]}'
-      SC_STOREFRONT_URL: ${SC_STOREFRONT_URL:-https://www.shecozybd.com}
-      SC_SITE_URL: ${SC_SITE_URL:-https://www.shecozybd.com}
+      SC_CORS_ORIGINS: '${SC_CORS_ORIGINS:-["https://shecozybd.com","https://www.shecozybd.com"]}'
+      SC_STOREFRONT_URL: ${SC_STOREFRONT_URL:-https://shecozybd.com}
+      SC_SITE_URL: ${SC_SITE_URL:-https://shecozybd.com}
       SC_API_PUBLIC_URL: ${SC_API_PUBLIC_URL:-https://api.shecozybd.com}
       SC_TRUSTED_PROXIES: ${SC_TRUSTED_PROXIES:-}
       # true loads the copied catalog in backend/datastored as unpublished drafts (backend/scripts/catalog_sync.sh)
@@ -55,7 +55,7 @@ services:
       SC_CATALOG_SYNC_SCRAPE: ${SC_CATALOG_SYNC_SCRAPE:-false}
       SC_CATALOG_SYNC_UPDATE_EXISTING: ${SC_CATALOG_SYNC_UPDATE_EXISTING:-false}
     volumes: [media:/app/uploads]
-    ports: ["127.0.0.1:8000:8000"]  # local checks only; shoppers and staff go through web and admin
+    ports: ["127.0.0.1:8000:8000"]  # local checks only; shoppers and staff go through web
     restart: unless-stopped
 
   worker:
@@ -83,28 +83,20 @@ services:
       SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
       CONTACT_RECIPIENT: ${CONTACT_RECIPIENT:-}
       SC_COURIER_WEBHOOK_SECRET: ${SC_COURIER_WEBHOOK_SECRET:?set SC_COURIER_WEBHOOK_SECRET in infra/.env}
-      SC_STOREFRONT_URL: ${SC_STOREFRONT_URL:-https://www.shecozybd.com}
+      SC_STOREFRONT_URL: ${SC_STOREFRONT_URL:-https://shecozybd.com}
     volumes: [media:/app/uploads]
     restart: unless-stopped
 
-  web:
+  web:  # the shop, and the admin under /admin
     build:
       context: ..
       dockerfile: web/Dockerfile
     depends_on: [api]
     environment:
       SC_API_ORIGIN: ${SC_API_ORIGIN:-http://api:8000}
-      SC_ALLOWED_HOSTS: ${SC_ALLOWED_HOSTS:-www.shecozybd.com,shecozybd.com,*.shecozybd.com}
+      SC_ALLOWED_HOSTS: ${SC_ALLOWED_HOSTS:-shecozybd.com,www.shecozybd.com,*.shecozybd.com}
       SC_TRUSTED_PROXIES: ${SC_TRUSTED_PROXIES:-}
     ports: ["80:8080"]
-    restart: unless-stopped
-
-  admin:
-    build:
-      context: ..
-      dockerfile: web/Dockerfile.admin
-    depends_on: [api]
-    ports: ["81:80"]
     restart: unless-stopped
 
 volumes:

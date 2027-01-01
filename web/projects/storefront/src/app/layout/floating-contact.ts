@@ -13,7 +13,7 @@ import { TPipe } from '../core/t.pipe';
 import { IconComponent } from '../shared/icon';
 
 const ROUND =
-  'flex size-[55px] items-center justify-center rounded-full shadow-[0_3px_10px_rgba(0,0,0,0.25)] transition hover:scale-105 lg:size-[65px]';
+  'flex size-12 items-center justify-center rounded-full border border-line/50 shadow-lg transition duration-200 hover:scale-105 lg:size-13';
 
 /**
  * Floating WhatsApp FAB (white circular button with green WhatsApp icon) + optional Messenger widget,

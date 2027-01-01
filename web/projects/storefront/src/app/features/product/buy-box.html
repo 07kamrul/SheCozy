@@ -1,66 +1,98 @@
 @let p = product();
-<h1 class="text-[20px] font-semibold leading-snug text-ink wrap-break-word">{{ name() }}</h1>
+<div class="flex flex-wrap items-center gap-2 text-xs">
+  @if (p.brand) {
+    <span class="font-semibold uppercase tracking-[0.12em] text-brand-400">
+      {{ p.brand.name }}
+    </span>
+    <span class="text-line">·</span>
+  }
+  <span
+    class="badge py-0.5 text-[11px]"
+    [class]="canBuy() ? 'bg-success-soft text-success' : 'bg-error-soft text-error'"
+  >
+    {{ canBuy() ? (i18n.locale() === 'bn' ? 'স্টকে আছে' : 'In stock') : ('product.outOfStock' | t) }}
+  </span>
+  @if (variant(); as chosen) {
+    <span class="font-mono text-[11px] text-muted">{{ 'product.sku' | t: { sku: chosen.sku } }}</span>
+  }
+</div>
+
+<h1 class="mt-2 font-serif text-2xl font-semibold leading-snug text-plum wrap-break-word lg:text-[2rem]">
+  {{ name() }}
+</h1>
 @if (p.name_bn && i18n.locale() === 'en') {
-  <p class="mt-0.5 text-xs text-muted" lang="bn">{{ p.name_bn }}</p>
+  <p class="mt-1 text-xs text-muted" lang="bn">{{ p.name_bn }}</p>
 }
-<div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-  @if (p.review_count > 0) {
+@if (p.review_count > 0) {
+  <div class="mt-2">
     <button
       type="button"
-      class="inline-flex items-center"
+      class="inline-flex items-center rounded-full border border-line/60 bg-brand-50 px-3 py-1 transition hover:border-brand-300"
       [attr.title]="'reviews.open' | t"
       (click)="showReviews.emit()"
     >
       <sc-stars [rating]="+p.avg_rating" [count]="p.review_count" />
       <span class="sr-only">{{ 'reviews.open' | t }}</span>
     </button>
-  }
-  @if (p.brand) {
-    <span
-      >{{ i18n.locale() === 'bn' ? 'ব্র্যান্ড:' : 'Brand:' }}
-      <strong class="text-ink">{{ p.brand.name }}</strong></span
-    >
-  }
-  @if (variant(); as chosen) {
-    <span>{{ 'product.sku' | t: { sku: chosen.sku } }}</span>
-  }
-</div>
+  </div>
+}
 
-<hr class="my-3 border-[#eeeeee]" />
+<hr class="my-4 border-line/50" />
 
-<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-  <span class="text-xs font-medium text-[#666666]">{{
-    i18n.locale() === 'bn' ? 'দাম:' : 'Price:'
-  }}</span>
-  <span class="text-[24px] font-semibold text-bs-pink tabular-nums">
+<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
+  <span class="text-[28px] font-bold tracking-tight text-brand-500 tabular-nums">
     @if (hasPriceRange()) {
       {{ p.price_min | taka }} – {{ p.price_max | taka }}
     } @else {
       {{ price() | taka }}
     }
   </span>
-  <span class="text-xs text-[#666666]">/ {{ unitKey(p.unit) | t }}</span>
+  <span class="text-xs font-medium text-muted">/ {{ unitKey(p.unit) | t }}</span>
   @if (priceBefore(); as before) {
-    <del class="text-sm text-[#888888]">{{ before | taka }}</del>
+    <del class="text-sm font-medium text-gray-400 tabular-nums">{{ before | taka }}</del>
     @if (percentOff() > 0) {
-      <span class="rounded-[3px] bg-brand-100 px-2 py-0.5 text-xs font-bold text-bs-pink">{{
+      <span class="badge bg-brand-100 text-brand-500">{{
         'product.save' | t: { percent: percentOff() }
       }}</span>
     }
   }
 </div>
 
-<hr class="my-3 border-[#eeeeee]" />
+<!-- Discreet Packaging & COD Assurance Card -->
+<div
+  class="mt-4 flex items-center gap-3 rounded-2xl border border-line/55 bg-brand-50/90 px-4 py-3 text-xs text-plum"
+>
+  <span
+    class="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-brand-500 shadow-xs"
+  >
+    <sc-icon name="package" class="size-4" />
+  </span>
+  <p class="leading-relaxed">
+    <strong class="font-semibold">{{
+      i18n.locale() === 'bn' ? '১০০% গোপনীয় প্লেইন-বক্স প্যাকেজিং' : '100% Discreet Plain-Box Delivery'
+    }}</strong>
+    <span class="text-muted">
+      ·
+      {{
+        i18n.locale() === 'bn'
+          ? 'সারাদেশে ক্যাশ অন ডেলিভারি সুবিধা'
+          : 'Nationwide Cash on Delivery available'
+      }}
+    </span>
+  </p>
+</div>
 
-<!-- Size Chart button matching brashopbd.com -->
-<div class="mb-3">
+<hr class="my-4 border-line/50" />
+
+<!-- Size Chart button -->
+<div class="mb-4">
   <button
     type="button"
-    class="inline-flex items-center gap-1.5 rounded-[6px] border border-[#f8bbd0] bg-[#fff0f5] px-3 py-1.5 text-[13px] font-semibold text-bs-modal transition hover:bg-bs-modal hover:text-white"
+    class="inline-flex items-center gap-1.5 rounded-full border border-champagne-border bg-champagne-soft px-4 py-1.5 text-xs font-semibold text-plum transition hover:border-brand-400 hover:bg-brand-500 hover:text-white"
     (click)="isSizeChartOpen.set(true)"
   >
-    <sc-icon name="ruler" class="size-4" />
-    <span>Size Chart (সাইজ চার্ট দেখুন)</span>
+    <sc-icon name="ruler" class="size-3.5" />
+    <span>{{ i18n.locale() === 'bn' ? 'সাইজ চার্ট দেখুন' : 'Size Guide & Fit Chart' }}</span>
   </button>
 </div>
 
@@ -79,7 +111,7 @@
 }
 
 @if (!p.in_stock && !variant()) {
-  <p class="mt-4 rounded-[4px] bg-gray-100 px-4 py-2.5 text-sm font-bold">
+  <p class="mt-4 rounded-2xl bg-gray-100 px-4 py-3 text-sm font-semibold text-plum">
     {{ 'product.outOfStock' | t }}
   </p>
 }
@@ -94,9 +126,9 @@
 }
 
 @if (canBuy()) {
-  <div class="mt-4 flex flex-wrap items-center gap-3">
-    <span class="text-xs font-medium text-[#666666]">{{
-      i18n.locale() === 'bn' ? 'পরিমাণ:' : 'Quantity:'
+  <div class="mt-5 flex flex-wrap items-center gap-3.5">
+    <span class="text-xs font-semibold text-plum">{{
+      i18n.locale() === 'bn' ? 'পরিমাণ' : 'Quantity'
     }}</span>
     <sc-qty-stepper
       [qty]="qty()"
@@ -105,24 +137,26 @@
       (qtyChange)="qty.set($event)"
     />
     @if (variant(); as chosen) {
-      <span class="text-xs text-[#666666]"
+      <span class="text-xs text-muted"
         >({{ chosen.available }} {{ i18n.locale() === 'bn' ? 'স্টকে আছে' : 'available' }})</span
       >
     }
   </div>
 
-  <hr class="my-3 border-[#eeeeee]" />
+  <hr class="my-4 border-line/50" />
 
-  <div class="flex items-baseline gap-3">
-    <span class="text-xs font-medium text-[#666666]">{{ 'product.totalPrice' | t }}:</span>
-    <span class="text-[20px] font-semibold text-bs-pink tabular-nums">{{ total() | taka }}</span>
+  <div class="flex items-baseline justify-between gap-3">
+    <span class="text-xs font-semibold uppercase tracking-wider text-muted">{{
+      'product.totalPrice' | t
+    }}</span>
+    <span class="text-2xl font-bold text-brand-500 tabular-nums">{{ total() | taka }}</span>
   </div>
 
-  <div class="mt-4 space-y-2.5" (scInView)="areButtonsInView.set($event)">
-    <div class="flex flex-wrap gap-2.5">
+  <div class="mt-5 space-y-2.5" (scInView)="areButtonsInView.set($event)">
+    <div class="flex flex-wrap gap-3">
       <button
         type="button"
-        class="btn h-11 min-w-[150px] flex-1 rounded-[4px] border border-bs-pink bg-[#fff0f5] text-bs-pink hover:bg-bs-pink hover:text-white"
+        class="btn-outline h-12 min-w-[155px] flex-1"
         [disabled]="cart.busy()"
         (click)="buy('product.addToCart')"
       >
@@ -131,7 +165,7 @@
       </button>
       <button
         type="button"
-        class="btn h-11 min-w-[150px] flex-1 rounded-[4px] bg-bs-pink text-white hover:bg-bs-hover"
+        class="btn-primary h-12 min-w-[155px] flex-1"
         [disabled]="cart.busy()"
         (click)="buy('product.buyNow')"
       >
@@ -143,7 +177,7 @@
           [href]="href"
           target="_blank"
           rel="noopener noreferrer"
-          class="btn-whatsapp h-11 rounded-[4px] px-4"
+          class="btn-whatsapp h-12 px-5"
         >
           <sc-icon name="whatsapp" class="size-5" />{{ 'order.whatsapp' | t }}
         </a>
@@ -153,11 +187,11 @@
 }
 
 <!-- Wishlist, Compare & Share -->
-<div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-[#555555]">
+<div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line/45 pt-4 text-xs font-semibold text-muted">
   <button
     type="button"
-    class="inline-flex items-center gap-1.5 transition hover:text-bs-pink"
-    [class.text-bs-pink]="isSaved()"
+    class="inline-flex items-center gap-1.5 transition hover:text-brand-500"
+    [class.text-brand-500]="isSaved()"
     [attr.aria-pressed]="isSaved()"
     (click)="toggleWishlist()"
   >
@@ -167,8 +201,8 @@
   @if (canCompare()) {
     <button
       type="button"
-      class="inline-flex items-center gap-1.5 transition hover:text-bs-pink"
-      [class.text-bs-pink]="isCompared()"
+      class="inline-flex items-center gap-1.5 transition hover:text-brand-500"
+      [class.text-brand-500]="isCompared()"
       [attr.aria-pressed]="isCompared()"
       (click)="compare.toggle(p.id)"
     >
@@ -179,16 +213,18 @@
   <sc-share-buttons [title]="name()" [path]="path()" />
 </div>
 
-<!-- Live social-proof pill (.live-product-view-box) -->
+<!-- Understated editorial live interest note -->
 <div
-  class="mt-4 inline-flex flex-wrap items-center gap-2 rounded-[6px] border border-[#fce7f3] bg-[#fff8fa] px-3 py-1.5 text-[11.5px] font-medium text-[#e11d48]"
+  class="mt-4 inline-flex flex-wrap items-center gap-2 rounded-full border border-line/55 bg-brand-50 px-3.5 py-1.5 text-[11.5px] font-medium text-muted"
 >
   @if (viewers() > 1) {
-    <span class="size-2 rounded-full bg-[#16a34a]" aria-hidden="true"></span>
-    <span>👁️ {{ viewers() }} {{ i18n.locale() === 'bn' ? 'জন এখন দেখছেন' : 'people viewing now' }}</span>
-    <span class="text-[#d1d5db]">|</span>
+    <span class="size-2 rounded-full bg-success" aria-hidden="true"></span>
+    <span class="text-plum"
+      >{{ viewers() }} {{ i18n.locale() === 'bn' ? 'জন এখন দেখছেন' : 'people viewing now' }}</span
+    >
+    <span class="text-line">·</span>
   }
-  <span>🔥 {{ views() }} {{ i18n.locale() === 'bn' ? 'মোট ভিউ' : 'total views' }}</span>
+  <span class="tabular-nums">{{ views() }} {{ i18n.locale() === 'bn' ? 'বার দেখা হয়েছে' : 'views' }}</span>
 </div>
 
 @if (isSizeChartOpen()) {

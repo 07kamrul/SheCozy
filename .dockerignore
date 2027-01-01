@@ -1,4 +1,4 @@
-# The images built from here (web/Dockerfile, web/Dockerfile.admin) only need web/.
+# The image built from here (web/Dockerfile) only needs web/.
 # The backend and videomaker images are built from their own folders, with their own .dockerignore.
 *
 !web

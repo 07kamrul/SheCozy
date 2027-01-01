@@ -1,11 +1,12 @@
 import pytest
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.core.security import normalize_phone
 from app.core.tasks import drain
 from app.modules.notifications.providers import SENT_MESSAGES
-from tests.factories import register
+from tests.factories import make_staff, register
 
 PHONE = "01712345678"
 
@@ -89,3 +90,64 @@ async def test_protected_route_requires_token(client: AsyncClient) -> None:
     headers = {"Authorization": f"Bearer {data['access_token']}"}
     res = await client.get("/api/v1/me/notifications", headers=headers)
     assert res.status_code == 200
+
+
+STAFF_COOKIE = "sc_staff_refresh"
+SHOP_COOKIE = "sc_refresh"
+
+
+async def _shop_and_staff_login(client: AsyncClient, db: AsyncSession) -> None:
+    """One browser, signed in to the shop and to the admin on the same address."""
+    staff = await make_staff(db)
+    await _otp_login(client)
+    res = await client.post(
+        "/api/v1/admin/auth/login", json={"identifier": staff.email, "password": "staff-pass-123"}
+    )
+    assert res.status_code == 200, res.text
+
+
+async def test_shop_and_staff_sessions_live_side_by_side(client: AsyncClient, db: AsyncSession) -> None:
+    await _shop_and_staff_login(client, db)
+
+    staff = await client.post("/api/v1/admin/auth/refresh")
+    shopper = await client.post("/api/v1/auth/refresh")
+
+    assert staff.json()["data"]["user"]["kind"] == "staff"
+    assert shopper.json()["data"]["user"]["kind"] == "customer"
+
+
+async def test_staff_cookie_is_only_sent_to_the_staff_login(client: AsyncClient, db: AsyncSession) -> None:
+    await _shop_and_staff_login(client, db)
+
+    paths = {cookie.name: cookie.path for cookie in client.cookies.jar}
+
+    assert paths == {SHOP_COOKIE: "/api/v1/", STAFF_COOKIE: "/api/v1/admin/auth/"}
+
+
+async def test_staff_logout_keeps_the_shopper_signed_in(client: AsyncClient, db: AsyncSession) -> None:
+    await _shop_and_staff_login(client, db)
+    token = client.cookies.get(STAFF_COOKIE)
+
+    assert (await client.post("/api/v1/admin/auth/logout")).status_code == 200
+
+    assert client.cookies.get(STAFF_COOKIE) is None
+    reused = await client.post("/api/v1/admin/auth/refresh", json={"refresh_token": token})
+    assert reused.status_code == 401
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 200
+
+
+async def test_staff_refresh_refuses_a_shopper_and_leaves_their_session_alone(client: AsyncClient) -> None:
+    token = (await _otp_login(client))["refresh_token"]
+
+    refused = await client.post("/api/v1/admin/auth/refresh", json={"refresh_token": token})
+
+    assert refused.status_code == 401
+    assert STAFF_COOKIE not in refused.cookies
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 200
+
+
+async def test_staff_refresh_needs_a_token(client: AsyncClient) -> None:
+    res = await client.post("/api/v1/admin/auth/refresh")
+
+    assert res.status_code == 401
+    assert res.json()["error"]["code"] == "REFRESH_MISSING"

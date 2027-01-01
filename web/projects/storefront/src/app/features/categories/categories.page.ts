@@ -42,7 +42,7 @@ const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6';
       } @else {
         @for (group of groups(tree.value()); track $index) {
           <section
-            class="rounded-[4px] border border-[#f0f0f3] bg-white p-4 shadow-sm sm:p-5"
+            class="rounded-3xl border border-line/60 bg-white p-5 shadow-sm sm:p-7"
             [attr.aria-label]="group.of ? name(group.of) : ('nav.categories' | t)"
           >
             @if (group.of; as parent) {
@@ -57,11 +57,15 @@ const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6';
                 <li>
                   <a
                     [routerLink]="['/category', c.slug]"
-                    class="group flex h-full flex-col items-center gap-2.5 rounded-[10px] border border-[#f0f0f3] bg-white p-3.5 text-center shadow-[0_2px_5px_rgba(0,0,0,0.04)] transition hover:border-bs-pink hover:shadow-md"
+                    class="group flex h-full flex-col items-center gap-3 rounded-2xl border border-line/50 bg-brand-50/45 p-4 text-center transition duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:bg-white hover:shadow-md"
                   >
-                    <sc-category-arch [category]="c" class="size-16 rounded-md bg-transparent" />
+                    <div
+                      class="flex size-16 items-center justify-center overflow-hidden rounded-full border border-line/50 bg-white p-1 shadow-xs transition group-hover:border-brand-300"
+                    >
+                      <sc-category-arch [category]="c" class="size-full rounded-full bg-transparent" />
+                    </div>
                     <span
-                      class="text-sm font-semibold leading-tight text-ink group-hover:text-bs-pink"
+                      class="text-sm font-semibold leading-snug text-plum transition-colors group-hover:text-brand-500"
                       >{{ name(c) }}</span
                     >
                   </a>

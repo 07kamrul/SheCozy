@@ -221,22 +221,51 @@ class _QtyStepper extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          const Text('Qty'),
-          IconButton(
-            tooltip: 'Decrease',
-            icon: const Icon(Icons.remove_circle_outline),
-            onPressed: qty > 1 ? () => onChanged(qty - 1) : null,
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Text('Quantity', style: theme.textTheme.titleMedium),
+        const SizedBox(width: 14),
+        Container(
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
           ),
-          Text('$qty'),
-          IconButton(
-            tooltip: 'Increase',
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: qty < CartBloc.maxQty ? () => onChanged(qty + 1) : null,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Decrease',
+                constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.remove, size: 18),
+                onPressed: qty > 1 ? () => onChanged(qty - 1) : null,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  '$qty',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Increase',
+                constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
+                padding: EdgeInsets.zero,
+                icon: const Icon(Icons.add, size: 18),
+                onPressed: qty < CartBloc.maxQty ? () => onChanged(qty + 1) : null,
+              ),
+            ],
           ),
-        ],
-      );
+        ),
+      ],
+    );
+  }
 }
 
 /// Collects a phone number for the back-in-stock SMS.

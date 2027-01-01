@@ -30,56 +30,51 @@ import { NotFoundPage } from './not-found.page';
     @if (isMissing()) {
       <sc-not-found-page />
     } @else {
-      <article class="min-h-[80vh] bg-bs-blog-bg py-6 lg:py-8">
+      <article class="min-h-[80vh] bg-cream py-8 lg:py-12">
         @if (post.hasValue()) {
           @let p = post.value();
           <div class="container-sc max-w-4xl">
             <a
               routerLink="/blog"
-              class="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-bs-cta hover:underline"
+              class="mb-5 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-500 hover:underline underline-offset-4"
             >
               <sc-icon name="arrow-left" class="size-4" /> {{ 'blog.title' | t }}
             </a>
-            <!-- .bs-w10-card: white rounded-16px card with 10:2 banner & 28px 800-weight H1 -->
-            <div class="overflow-hidden rounded-[16px] border border-[#efe7ed] bg-white shadow-sm">
+            <div class="overflow-hidden rounded-3xl border border-line/65 bg-white shadow-md">
               @if (p.cover_url) {
                 <img
                   [src]="p.cover_url"
                   [alt]="p.title"
-                  class="aspect-[10/2] w-full object-cover"
+                  class="aspect-[16/6] w-full object-cover"
                 />
               }
-              <div class="px-5 py-6 sm:px-[42px] sm:pb-[38px] sm:pt-[30px]">
-                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
-                  <span class="rounded-full bg-[#fde6f0] px-3 py-0.5 text-bs-cta">{{
+              <div class="px-6 py-7 sm:px-11 sm:pb-11 sm:pt-9">
+                <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+                  <span class="rounded-full bg-brand-100 px-3 py-0.5 text-brand-500">{{
                     'blog.title' | t
                   }}</span>
                   @if (p.published_at) {
-                    <span class="text-[#777777]">{{ p.published_at | date: 'd MMMM y' }}</span>
+                    <span class="text-muted">{{ p.published_at | date: 'd MMMM y' }}</span>
                   }
                 </div>
                 <h1
-                  class="mt-3 text-[21px] font-extrabold leading-snug text-ink wrap-break-word sm:text-[28px]"
+                  class="mt-4 font-serif text-2xl font-semibold leading-snug text-plum wrap-break-word sm:text-4xl"
                 >
                   {{ p.title }}
                 </h1>
                 @if (p.excerpt) {
-                  <p class="mt-2 text-sm text-[#666666]">{{ p.excerpt }}</p>
+                  <p class="mt-3 text-base leading-relaxed text-muted">{{ p.excerpt }}</p>
                 }
                 <!-- Angular sanitizes [innerHTML]; content is staff-authored and sanitized server-side too. -->
                 <div
-                  class="prose-sc mt-6 text-[16px] leading-[1.88]"
+                  class="prose-sc mt-7 text-[16px] leading-[1.88]"
                   [innerHTML]="p.content_html"
                 ></div>
                 <div
-                  class="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-[#f8bbd0] bg-[#fff8fb] p-5"
+                  class="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line/60 bg-brand-100/70 p-6"
                 >
-                  <p class="font-bold text-ink">{{ 'blog.shopText' | t }}</p>
-                  <a
-                    routerLink="/shop"
-                    class="btn rounded-full bg-bs-cta px-6 text-white hover:bg-bs-hover"
-                    >{{ 'header.shopAll' | t }}</a
-                  >
+                  <p class="font-serif text-lg font-semibold text-plum">{{ 'blog.shopText' | t }}</p>
+                  <a routerLink="/shop" class="btn-primary px-7">{{ 'header.shopAll' | t }}</a>
                 </div>
               </div>
             </div>
@@ -89,8 +84,8 @@ import { NotFoundPage } from './not-found.page';
             @if (post.error()) {
               <sc-error [message]="errorText()" (retry)="post.reload()" />
             } @else {
-              <div class="skeleton h-48 rounded-[16px]"></div>
-              <div class="skeleton mt-4 h-64 rounded-[16px]"></div>
+              <div class="skeleton h-48 rounded-3xl"></div>
+              <div class="skeleton mt-4 h-64 rounded-3xl"></div>
             }
           </div>
         }

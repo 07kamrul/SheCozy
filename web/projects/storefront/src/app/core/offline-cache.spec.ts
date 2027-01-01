@@ -8,8 +8,18 @@ interface DataGroup {
   readonly patterns: readonly string[];
 }
 
-/** What the service worker keeps on the device, read the way the build reads it. */
-async function dataGroups(): Promise<readonly DataGroup[]> {
+interface NavigationUrl {
+  readonly positive: boolean;
+  readonly regex: string;
+}
+
+interface BuiltConfig {
+  readonly dataGroups: readonly DataGroup[];
+  readonly navigationUrls: readonly NavigationUrl[];
+}
+
+/** The service worker's settings, read the way the build reads them. */
+async function builtConfig(): Promise<BuiltConfig> {
   const file = resolve(process.cwd(), 'projects/storefront/ngsw-config.json');
   const noFiles = {
     list: async () => [],
@@ -18,15 +28,21 @@ async function dataGroups(): Promise<readonly DataGroup[]> {
     write: async () => undefined,
   };
   const config = JSON.parse(readFileSync(file, 'utf8')) as Config;
-  const built = await new Generator(noFiles, '/').process(config);
-  return (built as { dataGroups: DataGroup[] }).dataGroups;
+  return (await new Generator(noFiles, '/').process(config)) as unknown as BuiltConfig;
 }
 
 describe('service worker', () => {
   let groups: readonly DataGroup[];
+  let navigationUrls: readonly NavigationUrl[];
   beforeAll(async () => {
-    groups = await dataGroups();
+    ({ dataGroups: groups, navigationUrls } = await builtConfig());
   });
+  /** Whether the service worker answers a visit to this address with the shop's page. */
+  const opensShop = (path: string): boolean => {
+    const matches = (positive: boolean): boolean =>
+      navigationUrls.some((url) => url.positive === positive && new RegExp(url.regex).test(path));
+    return matches(true) && !matches(false);
+  };
   const isKept = (path: string): boolean =>
     groups.some(({ patterns }) => patterns.some((p) => new RegExp(p).test(`/api/v1${path}`)));
 
@@ -68,5 +84,16 @@ describe('service worker', () => {
     '/settings/public',
   ])('keeps %s for a weak connection', (path) => {
     expect(isKept(path)).toBe(true);
+  });
+
+  it.each(['/admin', '/admin/', '/admin/login', '/admin/orders/SC100123'])(
+    'leaves %s to the admin',
+    (path) => {
+      expect(opensShop(path)).toBe(false);
+    },
+  );
+
+  it.each(['/', '/shop', '/product/soft-bra', '/administrator'])('opens the shop at %s', (path) => {
+    expect(opensShop(path)).toBe(true);
   });
 });

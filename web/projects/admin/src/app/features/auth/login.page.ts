@@ -23,20 +23,24 @@ export function safeAdminReturn(raw: string | null | undefined): string {
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex min-h-screen flex-col items-center justify-center bg-cream px-4 py-10">
+    <div
+      class="flex min-h-screen flex-col items-center justify-center bg-linear-to-br from-brand-50 via-cream to-champagne-soft/60 px-4 py-12"
+    >
       <form
-        class="card w-full max-w-[420px] space-y-5 rounded-2xl p-7 shadow-[0_8px_30px_rgba(56,33,44,0.06)] sm:p-8"
+        class="card w-full max-w-[440px] space-y-6 rounded-3xl border-line/70 p-8 shadow-[0_18px_48px_-14px_rgba(56,33,44,0.14)] sm:p-10"
         novalidate
         (submit)="$event.preventDefault(); submit()"
       >
         <div class="text-center">
-          <div class="inline-flex items-center justify-center gap-2">
-            <span class="text-2xl font-bold tracking-tight text-brand-500">SheCozy</span>
-            <span class="rounded-md bg-sidebar px-2.5 py-0.5 text-xs font-bold text-white">
+          <div class="inline-flex items-center justify-center gap-2.5">
+            <span class="font-serif text-3xl font-semibold tracking-tight text-plum">SheCozy</span>
+            <span
+              class="rounded-full border border-champagne/40 bg-sidebar px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest text-champagne"
+            >
               Admin
             </span>
           </div>
-          <h1 class="mt-3 text-xl font-bold text-ink">Staff sign in</h1>
+          <h1 class="mt-4 font-serif text-2xl font-semibold text-plum">Staff Sign In</h1>
           <p class="mt-1.5 text-xs leading-relaxed text-muted sm:text-sm">
             Enter your store credentials to access orders, inventory, and reports.
           </p>

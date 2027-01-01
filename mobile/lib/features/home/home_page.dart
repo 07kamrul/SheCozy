@@ -94,7 +94,30 @@ class _HomeViewState extends State<_HomeView> {
         builder: (context, state) {
           final cubit = context.read<HomeCubit>();
           if (state.status == LoadStatus.initial || state.status == LoadStatus.loading) {
-            return const Center(child: CircularProgressIndicator());
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [
+                SheCozySkeletonBox(height: 170, borderRadius: 20),
+                SizedBox(height: 20),
+                SheCozySkeletonBox(width: 160, height: 22),
+                SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(child: SheCozySkeletonBox(height: 240, borderRadius: 18)),
+                    SizedBox(width: 14),
+                    Expanded(child: SheCozySkeletonBox(height: 240, borderRadius: 18)),
+                  ],
+                ),
+                SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(child: SheCozySkeletonBox(height: 240, borderRadius: 18)),
+                    SizedBox(width: 14),
+                    Expanded(child: SheCozySkeletonBox(height: 240, borderRadius: 18)),
+                  ],
+                ),
+              ],
+            );
           }
           if (state.status == LoadStatus.failure) {
             return ErrorView(message: state.error ?? 'Could not load the home page.', onRetry: cubit.load);
