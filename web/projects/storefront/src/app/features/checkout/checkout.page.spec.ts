@@ -19,7 +19,20 @@ import {
 import { CheckoutPage } from './checkout.page';
 
 const BAG = {
-  items: [{ id: 1, product_name: 'Lace Bra', variant_label: '34B', qty: 1, available: 3 }],
+  items: [
+    {
+      id: 1,
+      variant_id: 1,
+      product_name: 'Lace Bra',
+      variant_label: '34B',
+      qty: 1,
+      available: 3,
+      sibling_variants: [
+        { id: 1, label: '34B', size: '34B', color: null, price: '650.00', available: 3, in_stock: true },
+        { id: 2, label: '36B', size: '36B', color: null, price: '650.00', available: 1, in_stock: true },
+      ],
+    },
+  ],
   subtotal: '650.00',
   coupon_code: null,
 } as unknown as Cart;
@@ -38,19 +51,24 @@ const QUOTE: Quote = {
 
 describe('CheckoutPage', () => {
   let fixture: ComponentFixture<CheckoutPage>;
+  const placeOrder = vi.fn();
+  const setVariant = vi.fn();
+  const quote = vi.fn();
 
   beforeEach(async () => {
+    vi.resetAllMocks();
+    quote.mockReturnValue(of(QUOTE));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: AuthStore, useValue: { user: () => null, isLoggedIn: () => false } },
-        { provide: CartStore, useValue: { cart: signal(BAG), busy: () => false } },
+        { provide: CartStore, useValue: { cart: signal(BAG), busy: () => false, setVariant } },
         { provide: AccountService, useValue: {} },
         { provide: AffiliateRef, useValue: { code: () => null } },
         { provide: Analytics, useValue: { track: vi.fn() } },
         {
           provide: OrderService,
-          useValue: { quote: () => of(QUOTE), paymentMethods: () => of(['cod']) },
+          useValue: { quote, place: placeOrder, paymentMethods: () => of(['cod']) },
         },
         {
           provide: LocationService,
@@ -77,11 +95,6 @@ describe('CheckoutPage', () => {
 
   it('names the costs in Bangla before and after the area is known', async () => {
     expect(costs()).toEqual(['সাব-টোটাল', 'ডেলিভারি চার্জ']);
-    const toggle = [...root().querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Select specific delivery area'),
-    ) as HTMLButtonElement;
-    toggle.click();
-    await fixture.whenStable();
     for (const value of ['1', '11', '111']) {
       const list = [...root().querySelectorAll('sc-area-picker select')].find(
         (select) => !(select as HTMLSelectElement).value,
@@ -91,6 +104,39 @@ describe('CheckoutPage', () => {
       await fixture.whenStable();
     }
     expect(costs()).toEqual(['সাব-টোটাল', 'ডেলিভারি চার্জ', 'টোটাল']);
+  });
+
+  function type(selector: string, value: string): void {
+    const field = root().querySelector<HTMLInputElement>(selector)!;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+  }
+
+  it('never orders to an area that the shopper did not choose', async () => {
+    root().querySelectorAll<HTMLInputElement>('input[name="checkoutZone"]')[1].click();
+    await fixture.whenStable();
+    expect(quote.mock.lastCall![0]).toBe(111); // enough for the delivery charge
+    type('input[autocomplete="name"]', 'Mitu');
+    type('input[type="tel"]', '01812345678');
+    type('textarea[autocomplete="street-address"]', 'House 5, Zindabazar, Sylhet');
+    root()
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+
+    expect(placeOrder).not.toHaveBeenCalled();
+    expect(root().querySelector('sc-area-picker [role="alert"]')).toBeTruthy();
+  });
+
+  it('shows the size that is in the bag again when it could not be changed', async () => {
+    setVariant.mockResolvedValue(false);
+    const sizes = root().querySelector<HTMLSelectElement>('select[aria-label="Size"]')!;
+    sizes.value = '36B';
+    sizes.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(setVariant).toHaveBeenCalledWith(1, 2);
+    expect(sizes.value).toBe('34B');
   });
 });
 

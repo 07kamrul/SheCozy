@@ -28,6 +28,7 @@ import { IconComponent } from '../../shared/icon';
 import { EmptyStateComponent } from '../../shared/state-views';
 import { AutofillBoxComponent } from './autofill-box';
 import { CheckoutErrors, localPhone, normalizePhone, validateCheckout } from './checkout.logic';
+import { OptionKind, alsoChanged, currentOption, optionsOf, swapTarget } from './line-options';
 import { OrderDraft, OrderPlacement } from './order-placement';
 import { OtpBoxComponent } from './otp-box';
 import { PaymentOptionsComponent, choiceBox } from './payment-options';
@@ -75,30 +76,29 @@ export class CheckoutPage {
   protected readonly phone = signal(localPhone(this.auth.user()?.phone));
   protected readonly email = signal(this.auth.user()?.email ?? '');
   protected readonly zone = signal<string>('outside_dhaka');
+  /** The area the shopper chose. An order is only ever sent to this one. */
   protected readonly areaId = signal<number | null>(null);
-  protected readonly showAreaPicker = signal(false);
   protected readonly addressLine = signal('');
   protected readonly landmark = signal('');
   protected readonly note = signal('');
   protected readonly method = signal<PaymentMethod>('cod');
   protected readonly savedAddressId = signal<number | null>(null);
   protected readonly couponDraft = signal('');
+  /** An area of each zone: enough for the delivery charge until the exact one is chosen. */
   private readonly quickAreas = signal<Readonly<Record<string, number | null>>>({});
 
   protected readonly attempted = signal(false);
 
-  protected readonly effectiveAreaId = computed(() =>
-    this.showAreaPicker()
-      ? this.areaId()
-      : (this.areaId() ?? this.quickAreas()[this.zone()] ?? null),
-  );
+  protected readonly optionsOf = optionsOf;
+  protected readonly currentOption = currentOption;
+
   protected readonly normalizedPhone = computed(() => normalizePhone(this.phone()));
   protected readonly errors = computed<CheckoutErrors>(() =>
     validateCheckout({
       name: this.name(),
       phone: this.phone(),
       email: this.email(),
-      areaId: this.effectiveAreaId(),
+      areaId: this.areaId(),
       addressLine: this.addressLine(),
     }),
   );
@@ -110,7 +110,7 @@ export class CheckoutPage {
 
   protected readonly quote = rxResource({
     params: () => {
-      const area = this.effectiveAreaId();
+      const area = this.areaId() ?? this.quickAreas()[this.zone()];
       const c = this.cart.cart();
       if (!area || !c || c.items.length === 0) return undefined;
       return {
@@ -127,7 +127,7 @@ export class CheckoutPage {
 
   constructor() {
     inject(Seo).set('Checkout');
-    void findQuickAreas(this.locations).then((areas) => this.quickAreas.set(areas));
+    void this.loadQuickAreas();
     const analytics = inject(Analytics);
     let checkoutTracked = false;
     effect(() => {
@@ -150,9 +150,26 @@ export class CheckoutPage {
       prefilled = true;
       this.useAddress(list.find((a) => a.is_default) ?? list[0]);
     });
+    // A saved address only has its area, so the quote tells which shipping method that is.
+    effect(() => {
+      if (this.savedAddressId() === null || !this.quote.hasValue()) return;
+      const { zone: name } = this.quote.value();
+      const zone = this.delivery.zones().find((z) => z.name === name);
+      if (zone) this.zone.set(zone.code);
+    });
   }
 
+  private async loadQuickAreas(): Promise<void> {
+    try {
+      this.quickAreas.set(await findQuickAreas(this.locations));
+    } catch {
+      // Then the charge comes with the chosen area. Its lists say when they cannot be loaded.
+    }
+  }
+
+  /** An area of another zone would contradict the shipping method, so it has to be chosen again. */
   protected selectZone(zone: string): void {
+    if (zone === this.zone()) return;
     this.zone.set(zone);
     this.savedAddressId.set(null);
     this.areaId.set(null);
@@ -170,48 +187,27 @@ export class CheckoutPage {
     );
   }
 
-  protected sizesFor(line: CartLine): string[] {
-    const seen = new Set<string>();
-    for (const v of line.sibling_variants ?? []) {
-      if (v.size) seen.add(v.size);
+  protected async changeOption(
+    line: CartLine,
+    kind: OptionKind,
+    list: HTMLSelectElement,
+  ): Promise<void> {
+    const target = swapTarget(line, kind, list.value);
+    const swapped =
+      !!target && target.id !== line.variant_id && (await this.cart.setVariant(line.id, target.id));
+    if (!target || !swapped) {
+      list.value = currentOption(line, kind); // the bag still has the old one
+      return;
     }
-    return [...seen];
-  }
-
-  protected colorsFor(line: CartLine): string[] {
-    const seen = new Set<string>();
-    for (const v of line.sibling_variants ?? []) {
-      if (v.color) seen.add(v.color);
+    const other = alsoChanged(line, kind, target);
+    if (other) {
+      this.toasts.info(
+        this.i18n.pick(
+          `Changed to ${target.label}: your choice is only in stock in ${other}.`,
+          `${target.label} করা হয়েছে: আপনার পছন্দটি শুধু ${other}-এ স্টকে আছে।`,
+        ),
+      );
     }
-    return [...seen];
-  }
-
-  protected currentSize(line: CartLine): string {
-    return line.sibling_variants?.find((v) => v.id === line.variant_id)?.size ?? '';
-  }
-
-  protected currentColor(line: CartLine): string {
-    return line.sibling_variants?.find((v) => v.id === line.variant_id)?.color ?? '';
-  }
-
-  protected changeSize(line: CartLine, size: string): void {
-    const siblings = line.sibling_variants ?? [];
-    const curColor = this.currentColor(line);
-    const match =
-      siblings.find((v) => v.size === size && v.color === curColor && v.in_stock) ??
-      siblings.find((v) => v.size === size && v.in_stock) ??
-      siblings.find((v) => v.size === size);
-    if (match && match.id !== line.variant_id) void this.cart.setVariant(line.id, match.id);
-  }
-
-  protected changeColor(line: CartLine, color: string): void {
-    const siblings = line.sibling_variants ?? [];
-    const curSize = this.currentSize(line);
-    const match =
-      siblings.find((v) => v.color === color && v.size === curSize && v.in_stock) ??
-      siblings.find((v) => v.color === color && v.in_stock) ??
-      siblings.find((v) => v.color === color);
-    if (match && match.id !== line.variant_id) void this.cart.setVariant(line.id, match.id);
   }
 
   protected useAddress(a: Address): void {
@@ -226,7 +222,6 @@ export class CheckoutPage {
   protected useNewAddress(): void {
     this.savedAddressId.set(null);
     this.areaId.set(null);
-    this.showAreaPicker.set(true);
     this.addressLine.set('');
     this.landmark.set('');
   }
@@ -288,7 +283,7 @@ export class CheckoutPage {
         email: this.email().trim() || null,
       },
       address: {
-        area_id: this.effectiveAreaId()!,
+        area_id: this.areaId()!,
         address_line: this.addressLine().trim(),
         landmark: this.landmark().trim() || null,
       },
