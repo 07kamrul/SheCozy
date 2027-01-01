@@ -184,6 +184,7 @@ export interface CartVariantOption {
   label: string;
   size: string | null;
   color: string | null;
+  price: string;
   available: number;
   in_stock: boolean;
 }

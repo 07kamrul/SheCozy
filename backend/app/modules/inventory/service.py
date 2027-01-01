@@ -48,6 +48,17 @@ async def available_map(db: AsyncSession, variant_ids: Iterable[int]) -> dict[in
     return {vid: max(found.get(vid, 0), 0) for vid in ids}
 
 
+async def locked_available(db: AsyncSession, variant_id: int) -> int:
+    """Sellable stock of one variant. Its rows stay locked until the transaction ends."""
+    rows = await db.execute(
+        select(InventoryLevel.on_hand - InventoryLevel.reserved)
+        .where(InventoryLevel.variant_id == variant_id)
+        .order_by(InventoryLevel.warehouse_id)
+        .with_for_update()
+    )
+    return max(sum(rows.scalars()), 0)
+
+
 async def _locked_levels(
     db: AsyncSession, variant_ids: Sequence[int], warehouse_id: int
 ) -> dict[int, InventoryLevel]:

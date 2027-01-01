@@ -978,6 +978,7 @@
       "schema": {
        "enum": [
         "newest",
+        "oldest",
         "price_asc",
         "price_desc",
         "best_selling",
@@ -21753,6 +21754,14 @@
        }
       ],
       "title": "Warning"
+     },
+     "sibling_variants": {
+      "items": {
+       "$ref": "#/components/schemas/CartVariantOption"
+      },
+      "type": "array",
+      "title": "Sibling Variants",
+      "default": []
      }
     },
     "type": "object",
@@ -21843,6 +21852,61 @@
      "total_weight_grams"
     ],
     "title": "CartOut"
+   },
+   "CartVariantOption": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size"
+     },
+     "color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Color"
+     },
+     "price": {
+      "type": "string",
+      "title": "Price"
+     },
+     "available": {
+      "type": "integer",
+      "title": "Available"
+     },
+     "in_stock": {
+      "type": "boolean",
+      "title": "In Stock"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "label",
+     "price",
+     "available",
+     "in_stock"
+    ],
+    "title": "CartVariantOption"
    },
    "CashSwitchIn": {
     "properties": {
@@ -27220,16 +27284,32 @@
    "QtyIn": {
     "properties": {
      "qty": {
-      "type": "integer",
-      "maximum": 10.0,
-      "minimum": 1.0,
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 10.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Qty"
+     },
+     "variant_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Variant Id"
      }
     },
     "type": "object",
-    "required": [
-     "qty"
-    ],
     "title": "QtyIn"
    },
    "QuestionCreate": {

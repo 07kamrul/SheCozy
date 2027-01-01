@@ -1,9 +1,10 @@
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.catalog.models import Attribute, AttributeValue, Category
+from app.modules.catalog.models import Attribute, AttributeValue, Category, Product, ProductVariant
 from app.modules.promotions.models import Campaign, CampaignProduct
 from tests.factories import headers_for, make_catalog, make_staff
 
@@ -33,6 +34,20 @@ async def test_product_listing_filters_and_facets(client: AsyncClient, db: Async
     assert priced["meta"]["total"] == 0
     searched = (await client.get("/api/v1/products", params={"q": "push"})).json()
     assert searched["meta"]["total"] == 1
+
+
+async def test_products_can_be_listed_from_the_oldest(client: AsyncClient, db: AsyncSession) -> None:
+    cat = await make_catalog(db)
+    now = datetime.now(UTC)
+    cat["product"].published_at = now - timedelta(days=2)
+    for slug, published_at in (("new", now), ("middle", now - timedelta(days=1)), ("undated", None)):
+        product = Product(slug=slug, name_en=slug, primary_category_id=cat["category"].id, status="active",
+                          published_at=published_at)
+        product.variants = [ProductVariant(sku=f"SC-{slug}", price=Decimal("400"))]
+        db.add(product)
+    await db.commit()
+    rows = (await client.get("/api/v1/products", params={"sort": "oldest"})).json()["data"]
+    assert [row["slug"] for row in rows] == ["soft-push-up-bra", "middle", "new", "undated"]
 
 
 async def test_product_detail_shows_variant_availability(client: AsyncClient, db: AsyncSession) -> None:

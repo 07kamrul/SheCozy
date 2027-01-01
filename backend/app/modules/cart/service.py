@@ -12,7 +12,7 @@ from sqlalchemy.orm import selectinload
 from app.core.errors import AppError, Conflict, NotFound
 from app.modules.cart.models import Cart, CartItem
 from app.modules.catalog.models import AttributeValue, ProductVariant
-from app.modules.inventory.service import available_map
+from app.modules.inventory.service import available_map, locked_available
 from app.modules.promotions.coupons import CouponResult, PricedLine, evaluate_coupon
 from app.modules.promotions.pricing import campaign_discounts, effective_price
 from app.modules.users.models import User
@@ -26,6 +26,7 @@ class CartVariantOption(BaseModel):
     label: str
     size: str | None = None
     color: str | None = None
+    price: Decimal
     available: int
     in_stock: bool
 
@@ -114,7 +115,9 @@ def _attr_value(variant: ProductVariant, code: str) -> str | None:
     return None
 
 
-async def _sibling_options(db: AsyncSession, product_ids: set[int]) -> dict[int, list[CartVariantOption]]:
+async def _sibling_options(
+    db: AsyncSession, product_ids: set[int], discounts: dict[int, Decimal]
+) -> dict[int, list[CartVariantOption]]:
     if not product_ids:
         return {}
     rows = (
@@ -135,6 +138,7 @@ async def _sibling_options(db: AsyncSession, product_ids: set[int]) -> dict[int,
                 label=v.label,
                 size=_attr_value(v, "size"),
                 color=_attr_value(v, "color"),
+                price=effective_price(v.price, v.compare_at_price, discounts.get(v.product_id)).price,
                 available=avail,
                 in_stock=avail > 0,
             )
@@ -147,7 +151,7 @@ async def price_lines(db: AsyncSession, items: list[CartItem]) -> PricedCart:
     stock = await available_map(db, variants.keys())
     product_ids = {v.product_id for v in variants.values()}
     discounts = await campaign_discounts(db, list(product_ids))
-    siblings = await _sibling_options(db, product_ids)
+    siblings = await _sibling_options(db, product_ids, discounts)
     lines, priced = [], []
     for item in items:
         v = item.variant
@@ -220,6 +224,34 @@ async def add_item(db: AsyncSession, cart: Cart, variant_id: int, qty: int) -> N
     await db.commit()
 
 
+def _check_qty(qty: int, available: int) -> None:
+    if qty > MAX_QTY_PER_LINE:
+        raise AppError(f"You can order at most {MAX_QTY_PER_LINE} of one item", code="QTY_LIMIT")
+    if qty > available:
+        raise Conflict(
+            f"Only {available} available" if available else "This option is out of stock",
+            code="OUT_OF_STOCK",
+            details={"available": available},
+        )
+
+
+async def _swap_variant(db: AsyncSession, cart: Cart, item: CartItem, variant_id: int, qty: int) -> None:
+    """Move a line to another option of its product, joining the line that already holds that option."""
+    target = await _sellable_variant(db, variant_id)
+    if target.product_id != item.variant.product_id:
+        raise AppError("Option must belong to the same product", code="INVALID_VARIANT")
+    existing = next((i for i in cart.items if i.variant_id == variant_id), None)
+    merged_qty = (existing.qty if existing else 0) + qty
+    _check_qty(merged_qty, await locked_available(db, variant_id))
+    if existing:
+        existing.qty = merged_qty
+        cart.items.remove(item)
+        return
+    item.variant_id = variant_id
+    item.variant = target
+    item.qty = qty
+
+
 async def update_item(
     db: AsyncSession, cart: Cart, item_id: int, qty: int | None = None, variant_id: int | None = None
 ) -> None:
@@ -228,36 +260,10 @@ async def update_item(
         raise NotFound("Item not found in cart")
     target_qty = qty if qty is not None else item.qty
     if variant_id is not None and variant_id != item.variant_id:
-        target = await _sellable_variant(db, variant_id)
-        if target.product_id != item.variant.product_id:
-            raise AppError("Option must belong to the same product", code="INVALID_VARIANT")
-        existing = next((i for i in cart.items if i.variant_id == variant_id and i.id != item.id), None)
-        merged_qty = (existing.qty if existing else 0) + target_qty
-        if merged_qty > MAX_QTY_PER_LINE:
-            raise AppError(f"You can order at most {MAX_QTY_PER_LINE} of one item", code="QTY_LIMIT")
-        available = (await available_map(db, [variant_id])).get(variant_id, 0)
-        if merged_qty > available:
-            raise Conflict(
-                f"Only {available} available" if available else "This option is out of stock",
-                code="OUT_OF_STOCK",
-                details={"available": available},
-            )
-        if existing:
-            existing.qty = merged_qty
-            cart.items.remove(item)
-        else:
-            item.variant_id = variant_id
-            item.variant = target
-            item.qty = target_qty
-        await db.commit()
-        return
-
-    if target_qty > MAX_QTY_PER_LINE:
-        raise AppError(f"You can order at most {MAX_QTY_PER_LINE} of one item", code="QTY_LIMIT")
-    available = (await available_map(db, [item.variant_id])).get(item.variant_id, 0)
-    if target_qty > available:
-        raise Conflict(f"Only {available} available", code="OUT_OF_STOCK", details={"available": available})
-    item.qty = target_qty
+        await _swap_variant(db, cart, item, variant_id, target_qty)
+    else:
+        _check_qty(target_qty, await locked_available(db, item.variant_id))
+        item.qty = target_qty
     await db.commit()
 
 

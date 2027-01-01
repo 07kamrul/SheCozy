@@ -6,7 +6,7 @@ from sqlalchemy import update
 
 from app.modules.catalog.models import AttributeValue, Product, ProductImage, ProductVariant
 from app.modules.inventory.models import InventoryLevel
-from app.modules.promotions.models import Coupon
+from app.modules.promotions.models import Campaign, CampaignProduct, Coupon
 from tests.factories import headers_for, make_catalog, make_customer
 
 CART = "/api/v1/cart"
@@ -121,6 +121,106 @@ async def test_update_unknown_item_is_not_found(client, db):
 async def test_update_qty_zero_is_validation_error(client, db):
     r = await client.patch(f"{ITEMS}/1", json={"qty": 0}, headers=await _guest_cart(client))
     assert r.status_code == 422
+
+
+async def _bag_with_34(client, db, qty: int = 2):
+    """A bag with size 34, of which ten are in stock, next to a size 36 with five."""
+    cat = await make_catalog(db)
+    await _set_stock(db, cat["oos_variant"].id, 5)
+    h = await _guest_cart(client)
+    item = (await _add(client, h, cat["variant"].id, qty)).json()["data"]["items"][0]
+    return cat, h, item
+
+
+async def _other_product(db, cat) -> ProductVariant:
+    other = Product(slug="other", name_en="Other", primary_category_id=cat["category"].id, status="active")
+    other.variants = [ProductVariant(sku="SC-OTHER", price=Decimal("400"))]
+    db.add(other)
+    await db.flush()
+    variant = other.variants[0]
+    db.add(InventoryLevel(variant_id=variant.id, warehouse_id=cat["warehouse"].id, on_hand=5))
+    await db.commit()
+    return variant
+
+
+async def test_line_lists_the_other_options_of_its_product(client, db):
+    _cat, _h, item = await _bag_with_34(client, db)
+    options = [(o["size"], o["color"], o["available"], o["in_stock"]) for o in item["sibling_variants"]]
+    assert options == [("34", "Black", 10, True), ("36", "Black", 5, True)]
+    assert [Decimal(o["price"]) for o in item["sibling_variants"]] == [Decimal("650"), Decimal("650")]
+
+
+async def test_option_prices_include_the_campaign_discount(client, db):
+    cat, h, _item = await _bag_with_34(client, db)
+    campaign = Campaign(slug="eid", name="Eid")
+    db.add(campaign)
+    await db.flush()
+    discount = {"product_id": cat["product"].id, "discount_percent": Decimal("10")}
+    db.add(CampaignProduct(campaign_id=campaign.id, **discount))
+    await db.commit()
+    line = (await client.get(CART, headers=h)).json()["data"]["items"][0]
+    assert {o["price"] for o in line["sibling_variants"]} == {line["unit_price"]}
+
+
+async def test_swapping_the_option_keeps_the_line_and_its_qty(client, db):
+    cat, h, item = await _bag_with_34(client, db)
+    wanted = cat["oos_variant"].id
+    r = await client.patch(f"{ITEMS}/{item['id']}", json={"variant_id": wanted}, headers=h)
+    data = r.json()["data"]
+    assert r.status_code == 200
+    assert [(i["id"], i["variant_id"], i["qty"]) for i in data["items"]] == [(item["id"], wanted, 2)]
+    assert "36" in data["items"][0]["variant_label"]
+    assert Decimal(data["subtotal"]) == Decimal("1300")
+
+
+async def test_swapping_to_an_option_already_in_the_bag_joins_the_lines(client, db):
+    cat, h, item = await _bag_with_34(client, db)
+    wanted = cat["oos_variant"].id
+    await _add(client, h, wanted, 1)
+    r = await client.patch(f"{ITEMS}/{item['id']}", json={"variant_id": wanted}, headers=h)
+    data = r.json()["data"]
+    assert [(i["variant_id"], i["qty"]) for i in data["items"]] == [(wanted, 3)]
+
+
+async def test_swapping_to_an_option_without_enough_stock_changes_nothing(client, db):
+    cat, h, item = await _bag_with_34(client, db)
+    await _set_stock(db, cat["oos_variant"].id, 1)
+    body = {"variant_id": cat["oos_variant"].id}
+    r = await client.patch(f"{ITEMS}/{item['id']}", json=body, headers=h)
+    assert r.status_code == 409
+    assert r.json()["error"]["code"] == "OUT_OF_STOCK"
+    kept = (await client.get(CART, headers=h)).json()["data"]["items"][0]
+    assert (kept["variant_id"], kept["qty"]) == (cat["variant"].id, 2)
+
+
+async def test_swapping_to_another_product_is_refused(client, db):
+    cat, h, item = await _bag_with_34(client, db)
+    other = await _other_product(db, cat)
+    r = await client.patch(f"{ITEMS}/{item['id']}", json={"variant_id": other.id}, headers=h)
+    assert r.json()["error"]["code"] == "INVALID_VARIANT"
+
+
+async def test_joined_lines_keep_to_the_line_limit(client, db):
+    cat, h, item = await _bag_with_34(client, db, qty=6)
+    wanted = cat["oos_variant"].id
+    await _set_stock(db, wanted, 20)
+    await _add(client, h, wanted, 5)
+    r = await client.patch(f"{ITEMS}/{item['id']}", json={"variant_id": wanted}, headers=h)
+    assert r.json()["error"]["code"] == "QTY_LIMIT"
+
+
+async def test_nobody_can_swap_an_item_of_another_bag(client, db):
+    cat, _h, item = await _bag_with_34(client, db)
+    stranger = await _guest_cart(client)
+    body = {"variant_id": cat["oos_variant"].id}
+    r = await client.patch(f"{ITEMS}/{item['id']}", json=body, headers=stranger)
+    assert r.status_code == 404
+
+
+async def test_update_without_any_change_is_refused(client, db):
+    _cat, h, item = await _bag_with_34(client, db)
+    r = await client.patch(f"{ITEMS}/{item['id']}", json={}, headers=h)
+    assert r.json()["error"]["code"] == "INVALID_UPDATE"
 
 
 async def test_remove_item_empties_cart(client, db):
