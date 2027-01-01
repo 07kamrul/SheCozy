@@ -2,17 +2,24 @@
 
 from xml.etree import ElementTree
 
+import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.catalog.models import Category, Product
+from app.modules.catalog.caching import invalidate_catalog_cache
+from app.modules.catalog.models import Category, Product, ProductImage
+from app.modules.content.caching import invalidate_content_cache
 from app.modules.content.models import BlogPost, Page
 from app.modules.promotions.models import Banner, Campaign
 from tests.factories import headers_for, make_catalog, make_staff
 
 API = "/api/v1"
 SITE = "http://localhost:4200"
-NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+NS = {
+    "s": "http://www.sitemaps.org/schemas/sitemap/0.9",
+    "image": "http://www.google.com/schemas/sitemap-image/1.0",
+}
 
 
 async def test_home_returns_side_banners_separately_sorted(client: AsyncClient, db: AsyncSession) -> None:
@@ -149,6 +156,53 @@ async def test_sitemap_is_cached(client: AsyncClient, db: AsyncSession) -> None:
 
     assert first == second
     assert "/page/new-page" not in second
+
+
+async def test_sitemap_shows_the_first_photo_of_a_product_with_an_absolute_address(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    # Arrange
+    await _seed_content(db)
+    product = (await db.execute(select(Product).where(Product.slug == "soft-push-up-bra"))).scalar_one()
+    product.name_en = "Soft & Light Bra"
+    db.add_all(
+        [
+            ProductImage(product_id=product.id, url="/media/second.webp", sort_order=6),
+            ProductImage(product_id=product.id, url="/media/first.webp", sort_order=-1),
+        ]
+    )
+    await db.commit()
+
+    # Act
+    root = ElementTree.fromstring((await client.get(f"{API}/seo/sitemap.xml")).text)
+
+    # Assert
+    images = {
+        url.findtext("s:loc", namespaces=NS): [el.text for el in url.findall("image:image/image:loc", NS)]
+        for url in root.findall("s:url", NS)
+    }
+    assert images[f"{SITE}/product/soft-push-up-bra"] == [f"{SITE}/media/first.webp"]
+    assert images[f"{SITE}/shop"] == []
+    assert "Soft & Light Bra" in [el.text for el in root.iter(f"{{{NS['image']}}}title")]
+
+
+@pytest.mark.parametrize("invalidate", [invalidate_catalog_cache, invalidate_content_cache])
+async def test_sitemap_is_built_again_after_a_change(
+    client: AsyncClient, db: AsyncSession, invalidate
+) -> None:
+    await client.get(f"{API}/seo/sitemap.xml")
+    db.add(Page(slug="new-page", title_en="New"))
+    await db.commit()
+
+    await invalidate()
+
+    assert "/page/new-page" in (await client.get(f"{API}/seo/sitemap.xml")).text
+
+
+async def test_robots_txt_lets_crawlers_see_that_search_pages_are_noindex(client: AsyncClient) -> None:
+    lines = (await client.get(f"{API}/seo/robots.txt")).text.splitlines()
+
+    assert "Disallow: /search" not in lines
 
 
 async def test_robots_txt_blocks_private_paths_and_points_to_sitemap(client: AsyncClient) -> None:

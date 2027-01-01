@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.cache import cache
 from app.core.response_cache import Policy, response_cache
 from app.modules.promotions.models import Banner, Campaign
+from app.modules.seo.service import invalidate_sitemap_cache
 
 log = structlog.get_logger()
 
@@ -30,6 +31,7 @@ async def invalidate_catalog_cache() -> None:
     Sales don't call it: under load that would keep emptying the cache, and stock is display-only here.
     """
     await response_cache.invalidate(CATALOG_NAMESPACE)
+    await invalidate_sitemap_cache()
     try:
         async with asyncio.timeout(SEARCH_CLEAR_TIMEOUT_SECONDS):
             await cache.delete_prefix(SEARCH_CACHE_PREFIX)
