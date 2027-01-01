@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 from urllib.parse import urljoin
 
@@ -44,15 +45,19 @@ def parse_product_html(
     price, compare_at_price = _prices(soup, info)
     sizes, colors = _options(form)
     seo_title, seo_description = _seo_texts(soup, name_en, rebrand)
-    description, description_html = _description(soup, name_en, rebrand)
+    categories = list(category_slugs) or _breadcrumb_categories(soup)
+    brand = _brand_name(soup)
+    description, description_html = _description(
+        soup, name_en, rebrand, categories=categories, sizes=sizes, colors=colors, brand=brand
+    )
     return {
         "slug": slug,
         "url": url,
         "name_en": name_en,
         "price": price,
         "compare_at_price": compare_at_price,
-        "brand": _brand_name(soup),
-        "categories": list(category_slugs) or _breadcrumb_categories(soup),
+        "brand": brand,
+        "categories": categories,
         "sizes": sizes,
         "colors": colors,
         "in_stock": _is_in_stock(soup, info),
@@ -155,12 +160,102 @@ def _is_in_stock(soup: BeautifulSoup, info: Tag) -> bool:
         return True
 
 
-def _description(soup: BeautifulSoup, name_en: str, rebrand: bool) -> tuple[str, str]:
-    """The description as text and as safe HTML."""
-    tab = soup.select_one("#tab_default_1 .aiz-editor-data, #tab_default_1")
+def parse_product_bn_title(html: str) -> str | None:
+    """Extract the Bangla product H1 when a product page is fetched under the `bd` locale."""
+    soup = BeautifulSoup(html, "lxml")
+    heading = soup.select_one("h1")
+    title = text_of(heading)[:200] if heading else ""
+    if not title:
+        return None
+    # Return only if it contains at least one Bengali Unicode character (U+0980..U+09FF).
+    return title if any("\u0980" <= ch <= "\u09ff" for ch in title) else None
+
+
+def _jsonld_description(soup: BeautifulSoup) -> str:
+    for script in soup.select("script[type='application/ld+json']"):
+        raw = script.string or script.get_text()
+        if not raw:
+            continue
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        nodes = payload if isinstance(payload, list) else [payload]
+        for node in nodes:
+            if isinstance(node, dict) and node.get("@type") == "Product":
+                desc = str(node.get("description") or "").strip()
+                if desc:
+                    return desc
+    return ""
+
+
+def build_fallback_description_html(
+    name_en: str,
+    *,
+    categories: list[str] | None = None,
+    sizes: list[str] | None = None,
+    colors: list[str] | None = None,
+    brand: str | None = None,
+) -> str:
+    """Structured product description when the source listing has an empty #tab_default_1."""
+    cat_labels = [c.replace("-", " ").title() for c in (categories or []) if c]
+    parts = [
+        f"<p><strong>{name_en}</strong> — designed for everyday comfort, gentle support, "
+        "and a smooth fit.</p>",
+        "<ul>",
+    ]
+    if cat_labels:
+        parts.append(f"<li><strong>Category:</strong> {', '.join(cat_labels)}</li>")
+    if brand:
+        parts.append(f"<li><strong>Brand:</strong> {brand}</li>")
+    if sizes:
+        parts.append(f"<li><strong>Available Sizes:</strong> {', '.join(sizes)}</li>")
+    if colors:
+        parts.append(f"<li><strong>Available Colors:</strong> {', '.join(colors)}</li>")
+    parts.append(
+        "<li><strong>Packaging:</strong> 100% discreet, confidential plain-box delivery "
+        "across Bangladesh.</li>"
+    )
+    parts.append(
+        "<li><strong>Care Instructions:</strong> Hand wash gently in cold water with mild "
+        "detergent; line dry in shade.</li>"
+    )
+    parts.append("</ul>")
+    return sanitize_html("".join(parts), rebrand=False)
+
+
+def _description(
+    soup: BeautifulSoup,
+    name_en: str,
+    rebrand: bool,
+    *,
+    categories: list[str] | None = None,
+    sizes: list[str] | None = None,
+    colors: list[str] | None = None,
+    brand: str | None = None,
+) -> tuple[str, str]:
+    """The description as text and as safe HTML, checking .bs-desc-sandbox, #tab_default_1, and JSON-LD."""
+    tab = soup.select_one(
+        "#tab_default_1 .bs-desc-sandbox, #tab_default_1 .aiz-editor-data, #tab_default_1"
+    )
     text = maybe_rebrand(text_of(tab), rebrand)
-    html = sanitize_html(str(tab), rebrand=rebrand) if text else f"<p>{name_en}</p>"
-    return text, html
+    if text and text.lower() != name_en.strip().lower():
+        return text, sanitize_html(str(tab), rebrand=rebrand)
+
+    ld_desc = maybe_rebrand(_jsonld_description(soup), rebrand)
+    if ld_desc and ld_desc.lower() != name_en.strip().lower():
+        return ld_desc, sanitize_html(f"<p>{ld_desc}</p>", rebrand=rebrand)
+
+    meta_desc = maybe_rebrand(
+        attr_text(soup.select_one("meta[name='description']"), "content").strip(), rebrand
+    )
+    if meta_desc and meta_desc.lower() != name_en.strip().lower() and len(meta_desc) > len(name_en) + 15:
+        return meta_desc, sanitize_html(f"<p>{meta_desc}</p>", rebrand=rebrand)
+
+    fallback_html = build_fallback_description_html(
+        name_en, categories=categories, sizes=sizes, colors=colors, brand=brand
+    )
+    return name_en, fallback_html
 
 
 def _brand_name(soup: BeautifulSoup) -> str | None:

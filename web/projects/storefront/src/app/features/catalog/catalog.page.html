@@ -108,7 +108,7 @@
                 [value]="activeBrand()"
                 (change)="setBrand($any($event.target).value)"
               >
-                <option value="">All Brands</option>
+                <option value="">{{ i18n.locale() === 'bn' ? 'সব ব্র্যান্ড' : 'All Brands' }}</option>
                 @for (b of facets()?.brands ?? []; track b.slug) {
                   <option [value]="b.slug">{{ b.name }}</option>
                 }

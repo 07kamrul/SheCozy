@@ -98,7 +98,9 @@ import { unitKey } from './unit';
               </div>
               <hr class="border-[#eeeeee]" />
               <div class="flex items-baseline gap-2">
-                <span class="text-xs font-medium text-[#666666]">Price:</span>
+                <span class="text-xs font-medium text-[#666666]">{{
+                  i18n.locale() === 'bn' ? 'দাম:' : 'Price:'
+                }}</span>
                 <span class="text-[22px] font-semibold text-bs-pink">{{ unitPrice() | taka }}</span>
                 <span class="text-xs text-[#666666]">/ {{ unitKey(p.unit) | t }}</span>
               </div>
@@ -117,14 +119,19 @@ import { unitKey } from './unit';
               }
 
               <div class="flex items-center gap-4">
-                <span class="text-xs font-medium text-[#666666]">Quantity:</span>
+                <span class="text-xs font-medium text-[#666666]">{{
+                  i18n.locale() === 'bn' ? 'পরিমাণ:' : 'Quantity:'
+                }}</span>
                 <sc-qty-stepper
                   [qty]="qty()"
                   [max]="variant()?.available ?? most"
                   (qtyChange)="qty.set($event)"
                 />
                 @if (variant(); as chosen) {
-                  <span class="text-xs text-[#666666]">({{ chosen.available }} available)</span>
+                  <span class="text-xs text-[#666666]"
+                    >({{ chosen.available }}
+                    {{ i18n.locale() === 'bn' ? 'স্টকে আছে' : 'available' }})</span
+                  >
                 }
               </div>
 
@@ -161,7 +168,7 @@ import { unitKey } from './unit';
   `,
 })
 export class QuickAddDialogComponent {
-  private readonly i18n = inject(I18nStore);
+  protected readonly i18n = inject(I18nStore);
   private readonly router = inject(Router);
   protected readonly store = inject(QuickAddStore);
   protected readonly cart = inject(CartStore);

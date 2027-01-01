@@ -16,7 +16,10 @@
     </button>
   }
   @if (p.brand) {
-    <span>Brand: <strong class="text-ink">{{ p.brand.name }}</strong></span>
+    <span
+      >{{ i18n.locale() === 'bn' ? 'ব্র্যান্ড:' : 'Brand:' }}
+      <strong class="text-ink">{{ p.brand.name }}</strong></span
+    >
   }
   @if (variant(); as chosen) {
     <span>{{ 'product.sku' | t: { sku: chosen.sku } }}</span>
@@ -26,7 +29,9 @@
 <hr class="my-3 border-[#eeeeee]" />
 
 <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-  <span class="text-xs font-medium text-[#666666]">Price:</span>
+  <span class="text-xs font-medium text-[#666666]">{{
+    i18n.locale() === 'bn' ? 'দাম:' : 'Price:'
+  }}</span>
   <span class="text-[24px] font-semibold text-bs-pink tabular-nums">
     @if (hasPriceRange()) {
       {{ p.price_min | taka }} – {{ p.price_max | taka }}
@@ -90,7 +95,9 @@
 
 @if (canBuy()) {
   <div class="mt-4 flex flex-wrap items-center gap-3">
-    <span class="text-xs font-medium text-[#666666]">Quantity:</span>
+    <span class="text-xs font-medium text-[#666666]">{{
+      i18n.locale() === 'bn' ? 'পরিমাণ:' : 'Quantity:'
+    }}</span>
     <sc-qty-stepper
       [qty]="qty()"
       [max]="variant()?.available ?? most"
@@ -98,7 +105,9 @@
       (qtyChange)="qty.set($event)"
     />
     @if (variant(); as chosen) {
-      <span class="text-xs text-[#666666]">({{ chosen.available }} available)</span>
+      <span class="text-xs text-[#666666]"
+        >({{ chosen.available }} {{ i18n.locale() === 'bn' ? 'স্টকে আছে' : 'available' }})</span
+      >
     }
   </div>
 
@@ -175,9 +184,9 @@
   class="mt-4 inline-flex flex-wrap items-center gap-2 rounded-[6px] border border-[#fce7f3] bg-[#fff8fa] px-3 py-1.5 text-[11.5px] font-medium text-[#e11d48]"
 >
   <span class="size-2 rounded-full bg-[#16a34a]" aria-hidden="true"></span>
-  <span>👁️ {{ viewers() }} person viewing now</span>
+  <span>👁️ {{ viewers() }} {{ i18n.locale() === 'bn' ? 'জন এখন দেখছেন' : 'person viewing now' }}</span>
   <span class="text-[#d1d5db]">|</span>
-  <span>🔥 {{ views() }} total views</span>
+  <span>🔥 {{ views() }} {{ i18n.locale() === 'bn' ? 'মোট ভিউ' : 'total views' }}</span>
 </div>
 
 @if (isSizeChartOpen()) {

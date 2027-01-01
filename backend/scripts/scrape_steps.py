@@ -171,7 +171,43 @@ async def read_products(
         batch = urls[start : start + PRODUCTS_PER_BATCH]
         await asyncio.gather(*[read_one(url) for url in batch])
         print(f"      Products scraped: {start + len(batch)}/{len(urls)}")
+
+    await _attach_bangla_titles(shop, products)
     return products, failed
+
+
+async def _attach_bangla_titles(shop: SourceShop, products: list[Row]) -> None:
+    """Fetch Bangla product titles (`name_bn`) using a separate session switched to `bd` locale."""
+    from scripts.scrape_product import parse_product_bn_title
+    from scripts.scrape_source import HEADERS
+
+    if not products:
+        return
+    async with httpx.AsyncClient(headers=HEADERS, follow_redirects=True, timeout=25.0) as bn_client:
+        home_html, _, _ = await fetch_text_with_status(bn_client, BASE_URL, shop.sem)
+        csrf = extract_csrf_token(home_html or "")
+        if not csrf:
+            return
+        try:
+            await bn_client.post(
+                f"{BASE_URL}/language",
+                data={"_token": csrf, "locale": "bd"},
+                headers={"X-CSRF-TOKEN": csrf, "X-Requested-With": "XMLHttpRequest"},
+            )
+        except httpx.HTTPError:
+            return
+
+        async def fetch_bn(product: Row) -> None:
+            url = product.get("url") or f"{BASE_URL}/product/{product['slug']}"
+            html, _, _ = await fetch_text_with_status(bn_client, url, shop.sem)
+            if html:
+                title_bn = parse_product_bn_title(html)
+                if title_bn:
+                    product["name_bn"] = title_bn
+
+        for start in range(0, len(products), PRODUCTS_PER_BATCH):
+            batch = products[start : start + PRODUCTS_PER_BATCH]
+            await asyncio.gather(*(fetch_bn(p) for p in batch))
 
 
 async def read_content(shop: SourceShop, home: HomePage) -> Content:

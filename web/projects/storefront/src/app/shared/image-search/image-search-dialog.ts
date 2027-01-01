@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { TakaPipe } from '../../core/format';
+import { I18nStore } from '../../core/i18n.store';
 import { Toasts } from '../../core/toasts';
 import { DialogDirective } from '../dialog.directive';
 import { IconComponent } from '../icon';
@@ -37,7 +38,9 @@ type Step = 'pick' | 'crop' | 'results';
           [class]="step() === 'pick' ? 'max-w-[310px]' : 'max-w-lg'"
         >
           <div class="mb-2 flex items-center justify-between">
-            <h2 class="text-[15px] font-bold text-[#111111]">Search by image</h2>
+            <h2 class="text-[15px] font-bold text-[#111111]">
+              {{ i18n.locale() === 'bn' ? 'ছবি দিয়ে সার্চ করুন' : 'Search by image' }}
+            </h2>
             <button
               type="button"
               class="flex size-7 items-center justify-center rounded-full text-[#777777] transition hover:bg-gray-100 hover:text-[#111111]"
@@ -51,7 +54,11 @@ type Step = 'pick' | 'crop' | 'results';
           @switch (step()) {
             @case ('pick') {
               <p class="mb-3 text-[12px] leading-snug text-[#666666]">
-                Find what you love with better prices by using an image search
+                {{
+                  i18n.locale() === 'bn'
+                    ? 'ছবি দিয়ে পছন্দের পণ্য সহজেই খুঁজে নিন'
+                    : 'Find what you love with better prices by using an image search'
+                }}
               </p>
               <div
                 class="rounded-[8px] border-[1.5px] border-dashed px-3 py-[22px] text-center transition"
@@ -65,7 +72,9 @@ type Step = 'pick' | 'crop' | 'results';
                 (drop)="onDrop($event)"
               >
                 <sc-icon name="camera" class="mx-auto size-8 text-[#888888]" />
-                <p class="mt-2 text-[12.5px] text-[#888888]">Drag an image here</p>
+                <p class="mt-2 text-[12.5px] text-[#888888]">
+                  {{ i18n.locale() === 'bn' ? 'ছবি এখানে ড্র্যাগ করুন' : 'Drag an image here' }}
+                </p>
               </div>
               <div class="mt-3 flex items-center justify-center gap-2">
                 <button
@@ -73,7 +82,7 @@ type Step = 'pick' | 'crop' | 'results';
                   class="inline-flex h-[30px] items-center justify-center rounded-[20px] bg-bs-modal px-3.5 text-[11.5px] font-semibold text-white transition hover:bg-[#c80059]"
                   (click)="upload.click()"
                 >
-                  Upload a photo
+                  {{ i18n.locale() === 'bn' ? 'ছবি আপলোড করুন' : 'Upload a photo' }}
                 </button>
                 <button
                   type="button"
@@ -81,11 +90,15 @@ type Step = 'pick' | 'crop' | 'results';
                   (click)="camera.click()"
                 >
                   <sc-icon name="camera" class="size-3.5" />
-                  Take a photo
+                  {{ i18n.locale() === 'bn' ? 'ছবি তুলুন' : 'Take a photo' }}
                 </button>
               </div>
               <p class="mt-3 text-center text-[11px] text-[#777777]">
-                *For a quick search hit CTRL+V to paste an image into the search box
+                {{
+                  i18n.locale() === 'bn'
+                    ? '*দ্রুত সার্চের জন্য CTRL+V চেপে ছবি পেস্ট করুন'
+                    : '*For a quick search hit CTRL+V to paste an image into the search box'
+                }}
               </p>
               <input
                 #upload
@@ -171,6 +184,7 @@ type Step = 'pick' | 'crop' | 'results';
 export class ImageSearchDialogComponent {
   protected readonly placeholder = PLACEHOLDER_IMAGE;
   protected readonly store = inject(ImageSearchStore);
+  protected readonly i18n = inject(I18nStore);
   private readonly toasts = inject(Toasts);
 
   protected readonly step = signal<Step>('pick');

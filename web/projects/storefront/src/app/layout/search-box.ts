@@ -14,6 +14,7 @@ import { Suggestions } from '../core/api.types';
 import { PLACEHOLDER_IMAGE } from '../core/brand';
 import { TakaPipe } from '../core/format';
 import { Analytics } from '../core/analytics.service';
+import { I18nStore } from '../core/i18n.store';
 import { CatalogService } from '../core/services';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
@@ -88,7 +89,7 @@ const POPULAR_TERMS = [
           @if (popularMatches().length) {
             <div class="border-b border-[#f0f1f6] px-3 py-2">
               <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#888888]">
-                Popular Suggestions
+                {{ i18n.locale() === 'bn' ? 'জনপ্রিয় সার্চ' : 'Popular Suggestions' }}
               </p>
               <ul class="space-y-0.5">
                 @for (term of popularMatches(); track term) {
@@ -110,7 +111,7 @@ const POPULAR_TERMS = [
           @if (results().categories.length) {
             <div class="border-b border-[#f0f1f6] px-3 py-2">
               <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#888888]">
-                Category Suggestions
+                {{ i18n.locale() === 'bn' ? 'ক্যাটাগরি' : 'Category Suggestions' }}
               </p>
               <ul class="space-y-0.5">
                 @for (c of results().categories; track c.slug) {
@@ -131,7 +132,7 @@ const POPULAR_TERMS = [
           @if (results().products.length) {
             <div class="px-3 py-2">
               <p class="mb-1 text-[10px] font-bold uppercase tracking-wider text-[#888888]">
-                Products
+                {{ i18n.locale() === 'bn' ? 'পণ্যসমূহ' : 'Products' }}
               </p>
               @for (p of results().products; track p.slug) {
                 <a
@@ -165,6 +166,7 @@ const POPULAR_TERMS = [
 })
 export class SearchBoxComponent {
   protected readonly placeholder = PLACEHOLDER_IMAGE;
+  protected readonly i18n = inject(I18nStore);
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
   private readonly analytics = inject(Analytics);

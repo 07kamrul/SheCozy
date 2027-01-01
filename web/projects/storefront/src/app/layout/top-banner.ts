@@ -60,11 +60,10 @@ export class TopBannerComponent {
     const promised = PROMISED.filter(({ value }) => available.includes(value));
     return this.i18n.list(promised.map(({ label }) => this.i18n.t(label)));
   });
-  protected readonly marqueeText = computed(
-    () =>
-      'Cash on Delivery  •  100% Confidential Packaging  •  📷 Search by Image Available  •  ⚡ Order in 1 Click  •  ' +
-      'ক্যাশ অন ডেলিভারি  •  ১০০% গোপনীয় প্যাকেজিং  •  📷 ছবি দিয়ে সার্চ করুন  •  ⚡ ১ ক্লিকেই অর্ডার করুন  •  ' +
-      this.i18n.t('banner.promo', { pay: this.pay() }),
+  protected readonly marqueeText = computed(() =>
+    this.i18n.locale() === 'bn'
+      ? `ক্যাশ অন ডেলিভারি  •  ১০০% গোপনীয় প্যাকেজিং  •  📷 ছবি দিয়ে সার্চ করুন  •  ⚡ ১ ক্লিকেই অর্ডার করুন  •  ${this.i18n.t('banner.promo', { pay: this.pay() })}`
+      : `Cash on Delivery  •  100% Confidential Packaging  •  📷 Search by Image Available  •  ⚡ Order in 1 Click  •  ${this.i18n.t('banner.promo', { pay: this.pay() })}`,
   );
 
   protected dismiss(): void {

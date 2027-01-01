@@ -71,5 +71,18 @@ if [ "${SC_CATALOG_SYNC_ON_START:-$SYNC_BY_DEFAULT}" = "true" ]; then
     echo "WARNING: catalog load failed (reason above); starting the API anyway. Retry: sh scripts/catalog_sync.sh"
 fi
 
+# Safely backfill any missing/trivial product descriptions and Bangla titles into existing DB rows on deploy
+# (additive-only: never creates products, never publishes drafts, never overwrites real staff descriptions).
+if [ "${SC_SKIP_MIGRATIONS:-false}" != "true" ] && [ -f "$SCRIPT_DIR/datastored/data/products.json" ]; then
+  echo "Backfilling any missing product descriptions into database..."
+  if [ "${SC_CATALOG_SYNC_SCRAPE_DESCRIPTIONS:-false}" = "true" ]; then
+    "$PYTHON_BIN" -m scripts.backfill_descriptions --scrape-missing --db ||
+      echo "WARNING: description backfill failed; continuing API startup."
+  else
+    "$PYTHON_BIN" -m scripts.backfill_descriptions --db-only ||
+      echo "WARNING: description backfill failed; continuing API startup."
+  fi
+fi
+
 # No access log: it would write the phone numbers of /orders/track?phone=. The app logs every request itself.
 exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port "${PORT:-8000}" --no-access-log

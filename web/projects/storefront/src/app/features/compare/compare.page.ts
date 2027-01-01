@@ -48,7 +48,7 @@ import { attributeLabels } from './compare-rows';
             class="btn rounded-[4px] border border-bs-pink bg-[#fff0f5] px-4 py-1.5 text-xs font-bold text-bs-pink hover:bg-bs-pink hover:text-white"
             (click)="compare.clear()"
           >
-            Reset Compare List
+            {{ i18n.locale() === 'bn' ? 'তুলনা তালিকা মুছুন' : 'Reset Compare List' }}
           </button>
         </div>
         <div class="relative overflow-x-auto rounded-[4px] border border-[#f0f0f3] bg-white shadow-sm">

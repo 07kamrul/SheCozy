@@ -62,12 +62,14 @@
 
             <div class="space-y-3.5">
               <label class="block">
-                <span class="label">আপনার নাম লিখুন *</span>
+                <span class="label">{{
+                  i18n.locale() === 'bn' ? 'আপনার নাম লিখুন *' : 'Full name *'
+                }}</span>
                 <input
                   class="input rounded-[0.65rem] border-[#d1d5db] focus:border-bs-checkout focus:ring-[#fff0f5]"
                   autocomplete="name"
                   maxlength="80"
-                  placeholder="Full Name"
+                  [placeholder]="i18n.locale() === 'bn' ? 'আপনার সম্পূর্ণ নাম' : 'Full Name'"
                   [value]="name()"
                   (input)="name.set($any($event.target).value)"
                 />
@@ -77,7 +79,9 @@
               </label>
 
               <label class="block">
-                <span class="label">আপনার মোবাইল নাম্বার লিখুন *</span>
+                <span class="label">{{
+                  i18n.locale() === 'bn' ? 'আপনার মোবাইল নাম্বার লিখুন *' : 'Mobile number *'
+                }}</span>
                 <input
                   class="input rounded-[0.65rem] border-[#d1d5db] focus:border-bs-checkout focus:ring-[#fff0f5]"
                   type="tel"
@@ -94,12 +98,18 @@
               </label>
 
               <label class="block">
-                <span class="label">সম্পূর্ণ ঠিকানা *</span>
+                <span class="label">{{
+                  i18n.locale() === 'bn' ? 'সম্পূর্ণ ঠিকানা *' : 'Full address *'
+                }}</span>
                 <textarea
                   class="input min-h-20 rounded-[0.65rem] border-[#d1d5db] focus:border-bs-checkout focus:ring-[#fff0f5]"
                   autocomplete="street-address"
                   maxlength="255"
-                  placeholder="House, Road, Unit/Flat, Area, District"
+                  [placeholder]="
+                    i18n.locale() === 'bn'
+                      ? 'বাসা, রোড, ফ্ল্যাট, এলাকা, জেলা'
+                      : 'House, Road, Unit/Flat, Area, District'
+                  "
                   [value]="addressLine()"
                   (input)="addressLine.set($any($event.target).value)"
                 ></textarea>
@@ -113,7 +123,7 @@
           <!-- Shipping Method Radios (Outside Dhaka ৳120 / Inside Dhaka ৳70) -->
           <div>
             <h2 class="mb-3 text-[15px] font-bold text-ink">
-              {{ i18n.locale() === 'bn' ? 'শিপিং পদ্ধতি নির্বাচন করুন' : 'Shipping Method (শিপিং পদ্ধতি নির্বাচন করুন)' }}
+              {{ i18n.locale() === 'bn' ? 'শিপিং পদ্ধতি নির্বাচন করুন' : 'Select Shipping Method' }}
             </h2>
             <div class="space-y-2.5" role="radiogroup" aria-label="Shipping method">
               @for (option of shippingZones; track option.zone) {
@@ -133,7 +143,7 @@
                       [checked]="zone() === option.zone"
                       (change)="selectZone(option.zone)"
                     />
-                    <span>{{ option.labelBn }}</span>
+                    <span>{{ i18n.pick(option.labelEn, option.labelBn) }}</span>
                   </span>
                   <span class="font-bold text-bs-pink">{{ feeOf(option.zone) | taka }}</span>
                 </label>
@@ -162,7 +172,7 @@
           <!-- Payment Method Radios -->
           <div>
             <h2 class="mb-3 text-[15px] font-bold text-ink">
-              {{ i18n.locale() === 'bn' ? 'পেমেন্ট পদ্ধতি নির্বাচন করুন' : 'Payment Method (পেমেন্ট পদ্ধতি নির্বাচন করুন)' }}
+              {{ i18n.locale() === 'bn' ? 'পেমেন্ট পদ্ধতি নির্বাচন করুন' : 'Select Payment Method' }}
             </h2>
             <sc-payment-options [(method)]="method" />
           </div>
@@ -171,7 +181,7 @@
         <!-- Right column: Product Details with inline Size/Color selects, Coupon, Totals & Confirm CTA -->
         <aside class="flex flex-col space-y-5">
           <h2 class="text-[20px] font-bold text-ink">
-            {{ i18n.locale() === 'bn' ? 'প্রোডাক্ট ডিটেইল' : 'Product Details (প্রোডাক্ট ডিটেইল)' }}
+            {{ i18n.locale() === 'bn' ? 'প্রোডাক্ট ডিটেইল' : 'Product Details' }}
           </h2>
 
           <ul class="divide-y divide-[#eeeeee] rounded-[12px] border border-[#e5e7eb] px-4">
@@ -311,21 +321,23 @@
               @let q = quote.value();
               <dl class="space-y-2 text-sm">
                 <div class="flex justify-between">
-                  <dt class="text-[#555555]">সাব-টোটাল</dt>
+                  <dt class="text-[#555555]">{{ i18n.locale() === 'bn' ? 'সাব-টোটাল' : 'Subtotal' }}</dt>
                   <dd class="font-semibold tabular-nums">{{ q.subtotal | taka }}</dd>
                 </div>
                 @if (+q.discount_total > 0) {
                   <div class="flex justify-between text-success">
-                    <dt>ডিসকাউন্ট</dt>
+                    <dt>{{ i18n.locale() === 'bn' ? 'ডিসকাউন্ট' : 'Discount' }}</dt>
                     <dd class="font-semibold tabular-nums">−{{ q.discount_total | taka }}</dd>
                   </div>
                 }
                 <div class="flex justify-between">
-                  <dt class="text-[#555555]">ডেলিভারি চার্জ</dt>
+                  <dt class="text-[#555555]">{{
+                    i18n.locale() === 'bn' ? 'ডেলিভারি চার্জ' : 'Delivery Charge'
+                  }}</dt>
                   <dd class="font-semibold tabular-nums">{{ q.shipping_fee | taka }}</dd>
                 </div>
                 <div class="flex justify-between border-t border-[#f0c2d6] pt-2.5 text-base font-bold">
-                  <dt class="text-ink">টোটাল</dt>
+                  <dt class="text-ink">{{ i18n.locale() === 'bn' ? 'টোটাল' : 'Total' }}</dt>
                   <dd class="text-bs-pink tabular-nums">{{ q.grand_total | taka }}</dd>
                 </div>
               </dl>
@@ -335,11 +347,13 @@
             } @else {
               <dl class="space-y-2 text-sm">
                 <div class="flex justify-between">
-                  <dt class="text-[#555555]">সাব-টোটাল</dt>
+                  <dt class="text-[#555555]">{{ i18n.locale() === 'bn' ? 'সাব-টোটাল' : 'Subtotal' }}</dt>
                   <dd class="font-semibold tabular-nums">{{ c.subtotal | taka }}</dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-[#555555]">ডেলিভারি চার্জ</dt>
+                  <dt class="text-[#555555]">{{
+                    i18n.locale() === 'bn' ? 'ডেলিভারি চার্জ' : 'Delivery Charge'
+                  }}</dt>
                   <dd class="font-semibold tabular-nums">{{ feeOf(zone()) | taka }}</dd>
                 </div>
               </dl>
@@ -362,13 +376,21 @@
             >
               {{
                 placement.busy()
-                  ? 'অর্ডার প্রসেস হচ্ছে…'
-                  : 'অর্ডার টি কনফার্ম করুন'
+                  ? i18n.locale() === 'bn'
+                    ? 'অর্ডার প্রসেস হচ্ছে…'
+                    : 'Placing order…'
+                  : i18n.locale() === 'bn'
+                    ? 'অর্ডার টি কনফার্ম করুন'
+                    : 'Confirm Order'
               }}
             </button>
           }
           <p class="text-center text-xs text-muted">
-            ১০০% গোপনীয় প্যাকেজিং • আপনার তথ্য সম্পূর্ণ নিরাপদ।
+            {{
+              i18n.locale() === 'bn'
+                ? '১০০% গোপনীয় প্যাকেজিং • আপনার তথ্য সম্পূর্ণ নিরাপদ।'
+                : '100% Confidential Packaging • Your details are never shared.'
+            }}
           </p>
         </aside>
       </form>

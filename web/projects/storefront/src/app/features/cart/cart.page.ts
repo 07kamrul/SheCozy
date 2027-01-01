@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { CartStore } from '../../core/cart.store';
 import { TakaPipe } from '../../core/format';
+import { I18nStore } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
 import { TPipe } from '../../core/t.pipe';
 import { IconComponent } from '../../shared/icon';
@@ -44,12 +45,12 @@ import { EmptyStateComponent } from '../../shared/state-views';
           <div
             class="hidden grid-cols-[minmax(0,2.5fr)_1fr_0.7fr_1.1fr_1fr_auto] items-center gap-4 border-b border-[#eeeeee] pb-3 text-xs font-semibold uppercase tracking-wide text-[#666666] lg:grid"
           >
-            <span>Product</span>
-            <span>Price</span>
-            <span>Tax</span>
-            <span>Quantity</span>
-            <span>Total</span>
-            <span class="text-right">Remove</span>
+            <span>{{ i18n.locale() === 'bn' ? 'পণ্য' : 'Product' }}</span>
+            <span>{{ i18n.locale() === 'bn' ? 'দাম' : 'Price' }}</span>
+            <span>{{ i18n.locale() === 'bn' ? 'ট্যাক্স' : 'Tax' }}</span>
+            <span>{{ i18n.locale() === 'bn' ? 'পরিমাণ' : 'Quantity' }}</span>
+            <span>{{ i18n.locale() === 'bn' ? 'মোট' : 'Total' }}</span>
+            <span class="text-right">{{ i18n.locale() === 'bn' ? 'মুছুন' : 'Remove' }}</span>
           </div>
 
           <ul class="divide-y divide-[#eeeeee]">
@@ -140,7 +141,7 @@ import { EmptyStateComponent } from '../../shared/state-views';
               class="inline-flex items-center gap-1.5 text-sm font-semibold text-bs-pink hover:underline"
             >
               <sc-icon name="arrow-left" class="size-4" />
-              <span>Return to shop</span>
+              <span>{{ i18n.locale() === 'bn' ? 'শপে ফিরে যান' : 'Return to shop' }}</span>
             </a>
             <a
               routerLink="/checkout"
@@ -156,6 +157,7 @@ import { EmptyStateComponent } from '../../shared/state-views';
 })
 export class CartPage {
   protected readonly cart = inject(CartStore);
+  protected readonly i18n = inject(I18nStore);
   protected readonly placeholder = PLACEHOLDER_IMAGE;
 
   constructor() {

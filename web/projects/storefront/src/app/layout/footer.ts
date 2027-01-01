@@ -14,15 +14,16 @@ import { socialLinkList } from './social-links';
 interface FooterLink {
   path: string;
   label?: MessageKey;
-  fallback?: string;
+  en?: string;
+  bn?: string;
 }
 
 const USEFUL_LINKS: readonly FooterLink[] = [
   { path: '/terms-conditions', label: 'footer.terms' },
   { path: '/privacy-policy', label: 'footer.privacy' },
-  { path: '/seller-policy', fallback: 'Seller Policy' },
+  { path: '/seller-policy', en: 'Seller Policy', bn: 'সেলার পলিসি' },
   { path: '/return-policy', label: 'footer.returns' },
-  { path: '/support-policy', fallback: 'Support Policy' },
+  { path: '/support-policy', en: 'Support Policy', bn: 'সাপোর্ট পলিসি' },
   { path: '/faq', label: 'footer.faq' },
   { path: '/blog', label: 'footer.blog' },
 ];
@@ -31,7 +32,7 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
   { path: '/users/login', label: 'header.signIn' },
   { path: '/wishlists', label: 'header.wishlist' },
   { path: '/track-your-order', label: 'footer.track' },
-  { path: '/purchase_history', fallback: 'Order History' },
+  { path: '/purchase_history', en: 'Order History', bn: 'অর্ডার হিস্টোরি' },
 ];
 
 /** Light cool-gray 4-column footer + 3-column bottom bar matching brashopbd.com. */
@@ -99,13 +100,17 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
           <ul class="space-y-2 text-[#444444]">
             @if (brand().address; as address) {
               <li>
-                <span class="block text-[11px] font-semibold text-[#666666]">Address:</span>
+                <span class="block text-[11px] font-semibold text-[#666666]">{{
+                  i18n.locale() === 'bn' ? 'সম্পূর্ণ ঠিকানা:' : 'Address:'
+                }}</span>
                 <span>{{ address }}</span>
               </li>
             }
             @if (brand().phone; as phone) {
               <li>
-                <span class="block text-[11px] font-semibold text-[#666666]">Phone:</span>
+                <span class="block text-[11px] font-semibold text-[#666666]">{{
+                  i18n.locale() === 'bn' ? 'ফোন:' : 'Phone:'
+                }}</span>
                 <a [href]="telLink(phone)" class="font-semibold text-[#111111] hover:text-bs-pink">{{
                   phone
                 }}</a>
@@ -113,7 +118,9 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
             }
             @if (brand().email; as email) {
               <li>
-                <span class="block text-[11px] font-semibold text-[#666666]">Email:</span>
+                <span class="block text-[11px] font-semibold text-[#666666]">{{
+                  i18n.locale() === 'bn' ? 'ইমেইল:' : 'Email:'
+                }}</span>
                 <a [href]="'mailto:' + email" class="font-semibold text-[#111111] hover:text-bs-pink">{{
                   email
                 }}</a>
@@ -128,7 +135,7 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
         <!-- Col 3: Useful Links -->
         <nav aria-label="Useful Links">
           <h2 class="mb-4 border-b border-[#9ca3af] pb-2 font-sans text-[13px] font-semibold uppercase tracking-wide text-[#111111]">
-            Useful Links
+            {{ i18n.locale() === 'bn' ? 'প্রয়োজনীয় লিংক' : 'Useful Links' }}
           </h2>
           <ul class="space-y-1.5">
             @for (link of usefulLinks; track link.path) {
@@ -136,7 +143,7 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
                 <a
                   [routerLink]="link.path"
                   class="text-[#444444] transition hover:text-bs-pink hover:underline"
-                  >{{ link.label ? (link.label | t) : link.fallback }}</a
+                  >{{ link.label ? (link.label | t) : i18n.pick(link.en ?? '', link.bn) }}</a
                 >
               </li>
             }
@@ -154,7 +161,7 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
                 <a
                   [routerLink]="link.path"
                   class="text-[#444444] transition hover:text-bs-pink hover:underline"
-                  >{{ link.label ? (link.label | t) : link.fallback }}</a
+                  >{{ link.label ? (link.label | t) : i18n.pick(link.en ?? '', link.bn) }}</a
                 >
               </li>
             }

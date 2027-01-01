@@ -3,7 +3,11 @@
     class="rounded-[20px] border border-[#e5e7eb] bg-white p-5 shadow-[0_6px_24px_rgba(0,0,0,0.06)] sm:p-8"
   >
     <h1 class="mx-auto mb-7 max-w-2xl text-center text-[22px] font-bold text-ink sm:text-[26px]">
-      ছবি দিন, ঠিকানা পেস্ট করুন — ১ ক্লিকেই অর্ডার করুন!
+      {{
+        i18n.locale() === 'bn'
+          ? 'ছবি দিন, ঠিকানা পেস্ট করুন — ১ ক্লিকেই অর্ডার করুন!'
+          : ('oneClick.title' | t)
+      }}
     </h1>
 
     <section
@@ -66,7 +70,7 @@
         <div class="space-y-4">
           <div class="grid gap-4 sm:grid-cols-2">
             <label class="block">
-              <span class="label">Full name *</span>
+              <span class="label">{{ i18n.locale() === 'bn' ? 'আপনার নাম *' : 'Full name *' }}</span>
               <input
                 class="input"
                 autocomplete="name"
@@ -79,7 +83,9 @@
               }
             </label>
             <label class="block">
-              <span class="label">Mobile number *</span>
+              <span class="label">{{
+                i18n.locale() === 'bn' ? 'মোবাইল নাম্বার *' : 'Mobile number *'
+              }}</span>
               <input
                 class="input"
                 type="tel"
@@ -97,12 +103,18 @@
           </div>
 
           <label class="block">
-            <span class="label">Full address *</span>
+            <span class="label">{{
+              i18n.locale() === 'bn' ? 'সম্পূর্ণ ঠিকানা *' : 'Full address *'
+            }}</span>
             <textarea
               class="input min-h-20"
               autocomplete="street-address"
               maxlength="255"
-              placeholder="House, road, flat, area, district"
+              [placeholder]="
+                i18n.locale() === 'bn'
+                  ? 'বাসা, রোড, ফ্ল্যাট, এলাকা, জেলা'
+                  : 'House, road, flat, area, district'
+              "
               [value]="addressLine()"
               (input)="addressLine.set($any($event.target).value)"
             ></textarea>
@@ -112,7 +124,9 @@
           </label>
 
           <label class="block">
-            <span class="label">Order note (optional)</span>
+            <span class="label">{{
+              i18n.locale() === 'bn' ? 'অর্ডার নোট (ঐচ্ছিক)' : 'Order note (optional)'
+            }}</span>
             <input
               class="input"
               maxlength="500"

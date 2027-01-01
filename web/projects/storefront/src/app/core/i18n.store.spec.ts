@@ -1,11 +1,19 @@
-import { PLATFORM_ID } from '@angular/core';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { TakaPipe } from './format';
 import { I18nStore, LOCALE_KEY, parseLocale, readCookie, translate } from './i18n.store';
 import { BN } from './i18n/bn';
 import { EN } from './i18n/en';
 import { TPipe } from './t.pipe';
+
+@Component({
+  imports: [TPipe, TakaPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<span class="lbl">{{ 'nav.home' | t }}</span><span class="amt">{{ 1250 | taka }}</span>`,
+})
+class BilingualHost {}
 
 describe('i18n helpers', () => {
   it('falls back to English for unknown locale values', () => {
@@ -65,5 +73,26 @@ describe('I18nStore and t pipe', () => {
     expect(pipe.transform('product.buyNow')).toBe('Buy now');
     store.set('bn');
     expect(pipe.transform('product.buyNow')).toBe('এখনই কিনুন');
+    store.set('en');
+    expect(pipe.transform('product.buyNow')).toBe('Buy now');
+  });
+
+  it('switches English <-> Bangla live inside OnPush components including Taka numerals', async () => {
+    const store = TestBed.inject(I18nStore);
+    const fixture = TestBed.createComponent(BilingualHost);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.lbl')?.textContent).toBe('Home');
+    expect(el.querySelector('.amt')?.textContent).toBe('৳1,250');
+
+    store.set('bn');
+    await fixture.whenStable();
+    expect(el.querySelector('.lbl')?.textContent).toBe('হোম');
+    expect(el.querySelector('.amt')?.textContent).toBe('৳১,২৫০');
+
+    store.set('en');
+    await fixture.whenStable();
+    expect(el.querySelector('.lbl')?.textContent).toBe('Home');
+    expect(el.querySelector('.amt')?.textContent).toBe('৳1,250');
   });
 });

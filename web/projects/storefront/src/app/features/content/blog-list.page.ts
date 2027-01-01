@@ -79,7 +79,7 @@ const PAGE_SIZE = 12;
               type="search"
               class="input h-9 min-w-0 flex-1 rounded-full border-[#efe7ed] bg-white px-4 text-xs"
               [attr.aria-label]="'blog.searchPlaceholder' | t"
-              placeholder="Search articles..."
+              [placeholder]="i18n.locale() === 'bn' ? 'আর্টিকেল খুঁজুন...' : 'Search articles...'"
               [value]="activeQuery() ?? ''"
             />
             <button
@@ -147,7 +147,8 @@ const PAGE_SIZE = 12;
                   }
                   <span
                     class="mt-auto inline-flex items-center gap-1 pt-2.5 text-[11.5px] font-bold text-bs-cta"
-                    >Read Article <sc-icon name="arrow-right" class="size-3"
+                    >{{ i18n.locale() === 'bn' ? 'বিস্তারিত পড়ুন' : 'Read Article' }}
+                    <sc-icon name="arrow-right" class="size-3"
                   /></span>
                 </div>
               </a>
@@ -168,7 +169,7 @@ const PAGE_SIZE = 12;
 export class BlogListPage {
   private readonly content = inject(ContentService);
   private readonly router = inject(Router);
-  private readonly i18n = inject(I18nStore);
+  protected readonly i18n = inject(I18nStore);
 
   readonly page = input<string | undefined>();
   readonly category = input<string | undefined>();

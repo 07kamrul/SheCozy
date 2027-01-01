@@ -37,6 +37,7 @@ COUNTED = (
     "products_created",
     "products_updated",
     "products_skipped",
+    "descriptions_backfilled",
     "variants_upserted",
 )
 
@@ -66,6 +67,16 @@ class Placement:
     sold_count: int
 
 
+def is_trivial_description(html: str | None, name_en: str) -> bool:
+    """True when a product has no real description (empty, null, or just `<p>{name_en}</p>`)."""
+    raw = (html or "").strip()
+    if not raw:
+        return True
+    lower = raw.lower()
+    title = (name_en or "").strip().lower()
+    return lower in (title, f"<p>{title}</p>", f"<div>{title}</div>")
+
+
 async def import_products(run: ImportRun, shelves: Shelves) -> tuple[dict[str, int], set[ItemKey]]:
     """Returns the counts for the summary, and the products of this scrape."""
     specs = run.load("products")
@@ -80,6 +91,9 @@ async def import_products(run: ImportRun, shelves: Shelves) -> tuple[dict[str, i
             continue
         items.add(("product", slug))
         if ("product", slug) in run.known:
+            existing = await _find_product(run.db, slug)
+            if existing is not None and _backfill_missing_fields(existing, spec):
+                counts["descriptions_backfilled"] += 1
             counts["products_skipped"] += 1
             continue
         position = counts["products_upserted"]
@@ -97,12 +111,38 @@ async def import_products(run: ImportRun, shelves: Shelves) -> tuple[dict[str, i
             _update_product(run, product, spec, placement)
             counts["products_updated"] += 1
         else:
+            if _backfill_missing_fields(product, spec):
+                counts["descriptions_backfilled"] += 1
             counts["products_skipped"] += 1
             continue
         await _add_images(run.db, product, spec.get("images", []))
         counts["variants_upserted"] += await _save_variants(run, shelves, product, spec, values)
         counts["products_upserted"] += 1
     return counts, items
+
+
+def _backfill_missing_fields(product: Product, spec: dict[str, Any]) -> bool:
+    """Safely fill missing description_html, short_description, and name_bn without changing status."""
+    from scripts.scrape_text import sanitize_html
+
+    changed = False
+    incoming_html = (spec.get("description_html") or "").strip()
+    if (
+        incoming_html
+        and is_trivial_description(product.description_html, product.name_en)
+        and not is_trivial_description(incoming_html, spec.get("name_en", product.name_en))
+    ):
+        product.description_html = sanitize_html(incoming_html, rebrand=True)
+        changed = True
+    incoming_short = (spec.get("short_description") or "").strip()[:500]
+    if incoming_short and not (product.short_description or "").strip():
+        product.short_description = incoming_short
+        changed = True
+    incoming_bn = (spec.get("name_bn") or "").strip()[:200]
+    if incoming_bn and not (product.name_bn or "").strip():
+        product.name_bn = incoming_bn
+        changed = True
+    return changed
 
 
 async def _edited_by_staff(db: AsyncSession) -> frozenset[int]:
@@ -153,11 +193,15 @@ def _may_update(run: ImportRun, product: Product, edited: frozenset[int]) -> boo
 def _new_product(
     run: ImportRun, spec: dict[str, Any], slug: str, placement: Placement, size_chart: SizeChart
 ) -> Product:
+    from scripts.scrape_text import sanitize_html
+
+    raw_html = spec.get("description_html") or f"<p>{spec['name_en']}</p>"
     product = Product(
         slug=slug,
         name_en=spec["name_en"][:200],
+        name_bn=(spec.get("name_bn") or "").strip()[:200] or None,
         short_description=(spec.get("short_description") or "")[:500] or None,
-        description_html=spec.get("description_html") or f"<p>{spec['name_en']}</p>",
+        description_html=sanitize_html(raw_html, rebrand=True),
         brand_id=placement.brand_id,
         primary_category_id=placement.categories[0].id,
         size_chart_id=size_chart.id,
@@ -176,9 +220,14 @@ def _new_product(
 
 def _update_product(run: ImportRun, product: Product, spec: dict[str, Any], placement: Placement) -> None:
     """Take over what the scrape says; where it says nothing, the old value stays."""
+    from scripts.scrape_text import sanitize_html
+
     product.name_en = spec["name_en"][:200]
+    if (spec.get("name_bn") or "").strip():
+        product.name_bn = spec["name_bn"].strip()[:200]
     product.short_description = (spec.get("short_description") or "")[:500] or product.short_description
-    product.description_html = spec.get("description_html") or product.description_html
+    if (spec.get("description_html") or "").strip():
+        product.description_html = sanitize_html(spec["description_html"], rebrand=True)
     product.brand_id = placement.brand_id or product.brand_id
     product.primary_category_id = placement.categories[0].id
     product.categories = placement.categories

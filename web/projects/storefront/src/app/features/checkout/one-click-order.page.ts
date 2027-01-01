@@ -57,7 +57,7 @@ export class OneClickOrderPage {
   private readonly auth = inject(AuthStore);
   private readonly affiliateRef = inject(AffiliateRef);
   private readonly toasts = inject(Toasts);
-  private readonly i18n = inject(I18nStore);
+  protected readonly i18n = inject(I18nStore);
   protected readonly placement = inject(OrderPlacement);
 
   protected readonly zones = ZONES;

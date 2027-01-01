@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { errorMessage } from '../../core/api';
 import { AuthStore } from '../../core/auth.store';
 import { CartStore } from '../../core/cart.store';
+import { I18nStore } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
 import { SettingsStore } from '../../core/settings.store';
 import { Toasts } from '../../core/toasts';
@@ -25,7 +26,15 @@ import { SocialButtonsComponent } from './social-buttons';
       >
         <sc-store-logo class="justify-center" />
         <h1 class="mt-4 text-center text-[22px] font-bold text-ink">
-          {{ isRegister() ? 'Create an account' : 'Login to your account' }}
+          {{
+            isRegister()
+              ? i18n.locale() === 'bn'
+                ? 'নতুন অ্যাকাউন্ট তৈরি করুন'
+                : 'Create an account'
+              : i18n.locale() === 'bn'
+                ? 'আপনার অ্যাকাউন্টে লগইন করুন'
+                : 'Login to your account'
+          }}
         </h1>
 
         <div class="mt-4 grid grid-cols-2 rounded-[6px] bg-[#f3f4f8] p-1 text-xs font-bold">
@@ -34,14 +43,14 @@ import { SocialButtonsComponent } from './social-buttons';
             class="rounded-[4px] py-2 text-center transition"
             [class]="!isRegister() ? 'bg-bs-pink text-white shadow-xs' : 'text-[#555555] hover:text-bs-pink'"
           >
-            Login
+            {{ i18n.locale() === 'bn' ? 'লগইন' : 'Login' }}
           </a>
           <a
             routerLink="/users/registration"
             class="rounded-[4px] py-2 text-center transition"
             [class]="isRegister() ? 'bg-bs-pink text-white shadow-xs' : 'text-[#555555] hover:text-bs-pink'"
           >
-            Sign Up
+            {{ i18n.locale() === 'bn' ? 'সাইন আপ' : 'Sign Up' }}
           </a>
         </div>
 
@@ -51,18 +60,22 @@ import { SocialButtonsComponent } from './social-buttons';
           <p class="mt-3 text-center text-xs text-muted">
             {{
               isRegister()
-                ? 'Sign up with your Bangladesh mobile number or email.'
-                : 'Enter your Bangladesh mobile number to receive a one-time code.'
+                ? i18n.locale() === 'bn'
+                  ? 'আপনার মোবাইল নাম্বার বা ইমেইল দিয়ে অ্যাকাউন্ট তৈরি করুন।'
+                  : 'Sign up with your Bangladesh mobile number or email.'
+                : i18n.locale() === 'bn'
+                  ? 'ওয়ান-টাইম কোড পেতে আপনার মোবাইল নাম্বার লিখুন।'
+                  : 'Enter your Bangladesh mobile number to receive a one-time code.'
             }}
           </p>
           <form class="mt-4 space-y-4" (submit)="$event.preventDefault(); sendCode()">
             @if (isRegister()) {
               <label class="block">
-                <span class="label">Full Name</span>
+                <span class="label">{{ i18n.locale() === 'bn' ? 'পূর্ণ নাম' : 'Full Name' }}</span>
                 <input
                   class="input"
                   autocomplete="name"
-                  placeholder="Full Name"
+                  [placeholder]="i18n.locale() === 'bn' ? 'আপনার নাম' : 'Full Name'"
                   maxlength="80"
                   [value]="fullName()"
                   (input)="fullName.set($any($event.target).value)"
@@ -70,7 +83,9 @@ import { SocialButtonsComponent } from './social-buttons';
               </label>
             }
             <label class="block">
-              <span class="label">Mobile number</span>
+              <span class="label">{{
+                i18n.locale() === 'bn' ? 'মোবাইল নাম্বার' : 'Mobile number'
+              }}</span>
               <div class="flex">
                 <span
                   class="inline-flex items-center rounded-l-[0.5rem] border border-r-0 border-field bg-[#f8f9fa] px-3 text-sm font-semibold text-ink"
@@ -92,7 +107,19 @@ import { SocialButtonsComponent } from './social-buttons';
               class="btn w-full rounded-[6px] bg-bs-pink text-white hover:bg-bs-hover"
               [disabled]="busy()"
             >
-              {{ busy() ? 'Sending…' : isRegister() ? 'Create Account' : 'Send code' }}
+              {{
+                busy()
+                  ? i18n.locale() === 'bn'
+                    ? 'পাঠানো হচ্ছে…'
+                    : 'Sending…'
+                  : isRegister()
+                    ? i18n.locale() === 'bn'
+                      ? 'অ্যাকাউন্ট তৈরি করুন'
+                      : 'Create Account'
+                    : i18n.locale() === 'bn'
+                      ? 'কোড পাঠান'
+                      : 'Send code'
+              }}
             </button>
           </form>
         } @else {
@@ -151,10 +178,16 @@ import { SocialButtonsComponent } from './social-buttons';
         >
           {{
             usePassword()
-              ? 'Use Phone OTP Instead'
+              ? i18n.locale() === 'bn'
+                ? 'ফোন ওটিপি ব্যবহার করুন'
+                : 'Use Phone OTP Instead'
               : isRegister()
-                ? 'Or Use Email / Password for Sign Up'
-                : 'Or Use Email / Password to Login'
+                ? i18n.locale() === 'bn'
+                  ? 'ইমেইল / পাসওয়ার্ড দিয়ে সাইন আপ করুন'
+                  : 'Or Use Email / Password for Sign Up'
+                : i18n.locale() === 'bn'
+                  ? 'ইমেইল / পাসওয়ার্ড দিয়ে লগইন করুন'
+                  : 'Or Use Email / Password to Login'
           }}
         </button>
         <sc-social-buttons (signedIn)="finish()" />
@@ -171,6 +204,7 @@ export class LoginPage {
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
   private readonly brand = inject(SettingsStore).brand;
+  protected readonly i18n = inject(I18nStore);
 
   readonly returnUrl = input<string | undefined>();
   readonly mode = input<'login' | 'register'>('login');
