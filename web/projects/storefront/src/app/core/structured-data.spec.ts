@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { FaqGroup, ProductDetail } from './api.types';
+import { DEFAULT_BRAND } from './brand';
 import {
+  articleJsonLd,
   breadcrumbJsonLd,
   faqJsonLd,
+  itemListJsonLd,
   organizationJsonLd,
   productBreadcrumbs,
   productJsonLd,
@@ -45,8 +48,15 @@ describe('structured data', () => {
   });
 
   it('uses an AggregateOffer for a price range and flags out of stock', () => {
-    const ld = productJsonLd(ORIGIN, product({ price_max: '900', in_stock: false })) as Record<string, any>;
-    expect(ld['offers']).toMatchObject({ '@type': 'AggregateOffer', lowPrice: '500.00', highPrice: '900.00' });
+    const ld = productJsonLd(ORIGIN, product({ price_max: '900', in_stock: false })) as Record<
+      string,
+      any
+    >;
+    expect(ld['offers']).toMatchObject({
+      '@type': 'AggregateOffer',
+      lowPrice: '500.00',
+      highPrice: '900.00',
+    });
     expect(ld['offers'].availability).toBe('https://schema.org/OutOfStock');
   });
 
@@ -63,14 +73,78 @@ describe('structured data', () => {
   });
 
   it('builds WebSite with a search action and Organization with only http social links', () => {
-    expect((websiteJsonLd(ORIGIN) as any).potentialAction.target.urlTemplate).toContain('/search?q={search_term_string}');
+    expect((websiteJsonLd(ORIGIN) as any).potentialAction.target.urlTemplate).toContain(
+      '/search?q={search_term_string}',
+    );
     const org = organizationJsonLd(ORIGIN, ['https://fb.com/x', '', 'javascript:1']) as any;
     expect(org.sameAs).toEqual(['https://fb.com/x']);
   });
 
   it('flattens FAQ groups into Question entities with plain-text answers', () => {
-    const groups = [{ group: 'a', items: [{ id: 1, question_en: 'Q?', answer_en: '<p>Yes <b>sure</b></p>' }] }] as FaqGroup[];
+    const groups = [
+      { group: 'a', items: [{ id: 1, question_en: 'Q?', answer_en: '<p>Yes <b>sure</b></p>' }] },
+    ] as FaqGroup[];
     const ld = faqJsonLd(groups) as any;
     expect(ld.mainEntity[0].acceptedAnswer.text).toBe('Yes sure');
+  });
+
+  it('states the delivery days and return days of the shop on Product offers', () => {
+    const terms = { returnDays: 3, deliveryDays: { min: 1, max: 5 } };
+    const ld = productJsonLd(ORIGIN, product({ brand: null }), DEFAULT_BRAND, terms) as Record<
+      string,
+      any
+    >;
+    expect(ld['brand']).toEqual({ '@type': 'Brand', name: 'SheCozy' });
+    expect(ld['category']).toBe('Bras');
+    expect(ld['offers'].itemCondition).toBe('https://schema.org/NewCondition');
+    expect(ld['offers'].shippingDetails.shippingDestination.addressCountry).toBe('BD');
+    expect(ld['offers'].shippingDetails.deliveryTime.transitTime).toMatchObject({
+      minValue: 1,
+      maxValue: 5,
+    });
+    expect(ld['offers'].hasMerchantReturnPolicy).toMatchObject({
+      applicableCountry: 'BD',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: 3,
+    });
+  });
+
+  it('says that an item cannot be returned', () => {
+    const terms = { returnDays: null, deliveryDays: null };
+    const ld = productJsonLd(ORIGIN, product(), DEFAULT_BRAND, terms) as Record<string, any>;
+    const policy = ld['offers'].hasMerchantReturnPolicy;
+    expect(policy.returnPolicyCategory).toBe('https://schema.org/MerchantReturnNotPermitted');
+    expect(policy).not.toHaveProperty('merchantReturnDays');
+  });
+
+  it('claims no delivery days or return policy it does not know', () => {
+    const unknownDays = productJsonLd(ORIGIN, product(), DEFAULT_BRAND, {
+      returnDays: 3,
+      deliveryDays: null,
+    }) as Record<string, any>;
+    expect(unknownDays['offers'].shippingDetails).not.toHaveProperty('deliveryTime');
+    expect((productJsonLd(ORIGIN, product()) as Record<string, any>)['offers']).not.toHaveProperty(
+      'hasMerchantReturnPolicy',
+    );
+  });
+
+  it('builds BlogPosting and ItemList schemas', () => {
+    const article = articleJsonLd(ORIGIN, {
+      slug: 'bra-fit-guide',
+      title: 'Bra Fit Guide',
+      excerpt: 'How to measure',
+      cover_url: '/media/fit.webp',
+      published_at: '2026-01-01T00:00:00Z',
+    }) as Record<string, any>;
+    expect(article['@type']).toBe('BlogPosting');
+    expect(article['headline']).toBe('Bra Fit Guide');
+    expect(article['image']).toEqual(['https://shecozy.test/media/fit.webp']);
+
+    const list = itemListJsonLd(ORIGIN, 'Bras', [
+      { name: 'Lace Bra', path: '/product/lace-bra' },
+    ]) as Record<string, any>;
+    expect(list['@type']).toBe('ItemList');
+    expect(list['numberOfItems']).toBe(1);
+    expect(list['itemListElement'][0].url).toBe('https://shecozy.test/product/lace-bra');
   });
 });

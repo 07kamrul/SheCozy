@@ -54,9 +54,9 @@ export const DEFAULT_BRAND: Brand = {
   color_button: '#9d2f5c',
   color_text: '#2b2028',
   color_dark: '#3f1d38',
-  seo_title: '{store} | Bras, nightwear & loungewear in Bangladesh',
+  seo_title: '{store} | Buy Bras, Lingerie, Nightwear & Shapewear Online in Bangladesh',
   seo_description:
-    'Soft bras, panties, nightwear and shapewear from {store}, sent in a plain box anywhere in Bangladesh. Pay when it arrives.',
+    'Shop comfortable bras, panties, lingerie, nightwear & shapewear online in Bangladesh at {store}. Discreet plain-box delivery & Cash on Delivery nationwide.',
 };
 
 /** Our own drawings in public/brand. Static files are cached for a year, so a changed one needs a new name. */

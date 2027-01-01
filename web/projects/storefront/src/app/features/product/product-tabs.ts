@@ -10,6 +10,7 @@ import {
 
 import { ProductDetail } from '../../core/api.types';
 import { I18nStore } from '../../core/i18n.store';
+import { Words, productFallbackSummary, productSpecs } from '../../core/seo-copy';
 import { TPipe } from '../../core/t.pipe';
 import { TabListDirective } from '../../shared/tab-list.directive';
 import { DeliveryInfoComponent } from './delivery-info';
@@ -59,13 +60,26 @@ const TAB =
       id="panel-description"
       role="tabpanel"
       aria-labelledby="tab-description"
-      class="py-6"
+      class="space-y-6 py-6"
       [hidden]="tab() !== 'description'"
     >
       @if (p.description_html) {
         <div class="prose-sc max-w-2xl" [innerHTML]="p.description_html"></div>
       } @else {
-        <p class="text-sm text-muted">{{ 'product.noDescription' | t }}</p>
+        <p class="max-w-2xl text-sm leading-relaxed text-muted">{{ fallbackSummary() }}</p>
+      }
+      @if (specs().length) {
+        <section class="max-w-2xl rounded-card border border-line bg-brand-50/50 p-4 sm:p-5">
+          <h2 class="text-sm font-bold text-plum">{{ 'product.details' | t }}</h2>
+          <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            @for (row of specs(); track row.label) {
+              <div class="flex flex-col border-b border-line/60 pb-2 last:border-b-0">
+                <dt class="text-xs font-semibold text-muted">{{ row.label }}</dt>
+                <dd class="font-medium text-ink">{{ row.value }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
       }
     </div>
     <div
@@ -92,10 +106,19 @@ const TAB =
 })
 export class ProductTabsComponent {
   private readonly i18n = inject(I18nStore);
+  private readonly words: Words = {
+    t: (key, params) => this.i18n.t(key, params),
+    pick: (en, bn) => this.i18n.pick(en, bn),
+    storeName: this.i18n.storeName,
+  };
   readonly product = input.required<ProductDetail>();
   readonly tab = model<ProductTab>('description');
 
   protected readonly look = TAB;
+  protected readonly specs = computed(() => productSpecs(this.product(), this.words));
+  protected readonly fallbackSummary = computed(() =>
+    productFallbackSummary(this.product(), this.words),
+  );
   protected readonly tabs = computed<readonly { id: ProductTab; label: string }[]>(() => [
     { id: 'description', label: this.i18n.t('product.description') },
     {

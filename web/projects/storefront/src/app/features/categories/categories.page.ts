@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
@@ -7,6 +7,7 @@ import { categoryGroups } from '../../core/category-tree';
 import { I18nStore } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
 import { CatalogService } from '../../core/services';
+import { StructuredData, breadcrumbJsonLd } from '../../core/structured-data';
 import { TPipe } from '../../core/t.pipe';
 import { CategoryArchComponent } from '../../shared/category-arch';
 import { PageHeadComponent } from '../../shared/page-head';
@@ -85,6 +86,15 @@ export class CategoriesPage {
       'All categories',
       'Browse every {store} category: bras, panties, nightwear, shapewear and more.',
     );
+    const ld = inject(StructuredData);
+    ld.set(
+      'breadcrumb',
+      breadcrumbJsonLd(ld.origin, [
+        { name: 'Home', path: '/' },
+        { name: 'All categories', path: '/categories' },
+      ]),
+    );
+    inject(DestroyRef).onDestroy(() => ld.set('breadcrumb', null));
   }
 
   protected name(category: Category): string {

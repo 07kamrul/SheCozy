@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -7,6 +15,8 @@ import { errorMessage, isNotFound } from '../../core/api';
 import { onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
+import { SettingsStore } from '../../core/settings.store';
+import { StructuredData, articleJsonLd, breadcrumbJsonLd } from '../../core/structured-data';
 import { TPipe } from '../../core/t.pipe';
 import { IconComponent } from '../../shared/icon';
 import { ErrorStateComponent } from '../../shared/state-views';
@@ -80,10 +90,33 @@ export class BlogPostPage {
 
   constructor() {
     const seo = inject(Seo);
+    const ld = inject(StructuredData);
+    const brand = inject(SettingsStore).brand;
     effect(() => {
-      if (!this.post.hasValue()) return;
+      if (!this.post.hasValue()) {
+        ld.set('article', null);
+        ld.set('breadcrumb', null);
+        return;
+      }
       const p = this.post.value();
-      seo.set(p.seo_title || p.title, p.seo_description || p.excerpt, p.cover_url);
+      seo.set(p.seo_title || p.title, p.seo_description || p.excerpt, p.cover_url, {
+        type: 'article',
+        imageAlt: p.title,
+        articleMeta: { publishedTime: p.published_at },
+      });
+      ld.set('article', articleJsonLd(ld.origin, p, brand()));
+      ld.set(
+        'breadcrumb',
+        breadcrumbJsonLd(ld.origin, [
+          { name: 'Home', path: '/' },
+          { name: 'Blog', path: '/blog' },
+          { name: p.title, path: `/blog/${p.slug}` },
+        ]),
+      );
+    });
+    inject(DestroyRef).onDestroy(() => {
+      ld.set('article', null);
+      ld.set('breadcrumb', null);
     });
   }
 }

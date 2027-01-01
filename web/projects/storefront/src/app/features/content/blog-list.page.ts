@@ -1,5 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
@@ -9,6 +16,7 @@ import { I18nStore } from '../../core/i18n.store';
 import { PageData, onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
+import { StructuredData, breadcrumbJsonLd } from '../../core/structured-data';
 import { TPipe } from '../../core/t.pipe';
 import { IconComponent } from '../../shared/icon';
 import { PaginationComponent } from '../../shared/pagination';
@@ -171,6 +179,15 @@ export class BlogListPage {
 
   constructor() {
     inject(Seo).set('Blog', 'Bra fit guides, lingerie care and comfort tips from {store}.');
+    const ld = inject(StructuredData);
+    ld.set(
+      'breadcrumb',
+      breadcrumbJsonLd(ld.origin, [
+        { name: 'Home', path: '/' },
+        { name: 'Blog', path: '/blog' },
+      ]),
+    );
+    inject(DestroyRef).onDestroy(() => ld.set('breadcrumb', null));
   }
 
   protected selectCategory(slug: string | null): void {

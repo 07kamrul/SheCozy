@@ -13,7 +13,7 @@ import { I18nStore } from '../../core/i18n.store';
 import { onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
-import { StructuredData, faqJsonLd } from '../../core/structured-data';
+import { StructuredData, breadcrumbJsonLd, faqJsonLd } from '../../core/structured-data';
 import { TPipe } from '../../core/t.pipe';
 import { IconComponent } from '../../shared/icon';
 import { ErrorStateComponent } from '../../shared/state-views';
@@ -84,7 +84,17 @@ export class FaqPage {
       'Answers about sizing, delivery, cash on delivery, discreet packaging and returns at {store}.',
     );
     const ld = inject(StructuredData);
+    ld.set(
+      'breadcrumb',
+      breadcrumbJsonLd(ld.origin, [
+        { name: 'Home', path: '/' },
+        { name: 'FAQ', path: '/faq' },
+      ]),
+    );
     effect(() => ld.set('faq', this.groups().length ? faqJsonLd(this.groups()) : null));
-    inject(DestroyRef).onDestroy(() => ld.set('faq', null));
+    inject(DestroyRef).onDestroy(() => {
+      ld.set('faq', null);
+      ld.set('breadcrumb', null);
+    });
   }
 }

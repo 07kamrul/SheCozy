@@ -20,8 +20,9 @@ import { I18nStore } from '../../core/i18n.store';
 import { MessageKey } from '../../core/i18n/en';
 import { onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
+import { categorySeoDescription } from '../../core/seo-copy';
 import { CatalogService, ProductQuery, SortKey } from '../../core/services';
-import { StructuredData, breadcrumbJsonLd } from '../../core/structured-data';
+import { StructuredData, breadcrumbJsonLd, itemListJsonLd } from '../../core/structured-data';
 import { TPipe } from '../../core/t.pipe';
 import { CategoryArchComponent } from '../../shared/category-arch';
 import { IconComponent } from '../../shared/icon';
@@ -218,7 +219,11 @@ export class CatalogPage {
     const ld = inject(StructuredData);
     effect(() => {
       const c = this.open();
-      this.seo.set(c?.seo_title || this.heading(), c?.seo_description ?? c?.description);
+      const noindex = this.mode() === 'search' || this.filterCount() > 0;
+      const description = c ? categorySeoDescription(c) : null;
+      this.seo.set(c?.seo_title || this.heading(), description, null, {
+        ...(noindex ? { robots: 'noindex, follow' } : {}),
+      });
     });
     effect(() => {
       const path = this.path();
@@ -228,7 +233,25 @@ export class CatalogPage {
         path.length ? breadcrumbJsonLd(ld.origin, [{ name: 'Home', path: '/' }, ...crumbs]) : null,
       );
     });
-    inject(DestroyRef).onDestroy(() => ld.set('category', null));
+    effect(() => {
+      const items = this.products();
+      if (this.mode() === 'search' || !items.length) {
+        ld.set('itemlist', null);
+        return;
+      }
+      ld.set(
+        'itemlist',
+        itemListJsonLd(
+          ld.origin,
+          this.heading(),
+          items.map((p) => ({ name: p.name_en, path: `/product/${p.slug}` })),
+        ),
+      );
+    });
+    inject(DestroyRef).onDestroy(() => {
+      ld.set('category', null);
+      ld.set('itemlist', null);
+    });
   }
 
   protected name(category: Category): string {

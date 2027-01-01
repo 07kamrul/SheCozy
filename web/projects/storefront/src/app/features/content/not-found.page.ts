@@ -24,7 +24,7 @@ import { TPipe } from '../../core/t.pipe';
 })
 export class NotFoundPage {
   constructor() {
-    inject(Seo).set('Page not found');
+    inject(Seo).set('Page not found', null, null, { robots: 'noindex, nofollow' });
     // Return a real 404 status during SSR so search engines don't index soft-404s.
     const response = inject(RESPONSE_INIT, { optional: true });
     if (response) response.status = 404;

@@ -11,6 +11,9 @@ const PRODUCT = {
   slug: 'lace-bra',
   description_html: '<p>Soft lace.</p>',
   review_count: 1,
+  brand: null,
+  attributes: [],
+  variants: [],
   categories: [],
 } as unknown as ProductDetail;
 const REVIEW = {
@@ -57,7 +60,8 @@ describe('ProductTabsComponent', () => {
 
   it('starts with the description', async () => {
     const fixture = await create();
-    expect(openPanel(fixture)).toBe('Soft lace.');
+    expect(openPanel(fixture)).toContain('Soft lace.');
+    expect(openPanel(fixture)).toContain('Product details');
     expect(tab(fixture, 'Description').getAttribute('aria-selected')).toBe('true');
   });
 

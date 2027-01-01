@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
@@ -6,7 +14,9 @@ import { errorMessage, isNotFound } from '../../core/api';
 import { I18nStore } from '../../core/i18n.store';
 import { onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
+import { collectionSeoDescription } from '../../core/seo-copy';
 import { CatalogService } from '../../core/services';
+import { StructuredData, breadcrumbJsonLd, itemListJsonLd } from '../../core/structured-data';
 import { TPipe } from '../../core/t.pipe';
 import { PageHeadComponent } from '../../shared/page-head';
 import { PaginationComponent } from '../../shared/pagination';
@@ -93,7 +103,34 @@ export class CollectionPage {
 
   constructor() {
     const seo = inject(Seo);
-    effect(() => seo.set(this.title()));
+    const ld = inject(StructuredData);
+    effect(() => {
+      const col = this.collection();
+      const title = this.title();
+      seo.set(title, collectionSeoDescription(title), col?.banner_url);
+      ld.set(
+        'breadcrumb',
+        breadcrumbJsonLd(ld.origin, [
+          { name: 'Home', path: '/' },
+          { name: title, path: `/collections/${this.slug()}` },
+        ]),
+      );
+      const products = col?.products ?? [];
+      ld.set(
+        'itemlist',
+        products.length
+          ? itemListJsonLd(
+              ld.origin,
+              title,
+              products.map((p) => ({ name: p.name_en, path: `/product/${p.slug}` })),
+            )
+          : null,
+      );
+    });
+    inject(DestroyRef).onDestroy(() => {
+      ld.set('breadcrumb', null);
+      ld.set('itemlist', null);
+    });
   }
 
   protected goToPage(n: number): void {

@@ -134,6 +134,21 @@ describe('ProductPage', () => {
     expect(response.status).toBe(404);
   });
 
+  const offer = (): Record<string, any> =>
+    JSON.parse(document.getElementById('ld-product')?.textContent ?? '{}').offers;
+
+  it('tells search engines the 3 return days of the shop, and none for panties', async () => {
+    const page = await open();
+    expect(offer()['hasMerchantReturnPolicy'].merchantReturnDays).toBe(3);
+    page.destroy();
+    const panties = { ...LACE, slug: 'panties', name_en: 'Panties' };
+    product = of({ ...PRODUCT, categories: [panties] } as unknown as ProductDetail);
+    await open();
+    expect(offer()['hasMerchantReturnPolicy'].returnPolicyCategory).toContain(
+      'MerchantReturnNotPermitted',
+    );
+  });
+
   it('offers to try again after any other failure', async () => {
     product = throwError(() => new ApiFailure('HTTP_500', 'Something went wrong', 500));
     const page = await open();

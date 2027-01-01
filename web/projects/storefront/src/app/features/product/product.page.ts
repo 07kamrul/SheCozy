@@ -20,12 +20,15 @@ import { errorMessage, isNotFound } from '../../core/api';
 import { Category, CategoryNode, ProductDetail, ProductImage } from '../../core/api.types';
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { categoryPath } from '../../core/category-tree';
+import { DeliveryStore } from '../../core/delivery.store';
 import { I18nStore } from '../../core/i18n.store';
 import { PageContext } from '../../core/page-context';
 import { onceFromServer } from '../../core/page-data';
 import { RecentlyViewedStore } from '../../core/recently-viewed.store';
 import { Seo } from '../../core/seo';
+import { productSeoDescription, productSeoTitle } from '../../core/seo-copy';
 import { CatalogService } from '../../core/services';
+import { SettingsStore } from '../../core/settings.store';
 import {
   StructuredData,
   breadcrumbJsonLd,
@@ -45,6 +48,7 @@ import { ProductGalleryComponent } from './product-gallery';
 import { ProductQaComponent } from './product-qa';
 import { ProductTab, ProductTabsComponent } from './product-tabs';
 import { TopSellingComponent } from './top-selling';
+import { RETURN_WINDOW_DAYS, isReturnable } from './returnable';
 import { Selection, initialSelection, photosFor } from './variant-picker';
 
 const NO_PHOTO: ProductImage = { id: 0, url: PLACEHOLDER_IMAGE, alt: null, color_value_id: null };
@@ -135,6 +139,8 @@ export class ProductPage {
     const analytics = inject(Analytics);
     const structured = inject(StructuredData);
     const recent = inject(RecentlyViewedStore);
+    const brand = inject(SettingsStore).brand;
+    const deliveryDays = inject(DeliveryStore).days;
     effect(() => {
       const p = this.p();
       if (!p) return;
@@ -145,7 +151,11 @@ export class ProductPage {
     });
     effect(() => {
       const p = this.p();
-      structured.set('product', p ? productJsonLd(structured.origin, p) : null);
+      const terms = {
+        returnDays: p && isReturnable(p.categories) ? RETURN_WINDOW_DAYS : null,
+        deliveryDays: deliveryDays(),
+      };
+      structured.set('product', p ? productJsonLd(structured.origin, p, brand(), terms) : null);
       structured.set(
         'breadcrumb',
         p ? breadcrumbJsonLd(structured.origin, productBreadcrumbs(p)) : null,
@@ -153,7 +163,15 @@ export class ProductPage {
       this.pageContext.product.set(p ? { name: p.name_en, path: `/product/${p.slug}` } : null);
       if (!p) return;
       const photo = p.images[0]?.url;
-      seo.set(p.seo_title || p.name_en, p.seo_description || p.short_description, photo);
+      seo.set(productSeoTitle(p), productSeoDescription(p), photo, {
+        type: 'product',
+        imageAlt: p.name_en,
+        productMeta: {
+          price: Number(p.price_min).toFixed(2),
+          currency: 'BDT',
+          availability: p.in_stock ? 'in stock' : 'out of stock',
+        },
+      });
     });
     inject(DestroyRef).onDestroy(() => {
       structured.set('product', null);

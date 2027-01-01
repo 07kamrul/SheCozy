@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { BrandStore, DEFAULT_BRAND } from './brand';
-import { Seo, canonicalPath } from './seo';
+import { Seo, canonicalPath, trimDescription } from './seo';
 
 const meta = (selector: string) => document.head.querySelector(`meta[${selector}]`)?.getAttribute('content');
 
@@ -62,5 +62,37 @@ describe('Seo', () => {
     TestBed.tick();
 
     expect(meta('property="og:image"')).toBe('https://cdn.example.com/a.webp');
+    expect(meta('name="twitter:card"')).toBe('summary_large_image');
+    expect(meta('name="twitter:image"')).toBe('https://cdn.example.com/a.webp');
+    expect(meta('property="og:type"')).toBe('website');
+    expect(meta('name="robots"')).toContain('index, follow');
+  });
+
+  it('sets product OG tags and removes them on subsequent non-product pages', () => {
+    const seo = TestBed.inject(Seo);
+    seo.set('Lace Bra', 'Soft lace bra', '/media/bra.webp', {
+      type: 'product',
+      imageAlt: 'Lace Bra',
+      productMeta: { price: '850.00', currency: 'BDT', availability: 'in stock' },
+    });
+    TestBed.tick();
+
+    expect(meta('property="og:type"')).toBe('product');
+    expect(meta('property="product:price:amount"')).toBe('850.00');
+    expect(meta('property="product:price:currency"')).toBe('BDT');
+    expect(meta('property="product:availability"')).toBe('in stock');
+
+    seo.set('Page not found', null, null, { robots: 'noindex, nofollow' });
+    TestBed.tick();
+
+    expect(meta('name="robots"')).toBe('noindex, nofollow');
+    expect(meta('property="product:price:amount"')).toBeUndefined();
+  });
+
+  it('trims long descriptions at a word boundary around 160 chars', () => {
+    const long = 'Shop comfortable bras and nightwear online in Bangladesh '.repeat(4);
+    const trimmed = trimDescription(long, 160);
+    expect(trimmed.length).toBeLessThanOrEqual(160);
+    expect(trimmed.endsWith('…')).toBe(true);
   });
 });

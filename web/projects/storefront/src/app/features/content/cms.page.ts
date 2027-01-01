@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { errorMessage, isNotFound } from '../../core/api';
@@ -7,6 +15,7 @@ import { I18nStore } from '../../core/i18n.store';
 import { onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
+import { StructuredData, breadcrumbJsonLd } from '../../core/structured-data';
 import { ErrorStateComponent } from '../../shared/state-views';
 import { NotFoundPage } from './not-found.page';
 
@@ -66,10 +75,23 @@ export class CmsPageComponent {
 
   constructor() {
     const seo = inject(Seo);
+    const ld = inject(StructuredData);
     effect(() => {
-      if (!this.page.hasValue()) return;
+      if (!this.page.hasValue()) {
+        ld.set('breadcrumb', null);
+        return;
+      }
       const { title_en, title_bn, seo_description } = this.page.value();
-      seo.set(this.i18n.pick(title_en, title_bn), seo_description);
+      const title = this.i18n.pick(title_en, title_bn);
+      seo.set(title, seo_description);
+      ld.set(
+        'breadcrumb',
+        breadcrumbJsonLd(ld.origin, [
+          { name: 'Home', path: '/' },
+          { name: title, path: `/page/${this.slug()}` },
+        ]),
+      );
     });
+    inject(DestroyRef).onDestroy(() => ld.set('breadcrumb', null));
   }
 }
