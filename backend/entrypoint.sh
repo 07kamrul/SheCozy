@@ -71,9 +71,10 @@ if [ "${SC_CATALOG_SYNC_ON_START:-$SYNC_BY_DEFAULT}" = "true" ]; then
     echo "WARNING: catalog load failed (reason above); starting the API anyway. Retry: sh scripts/catalog_sync.sh"
 fi
 
-# Safely backfill any missing/trivial product descriptions and Bangla titles into existing DB rows on deploy
-# (additive-only: never creates products, never publishes drafts, never overwrites real staff descriptions).
-if [ "${SC_SKIP_MIGRATIONS:-false}" != "true" ] && [ -f "$SCRIPT_DIR/datastored/data/products.json" ]; then
+# Fill in missing descriptions and Bangla titles of imported drafts. These texts were copied from another shop too,
+# so they follow the same switch as the catalog above, and published products are never touched.
+if [ "${SC_CATALOG_SYNC_ON_START:-$SYNC_BY_DEFAULT}" = "true" ] && [ "${SC_SKIP_MIGRATIONS:-false}" != "true" ] &&
+  [ -f "$SCRIPT_DIR/datastored/data/products.json" ]; then
   echo "Backfilling any missing product descriptions into database..."
   if [ "${SC_CATALOG_SYNC_SCRAPE_DESCRIPTIONS:-false}" = "true" ]; then
     "$PYTHON_BIN" -m scripts.backfill_descriptions --scrape-missing --db ||

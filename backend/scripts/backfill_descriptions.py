@@ -143,14 +143,19 @@ async def scrape_missing_from_source(
 async def backfill_database(
     products_json: Path, *, scrape_missing: bool = False, concurrency: int = 4
 ) -> dict[str, int]:
-    """Store missing/trivial descriptions and Bangla titles in PostgreSQL without changing status."""
+    """Store missing/trivial descriptions and Bangla titles of unpublished drafts in PostgreSQL."""
     by_slug = {str(p["slug"])[:200]: p for p in _load_products(products_json) if p.get("slug")}
     updated_desc = 0
     updated_bn = 0
     scraped_live = 0
 
     async with SessionFactory() as db:
-        rows = (await db.execute(select(Product).where(Product.deleted_at.is_(None)))).scalars().all()
+        # Copied text may never reach a published product.
+        rows = (
+            await db.execute(
+                select(Product).where(Product.deleted_at.is_(None), Product.status == "draft")
+            )
+        ).scalars().all()
         needs_live: list[Product] = []
 
         for product in rows:
