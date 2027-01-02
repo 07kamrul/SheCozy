@@ -10,7 +10,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -19,22 +18,26 @@ import { errorMessage } from '../../core/api';
 import { TrackResult } from '../../core/api.types';
 import { focusAfterRender } from '../../core/focus';
 import { OrderStatusPipe, TakaPipe, statusLook } from '../../core/format';
-import { I18nStore } from '../../core/i18n.store';
+import { I18nStore, messageOf } from '../../core/i18n.store';
+import { Message } from '../../core/i18n/message';
+import { LocalDatePipe } from '../../core/local-date';
 import { Seo } from '../../core/seo';
 import { OrderService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
 import { IconComponent } from '../../shared/icon';
 import { OrderItemsComponent } from '../../shared/order-items';
 import { OrderTimelineComponent } from '../../shared/order-timeline';
-import { normalizePhone } from '../checkout/checkout.logic';
+import { ORDER_TEXT } from '../../shared/order.text';
+import { normalizeCode, normalizePhone } from '../checkout/checkout.logic';
+import { TRACK_TEXT } from './track.text';
 
 const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as const;
 
 @Component({
   selector: 'sc-track-page',
   imports: [
-    DatePipe,
     IconComponent,
+    LocalDatePipe,
     OrderItemsComponent,
     OrderStatusPipe,
     OrderTimelineComponent,
@@ -53,12 +56,15 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as 
           <sc-icon name="arrow-left" class="size-4" /> {{ 'track.title' | t }}
         </button>
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h1 #found class="page-title outline-none" tabindex="-1">Order {{ r.code }}</h1>
+          <h1 #found class="page-title outline-none" tabindex="-1">
+            {{ orderText.title | t: { code: r.code } }}
+          </h1>
           <span class="badge" [class]="statusLook(r.status)">{{ r.status | orderStatus }}</span>
         </div>
         <p class="mt-1 text-sm text-muted">
-          Placed {{ r.created_at | date: 'd MMM y' }} · {{ r.grand_total | taka }} · Delivering to
-          {{ r.address_hint }}
+          {{ orderText.placed | t: { date: (r.created_at | localDate) } }} ·
+          {{ r.grand_total | taka }} ·
+          {{ text.deliveringTo | t: { place: i18n.pick(r.address_hint, r.address_hint_bn) } }}
         </p>
 
         @if (stepIndex(r.status) >= 0) {
@@ -119,8 +125,8 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as 
               (input)="phone.set($any($event.target).value)"
             />
           </label>
-          @if (error()) {
-            <p class="field-error text-sm" role="alert">{{ error() }}</p>
+          @if (error(); as problem) {
+            <p class="field-error text-sm" role="alert">{{ problem | t }}</p>
           }
           <button class="btn-primary h-12 w-full" [disabled]="loading()">
             {{ (loading() ? 'track.checking' : 'track.submit') | t }}
@@ -133,9 +139,9 @@ const STEPS = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'] as 
 export class TrackPage {
   private readonly orders = inject(OrderService);
   private readonly router = inject(Router);
-  private readonly i18n = inject(I18nStore);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly i18n = inject(I18nStore);
   private readonly found = viewChild<ElementRef<HTMLElement>>('found');
   private readonly codeField = viewChild<ElementRef<HTMLElement>>('codeField');
 
@@ -144,7 +150,7 @@ export class TrackPage {
   protected readonly orderCode = linkedSignal(() => this.code() ?? '');
   protected readonly phone = signal('');
   protected readonly loading = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<Message | null>(null);
   /** The order that was found. It goes away when the page's address no longer names it. */
   protected readonly result = linkedSignal<string | undefined, TrackResult | null>({
     source: this.code,
@@ -153,11 +159,13 @@ export class TrackPage {
       return order?.code === code ? order : null;
     },
   });
+  protected readonly text = TRACK_TEXT;
+  protected readonly orderText = ORDER_TEXT;
   protected readonly steps = STEPS;
   protected readonly statusLook = statusLook;
 
   constructor() {
-    inject(Seo).set('Track order');
+    inject(Seo).set(messageOf('topbar.track'));
   }
 
   protected stepIndex(status: string): number {
@@ -170,10 +178,10 @@ export class TrackPage {
   }
 
   protected async track(): Promise<void> {
-    const code = this.orderCode().trim().toUpperCase();
+    const code = normalizeCode(this.orderCode()).toUpperCase();
     const phone = normalizePhone(this.phone());
     if (!/^SC\d{6,}$/.test(code) || !phone) {
-      this.error.set(this.i18n.t('track.wrong'));
+      this.error.set(messageOf('track.wrong'));
       return;
     }
     this.error.set(null);

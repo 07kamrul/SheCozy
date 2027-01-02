@@ -18,6 +18,7 @@ from app.core.tasks import task
 from app.modules.notifications.service import notify_order_event
 from app.modules.orders import service as orders
 from app.modules.orders.models import Order, Payment
+from app.modules.orders.notes import NOT_PAID_IN_TIME, paid_via
 from app.modules.orders.schemas import PaymentAction
 from app.modules.payments.providers import InitContext, VerifyResult, provider_for
 
@@ -66,7 +67,7 @@ async def _mark_success(db: AsyncSession, payment: Payment, order: Order, result
     payment.raw_response = {**(payment.raw_response or {}), "verify": result.raw}
     order.payment_status = "paid"
     if order.status == "pending":
-        note = f"Paid via {payment.method}"
+        note = paid_via(payment.method)
         await orders.transition(db, order, "confirmed", "system", None, note, is_note_public=True)
 
 
@@ -135,8 +136,9 @@ async def expire_unpaid() -> None:
             Order.payment_method != "cod", Order.payment_status.in_(("pending", "failed")),
             Order.status == "pending", Order.created_at < cutoff,
         ))).scalars().all()
-        note = "Payment not completed in time"
         for order in stale:
-            await orders.transition(db, order, "cancelled", "system", None, note, is_note_public=True)
+            await orders.transition(
+                db, order, "cancelled", "system", None, NOT_PAID_IN_TIME, is_note_public=True
+            )
         await db.commit()
         log.info("expired_unpaid_orders", count=len(stale))

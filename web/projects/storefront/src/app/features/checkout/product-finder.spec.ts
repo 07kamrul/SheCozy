@@ -1,12 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
+import { I18nStore } from '../../core/i18n.store';
 import { CatalogService } from '../../core/services';
 import { Toasts } from '../../core/toasts';
 import { ImageSearchStore } from '../../shared/image-search/image-search.store';
+import { wordsOf } from '../../testing/words-of';
 import { FoundProduct, ProductFinderComponent } from './product-finder';
 
-const hit = { slug: 'bra', name: 'Lace Bra', image_url: null, price: '650.00' };
+const hit = {
+  slug: 'bra',
+  name: 'Lace Bra',
+  name_bn: 'লেইস ব্রা',
+  image_url: null,
+  price: '650.00',
+};
 const product = {
   slug: 'bra',
   name_en: 'Lace Bra',
@@ -99,14 +107,25 @@ describe('ProductFinderComponent', () => {
       expect(root.textContent).toContain('Lace Bra');
     });
 
+    it('names what it found in Bangla, and says so when that is nothing', async () => {
+      vi.stubGlobal('createImageBitmap', async () => ({ width: 8, height: 6, close: vi.fn() }));
+      TestBed.inject(I18nStore).set('bn');
+      const photo = new File(['photo'], 'bra.jpg', { type: 'image/jpeg' });
+
+      const root = await upload(photo);
+      expect(wordsOf(root.querySelector('li'))).toBe('লেইস ব্রা ৳৬৫০ + যোগ করুন');
+
+      search.mockResolvedValueOnce([]);
+      await upload(photo);
+      expect(TestBed.inject(Toasts).items().at(-1)?.text).toBe('এই ছবির মতো কোনো পণ্য পাওয়া যায়নি।');
+    });
+
     it('says so when the file is not a photo that the browser can read', async () => {
       vi.stubGlobal('createImageBitmap', () => Promise.reject(new Error('InvalidStateError')));
-      const error = vi.spyOn(TestBed.inject(Toasts), 'error');
-
       await upload(new File(['text'], 'list.jpg', { type: 'image/jpeg' }));
 
       expect(search).not.toHaveBeenCalled();
-      expect(error).toHaveBeenCalledWith(
+      expect(TestBed.inject(Toasts).items().at(-1)?.text).toBe(
         'We could not read that photo. Please try a different one.',
       );
     });

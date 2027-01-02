@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { I18nStore, Locale, translate } from './i18n.store';
 import {
   facebookShareLink,
   messengerLink,
@@ -57,9 +58,19 @@ describe('facebookShareLink', () => {
 });
 
 describe('productInquiryText', () => {
+  const words = (locale: Locale): Pick<I18nStore, 't'> => ({
+    t: (text, params) => translate(locale, text, params),
+  });
+
   it('mentions the product and its url', () => {
-    expect(productInquiryText('Soft Bra', 'https://x.com/p')).toBe(
+    expect(productInquiryText(words('en'), 'Soft Bra', 'https://x.com/p')).toBe(
       "Hi, I'm interested in Soft Bra https://x.com/p",
+    );
+  });
+
+  it('is in Bangla for a shopper who reads Bangla', () => {
+    expect(productInquiryText(words('bn'), 'সফট ব্রা', 'https://x.com/p')).toBe(
+      'আসসালামু আলাইকুম, আমি এই পণ্যটি সম্পর্কে জানতে চাই: সফট ব্রা https://x.com/p',
     );
   });
 });

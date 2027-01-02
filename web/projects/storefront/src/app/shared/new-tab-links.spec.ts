@@ -19,8 +19,9 @@ function newTabLinks(app: string): readonly string[] {
     );
 }
 
+// Reads the whole source tree, which takes long on a slow disk.
 describe.each(['storefront', 'admin'])('links that open a new tab in the %s', (app) => {
-  it('tell the other site nothing about this one', () => {
+  it('tell the other site nothing about this one', { timeout: 30_000 }, () => {
     const links = newTabLinks(app);
 
     expect(links.length).toBeGreaterThan(0);

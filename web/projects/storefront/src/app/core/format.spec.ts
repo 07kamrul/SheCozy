@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
 
-import { ORDER_STATUS_LABELS, formatTaka, paymentLabel, statusLook } from './format';
+import { NamedPipe, ORDER_STATUS, OrderStatusPipe, formatTaka, statusLook } from './format';
+import { I18nStore } from './i18n.store';
 
 describe('statusLook', () => {
   it('has fitting colours for every status', () => {
-    const looks = Object.keys(ORDER_STATUS_LABELS).map((status) => [status, statusLook(status)]);
+    const looks = Object.keys(ORDER_STATUS).map((status) => [status, statusLook(status)]);
     expect(Object.fromEntries(looks)).toEqual({
       pending: 'bg-warning-soft text-warning',
       payment_pending: 'bg-warning-soft text-warning',
@@ -35,9 +37,36 @@ describe('formatTaka', () => {
   });
 });
 
-describe('paymentLabel', () => {
-  it('names the usual ways to pay and keeps an unknown one as it is', () => {
-    expect(paymentLabel('cod')).toBe('Cash on delivery');
-    expect(paymentLabel('nagad')).toBe('nagad');
+describe('OrderStatusPipe', () => {
+  let status: OrderStatusPipe;
+
+  beforeEach(() => (status = TestBed.runInInjectionContext(() => new OrderStatusPipe())));
+
+  it('follows the language of the shopper', () => {
+    expect(status.transform('shipped')).toBe('On the way');
+    TestBed.inject(I18nStore).set('bn');
+    expect(status.transform('shipped')).toBe('ডেলিভারির পথে');
+  });
+
+  it('shows a status that is not known yet as it is', () => {
+    expect(status.transform('lost')).toBe('lost');
+  });
+});
+
+describe('NamedPipe', () => {
+  const PARCEL = { in_transit: { en: 'In transit', bn: 'পথে আছে' } };
+  let named: NamedPipe;
+
+  beforeEach(() => (named = TestBed.runInInjectionContext(() => new NamedPipe())));
+
+  it('gives the words for a value of the API in the language of the shopper', () => {
+    expect(named.transform('in_transit', PARCEL)).toBe('In transit');
+    TestBed.inject(I18nStore).set('bn');
+    expect(named.transform('in_transit', PARCEL)).toBe('পথে আছে');
+  });
+
+  it('makes a value readable that has no words yet', () => {
+    expect(named.transform('awaiting_pickup', PARCEL)).toBe('Awaiting pickup');
+    expect(named.transform('', PARCEL)).toBe('');
   });
 });

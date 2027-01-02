@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 
 import { ProductCard } from '../core/api.types';
 import { COMPARE_KEY } from '../core/compare.store';
+import { I18nStore } from '../core/i18n.store';
 import { DEFAULT_SETTINGS, SettingsStore } from '../core/settings.store';
 import { WishlistStore } from '../core/wishlist.store';
 import { ProductCardComponent } from './product-card';
@@ -121,6 +122,21 @@ describe('ProductCardComponent', () => {
     expect(card.textContent).toContain('650');
     expect(card.textContent).toContain('Cotton Bra');
     expect(card.textContent).toContain('4.6');
+  });
+
+  it('writes the name, the discount and the rating in Bangla', () => {
+    TestBed.inject(I18nStore).set('bn');
+    const card = element(
+      create({
+        compare_at_price: '800.00',
+        discount_percent: 19,
+        avg_rating: '4.6',
+        review_count: 2,
+      }),
+    );
+    expect(card.textContent).toContain('কটন ব্রা');
+    expect(card.textContent).toContain('-১৯%');
+    expect(card.textContent).toContain('৪.৬');
   });
 
   it('says when a product is sold out and offers no cart button', () => {

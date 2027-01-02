@@ -80,7 +80,8 @@ backend/
   ```json
   { "success": true, "data": { ... }, "error": null, "meta": { "page": 1, "limit": 24, "total": 312 } }
   ```
-  Errors: `{ "success": false, "data": null, "error": { "code": "OUT_OF_STOCK", "message": "…", "details": {...} } }`
+  Errors: `{ "success": false, "data": null, "error": { "code": "OUT_OF_STOCK", "message": "…", "message_bn": "…", "details": {...} } }`
+- **Languages:** a text that customers read comes twice, in English (`name_en`, `title`, `message`) and in Bangla (`name_bn`, `title_bn`, `message_bn`). The Bangla one is null when nobody wrote it, and the client then shows the English one. The client chooses; `Accept-Language` is not read, so cached responses serve both languages. Error texts are in `app/core/error_texts.py`.
 - **HTTP codes:** 200/201/204, 400 validation, 401, 403, 404, 409 conflict (stock, duplicate), 422 (Pydantic), 429, 5xx.
 - **Pagination:** `?page=&limit=` (max 100) for admin; cursor-based for infinite scroll in the app.
 - **Filtering:** `?filter[status]=confirmed&sort=-created_at`.

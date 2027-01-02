@@ -10,9 +10,11 @@ import { Toasts } from '../../core/toasts';
 import {
   isSafePaymentUrl,
   newIdempotencyKey,
+  normalizeCode,
   placedOrderIn,
   placedOrderPage,
 } from './checkout.logic';
+import { CHECKOUT_TEXT } from './checkout.text';
 
 /** What the shopper filled in. Without `items` the order takes what is in the bag. */
 export type OrderDraft = Omit<PlaceOrderInput, 'otp_token'>;
@@ -65,9 +67,9 @@ export class OrderPlacement {
 
   /** Checks the code that was typed in, then places the order. */
   async verifyAndPlace(draft: OrderDraft): Promise<void> {
-    const code = this.otpCode().trim();
+    const code = normalizeCode(this.otpCode());
     if (!CODE_PATTERN.test(code)) {
-      this.toasts.error('Enter the code we sent by SMS.');
+      this.toasts.error(CHECKOUT_TEXT.needsCode);
       return;
     }
     await this.run(async () => {
@@ -94,7 +96,7 @@ export class OrderPlacement {
     const sent = await firstValueFrom(this.auth.requestOtp(phone, 'checkout'));
     this.otpDebug.set(sent.debug_code);
     this.otpStep.set(true);
-    this.toasts.success('We sent a verification code to your phone.');
+    this.toasts.success(CHECKOUT_TEXT.codeSent);
   }
 
   private async place(draft: OrderDraft): Promise<void> {
@@ -121,7 +123,7 @@ export class OrderPlacement {
       await this.sendCode(draft.customer.phone);
       return;
     }
-    this.toasts.error(refusal.message);
+    this.toasts.error(errorMessage(refusal));
     const saved = placedOrderIn(refusal);
     if (!saved) return;
     if (saved.status === 'cancelled') {

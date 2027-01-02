@@ -1,15 +1,10 @@
+import { normalizeDigits } from '../core/i18n/message';
+
 export interface ParsedOrderDetails {
   name: string | null;
   phone: string | null;
   address: string | null;
   zoneHint: 'inside_dhaka' | 'outside_dhaka' | null;
-}
-
-const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
-
-/** Convert Bangla numerals (০-৯) to ASCII digits (0-9). */
-export function normalizeDigits(text: string): string {
-  return text.replace(/[০-৯]/g, (ch) => String(BN_DIGITS.indexOf(ch)));
 }
 
 const BD_PHONE_RE = /(?:\+?880|0)?[\s-]*1[3-9](?:[\s-]*\d){8}\b/;
@@ -97,7 +92,8 @@ const OUTSIDE_DHAKA_KEYWORDS = [
 ];
 
 function detectZone(text: string): 'inside_dhaka' | 'outside_dhaka' | null {
-  const lower = text.toLowerCase();
+  // Some Bangla letters can be stored in two ways. The names above are in the usual one.
+  const lower = text.normalize().toLowerCase();
   if (OUTSIDE_DHAKA_KEYWORDS.some((kw) => lower.includes(kw))) return 'outside_dhaka';
   if (INSIDE_DHAKA_KEYWORDS.some((kw) => lower.includes(kw))) return 'inside_dhaka';
   return null;
@@ -113,14 +109,15 @@ function stripLabel(line: string, pattern: RegExp): string {
  * single-line comma-separated format ("Sumaiya Akter, 01711223344, House 10, Uttara, Dhaka").
  */
 export function parseOrderText(raw: string): ParsedOrderDetails {
-  const cleaned = normalizeDigits(raw).trim();
+  const cleaned = raw.trim();
   if (!cleaned) {
     return { name: null, phone: null, address: null, zoneHint: null };
   }
 
   let phone: string | null = null;
   let withoutPhone = cleaned;
-  const phoneMatch = cleaned.match(BD_PHONE_RE);
+  // Every digit takes one place in both scripts, so the number found here is at the same place in the text.
+  const phoneMatch = normalizeDigits(cleaned).match(BD_PHONE_RE);
   if (phoneMatch) {
     const digits = phoneMatch[0].replace(/\D/g, '');
     if (digits.startsWith('880') && digits.length === 13) {
@@ -147,7 +144,8 @@ export function parseOrderText(raw: string): ParsedOrderDetails {
   const remaining: string[] = [];
 
   const NAME_LABEL = /^(?:name|full\s*name|customer|নাম)\s*[:：-]\s*/i;
-  const PHONE_LABEL = /^(?:phone|mobile|cell|number|contact|মোবাইল|ফোন|নাম্বার)\s*[:：-]?\s*$/i;
+  const PHONE_LABEL =
+    /^(?:(?:phone|mobile|cell|contact|number|no|মোবাইল|ফোন|নম্বর|নাম্বার|নং)[\s.]*)+[:：-]?\s*$/i;
   const ADDR_LABEL = /^(?:address|full\s*address|delivery\s*address|location|ঠিকানা)\s*[:：-]\s*/i;
 
   for (const line of lines) {

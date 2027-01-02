@@ -1,5 +1,5 @@
 <a routerLink="/account/orders" class="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-brand-500 hover:underline">
-  <sc-icon name="arrow-left" class="size-4" /> All orders</a>
+  <sc-icon name="arrow-left" class="size-4" /> {{ text.back | t }}</a>
 
 @if (order.error()) {
   <sc-error class="mt-4 block" [message]="errorText()" (retry)="order.reload()" />
@@ -8,75 +8,74 @@
 } @else {
   @let ord = o()!;
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <h1 #orderTitle class="page-title outline-none" tabindex="-1">Order {{ ord.code }}</h1>
+    <h1 #orderTitle class="page-title outline-none" tabindex="-1">{{ orderText.title | t: { code: ord.code } }}</h1>
     <span class="badge" [class]="statusLook(ord.status)">{{ ord.status | orderStatus }}</span>
   </div>
-  <p class="mt-1 text-sm text-muted">Placed {{ ord.created_at | date: 'd MMM y, h:mm a' }}</p>
+  <p class="mt-1 text-sm text-muted">{{ orderText.placed | t: { date: (ord.created_at | localDate: 'time') } }}</p>
 
   <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
     <div class="min-w-0 space-y-6">
     @switch (panel()) {
       @case ('cancel') {
         <form class="card space-y-4 border-brand-500 p-5 sm:p-6" (submit)="$event.preventDefault(); cancel()">
-          <h2 #formTitle class="card-title outline-none" tabindex="-1">Cancel this order?</h2>
-          <label class="block"><span class="label">Reason</span>
-            <input class="input" maxlength="255" placeholder="e.g. ordered the wrong size" [value]="cancelReason()" (input)="cancelReason.set($any($event.target).value)" /></label>
+          <h2 #formTitle class="card-title outline-none" tabindex="-1">{{ text.cancelTitle | t }}</h2>
+          <label class="block"><span class="label">{{ text.reason | t }}</span>
+            <input class="input" maxlength="255" [placeholder]="text.cancelExample | t" [value]="cancelReason()" (input)="cancelReason.set($any($event.target).value)" /></label>
           <div class="flex gap-2">
-            <button class="btn-primary" [disabled]="busy()">Confirm cancellation</button>
-            <button type="button" class="btn-quiet" (click)="close('cancel')">Keep order</button>
+            <button class="btn-primary" [disabled]="busy()">{{ text.confirmCancel | t }}</button>
+            <button type="button" class="btn-quiet" (click)="close('cancel')">{{ text.keep | t }}</button>
           </div>
         </form>
       }
       @case ('return') {
         <form class="card space-y-4 border-brand-500 p-5 sm:p-6" (submit)="$event.preventDefault(); submitReturn()">
-          <h2 #formTitle class="card-title outline-none" tabindex="-1">Return or exchange</h2>
-          <p class="text-xs text-muted">Requests are accepted within 3 days of delivery. Panties can't be returned for hygiene reasons.</p>
+          <h2 #formTitle class="card-title outline-none" tabindex="-1">{{ text.returnTitle | t }}</h2>
+          <p class="text-xs text-muted">{{ text.returnRules | t }}</p>
           <div class="grid gap-3 sm:grid-cols-2">
-            <label class="block"><span class="label">I want a</span>
+            <label class="block"><span class="label">{{ text.want | t }}</span>
               <select class="input" (change)="returnType.set($any($event.target).value)">
-                <option value="exchange" [selected]="returnType() === 'exchange'">Exchange (different size)</option>
-                <option value="return" [selected]="returnType() === 'return'">Refund</option>
+                <option value="exchange" [selected]="returnType() === 'exchange'">{{ text.exchange | t }}</option>
+                <option value="return" [selected]="returnType() === 'return'">{{ text.refund | t }}</option>
               </select></label>
-            <label class="block"><span class="label">Reason</span>
+            <label class="block"><span class="label">{{ text.reason | t }}</span>
               <select class="input" (change)="returnReason.set($any($event.target).value)">
-                <option value="wrong_size" [selected]="returnReason() === 'wrong_size'">Wrong size</option>
-                <option value="damaged" [selected]="returnReason() === 'damaged'">Damaged / defective</option>
-                <option value="wrong_item" [selected]="returnReason() === 'wrong_item'">Received wrong item</option>
-                <option value="other" [selected]="returnReason() === 'other'">Other</option>
+                @for (reason of reasonValues; track reason) {
+                  <option [value]="reason" [selected]="returnReason() === reason">{{ reason | named: reasons }}</option>
+                }
               </select></label>
           </div>
           <ul class="divide-y divide-line text-sm">
             @for (item of ord.items; track item.id) {
               <li class="flex items-center justify-between gap-3 py-2">
-                <span class="min-w-0">{{ item.product_name }} @if (item.variant_label) { <span class="text-muted">({{ item.variant_label }})</span> }</span>
-                <label class="flex shrink-0 items-center gap-1">Qty
+                <span class="min-w-0">{{ nameOf(item) }} @if (item.variant_label) { <span class="text-muted">({{ i18n.pick(item.variant_label, item.variant_label_bn) }})</span> }</span>
+                <label class="flex shrink-0 items-center gap-1">{{ 'product.qty' | t }}
                   <input class="input w-16" type="number" min="0" [max]="item.qty" [value]="returnQty()[item.id] ?? 0"
                          (input)="setReturnQty(item.id, $any($event.target).value, item.qty)" /></label>
               </li>
             }
           </ul>
-          <label class="block"><span class="label">Details (optional)</span>
+          <label class="block"><span class="label">{{ text.returnDetails | t }}</span>
             <textarea class="input" maxlength="1000" [value]="returnNote()" (input)="returnNote.set($any($event.target).value)"></textarea></label>
           <div class="flex gap-2">
-            <button class="btn-primary" [disabled]="busy()">Submit request</button>
-            <button type="button" class="btn-quiet" (click)="close('return')">Close</button>
+            <button class="btn-primary" [disabled]="busy()">{{ text.submitReturn | t }}</button>
+            <button type="button" class="btn-quiet" (click)="close('return')">{{ 'common.close' | t }}</button>
           </div>
         </form>
       }
       @case ('review') {
         @if (reviewItem(); as item) {
           <form class="card space-y-4 border-brand-500 p-5 sm:p-6" (submit)="$event.preventDefault(); submitReview()">
-            <h2 #formTitle class="card-title outline-none" tabindex="-1">Review {{ item.product_name }}</h2>
-            <div class="flex gap-1" role="radiogroup" aria-label="Rating">
+            <h2 #formTitle class="card-title outline-none" tabindex="-1">{{ text.reviewTitle | t: { name: nameOf(item) } }}</h2>
+            <div class="flex gap-1" role="radiogroup" [attr.aria-label]="text.rating | t">
               @for (star of [1, 2, 3, 4, 5]; track star) {
                 <button type="button" class="p-1.5" [class]="star <= rating() ? 'text-brand-400' : 'text-gray-400'"
-                        [attr.aria-label]="star + ' stars'" [attr.aria-checked]="star === rating()" role="radio" (click)="rating.set(star)"><sc-icon name="star" [filled]="star <= rating()" class="size-7" /></button>
+                        [attr.aria-label]="text.stars | t: { count: star }" [attr.aria-checked]="star === rating()" role="radio" (click)="rating.set(star)"><sc-icon name="star" [filled]="star <= rating()" class="size-7" /></button>
               }
             </div>
-            <textarea class="input min-h-24" maxlength="3000" placeholder="How was the fit, fabric and comfort?" [value]="reviewBody()" (input)="reviewBody.set($any($event.target).value)"></textarea>
+            <textarea class="input min-h-24" maxlength="3000" [placeholder]="text.reviewExample | t" [value]="reviewBody()" (input)="reviewBody.set($any($event.target).value)"></textarea>
             <div class="flex gap-2">
-              <button class="btn-primary" [disabled]="busy()">Submit review</button>
-              <button type="button" class="btn-quiet" (click)="close('review')">Close</button>
+              <button class="btn-primary" [disabled]="busy()">{{ text.submitReview | t }}</button>
+              <button type="button" class="btn-quiet" (click)="close('review')">{{ 'common.close' | t }}</button>
             </div>
           </form>
         }
@@ -84,7 +83,7 @@
     }
 
       <section class="card p-5 sm:p-6">
-        <h2 class="card-title mb-4">Items in this order</h2>
+        <h2 class="card-title mb-4">{{ 'track.items' | t }}</h2>
         <sc-order-items [items]="ord.items" />
       </section>
 
@@ -92,12 +91,12 @@
 
       @if (reviewable() && panel() === 'none') {
         <section class="card p-5 sm:p-6">
-          <h2 class="card-title mb-2">Rate your items</h2>
+          <h2 class="card-title mb-2">{{ text.reviewPrompt | t }}</h2>
           <ul class="divide-y divide-line text-sm">
             @for (item of ord.items; track item.id) {
               <li class="flex items-center justify-between gap-3">
-                <span class="min-w-0 truncate">{{ item.product_name }}</span>
-                <button #reviewButton class="min-h-11 shrink-0 font-bold text-brand-500 underline underline-offset-4" (click)="openReview(item)">Write a review</button>
+                <span class="min-w-0 truncate">{{ nameOf(item) }}</span>
+                <button #reviewButton class="min-h-11 shrink-0 font-bold text-brand-500 underline underline-offset-4" (click)="openReview(item)">{{ text.writeReview | t }}</button>
               </li>
             }
           </ul>
@@ -107,19 +106,19 @@
 
     <aside class="space-y-4">
       <section class="card p-5">
-        <h2 class="card-title mb-3">Payment summary</h2>
+        <h2 class="card-title mb-3">{{ text.paymentSummary | t }}</h2>
         <sc-order-totals [totals]="ord" />
-        <p class="mt-3 text-xs text-muted">{{ paymentLabel(ord.payment_method) }} · <span class="capitalize">{{ ord.payment_status.replaceAll('_', ' ') }}</span></p>
+        <p class="mt-3 text-xs text-muted">{{ ord.payment_method | paymentMethod }} · {{ ord.payment_status | named: paymentStatus }}</p>
       </section>
       <section class="card p-5 text-sm">
-        <h2 class="card-title mb-2">Delivery address</h2>
+        <h2 class="card-title mb-2">{{ 'checkout.delivery' | t }}</h2>
         <p>{{ ord.customer_name }}</p>
-        <p class="text-muted">{{ ord.address_text }}</p>
+        <p class="text-muted">{{ i18n.pick(ord.address_text, ord.address_text_bn) }}</p>
         <p class="text-muted">{{ ord.phone }}</p>
       </section>
-      @if (returnable()) { <button #returnButton class="btn-primary w-full" (click)="open('return')">Request return or exchange</button> }
-      <button class="btn-outline w-full" [disabled]="cart.busy()" (click)="reorder()">Reorder items</button>
-      @if (cancellable()) { <button #cancelButton class="btn-quiet w-full" (click)="open('cancel')">Cancel order</button> }
+      @if (returnable()) { <button #returnButton class="btn-primary w-full" (click)="open('return')">{{ text.askReturn | t }}</button> }
+      <button class="btn-outline w-full" [disabled]="cart.busy()" (click)="reorder()">{{ text.reorder | t }}</button>
+      @if (cancellable()) { <button #cancelButton class="btn-quiet w-full" (click)="open('cancel')">{{ text.cancel | t }}</button> }
     </aside>
   </div>
 }

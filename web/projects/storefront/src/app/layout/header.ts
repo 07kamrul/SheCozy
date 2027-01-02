@@ -8,6 +8,7 @@ import { AuthStore } from '../core/auth.store';
 import { telLink } from '../core/brand';
 import { CartStore } from '../core/cart.store';
 import { CompareStore } from '../core/compare.store';
+import { NumPipe } from '../core/format';
 import { I18nStore } from '../core/i18n.store';
 import { CatalogService } from '../core/services';
 import { SettingsStore } from '../core/settings.store';
@@ -39,6 +40,7 @@ import { StoreLogoComponent } from './store-logo';
     MenuDrawerComponent,
     MiniCartComponent,
     NotificationBellComponent,
+    NumPipe,
     RouterLink,
     SearchBoxComponent,
     StoreLogoComponent,
@@ -47,7 +49,7 @@ import { StoreLogoComponent } from './store-logo';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Top Utility Strip -->
-    <div class="border-b border-line/50 bg-brand-50/90">
+    <div class="hidden border-b border-line/50 bg-brand-50/90 lg:block">
       <div class="container-sc flex min-h-[34px] items-center justify-between gap-3 py-1">
         <div class="flex items-center gap-3">
           <sc-language-toggle compact />
@@ -57,7 +59,7 @@ import { StoreLogoComponent } from './store-logo';
             <sc-icon name="package" class="size-3.5 text-brand-400" />
             <span>{{
               i18n.locale() === 'bn'
-                ? '১০০% গোপনীয় প্লেইন-বক্স ডেলিভারি'
+                ? '১০০% গোপনীয় সাধারণ বাক্সে ডেলিভারি'
                 : '100% Discreet Plain-Box Delivery'
             }}</span>
           </span>
@@ -90,7 +92,7 @@ import { StoreLogoComponent } from './store-logo';
             <span>{{ 'header.wishlist' | t }}</span>
             <span
               class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-100 px-1 text-[10px] font-bold text-brand-500 tabular-nums"
-              >{{ wishlist.ids().size }}</span
+              >{{ wishlist.ids().size | num }}</span
             >
           </a>
 
@@ -104,7 +106,7 @@ import { StoreLogoComponent } from './store-logo';
               <span>{{ 'nav.cart' | t }}</span>
               <span
                 class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white tabular-nums"
-                >{{ cart.count() }}</span
+                >{{ cart.count() | num }}</span
               >
             </a>
             <sc-mini-cart />
@@ -143,12 +145,10 @@ import { StoreLogoComponent } from './store-logo';
       class="sticky top-0 z-40 border-b border-line/60 bg-white/92 shadow-[0_4px_24px_-12px_rgba(42,22,31,0.12)] backdrop-blur-md"
     >
       <!-- Desktop unified bar -->
-      <div
-        class="container-sc hidden min-h-[72px] flex-wrap items-center gap-x-4 gap-y-2 py-2.5 lg:flex xl:flex-nowrap"
-      >
+      <div class="container-sc hidden flex-wrap items-center gap-x-5 pt-3 pb-1 lg:flex">
         <a routerLink="/" class="shrink-0"><sc-store-logo /></a>
 
-        <sc-search-box class="w-[248px] shrink-0 xl:w-[300px]" />
+        <sc-search-box class="mx-auto w-full max-w-xl min-w-0 flex-1" />
 
         <a
           routerLink="/one-click-order"
@@ -156,13 +156,8 @@ import { StoreLogoComponent } from './store-logo';
         >
           <sc-icon name="zap" class="size-3.5 text-champagne-soft" />
           <span class="flex items-baseline gap-0.5 leading-none">
-            @if (i18n.locale() === 'bn') {
-              <span class="text-[1.25em] font-bold leading-none">১</span>
-              <span>ক্লিকেই অর্ডার</span>
-            } @else {
-              <span class="text-[1.2em] font-bold leading-none">1</span>
-              <span>-Click Order</span>
-            }
+            <span class="text-[1.2em] font-bold leading-none">{{ oneClick().digit }}</span>
+            <span>{{ oneClick().rest }}</span>
           </span>
         </a>
 
@@ -174,7 +169,7 @@ import { StoreLogoComponent } from './store-logo';
           <span>{{ 'header.blog' | t }}</span>
         </a>
 
-        <sc-category-nav class="min-w-0 flex-1" [categories]="categories()" />
+        <sc-category-nav class="mt-2 min-w-0 basis-full" [categories]="categories()" />
       </div>
 
       <!-- Mobile compact bar -->
@@ -221,33 +216,35 @@ import { StoreLogoComponent } from './store-logo';
           <sc-search-box />
         </div>
       }
-
-      <!-- Mobile horizontal category bar -->
-      <nav
-        class="no-scrollbar flex items-center gap-2 overflow-x-auto border-t border-line/45 bg-white/95 px-3 py-2 lg:hidden"
-        [attr.aria-label]="'header.shortcuts' | t"
-      >
-        <a
-          routerLink="/one-click-order"
-          class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-brand-500 px-3.5 text-[11.5px] font-semibold text-white shadow-sm"
-        >
-          <sc-icon name="zap" class="size-3.5 text-champagne-soft" />{{ 'header.oneClickOrder' | t }}
-        </a>
-        <a
-          routerLink="/blog"
-          class="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-line/80 bg-brand-50 px-3 text-[11.5px] font-semibold text-plum"
-        >
-          <sc-icon name="book-open" class="size-3.5 text-brand-400" />{{ 'header.blog' | t }}
-        </a>
-        @for (category of categories(); track category.id) {
-          <a
-            [routerLink]="['/category', category.slug]"
-            class="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-line/65 bg-white px-3.5 text-[11.5px] font-semibold text-ink transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-500"
-            >{{ i18n.pick(category.name_en, category.name_bn) }}</a
-          >
-        }
-      </nav>
     </header>
+
+    <!-- Categories of phones. Outside the sticky bar, so that they leave the screen as the page is read. -->
+    <nav
+      data-testid="phone-categories"
+      class="no-scrollbar flex items-center gap-2 overflow-x-auto border-b border-line/45 bg-white px-3 py-2 lg:hidden"
+      [attr.aria-label]="'header.shortcuts' | t"
+    >
+      <a
+        routerLink="/one-click-order"
+        class="inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center gap-1 rounded-full bg-brand-500 px-3.5 text-[11.5px] font-semibold text-white shadow-sm"
+      >
+        <sc-icon name="zap" class="size-3.5 text-champagne-soft" />{{ 'header.oneClickOrder' | t }}
+      </a>
+      <sc-language-toggle compact class="shrink-0" />
+      <a
+        routerLink="/blog"
+        class="inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center gap-1 rounded-full border border-line/80 bg-brand-50 px-3 text-[11.5px] font-semibold text-plum"
+      >
+        <sc-icon name="book-open" class="size-3.5 text-brand-400" />{{ 'header.blog' | t }}
+      </a>
+      @for (category of categories(); track category.id) {
+        <a
+          [routerLink]="['/category', category.slug]"
+          class="inline-flex h-9 pointer-coarse:h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-line/65 bg-white px-3.5 text-[11.5px] font-semibold text-ink transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-500"
+          >{{ i18n.pick(category.name_en, category.name_bn) }}</a
+        >
+      }
+    </nav>
 
     @defer (when menuOpen(); prefetch on idle) {
       @if (menuOpen()) {
@@ -278,6 +275,11 @@ export class HeaderComponent {
   protected readonly imageSearchEnabled = computed(
     () => this.store.settings().features.image_search,
   );
+  /** "1-Click Order" without its number, which is set larger. */
+  protected readonly oneClick = computed(() => {
+    const name = this.i18n.t('header.oneClickOrder');
+    return { digit: name.charAt(0), rest: name.slice(1) };
+  });
   protected readonly menuOpen = signal(false);
   protected readonly mobileSearchOpen = signal(false);
   protected readonly accountLabel = computed(() =>

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
 
 import { PaymentMethod } from '../../core/api.types';
+import { I18nStore } from '../../core/i18n.store';
 import { PaymentMethodStore } from '../../core/payment-methods';
 import { PAYMENT_OPTIONS } from './checkout.logic';
 
@@ -20,7 +21,11 @@ export function choiceBox(isChosen: boolean): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div class="space-y-2" role="radiogroup" aria-label="Payment method">
+    <div
+      class="space-y-2"
+      role="radiogroup"
+      [attr.aria-label]="i18n.pick('Payment method', 'পেমেন্ট পদ্ধতি')"
+    >
       @for (option of options(); track option.value) {
         <label [class]="box(method() === option.value)">
           <input
@@ -32,8 +37,8 @@ export function choiceBox(isChosen: boolean): string {
             (change)="method.set(option.value)"
           />
           <span>
-            <b class="block">{{ option.label }}</b>
-            <span class="text-xs text-muted">{{ option.hint }}</span>
+            <b class="block">{{ i18n.pick(option.label, option.labelBn) }}</b>
+            <span class="text-xs text-muted">{{ i18n.pick(option.hint, option.hintBn) }}</span>
           </span>
         </label>
       }
@@ -42,6 +47,7 @@ export function choiceBox(isChosen: boolean): string {
 })
 export class PaymentOptionsComponent {
   private readonly store = inject(PaymentMethodStore);
+  protected readonly i18n = inject(I18nStore);
 
   readonly method = model.required<PaymentMethod>();
   protected readonly options = computed(() =>

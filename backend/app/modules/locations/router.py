@@ -6,14 +6,13 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from app.core.cache import cache
 from app.core.crud import crud_router
 from app.core.deps import DbSession
 from app.core.responses import ApiResponse, Schema, ok
+from app.modules.locations.caching import cached_places
 from app.modules.locations.models import OTHER_AREA, Area, District, Division, ShippingZone
 
 router = APIRouter(prefix="/locations", tags=["locations"])
-LOCATION_TTL = 3600
 
 
 class PlaceOut(Schema):
@@ -56,22 +55,13 @@ class ZoneUpdate(BaseModel):
     est_days_max: int | None = None
 
 
-async def _cached(key: str, loader) -> list[dict]:  # type: ignore[no-untyped-def]
-    hit = await cache.get(key)
-    if hit is not None:
-        return hit
-    data = await loader()
-    await cache.set(key, data, LOCATION_TTL)
-    return data
-
-
 @router.get("/divisions", response_model=ApiResponse[list[PlaceOut]])
 async def divisions(db: DbSession) -> dict:
     async def load() -> list[dict]:
         rows = (await db.execute(select(Division).order_by(Division.name_en))).scalars()
         return [PlaceOut.model_validate(r).model_dump() for r in rows]
 
-    return ok(await _cached("loc:div", load))
+    return ok(await cached_places("div", load))
 
 
 @router.get("/districts", response_model=ApiResponse[list[PlaceOut]])
@@ -81,7 +71,7 @@ async def districts(db: DbSession, division: int = Query(...)) -> dict:
                                  .order_by(District.name_en))).scalars()
         return [PlaceOut.model_validate(r).model_dump() for r in rows]
 
-    return ok(await _cached(f"loc:dist:{division}", load))
+    return ok(await cached_places(f"dist:{division}", load))
 
 
 @router.get("/areas", response_model=ApiResponse[list[AreaOut]])
@@ -96,7 +86,7 @@ async def areas(db: DbSession, district: int = Query(...)) -> dict:
         ).scalars()
         return [AreaOut.model_validate(r).model_dump() for r in rows]
 
-    return ok(await _cached(f"loc:area:{district}", load))
+    return ok(await cached_places(f"area:{district}", load))
 
 
 @router.get("/shipping-zones", response_model=ApiResponse[list[ZoneOut]])

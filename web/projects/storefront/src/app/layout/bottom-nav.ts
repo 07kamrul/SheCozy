@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 
 import { AuthStore } from '../core/auth.store';
 import { CartStore } from '../core/cart.store';
+import { NumPipe } from '../core/format';
 import { NotificationsStore } from '../core/notifications.store';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent } from '../shared/icon';
@@ -17,7 +18,7 @@ const BADGE =
 /** Frosted silk bottom navigation bar for phones & tablets, aligned with SheCozy mobile ergonomics. */
 @Component({
   selector: 'sc-bottom-nav',
-  imports: [IconComponent, RouterLink, RouterLinkActive, TPipe],
+  imports: [IconComponent, NumPipe, RouterLink, RouterLinkActive, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav
@@ -42,7 +43,7 @@ const BADGE =
           <sc-icon name="shopping-bag" class="size-5" />
           @if (cart.count() > 0) {
             <span [class]="badge" aria-hidden="true">{{
-              cart.count() > 99 ? '99+' : cart.count()
+              (cart.count() > 99 ? '99+' : cart.count()) | num
             }}</span>
           }
         </span>
@@ -54,7 +55,7 @@ const BADGE =
             <sc-icon name="bell" class="size-5" />
             @if (notifications.unread() > 0) {
               <span [class]="badge" aria-hidden="true">{{
-                notifications.unread() > 99 ? '99+' : notifications.unread()
+                (notifications.unread() > 99 ? '99+' : notifications.unread()) | num
               }}</span>
             }
           </span>

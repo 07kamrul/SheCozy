@@ -7,7 +7,7 @@ import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ProductDetail } from '../../core/api.types';
 import { CompareStore } from '../../core/compare.store';
 import { TakaPipe } from '../../core/format';
-import { I18nStore } from '../../core/i18n.store';
+import { I18nStore, messageOf } from '../../core/i18n.store';
 import { orderByIds } from '../../core/id-list';
 import { Seo } from '../../core/seo';
 import { CatalogService } from '../../core/services';
@@ -183,15 +183,21 @@ export class ComparePage {
     },
     {
       label: this.i18n.t('compare.sizes'),
-      cells: this.products().map((p) => attributeLabels(p, 'size')),
+      cells: this.labels('size'),
     },
     {
       label: this.i18n.t('compare.colors'),
-      cells: this.products().map((p) => attributeLabels(p, 'color')),
+      cells: this.labels('color'),
     },
   ]);
 
   constructor() {
-    inject(Seo).set('Compare products');
+    inject(Seo).set(messageOf('compare.title'));
+  }
+
+  private labels(code: string): string[] {
+    return this.products().map((p) =>
+      attributeLabels(p, code, (en, bn) => this.i18n.pick(en, bn)),
+    );
   }
 }

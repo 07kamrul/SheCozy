@@ -72,10 +72,10 @@ describe('password panel registration', () => {
     expect(auth.register).not.toHaveBeenCalled();
   });
 
-  it('creates the account with the code and signs in', async () => {
+  it.each(['123456', '১২৩৪৫৬'])('creates the account with the code %s and signs in', async (code) => {
     const { auth, signedIn, click, type } = await setupWithCodeSent();
 
-    type(CODE_INPUT, '123456');
+    type(CODE_INPUT, code);
     await click('Create account');
 
     expect(auth.register).toHaveBeenCalledExactlyOnceWith({

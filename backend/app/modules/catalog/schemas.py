@@ -96,6 +96,7 @@ class VariantOut(BaseModel):
     id: int
     sku: str
     label: str
+    label_bn: str
     price: Decimal
     compare_at_price: Decimal | None
     available: int
@@ -117,7 +118,9 @@ class ProductDetail(BaseModel):
     name_en: str
     name_bn: str | None
     short_description: str | None
+    short_description_bn: str | None = None
     description_html: str | None
+    description_html_bn: str | None = None
     unit: str
     brand: BrandOut | None
     categories: list[CategoryOut]
@@ -215,7 +218,9 @@ class ProductIn(BaseModel):
     name_bn: str | None = Field(None, max_length=200)
     slug: str | None = Field(None, max_length=200, pattern=r"^[a-z0-9-]+$")
     short_description: str | None = Field(None, max_length=500)
+    short_description_bn: str | None = Field(None, max_length=500)
     description_html: str | None = None
+    description_html_bn: str | None = None
     brand_id: int | None = None
     primary_category_id: int
     category_ids: list[int] = Field(default_factory=list)
@@ -276,7 +281,9 @@ class ProductUpdate(BaseModel):
     name_bn: str | None = None
     slug: str | None = Field(None, max_length=200, pattern=r"^[a-z0-9-]+$")
     short_description: str | None = None
+    short_description_bn: str | None = Field(None, max_length=500)
     description_html: str | None = None
+    description_html_bn: str | None = None
     brand_id: int | None = None
     primary_category_id: int | None = None
     category_ids: list[int] | None = None
@@ -311,7 +318,9 @@ class AdminProductOut(BaseModel):
     name_en: str
     name_bn: str | None
     short_description: str | None
+    short_description_bn: str | None
     description_html: str | None
+    description_html_bn: str | None
     brand_id: int | None
     primary_category_id: int
     category_ids: list[int]

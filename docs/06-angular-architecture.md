@@ -10,7 +10,7 @@
   - no global Redux-style store
   - server data cached by a small query layer (`httpResource` / resource API where stable).
 - **Forms:** typed reactive forms; validators shared from `libs/shared/util-validation` (BD phone, etc.).
-- **i18n:** `@jsverse/transloco` for runtime EN ⇄ BN switching, without a separate build per locale.
+- **i18n:** our own small catalog for runtime EN ⇄ BN switching, without a separate build per locale. Words that several pages share are in `core/i18n/en.ts` and `bn.ts`; words of one page are in `<page>.text.ts` beside it, so they load with the page. `core/i18n/untranslated.spec.ts` fails when a page shows a text without Bangla. The admin is in English only.
 - **API client:** TypeScript types and services **generated from the FastAPI OpenAPI spec** (`openapi-generator` or `orval`). This keeps the API contract type-safe.
 - **Testing:** Jest/Vitest for unit tests, Angular Testing Library for components, Playwright for E2E.
 

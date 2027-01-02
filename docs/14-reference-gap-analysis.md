@@ -148,7 +148,7 @@ All phases A–E are implemented. Gap IDs S1–S16, D1–D6, A1–A7, P1–P6 an
 |---|---|
 | Push delivery (M5, A7 "push" channel) | Device registration and in-app notifications work. The backend push provider only logs (`ConsolePush`); plug in FCM to deliver. |
 | Admin Q&A "unanswered" filter, audit-log date range | API has no such filters; the admin UI filters the loaded page only. |
-| i18n (P5) | Chrome and key commerce strings translated; remaining pages still English. Extend `core/i18n/en.ts` and `bn.ts`. |
+| i18n (P5) | Every page of the website, its error messages, order statuses, dates and delivery areas are in both languages (doc 06 §1). Product descriptions and collection names show their English text until staff add the Bangla one. SEO texts and banners have no Bangla field. The admin, the app and text messages are in English. |
 | Compare / image search | Shown only when `features.compare` / `features.image_search` are true in public settings (seeded true). |
 | Mobile lists | Reviews, Q&A, orders, blog, notifications load page 1 only. |
 | Not run in a real browser or device | Google/Facebook SDKs, camera, canvas crop, service worker and install prompt, mobile screens. |

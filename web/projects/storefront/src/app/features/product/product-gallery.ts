@@ -15,6 +15,7 @@ import {
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 import { ProductImage } from '../../core/api.types';
+import { NumPipe } from '../../core/format';
 import { TPipe } from '../../core/t.pipe';
 import { IconComponent } from '../../shared/icon';
 import { parseVideoUrl } from './video-embed';
@@ -34,7 +35,7 @@ const THUMB =
  */
 @Component({
   selector: 'sc-product-gallery',
-  imports: [IconComponent, NgOptimizedImage, TPipe],
+  imports: [IconComponent, NgOptimizedImage, NumPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -55,7 +56,7 @@ const THUMB =
             <div
               [class]="slide() + ' cursor-zoom-in bg-brand-50'"
               role="group"
-              aria-roledescription="slide"
+              [attr.aria-roledescription]="'slider.slide' | t"
               [attr.aria-label]="'slider.position' | t: { n: i + 1, count: count() }"
               (pointermove)="enlarge($event)"
               (pointerleave)="enlargedAt.set(null)"
@@ -76,7 +77,7 @@ const THUMB =
             <div
               [class]="slide() + ' flex items-center justify-center bg-ink text-white'"
               role="group"
-              aria-roledescription="slide"
+              [attr.aria-roledescription]="'slider.slide' | t"
               [attr.aria-label]="'slider.position' | t: { n: count(), count: count() }"
             >
               @if (!isVideoOpen()) {
@@ -111,7 +112,7 @@ const THUMB =
             <span
               class="absolute bottom-3 left-3 rounded-full bg-ink/75 px-3 py-1 text-xs font-semibold text-white md:hidden"
               aria-hidden="true"
-              >{{ index() + 1 }} / {{ count() }}</span
+              >{{ index() + 1 | num }} / {{ count() | num }}</span
             >
           }
         }

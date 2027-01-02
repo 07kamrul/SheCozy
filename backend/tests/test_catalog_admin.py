@@ -4,6 +4,7 @@ import io
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
 from httpx import AsyncClient
 from PIL import Image
 from sqlalchemy import select
@@ -110,6 +111,28 @@ async def test_create_product_dedupes_slug_and_normalises(client: AsyncClient, d
     assert first["slug"] == "soft-push-up-bra-2" and second["slug"] == "soft-push-up-bra-3"
     assert first["tags"] == ["new", "sale"] and "script" not in first["description_html"]
     assert first["status"] == "draft" and first["published_at"] is None
+
+
+async def test_a_product_keeps_its_description_in_bangla(client: AsyncClient, db: AsyncSession) -> None:
+    await make_catalog(db)
+    headers = await _admin(db)
+    cat_id = (await db.execute(select(Category.id))).scalar_one()
+    body = {"name_en": "Soft Bra", "primary_category_id": cat_id, "status": "draft",
+            "short_description": "Soft.", "short_description_bn": "নরম।",
+            "description_html": "<p>Soft</p>", "description_html_bn": "<p>নরম</p><script>x</script>"}
+    created = (await client.post("/api/v1/admin/products", headers=headers, json=body)).json()["data"]
+    assert (created["short_description_bn"], created["description_html_bn"]) == ("নরম।", "<p>নরম</p>")
+
+    url = f"/api/v1/admin/products/{created['id']}"
+    change = {"description_html_bn": "<p>আরাম</p><script>x</script>"}
+    changed = (await client.patch(url, headers=headers, json=change)).json()["data"]
+    assert changed["description_html_bn"] == "<p>আরাম</p>"
+
+    product = await db.get_one(Product, created["id"], populate_existing=True)
+    product.status = "active"
+    await db.commit()
+    shown = (await client.get(f"/api/v1/products/{created['slug']}")).json()["data"]
+    assert (shown["short_description_bn"], shown["description_html_bn"]) == ("নরম।", "<p>আরাম</p>")
 
 
 async def test_create_product_rejects_unknown_category(client: AsyncClient, db: AsyncSession) -> None:
@@ -403,6 +426,25 @@ async def test_attributes_list_and_add_value(client: AsyncClient, db: AsyncSessi
                               headers=headers)).status_code == 422
     missing = await client.post(f"{API}/attributes/999999/values", json=body, headers=headers)
     assert missing.status_code == 404
+
+
+@pytest.mark.parametrize(("typed", "saved"), [
+    ({"label_en": "Sky Blue"}, "আকাশি"),
+    ({"label_en": "Sky Blue", "label_bn": "নীলাভ"}, "নীলাভ"),
+    ({"label_en": "Tiger Print"}, None),
+])
+async def test_a_known_colour_gets_its_bangla_name_unless_staff_type_one(
+    client: AsyncClient, db: AsyncSession, typed: dict[str, str], saved: str | None
+) -> None:
+    color = Attribute(code="color", name_en="Color")
+    db.add(color)
+    await db.commit()
+
+    res = await client.post(
+        f"{API}/attributes/{color.id}/values", json={"value": "new", **typed}, headers=await _admin(db)
+    )
+
+    assert res.status_code == 201 and res.json()["data"]["label_bn"] == saved
 
 
 # ---------- catalog sync ----------

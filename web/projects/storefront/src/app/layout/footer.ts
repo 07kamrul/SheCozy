@@ -2,8 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 
 import { telLink } from '../core/brand';
+import { NumPipe } from '../core/format';
 import { I18nStore } from '../core/i18n.store';
 import { MessageKey } from '../core/i18n/en';
+import { Message } from '../core/i18n/message';
+import { PageContext } from '../core/page-context';
 import { PAYMENT_METHODS, PaymentMethodStore } from '../core/payment-methods';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
@@ -13,16 +16,14 @@ import { socialLinkList } from './social-links';
 
 interface FooterLink {
   path: string;
-  label?: MessageKey;
-  en?: string;
-  bn?: string;
+  label: MessageKey | Message;
 }
 
 const USEFUL_LINKS: readonly FooterLink[] = [
   { path: '/terms-conditions', label: 'footer.terms' },
   { path: '/privacy-policy', label: 'footer.privacy' },
   { path: '/return-policy', label: 'footer.returns' },
-  { path: '/support-policy', en: 'Support Policy', bn: 'সাপোর্ট পলিসি' },
+  { path: '/support-policy', label: { en: 'Support Policy', bn: 'সহায়তা' } },
   { path: '/faq', label: 'footer.faq' },
   { path: '/blog', label: 'footer.blog' },
 ];
@@ -31,13 +32,15 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
   { path: '/users/login', label: 'header.signIn' },
   { path: '/wishlists', label: 'header.wishlist' },
   { path: '/track-your-order', label: 'footer.track' },
-  { path: '/purchase_history', en: 'Order History', bn: 'অর্ডার হিস্টোরি' },
+  { path: '/purchase_history', label: { en: 'Order History', bn: 'আমার অর্ডার' } },
 ];
+
+const USEFUL_LINKS_TITLE: Message = { en: 'Customer Care', bn: 'প্রয়োজনীয় লিংক' };
 
 /** Editorial Velvet Plum boutique footer with discreet-delivery promise bar & champagne accents. */
 @Component({
   selector: 'sc-footer',
-  imports: [IconComponent, NewsletterFormComponent, RouterLink, TPipe],
+  imports: [IconComponent, NewsletterFormComponent, NumPipe, RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Boutique Promise Strip -->
@@ -57,7 +60,7 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
               {{ i18n.locale() === 'bn' ? 'গোপনীয় প্যাকেজিং' : 'Plain-Box Privacy' }}
             </p>
             <p class="text-[11px] text-muted">
-              {{ i18n.locale() === 'bn' ? 'কোনো পণ্যের বিবরণ নেই' : 'Zero outer markings' }}
+              {{ i18n.locale() === 'bn' ? 'বাইরে পণ্যের নাম লেখা থাকে না' : 'Zero outer markings' }}
             </p>
           </div>
         </div>
@@ -69,7 +72,7 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
           </span>
           <div>
             <p class="text-xs font-bold text-plum">
-              {{ i18n.locale() === 'bn' ? 'সারাদেশে COD' : 'Nationwide COD' }}
+              {{ i18n.locale() === 'bn' ? 'সারা দেশে ক্যাশ অন ডেলিভারি' : 'Nationwide COD' }}
             </p>
             <p class="text-[11px] text-muted">
               {{ i18n.locale() === 'bn' ? 'হাতে পেয়ে পেমেন্ট করুন' : 'Pay safely at doorstep' }}
@@ -99,10 +102,10 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
           </span>
           <div>
             <p class="text-xs font-bold text-plum">
-              {{ i18n.locale() === 'bn' ? 'নিরাপদ শপিং' : 'Trusted Quality' }}
+              {{ i18n.locale() === 'bn' ? 'মানের নিশ্চয়তা' : 'Trusted Quality' }}
             </p>
             <p class="text-[11px] text-muted">
-              {{ i18n.locale() === 'bn' ? 'গোপনীয়তা ও মানের নিশ্চয়তা' : 'Verified soft fabrics' }}
+              {{ i18n.locale() === 'bn' ? 'যাচাই করা নরম কাপড়' : 'Verified soft fabrics' }}
             </p>
           </div>
         </div>
@@ -171,10 +174,10 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
             {{ 'footer.contact' | t }}
           </h2>
           <ul class="space-y-2.5 text-brand-100/80">
-            @if (brand().address; as address) {
+            @if (i18n.pick(brand().address, brand().address_bn); as address) {
               <li>
                 <span class="block text-[11px] font-medium text-brand-200/70">{{
-                  i18n.locale() === 'bn' ? 'সম্পূর্ণ ঠিকানা' : 'Address'
+                  i18n.locale() === 'bn' ? 'ঠিকানা' : 'Address'
                 }}</span>
                 <span class="text-white/95">{{ address }}</span>
               </li>
@@ -184,7 +187,7 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
                 <span class="block text-[11px] font-medium text-brand-200/70">{{
                   i18n.locale() === 'bn' ? 'ফোন' : 'Phone'
                 }}</span>
-                <a [href]="telLink(phone)" class="font-semibold text-white hover:text-champagne">{{
+                <a [href]="telLink(phone)" class="inline-block font-semibold text-white hover:text-champagne pointer-coarse:py-1.5">{{
                   phone
                 }}</a>
               </li>
@@ -196,7 +199,7 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
                 }}</span>
                 <a
                   [href]="'mailto:' + email"
-                  class="font-semibold text-white hover:text-champagne"
+                  class="inline-block font-semibold text-white hover:text-champagne pointer-coarse:py-1.5"
                   >{{ email }}</a
                 >
               </li>
@@ -208,19 +211,19 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
         </div>
 
         <!-- Col 3: Useful Links -->
-        <nav aria-label="Useful Links">
+        <nav [attr.aria-label]="usefulLinksTitle | t">
           <h2
             class="mb-4 border-b border-white/12 pb-2.5 font-sans text-[11px] font-bold uppercase tracking-[0.16em] text-champagne"
           >
-            {{ i18n.locale() === 'bn' ? 'প্রয়োজনীয় লিংক' : 'Customer Care' }}
+            {{ usefulLinksTitle | t }}
           </h2>
-          <ul class="space-y-2">
+          <ul class="space-y-2 pointer-coarse:space-y-0">
             @for (link of usefulLinks; track link.path) {
               <li>
                 <a
                   [routerLink]="link.path"
-                  class="text-brand-100/80 transition hover:text-white hover:underline underline-offset-4"
-                  >{{ link.label ? (link.label | t) : i18n.pick(link.en ?? '', link.bn) }}</a
+                  class="inline-block text-brand-100/80 underline-offset-4 transition hover:text-white hover:underline pointer-coarse:py-2.5"
+                  >{{ link.label | t }}</a
                 >
               </li>
             }
@@ -228,19 +231,19 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
         </nav>
 
         <!-- Col 4: Account -->
-        <nav aria-label="Account">
+        <nav [attr.aria-label]="'header.account' | t">
           <h2
             class="mb-4 border-b border-white/12 pb-2.5 font-sans text-[11px] font-bold uppercase tracking-[0.16em] text-champagne"
           >
             {{ 'header.account' | t }}
           </h2>
-          <ul class="space-y-2">
+          <ul class="space-y-2 pointer-coarse:space-y-0">
             @for (link of accountLinks; track link.path) {
               <li>
                 <a
                   [routerLink]="link.path"
-                  class="text-brand-100/80 transition hover:text-white hover:underline underline-offset-4"
-                  >{{ link.label ? (link.label | t) : i18n.pick(link.en ?? '', link.bn) }}</a
+                  class="inline-block text-brand-100/80 underline-offset-4 transition hover:text-white hover:underline pointer-coarse:py-2.5"
+                  >{{ link.label | t }}</a
                 >
               </li>
             }
@@ -251,22 +254,25 @@ const ACCOUNT_LINKS: readonly FooterLink[] = [
 
     <!-- Bottom Copyright Bar -->
     <footer class="bg-plum text-xs text-brand-100/75">
-      <div class="border-t border-white/10 bg-black/20 pb-20 pt-4 lg:pb-4">
+      <div
+        class="border-t border-white/10 bg-black/20 pt-4 lg:pb-4"
+        [class]="page.stickyBarVisible() ? 'pb-36' : 'pb-20'"
+      >
         <div class="container-sc grid items-center gap-4 lg:grid-cols-3">
           <p class="text-center lg:text-left">
-            © {{ year }} {{ i18n.storeName() }}. {{ 'footer.rights' | t }}
+            © {{ year | num }} {{ 'footer.rights' | t }}
           </p>
 
           @if (socials().length) {
             <ul class="flex items-center justify-center gap-2.5" [attr.aria-label]="'footer.follow' | t">
-              @for (social of socials(); track social.name) {
+              @for (social of socials(); track social.icon) {
                 <li>
                   <a
                     [href]="social.url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    [attr.aria-label]="social.name"
-                    class="flex size-9 items-center justify-center rounded-full border border-white/15 bg-white/8 text-white transition hover:border-champagne hover:bg-brand-500"
+                    [attr.aria-label]="social.name | t"
+                    class="flex size-9 items-center justify-center rounded-full border border-white/15 pointer-coarse:size-11 bg-white/8 text-white transition hover:border-champagne hover:bg-brand-500"
                   >
                     <sc-icon [name]="social.icon" class="size-4" />
                   </a>
@@ -295,12 +301,14 @@ export class FooterComponent {
   private readonly store = inject(SettingsStore);
   private readonly paymentMethods = inject(PaymentMethodStore);
   protected readonly i18n = inject(I18nStore);
+  protected readonly page = inject(PageContext);
   protected readonly brand = this.store.brand;
   protected readonly socials = computed(() => socialLinkList(this.store.settings().social_links));
   protected readonly apps = computed(() => this.store.settings().app_links);
   protected readonly year = new Date().getFullYear();
   protected readonly telLink = telLink;
   protected readonly usefulLinks = USEFUL_LINKS;
+  protected readonly usefulLinksTitle = USEFUL_LINKS_TITLE;
   protected readonly accountLinks = ACCOUNT_LINKS;
   protected readonly payments = computed(() =>
     PAYMENT_METHODS.filter(({ value }) => this.paymentMethods.available().includes(value)),

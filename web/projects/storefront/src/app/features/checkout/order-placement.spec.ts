@@ -180,13 +180,16 @@ describe('OrderPlacement', () => {
       expect(place).not.toHaveBeenCalled();
     });
 
-    it('is checked and then sent along with the order as a proof', async () => {
-      placement.otpCode.set(' 123456 ');
-      await placement.verifyAndPlace(FROM_BAG);
-      expect(auth.verifyCheckout).toHaveBeenCalledWith('+8801712345678', '123456');
-      expect(place.mock.lastCall![0].otp_token).toBe('proof');
-      expect(placement.otpStep()).toBe(false);
-    });
+    it.each([' 123456 ', '১২৩৪৫৬'])(
+      '"%s" is checked, and its proof sent with the order',
+      async (code) => {
+        placement.otpCode.set(code);
+        await placement.verifyAndPlace(FROM_BAG);
+        expect(auth.verifyCheckout).toHaveBeenCalledWith('+8801712345678', '123456');
+        expect(place.mock.lastCall![0].otp_token).toBe('proof');
+        expect(placement.otpStep()).toBe(false);
+      },
+    );
 
     it('is not checked when it cannot be one', async () => {
       placement.otpCode.set('12');

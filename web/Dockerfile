@@ -1,6 +1,9 @@
 # SheCozy web: the storefront (Angular SSR served by Node) and the admin dashboard under /admin.
 # Proxies /api and /media to the API container.
-FROM node:22-alpine AS build
+FROM node:22-bookworm-slim AS build
+ENV NG_CLI_ANALYTICS=false \
+    NG_BUILD_OPTIMIZE_CHUNKS=false \
+    NODE_OPTIONS="--max-old-space-size=4096"
 WORKDIR /app
 COPY web/package.json web/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \

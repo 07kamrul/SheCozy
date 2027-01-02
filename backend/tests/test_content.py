@@ -113,6 +113,55 @@ async def test_admin_blog_post_sanitizes_html_autoslugs_and_stamps_published_at(
     assert (await client.get(f"{API}/admin/blog/posts/{post['id']}", headers=h)).status_code == 404
 
 
+async def test_a_blog_post_is_shown_and_found_in_both_languages(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    h = headers_for(await make_staff(db, ["content.read", "content.write"]))
+    body = {
+        "title": "How to wash lace",
+        "excerpt": "Cool water only.",
+        "content_html": "<p>Gently.</p>",
+        "title_bn": "লেস ধোয়ার নিয়ম",
+        "excerpt_bn": "শুধু ঠান্ডা পানি।",
+        "content_html_bn": "<p>আলতো করে।</p><script>alert(1)</script>",
+        "status": "published",
+    }
+    post = (await client.post(f"{API}/admin/blog/posts", json=body, headers=h)).json()["data"]
+    await client.post(f"{API}/admin/blog/posts", json={"title": "Other", "status": "published"}, headers=h)
+
+    async def found(words: str) -> list[dict]:
+        return (await client.get(f"{API}/blog/posts", params={"q": words})).json()["data"]
+
+    shown = (await client.get(f"{API}/blog/posts/{post['slug']}")).json()["data"]
+    assert post["slug"] == "how-to-wash-lace"
+    assert (shown["title_bn"], shown["excerpt_bn"]) == ("লেস ধোয়ার নিয়ম", "শুধু ঠান্ডা পানি।")
+    assert shown["content_html_bn"] == "<p>আলতো করে।</p>", "cleaned like the English text"
+    titles = [(body["title"], body["title_bn"])]
+    for words in ("lace", "cool", "ধোয়ার", "ঠান্ডা"):
+        assert [(p["title"], p["title_bn"]) for p in await found(words)] == titles, words
+    listed = await client.get(f"{API}/admin/blog/posts", params={"q": "ধোয়ার"}, headers=h)
+    assert [p["id"] for p in listed.json()["data"]] == [post["id"]]
+
+
+async def test_the_bangla_text_of_a_blog_post_can_be_added_later(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    h = headers_for(await make_staff(db, ["content.read", "content.write"]))
+    created = await client.post(f"{API}/admin/blog/posts", json={"title": "Fit guide"}, headers=h)
+    post = created.json()["data"]
+    assert (post["title_bn"], post["excerpt_bn"], post["content_html_bn"]) == (None, None, None)
+
+    changed = await client.patch(
+        f"{API}/admin/blog/posts/{post['id']}",
+        json={"title_bn": "ফিটিং গাইড", "content_html_bn": "<p onclick='x()'>ফিতা নিন।</p>"},
+        headers=h,
+    )
+
+    saved = changed.json()["data"]
+    assert (saved["title"], saved["title_bn"]) == ("Fit guide", "ফিটিং গাইড")
+    assert saved["content_html_bn"] == "<p>ফিতা নিন।</p>"
+
+
 async def test_admin_blog_requires_permissions(client: AsyncClient, db: AsyncSession) -> None:
     assert (await client.get(f"{API}/admin/blog/posts")).status_code == 401
     reader = await make_staff(db, ["content.read"])

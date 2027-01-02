@@ -12,22 +12,32 @@ import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
 import { AuthStore } from '../../core/auth.store';
+import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
-import { normalizePhone } from '../checkout/checkout.logic';
-import { codeProblem, isEmail, loginProblem, registerProblem, resetProblem } from './auth-rules';
+import { normalizeCode, normalizePhone } from '../checkout/checkout.logic';
+import {
+  WRONG_PHONE,
+  codeProblem,
+  isEmail,
+  loginProblem,
+  registerProblem,
+  resetProblem,
+} from './auth-rules';
+import { AUTH_TEXT } from './auth.text';
 
 type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
 
 /** Password sign-in, registration and the SMS-code password reset (there is no "forgot" endpoint). */
 @Component({
   selector: 'sc-password-panel',
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="mt-5 space-y-4" (submit)="$event.preventDefault(); submit()">
       @switch (mode()) {
         @case ('login') {
           <label class="block">
-            <span class="label">Mobile number or email</span>
+            <span class="label">{{ text.identifier | t }}</span>
             <input
               class="input"
               autocomplete="username"
@@ -36,7 +46,7 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
             />
           </label>
           <label class="block">
-            <span class="label">Password</span>
+            <span class="label">{{ text.password | t }}</span>
             <input
               class="input"
               type="password"
@@ -46,7 +56,7 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
             />
           </label>
           <button class="btn-primary w-full" [disabled]="busy()">
-            {{ busy() ? 'Signing in…' : 'Sign in' }}
+            {{ (busy() ? text.signingIn : text.signIn) | t }}
           </button>
           <div class="flex justify-between text-sm">
             <button
@@ -54,20 +64,20 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
               class="min-h-8 font-bold text-brand-500 underline-offset-4 hover:underline"
               (click)="mode.set('forgot')"
             >
-              Forgot password?
+              {{ text.forgot | t }}
             </button>
             <button
               type="button"
               class="min-h-8 font-bold text-brand-500 underline-offset-4 hover:underline"
               (click)="mode.set('register')"
             >
-              Create account
+              {{ text.createAccount | t }}
             </button>
           </div>
         }
         @case ('register') {
           <label class="block"
-            ><span class="label">Full name</span>
+            ><span class="label">{{ text.fullName | t }}</span>
             <input
               class="input"
               autocomplete="name"
@@ -76,7 +86,7 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
               (input)="fullName.set($any($event.target).value)"
           /></label>
           <label class="block"
-            ><span class="label">Mobile number</span>
+            ><span class="label">{{ 'contact.phone' | t }}</span>
             <input
               class="input"
               type="tel"
@@ -87,7 +97,7 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
               (input)="phone.set($any($event.target).value)"
           /></label>
           <label class="block"
-            ><span class="label">Email (optional)</span>
+            ><span class="label">{{ 'contact.emailOptional' | t }}</span>
             <input
               class="input"
               type="email"
@@ -96,7 +106,7 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
               (input)="email.set($any($event.target).value)"
           /></label>
           <label class="block"
-            ><span class="label">Password (8+ characters)</span>
+            ><span class="label">{{ text.choosePassword | t }}</span>
             <input
               class="input"
               type="password"
@@ -106,22 +116,22 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
               (input)="password.set($any($event.target).value)"
           /></label>
           <button class="btn-primary w-full" [disabled]="busy()">
-            {{ busy() ? 'Sending code…' : 'Create account' }}
+            {{ (busy() ? text.sendingCode : text.createAccount) | t }}
           </button>
           <button
             type="button"
             class="w-full text-sm min-h-8 font-bold text-brand-500 underline-offset-4 hover:underline"
             (click)="mode.set('login')"
           >
-            I already have an account
+            {{ text.haveAccount | t }}
           </button>
         }
         @case ('register-code') {
           <p class="text-sm">
-            Code sent to <b>{{ phone() }}</b>
+            {{ text.codeSentTo | t }} <b>{{ phone() }}</b>
           </p>
           <label class="block"
-            ><span class="label">6-digit code</span>
+            ><span class="label">{{ text.code | t }}</span>
             <input
               #registerCode
               class="input text-center text-lg tracking-[0.5em]"
@@ -132,7 +142,7 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
               (input)="code.set($any($event.target).value)"
           /></label>
           <button class="btn-primary w-full" [disabled]="busy()">
-            {{ busy() ? 'Creating…' : 'Create account' }}
+            {{ (busy() ? text.creating : text.createAccount) | t }}
           </button>
           <div class="flex justify-between text-sm">
             <button
@@ -140,7 +150,7 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
               class="min-h-8 font-bold text-brand-500 underline-offset-4 hover:underline"
               (click)="mode.set('register')"
             >
-              Change details
+              {{ text.changeDetails | t }}
             </button>
             <button
               type="button"
@@ -148,16 +158,16 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
               [disabled]="busy()"
               (click)="sendRegisterCode()"
             >
-              Resend code
+              {{ 'otp.resend' | t }}
             </button>
           </div>
         }
         @case ('forgot') {
           <p class="text-sm text-muted">
-            Enter your mobile number and we will text you a 6-digit code to set a new password.
+            {{ text.forgotIntro | t }}
           </p>
           <label class="block"
-            ><span class="label">Mobile number</span>
+            ><span class="label">{{ 'contact.phone' | t }}</span>
             <input
               class="input"
               type="tel"
@@ -168,22 +178,22 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
               (input)="phone.set($any($event.target).value)"
           /></label>
           <button class="btn-primary w-full" [disabled]="busy()">
-            {{ busy() ? 'Sending…' : 'Send code' }}
+            {{ (busy() ? text.sending : text.sendCode) | t }}
           </button>
           <button
             type="button"
             class="w-full text-sm min-h-8 font-bold text-brand-500 underline-offset-4 hover:underline"
             (click)="mode.set('login')"
           >
-            Back to sign in
+            {{ text.backToSignIn | t }}
           </button>
         }
         @case ('reset') {
           <p class="text-sm">
-            Code sent to <b>{{ phone() }}</b>
+            {{ text.codeSentTo | t }} <b>{{ phone() }}</b>
           </p>
           <label class="block"
-            ><span class="label">6-digit code</span>
+            ><span class="label">{{ text.code | t }}</span>
             <input
               class="input text-center text-lg tracking-[0.5em]"
               inputmode="numeric"
@@ -193,7 +203,7 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
               (input)="code.set($any($event.target).value)"
           /></label>
           <label class="block"
-            ><span class="label">New password (8+ characters)</span>
+            ><span class="label">{{ text.chooseNewPassword | t }}</span>
             <input
               class="input"
               type="password"
@@ -203,7 +213,7 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
               (input)="password.set($any($event.target).value)"
           /></label>
           <button class="btn-primary w-full" [disabled]="busy()">
-            {{ busy() ? 'Saving…' : 'Set new password' }}
+            {{ (busy() ? text.saving : text.setPassword) | t }}
           </button>
         }
       }
@@ -213,6 +223,7 @@ type Mode = 'login' | 'register' | 'register-code' | 'forgot' | 'reset';
 export class PasswordPanelComponent {
   private readonly auth = inject(AuthStore);
   private readonly toasts = inject(Toasts);
+  protected readonly text = AUTH_TEXT;
 
   /** Emitted after the shopper is signed in. */
   readonly signedIn = output<void>();
@@ -280,7 +291,7 @@ export class PasswordPanelComponent {
 
   protected async sendRegisterCode(): Promise<void> {
     const phone = normalizePhone(this.phone());
-    if (!phone) return this.toasts.error('Enter a valid Bangladeshi mobile number (01XXXXXXXXX).');
+    if (!phone) return this.toasts.error(WRONG_PHONE);
     await this.run(async () => {
       await firstValueFrom(this.auth.requestOtp(phone, 'register'));
       this.codeSentTo = phone;
@@ -292,13 +303,13 @@ export class PasswordPanelComponent {
   private async register(): Promise<void> {
     const phone = normalizePhone(this.phone());
     const problem = codeProblem(this.code());
-    if (problem || !phone) return this.toasts.error(problem ?? 'Enter a valid mobile number.');
+    if (problem || !phone) return this.toasts.error(problem ?? WRONG_PHONE);
     await this.run(async () => {
       await firstValueFrom(
         this.auth.register({
           full_name: this.fullName().trim(),
           phone,
-          code: this.code().trim(),
+          code: normalizeCode(this.code()),
           email: this.email().trim() || null,
           password: this.password(),
         }),
@@ -309,7 +320,7 @@ export class PasswordPanelComponent {
 
   private async requestReset(): Promise<void> {
     const phone = normalizePhone(this.phone());
-    if (!phone) return this.toasts.error('Enter a valid Bangladeshi mobile number (01XXXXXXXXX).');
+    if (!phone) return this.toasts.error(WRONG_PHONE);
     await this.run(async () => {
       await firstValueFrom(this.auth.requestOtp(phone, 'reset'));
       this.code.set('');
@@ -321,10 +332,11 @@ export class PasswordPanelComponent {
   private async reset(): Promise<void> {
     const phone = normalizePhone(this.phone());
     const problem = resetProblem(this.code(), this.password());
-    if (problem || !phone) return this.toasts.error(problem ?? 'Enter a valid mobile number.');
+    if (problem || !phone) return this.toasts.error(problem ?? WRONG_PHONE);
     await this.run(async () => {
-      await firstValueFrom(this.auth.resetPassword(phone, this.code().trim(), this.password()));
-      this.toasts.success('Password updated. Please sign in.');
+      const code = normalizeCode(this.code());
+      await firstValueFrom(this.auth.resetPassword(phone, code, this.password()));
+      this.toasts.success(AUTH_TEXT.passwordSet);
       this.identifier.set(phone);
       this.password.set('');
       this.mode.set('login');

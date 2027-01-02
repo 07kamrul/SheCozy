@@ -126,8 +126,10 @@ describe('ProductUploadPage', () => {
         : of({ url: `/media/products/${file.name}` }),
     );
 
+    const error = vi.spyOn(TestBed.inject(Toasts), 'error');
     await press('Add as drafts');
     expect(importProducts).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ en: 'back.png: Network error.' }));
 
     upload.mockClear().mockImplementation((file) => of({ url: `/media/products/${file.name}` }));
     await press('Add as drafts');
@@ -224,7 +226,9 @@ describe('ProductUploadPage', () => {
 
     await press('Add as drafts');
 
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('may have been added'));
+    expect(error).toHaveBeenCalledWith(
+      expect.objectContaining({ en: expect.stringContaining('may have been added') }),
+    );
   });
 
   it('says why the list could not be checked', async () => {

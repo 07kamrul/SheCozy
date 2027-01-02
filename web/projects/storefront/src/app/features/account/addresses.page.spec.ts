@@ -2,8 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, Subject, of } from 'rxjs';
 
 import { Address } from '../../core/api.types';
+import { I18nStore } from '../../core/i18n.store';
 import { AccountService, LocationService } from '../../core/services';
 import { Toasts } from '../../core/toasts';
+import { wordsOf } from '../../testing/words-of';
 import { AddressesPage } from './addresses.page';
 
 const OFFICE: Address = {
@@ -56,6 +58,35 @@ describe('AddressesPage', () => {
     await fixture.whenStable();
   }
   const focused = (): string | undefined => document.activeElement?.textContent?.trim();
+
+  it('shows an address in Bangla and still saves the word that the API knows for its kind', async () => {
+    TestBed.inject(I18nStore).set('bn');
+    await fixture.whenStable();
+    expect(wordsOf(root().querySelector('ul > li'))).toBe(
+      'অফিস Test Shopper House 4, Road 7 ফোন: +8801712345678 ডিফল্ট করুন এডিট করুন মুছে ফেলুন',
+    );
+
+    await press('এডিট করুন');
+    await press('বাসা');
+    await save();
+    expect(account.updateAddress).toHaveBeenCalledWith(
+      2,
+      expect.objectContaining({ label: 'Home' }),
+    );
+  });
+
+  it('tells a shopper in Bangla what is missing', async () => {
+    TestBed.inject(I18nStore).set('bn');
+    await fixture.whenStable();
+    await press('+ নতুন ঠিকানা যোগ করুন');
+    await save();
+    expect([...root().querySelectorAll('.field-error')].map((e) => e.textContent!.trim())).toEqual([
+      'আপনার পুরো নাম লিখুন।',
+      'সঠিক মোবাইল নম্বর দিন, যেমন 01712345678।',
+      'বিভাগ, জেলা ও এলাকা বেছে নিন।',
+      'বাসা, রোড ও এলাকার বিবরণ লিখুন।',
+    ]);
+  });
 
   it('makes an address the default without changing the rest', async () => {
     await press('Set as default');

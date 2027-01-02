@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 
 import { PaymentMethod } from '../../core/api.types';
+import { I18nStore } from '../../core/i18n.store';
 import { OrderService } from '../../core/services';
 import { PaymentOptionsComponent } from './payment-options';
 
@@ -22,6 +23,15 @@ describe('PaymentOptionsComponent', () => {
     await fixture.whenStable();
     return [...(fixture.nativeElement as HTMLElement).querySelectorAll('input')];
   }
+
+  it('names the ways to pay in the shopper’s language', async () => {
+    TestBed.inject(I18nStore).set('bn');
+    paymentMethods.mockReturnValue(of(['cod', 'bkash']));
+    await open();
+
+    const names = (fixture.nativeElement as HTMLElement).querySelectorAll('b');
+    expect([...names].map((name) => name.textContent)).toEqual(['ক্যাশ অন ডেলিভারি', 'বিকাশ']);
+  });
 
   it('changes the way to pay', async () => {
     paymentMethods.mockReturnValue(of(['cod', 'bkash', 'sslcommerz']));

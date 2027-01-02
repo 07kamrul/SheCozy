@@ -37,7 +37,7 @@ const LANGUAGES: readonly Language[] = [
           @let on = i18n.locale() === language.code;
           <button
             type="button"
-            class="rounded-full px-2.5 py-0.5 leading-tight transition"
+            class="rounded-full px-2.5 py-0.5 leading-tight transition pointer-coarse:min-h-10"
             [class]="on ? 'bg-brand-500 text-white shadow-xs' : 'text-plum hover:text-brand-500'"
             [lang]="language.code"
             [attr.aria-pressed]="on"

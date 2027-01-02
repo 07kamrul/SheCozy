@@ -31,7 +31,7 @@ export function topSellingExcluding(
       >
         <div class="border-b border-line/55 px-5 py-3.5">
           <h2 id="top-selling-heading" class="font-serif text-base font-semibold text-plum">
-            {{ i18n.locale() === 'bn' ? 'বেস্ট সেলিং' : 'Top Selling' }}
+            {{ i18n.locale() === 'bn' ? 'বেস্ট সেলার' : 'Top Selling' }}
           </h2>
         </div>
         <ul class="divide-y divide-line/45 px-5">

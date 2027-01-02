@@ -1,27 +1,43 @@
 import { FaqGroup } from '../../core/api.types';
-import { MessageKey } from '../../core/i18n/en';
 
-/** Translations for the group names the shop starts with (backend: content/starter/faqs.py). */
-const GROUP_NAMES: Readonly<Record<string, MessageKey>> = {
-  'Orders & payment': 'faq.orders',
-  Delivery: 'faq.delivery',
-  'Sizes & fit': 'faq.sizes',
-  'Returns & exchanges': 'faq.returns',
-};
+const ORDERS = 'অর্ডার ও পেমেন্ট';
+const DELIVERY = 'ডেলিভারি';
+const SIZES = 'সাইজ ও ফিটিং';
+const RETURNS = 'রিটার্ন ও এক্সচেঞ্জ';
+
+/**
+ * Bangla names, by the English one in small letters, of the groups that the shop starts with (backend:
+ * content/starter/faqs.py) and of those that the admin form suggests (admin: shared/resource/resources.ts).
+ */
+const GROUPS_BN: ReadonlyMap<string, string> = new Map([
+  ['orders & payment', ORDERS],
+  ['orders', ORDERS],
+  ['delivery', DELIVERY],
+  ['sizes & fit', SIZES],
+  ['sizing', SIZES],
+  ['returns & exchanges', RETURNS],
+  ['returns', RETURNS],
+  ['general', 'সাধারণ প্রশ্ন'],
+]);
 
 interface Language {
   pick(en: string, bn?: string | null): string;
-  t(key: MessageKey): string;
+}
+
+/** Questions of one kind in one language. */
+export interface ShownFaqs {
+  readonly group: string;
+  readonly items: readonly { id: number; question: string; answer: string }[];
 }
 
 /** The FAQ with its texts in the active language. Group names staff made up are shown as typed. */
-export function faqsIn(groups: readonly FaqGroup[], language: Language): FaqGroup[] {
+export function faqsIn(groups: readonly FaqGroup[], language: Language): ShownFaqs[] {
   return groups.map(({ group, items }) => ({
-    group: group in GROUP_NAMES ? language.t(GROUP_NAMES[group]) : group,
+    group: language.pick(group, GROUPS_BN.get(group.trim().toLowerCase())),
     items: items.map((item) => ({
-      ...item,
-      question_en: language.pick(item.question_en, item.question_bn),
-      answer_en: language.pick(item.answer_en, item.answer_bn),
+      id: item.id,
+      question: language.pick(item.question_en, item.question_bn),
+      answer: language.pick(item.answer_en, item.answer_bn),
     })),
   }));
 }

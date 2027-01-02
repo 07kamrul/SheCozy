@@ -1,9 +1,15 @@
 """Parcels go to all of Bangladesh: every district has its listed areas and one for everywhere else in it."""
 
+import re
+import unicodedata
+
+import pytest
 from httpx import AsyncClient
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import cache
+from app.modules.locations.caching import invalidate_location_cache
 from app.modules.locations.models import Area, District, Division, ShippingZone
 from app.modules.orders.models import Order
 from app.seed import seed_base_data
@@ -37,6 +43,19 @@ async def _counts(db: AsyncSession) -> list[int]:
 async def _area(db: AsyncSession, district: str, name: str) -> Area:
     stmt = select(Area).join(District, District.id == Area.district_id)
     return (await db.execute(stmt.where(District.name_en == district, Area.name_en == name))).scalar_one()
+
+
+async def _names(db: AsyncSession) -> dict[str, str]:
+    """Every place by its English name. A district named like its division has the same Bangla name."""
+    found: dict[str, str] = {}
+    for model in (Division, District, Area):
+        rows = await db.execute(select(model.name_en, model.name_bn))
+        found |= {name_en: name_bn for name_en, name_bn in rows}
+    return found
+
+
+def _is_bangla(name: str) -> bool:
+    return not re.search("[A-Za-z]", name) and name == unicodedata.normalize("NFC", name)
 
 
 async def test_a_new_shop_delivers_to_all_64_districts(db: AsyncSession) -> None:
@@ -75,6 +94,68 @@ async def test_places_the_shop_changed_stay_as_they_are(db: AsyncSession) -> Non
 
     assert (await _other_areas(db))["Gazipur"] == "suburban_dhaka"
     assert await _counts(db) == before
+
+
+async def test_every_place_of_a_new_shop_has_a_bangla_name(db: AsyncSession) -> None:
+    await seed_base_data(db)
+
+    names = await _names(db)
+
+    assert [name for name, bangla in names.items() if not _is_bangla(bangla)] == []
+    some = ("Chattogram", "Cox's Bazar", "Mymensingh", "Old Dhaka", OTHER)
+    assert [names[name] for name in some] == [
+        "চট্টগ্রাম", "কক্সবাজার", "ময়মনসিংহ", "পুরান ঢাকা", "অন্য এলাকা",
+    ]
+
+
+async def test_an_older_shop_gets_the_bangla_names_and_keeps_its_own(db: AsyncSession) -> None:
+    await seed_base_data(db)
+    dhaka = await _area(db, "Dhaka", "Mirpur")
+    own = {"Mirpur": "মিরপুর ১–১৪", "Lake City": "Lake City"}
+    db.add(
+        Area(
+            district_id=dhaka.district_id,
+            name_en="Lake City",
+            name_bn="Lake City",
+            shipping_zone_id=dhaka.shipping_zone_id,
+        )
+    )
+    await db.flush()
+    for model in (Division, District, Area):  # older versions saved the English name twice
+        await db.execute(update(model).values(name_bn=model.name_en))
+    await db.execute(update(Area).where(Area.name_en == "Mirpur").values(name_bn=own["Mirpur"]))
+
+    await seed_base_data(db)
+
+    names = await _names(db)
+    assert {name: names[name] for name in own} == own
+    assert [name for name in names.keys() - own if not _is_bangla(names[name])] == []
+
+
+async def test_new_names_show_once_the_saved_lists_are_cleared(client: AsyncClient, db: AsyncSession) -> None:
+    async def shown() -> set[str]:
+        res = await client.get("/api/v1/locations/divisions")
+        return {division["name_bn"] for division in res.json()["data"]}
+
+    await seed_base_data(db)
+    await db.commit()
+    before = await shown()
+    await db.execute(update(Division).values(name_bn="নতুন নাম"))
+    await db.commit()
+    assert await shown() == before, "the list is saved for an hour"
+
+    await invalidate_location_cache()
+
+    assert await shown() == {"নতুন নাম"}
+
+
+async def test_clearing_the_lists_never_stops_the_start_of_the_shop(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def unreachable(prefix: str) -> None:
+        raise ConnectionError(f"no Redis to clear {prefix}")
+
+    monkeypatch.setattr(cache, "delete_prefix", unreachable)
+
+    await invalidate_location_cache()
 
 
 async def test_an_order_can_go_to_an_area_that_is_not_listed(client: AsyncClient, db: AsyncSession) -> None:

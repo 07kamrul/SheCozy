@@ -54,7 +54,12 @@ const GROUPS: readonly { title: string; fields: readonly TextField[] }[] = [
     fields: [
       { key: 'phone', label: 'Hotline phone', type: 'tel', placeholder: '+8801711000000' },
       { key: 'email', label: 'Support email', type: 'email', placeholder: 'care@your-shop.com' },
-      { key: 'address', label: 'Store address', placeholder: 'House, Road, Dhaka, Bangladesh' },
+      {
+        key: 'address',
+        label: 'Store address (EN)',
+        placeholder: 'House, Road, Dhaka, Bangladesh',
+      },
+      { key: 'address_bn', label: 'Store address (BN)', placeholder: 'বাসা, রোড, ঢাকা, বাংলাদেশ' },
     ],
   },
   {

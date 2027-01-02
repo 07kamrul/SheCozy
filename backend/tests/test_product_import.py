@@ -142,6 +142,15 @@ async def test_saves_products_with_sizes_colours_stock_and_photos(
     assert all(image.alt == "Lace Bra" for image in product.images)
 
 
+async def test_saves_the_description_in_bangla(client: AsyncClient, db: AsyncSession, staff: Staff) -> None:
+    header = "name,category,price,stock,description_bn"
+    saved = (await _send(client, staff, _sheet("Lace Bra,Push Up Bra,650,5,নরম <b>লেইস</b>", header=header),
+                         dry_run=False)).json()["data"]
+
+    assert saved["errors"] == []
+    assert (await _product(db, "Lace Bra")).description_html_bn == "<p>নরম &lt;b&gt;লেইস&lt;/b&gt;</p>"
+
+
 async def test_the_stock_is_in_the_stock_history(client: AsyncClient, db: AsyncSession, staff: Staff) -> None:
     await _save(client, staff, *LACE_BRA, photos=PHOTOS)
 
@@ -255,8 +264,11 @@ async def test_new_sizes_and_colours_are_added_and_known_ones_reused(
     assert sorted(tuple(row) for row in values) == [
         ("34", None), ("36", None), ("40DD", None), ("Sky Blue", "#64B5F6"), ("black", "#000000"),
     ]
-    labels = [variant.label for variant in (await _product(db, "Lace Bra")).variants]
-    assert labels == ["34 / Black", "34 / Sky Blue", "40DD / Black", "40DD / Sky Blue"]
+    variants = (await _product(db, "Lace Bra")).variants
+    assert [variant.label for variant in variants] == [
+        "34 / Black", "34 / Sky Blue", "40DD / Black", "40DD / Sky Blue",
+    ]
+    assert variants[-1].label_bn == "40DD / আকাশি"
 
 
 @pytest.mark.parametrize("rows", [

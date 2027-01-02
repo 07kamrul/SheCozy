@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 
 import { PLACEHOLDER_IMAGE } from '../core/brand';
 import { CartStore } from '../core/cart.store';
-import { TakaPipe } from '../core/format';
+import { NumPipe, TakaPipe } from '../core/format';
+import { I18nStore } from '../core/i18n.store';
 import { TPipe } from '../core/t.pipe';
 
 const PREVIEW_LINES = 4;
@@ -14,7 +15,7 @@ const PREVIEW_LINES = 4;
  */
 @Component({
   selector: 'sc-mini-cart',
-  imports: [RouterLink, TakaPipe, TPipe],
+  imports: [NumPipe, RouterLink, TakaPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -26,10 +27,11 @@ const PREVIEW_LINES = 4;
         @let c = store.cart()!;
         <ul class="max-h-80 divide-y divide-line/50 overflow-y-auto">
           @for (line of lines(); track line.id) {
+            @let product = i18n.pick(line.product_name, line.product_name_bn);
             <li class="flex gap-3 p-3.5">
               <img
                 [src]="line.image_url || placeholder"
-                [alt]="line.product_name"
+                [alt]="product"
                 class="h-16 w-12 shrink-0 rounded-xl bg-brand-50 object-cover"
                 loading="lazy"
               />
@@ -37,9 +39,11 @@ const PREVIEW_LINES = 4;
                 <a
                   [routerLink]="['/product', line.product_slug]"
                   class="line-clamp-1 font-semibold text-plum hover:text-brand-500"
-                  >{{ line.product_name }}</a
+                  >{{ product }}</a
                 >
-                <p class="text-xs text-muted">{{ line.variant_label }} × {{ line.qty }}</p>
+                <p class="text-xs text-muted">
+                  {{ i18n.pick(line.variant_label, line.variant_label_bn) }} × {{ line.qty | num }}
+                </p>
                 <p class="font-bold text-brand-500 tabular-nums">{{ line.line_total | taka }}</p>
               </div>
             </li>
@@ -66,6 +70,7 @@ const PREVIEW_LINES = 4;
 })
 export class MiniCartComponent {
   protected readonly placeholder = PLACEHOLDER_IMAGE;
+  protected readonly i18n = inject(I18nStore);
   protected readonly store = inject(CartStore);
   protected readonly lines = computed(() =>
     (this.store.cart()?.items ?? []).slice(0, PREVIEW_LINES),

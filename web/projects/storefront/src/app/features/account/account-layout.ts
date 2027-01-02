@@ -47,7 +47,7 @@ const NAV = [
 
       <nav
         class="no-scrollbar -mx-4 mb-7 flex gap-2 overflow-x-auto border-b border-line/60 px-4 pb-4 lg:mx-0 lg:px-0"
-        aria-label="Account"
+        [attr.aria-label]="'header.account' | t"
       >
         @for (item of nav; track item.path) {
           <a

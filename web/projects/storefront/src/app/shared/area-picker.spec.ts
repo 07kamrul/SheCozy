@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 
 import { Area, Place } from '../core/api.types';
+import { I18nStore } from '../core/i18n.store';
 import { LocationService } from '../core/services';
 import { AreaPickerComponent } from './area-picker';
 
@@ -38,6 +39,40 @@ describe('AreaPickerComponent', () => {
     lists()[list].dispatchEvent(new Event('change'));
     await fixture.whenStable();
   }
+
+  it('speaks the shopper’s language, in its labels, names and messages', async () => {
+    TestBed.inject(I18nStore).set('bn');
+    await open();
+
+    expect(names(lists()[0])).toEqual(['বিভাগ বাছুন', 'সিলেট']);
+    expect(root().textContent).toContain('জেলা *');
+    fixture.componentRef.setInput('invalid', true);
+    await fixture.whenStable();
+    expect(problem()).toBe('বিভাগ, জেলা ও এলাকা বেছে নিন।');
+  });
+
+  it('lists the places in the order of the alphabet that they are shown in', async () => {
+    const places = (...names: [string, string][]): Area[] =>
+      names.map(([name_en, name_bn], i) => ({ id: i + 1, name_en, name_bn }) as Area);
+    locations.divisions.mockReturnValueOnce(
+      of(places(['Barishal', 'বরিশাল'], ['Chattogram', 'চট্টগ্রাম'], ['Khulna', 'খুলনা'])),
+    );
+    locations.areas.mockReturnValueOnce(
+      of(places(['Mirpur', 'মিরপুর'], ['Uttara', 'উত্তরা'], ['Other area', 'অন্য এলাকা'])),
+    );
+    await open();
+    await choose(0, 1);
+    await choose(1, 21);
+    const shown = (list: number): string[] => names(lists()[list]).slice(1);
+    expect(shown(0)).toEqual(['Barishal', 'Chattogram', 'Khulna']);
+
+    TestBed.inject(I18nStore).set('bn');
+    await fixture.whenStable();
+
+    expect(shown(0)).toEqual(['খুলনা', 'চট্টগ্রাম', 'বরিশাল']);
+    expect(shown(2)).toEqual(['উত্তরা', 'মিরপুর', 'অন্য এলাকা']);
+    expect(lists()[0].value).toBe('1');
+  });
 
   it('gives the area that was chosen', async () => {
     await open();

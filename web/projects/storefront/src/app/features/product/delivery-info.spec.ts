@@ -62,8 +62,10 @@ describe('DeliveryInfoComponent', () => {
   it('knows the Bangla names of the usual areas', () => {
     const i18n = TestBed.inject(I18nStore);
     i18n.set('bn');
-    expect(rows().rows[0]).toContain('ঢাকার ভেতরে');
-    expect(rows().rows[1]).toContain('Hill Tracts');
+    expect(rows().rows).toEqual([
+      'ঢাকার ভেতরে ১–২ দিন ৳৭০ ৳৩,০০০ থেকে ফ্রি',
+      'Hill Tracts ৫ দিন ৳১৫০',
+    ]);
     i18n.set('en');
   });
 

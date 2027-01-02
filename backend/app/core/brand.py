@@ -17,6 +17,7 @@ STORE_CONTACTS: dict[str, str] = {
     "email": "mdkamrulhasanewu@gmail.com",
     "address": "Dhaka, Bangladesh",
 }
+STORE_ADDRESS_BN = "ঢাকা, বাংলাদেশ"  # the address above; on its own, so that it never joins another one
 STORE_WHATSAPP = "+8801758290421"
 
 # Contacts are empty here on purpose: one that an admin clears must disappear, not fall back to an old one.
@@ -26,6 +27,7 @@ DEFAULT_STORE: dict[str, str] = {
     "phone": "",
     "email": "",
     "address": "",
+    "address_bn": "",
 }
 
 # Stands in for the source shop's numbers when a scrape is rebranded. Nobody owns it.

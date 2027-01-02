@@ -15,22 +15,30 @@ import { Analytics } from '../../core/analytics.service';
 import { purchaseFromOrder } from '../../core/analytics-events';
 import { Order } from '../../core/api.types';
 import { AuthStore } from '../../core/auth.store';
-import { OrderStatusPipe, TakaPipe, paymentLabel } from '../../core/format';
+import { NamedPipe, OrderStatusPipe, TakaPipe } from '../../core/format';
+import { I18nStore } from '../../core/i18n.store';
+import { PaymentMethodPipe } from '../../core/payment-methods';
 import { Seo } from '../../core/seo';
 import { OrderService } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
 import { IconComponent } from '../../shared/icon';
 import { OrderItemsComponent } from '../../shared/order-items';
 import { OrderTotalsComponent } from '../../shared/order-totals';
+import { ORDER_TEXT, PAYMENT_STATUS } from '../../shared/order.text';
+import { ORDER_SUCCESS_TEXT } from './order-success.text';
 
 @Component({
   selector: 'sc-order-success-page',
   imports: [
     IconComponent,
+    NamedPipe,
+    OrderItemsComponent,
+    OrderStatusPipe,
+    OrderTotalsComponent,
+    PaymentMethodPipe,
     RouterLink,
     TakaPipe,
-    OrderStatusPipe,
-    OrderItemsComponent,
-    OrderTotalsComponent,
+    TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -44,15 +52,15 @@ import { OrderTotalsComponent } from '../../shared/order-totals';
         >
           <sc-icon name="check" class="size-8" />
         </span>
-        <h1 class="page-title mt-5">Thank you for your order!</h1>
+        <h1 class="page-title mt-5">{{ text.thanks | t }}</h1>
         <p class="mt-3 text-sm text-muted">
-          Order
+          {{ text.order | t }}
           <b
             class="mx-1 rounded-full bg-brand-100 px-3 py-0.5 font-mono text-sm text-brand-500"
             >{{ code() }}</b
           >
           @if (order(); as o) {
-            · {{ paymentLabel(o.payment_method) }}
+            · {{ o.payment_method | paymentMethod }}
             <span class="font-semibold text-plum tabular-nums">({{ o.grand_total | taka }})</span>
           }
         </p>
@@ -65,38 +73,36 @@ import { OrderTotalsComponent } from '../../shared/order-totals';
             <sc-icon name="package" class="size-4" />
           </span>
           <div>
-            <p class="font-semibold text-plum">Packed discreetly in a plain box</p>
-            <p class="mt-0.5 text-xs leading-relaxed text-muted">
-              We'll call or SMS you to confirm, then pack your order in plain, confidential packaging.
-            </p>
+            <p class="font-semibold text-plum">{{ text.packed | t }}</p>
+            <p class="mt-0.5 text-xs leading-relaxed text-muted">{{ text.next | t }}</p>
           </div>
         </div>
         <div class="mt-7 flex flex-wrap justify-center gap-3">
-          <a routerLink="/track-order" [queryParams]="{ code: code() }" class="btn-primary px-7"
-            >Track order</a
-          >
-          <a routerLink="/shop" class="btn-quiet">Continue shopping</a>
+          <a routerLink="/track-order" [queryParams]="{ code: code() }" class="btn-primary px-7">{{
+            'topbar.track' | t
+          }}</a>
+          <a routerLink="/shop" class="btn-quiet">{{ 'cart.continue' | t }}</a>
           @if (isLoggedIn()) {
-            <a routerLink="/account/orders" class="btn-quiet">My orders</a>
+            <a routerLink="/account/orders" class="btn-quiet">{{ 'account.orders' | t }}</a>
           }
         </div>
       </section>
 
       @if (order(); as o) {
         <section class="card mt-6 rounded-3xl p-6 sm:p-7">
-          <h2 class="card-title">Order details</h2>
+          <h2 class="card-title">{{ orderText.details | t }}</h2>
           <div class="mt-3 grid gap-2 border-b border-line/60 pb-5 text-sm sm:grid-cols-2">
             <p>
-              <span class="text-muted">Status:&ngsp;</span
-              ><b class="text-plum">{{ o.status | orderStatus }}</b>
+              <span class="text-muted">{{ text.status | t }}</span
+              >&ngsp;<b class="text-plum">{{ o.status | orderStatus }}</b>
             </p>
             <p>
-              <span class="text-muted">Payment:&ngsp;</span
-              ><b class="capitalize text-plum">{{ o.payment_status.replaceAll('_', ' ') }}</b>
+              <span class="text-muted">{{ text.payment | t }}</span
+              >&ngsp;<b class="text-plum">{{ o.payment_status | named: paymentStatus }}</b>
             </p>
             <p class="sm:col-span-2">
-              <span class="text-muted">Deliver to:</span> {{ o.customer_name }},
-              {{ o.address_text }}
+              <span class="text-muted">{{ text.deliverTo | t }}</span> {{ o.customer_name }},
+              {{ i18n.pick(o.address_text, o.address_text_bn) }}
             </p>
           </div>
           <sc-order-items class="my-5" [items]="o.items" />
@@ -112,9 +118,12 @@ export class OrderSuccessPage {
   private readonly auth = inject(AuthStore);
   private readonly orders = inject(OrderService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  protected readonly i18n = inject(I18nStore);
 
   readonly code = input.required<string>();
-  protected readonly paymentLabel = paymentLabel;
+  protected readonly text = ORDER_SUCCESS_TEXT;
+  protected readonly orderText = ORDER_TEXT;
+  protected readonly paymentStatus = PAYMENT_STATUS;
   protected readonly isLoggedIn = this.auth.isLoggedIn;
 
   /** Passed via router state right after checkout. */
@@ -134,7 +143,7 @@ export class OrderSuccessPage {
   });
 
   constructor() {
-    inject(Seo).set('Order confirmed');
+    inject(Seo).set(ORDER_SUCCESS_TEXT.pageTitle);
     const analytics = inject(Analytics);
     effect(() => {
       const o = this.order();

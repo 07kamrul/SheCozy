@@ -109,6 +109,7 @@ class HomeSectionOut(HomeSectionIn):
 class CampaignIn(BaseModel):
     slug: str = Field(min_length=3, max_length=120)
     name: str = Field(min_length=2, max_length=120)
+    name_bn: str | None = Field(None, max_length=120)
     type: Literal["flash_deal", "collection"] = "flash_deal"
     banner_url: str | None = Field(None, max_length=500)
     starts_at: datetime | None = None
@@ -119,6 +120,7 @@ class CampaignIn(BaseModel):
 
 class CampaignUpdate(BaseModel):
     name: str | None = Field(None, max_length=120)
+    name_bn: str | None = Field(None, max_length=120)
     banner_url: str | None = Field(None, max_length=500)
     starts_at: datetime | None = None
     ends_at: datetime | None = None
@@ -190,6 +192,7 @@ async def list_campaigns(
             id=c.id,
             slug=c.slug,
             name=c.name,
+            name_bn=c.name_bn,
             type=c.type,
             banner_url=c.banner_url,
             starts_at=c.starts_at,
@@ -209,6 +212,7 @@ async def create_campaign(
     campaign = Campaign(
         slug=body.slug,
         name=body.name,
+        name_bn=body.name_bn,
         type=body.type,
         banner_url=body.banner_url,
         starts_at=body.starts_at,
@@ -226,6 +230,7 @@ async def create_campaign(
             id=campaign.id,
             slug=campaign.slug,
             name=campaign.name,
+            name_bn=campaign.name_bn,
             type=campaign.type,
             banner_url=campaign.banner_url,
             starts_at=campaign.starts_at,
@@ -255,6 +260,8 @@ async def update_campaign(
     for field in ("name", "banner_url", "starts_at", "ends_at", "is_active"):
         if getattr(body, field) is not None:
             setattr(campaign, field, getattr(body, field))
+    if "name_bn" in body.model_fields_set:  # staff can take the Bangla name away again
+        campaign.name_bn = body.name_bn
     if body.product_ids is not None:
         await _set_campaign_products(db, campaign, body.product_ids)
     after = body.model_dump(mode="json", exclude_unset=True)
@@ -271,6 +278,7 @@ async def update_campaign(
             id=campaign.id,
             slug=campaign.slug,
             name=campaign.name,
+            name_bn=campaign.name_bn,
             type=campaign.type,
             banner_url=campaign.banner_url,
             starts_at=campaign.starts_at,
@@ -417,6 +425,7 @@ async def _collection(db: AsyncSession, slug: str, page: PageParams) -> dict[str
         {
             "slug": campaign.slug,
             "name": campaign.name,
+            "name_bn": campaign.name_bn,
             "banner_url": campaign.banner_url,
             "ends_at": campaign.ends_at,
             "products": [c.model_dump(mode="json") for c in cards],

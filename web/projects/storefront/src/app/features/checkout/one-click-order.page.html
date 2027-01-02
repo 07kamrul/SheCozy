@@ -1,12 +1,6 @@
 <div class="container-sc max-w-[1200px] py-8 sm:py-10">
   <div class="rounded-3xl border border-line/65 bg-white p-6 shadow-md sm:p-10">
-    <h1 class="page-title mx-auto mb-8 max-w-2xl text-center">
-      {{
-        i18n.locale() === 'bn'
-          ? 'ছবি দিন, ঠিকানা পেস্ট করুন — ১ ক্লিকেই অর্ডার করুন!'
-          : ('oneClick.title' | t)
-      }}
-    </h1>
+    <h1 class="page-title mx-auto mb-8 max-w-2xl text-center">{{ 'oneClick.title' | t }}</h1>
 
     <section
       aria-labelledby="step1-heading"
@@ -33,9 +27,9 @@
                   <a
                     [routerLink]="['/product', item.productSlug]"
                     class="line-clamp-2 text-sm font-bold hover:text-brand-600"
-                    >{{ item.productName }}</a
+                    >{{ item.product | t }}</a
                   >
-                  <p class="text-xs text-muted">{{ item.variantLabel }}</p>
+                  <p class="text-xs text-muted">{{ item.option | t }}</p>
                 </div>
                 <sc-qty-stepper
                   [qty]="item.qty"
@@ -48,7 +42,7 @@
                 <button
                   type="button"
                   class="icon-btn -mr-2"
-                  [attr.aria-label]="'cart.remove' | t: { name: item.productName }"
+                  [attr.aria-label]="'cart.remove' | t: { name: (item.product | t) }"
                   (click)="remove(item.variantId)"
                 >
                   <sc-icon name="x" class="size-4" />
@@ -72,7 +66,7 @@
         <div class="space-y-4">
           <div class="grid gap-4 sm:grid-cols-2">
             <label class="block">
-              <span class="label">{{ i18n.locale() === 'bn' ? 'আপনার নাম *' : 'Full name *' }}</span>
+              <span class="label">{{ text.name | t }}</span>
               <input
                 class="input"
                 autocomplete="name"
@@ -85,9 +79,7 @@
               }
             </label>
             <label class="block">
-              <span class="label">{{
-                i18n.locale() === 'bn' ? 'মোবাইল নাম্বার *' : 'Mobile number *'
-              }}</span>
+              <span class="label">{{ text.phone | t }}</span>
               <input
                 class="input"
                 type="tel"
@@ -105,18 +97,12 @@
           </div>
 
           <label class="block">
-            <span class="label">{{
-              i18n.locale() === 'bn' ? 'সম্পূর্ণ ঠিকানা *' : 'Full address *'
-            }}</span>
+            <span class="label">{{ text.address | t }}</span>
             <textarea
               class="input min-h-20"
               autocomplete="street-address"
               maxlength="255"
-              [placeholder]="
-                i18n.locale() === 'bn'
-                  ? 'বাসা, রোড, ফ্ল্যাট, এলাকা, জেলা'
-                  : 'House, road, flat, area, district'
-              "
+              [placeholder]="text.addressExample | t"
               [value]="addressLine()"
               (input)="addressLine.set($any($event.target).value)"
             ></textarea>
@@ -126,13 +112,11 @@
           </label>
 
           <label class="block">
-            <span class="label">{{
-              i18n.locale() === 'bn' ? 'অর্ডার নোট (ঐচ্ছিক)' : 'Order note (optional)'
-            }}</span>
+            <span class="label">{{ text.note | t }}</span>
             <input
               class="input"
               maxlength="500"
-              placeholder="e.g. call before delivery"
+              [placeholder]="text.noteExample | t"
               [value]="note()"
               (input)="note.set($any($event.target).value)"
             />
@@ -140,7 +124,11 @@
 
           <div>
             <p class="label">{{ 'oneClick.shippingMethod' | t }}</p>
-            <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Shipping method">
+            <div
+              class="grid gap-2 sm:grid-cols-2"
+              role="radiogroup"
+              [attr.aria-label]="'oneClick.shippingMethod' | t"
+            >
               @for (option of zones; track option.zone) {
                 <label [class]="box(zone() === option.zone)">
                   <input
@@ -187,9 +175,7 @@
           </div>
           @if (appliedCoupon()) {
             <p class="flex items-center justify-between text-xs">
-              <span
-                >Coupon: <b>{{ appliedCoupon() }}</b></span
-              >
+              <span>{{ 'cart.couponApplied' | t: { code: appliedCoupon()! } }}</span>
               <button type="button" class="min-h-8 font-bold underline" (click)="clearCoupon()">
                 {{ 'checkout.removeCoupon' | t }}
               </button>
@@ -200,7 +186,7 @@
             @if (quote.hasValue()) {
               <sc-order-totals [totals]="quote.value()" [zone]="quote.value().zone" />
               @if (quote.value().coupon_error; as problem) {
-                <p class="field-error">{{ problem }}</p>
+                <p class="field-error">{{ i18n.pick(problem, quote.value().coupon_error_bn) }}</p>
               }
             } @else {
               <dl class="space-y-2 text-sm">
@@ -214,7 +200,7 @@
                 </div>
               </dl>
               @if (quote.error()) {
-                <p class="field-error">Could not calculate delivery. Please try again.</p>
+                <p class="field-error">{{ text.noCharge | t }}</p>
               }
             }
           </div>
@@ -232,7 +218,7 @@
               class="btn-primary w-full"
               [disabled]="placement.busy() || items().length === 0"
             >
-              {{ placement.busy() ? 'Placing order…' : ('oneClick.confirmOrder' | t) }}
+              {{ (placement.busy() ? text.placing : 'oneClick.confirmOrder') | t }}
             </button>
           }
           <p class="text-center text-xs text-muted">{{ 'promise.packagingText' | t }}</p>

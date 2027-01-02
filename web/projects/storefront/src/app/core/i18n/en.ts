@@ -1,8 +1,11 @@
 /**
- * English catalog = source of truth for message keys. To translate a new screen: add keys
- * here, add the Bangla text in bn.ts (the compiler enforces it), then use `{{ 'key' | t }}`.
+ * Texts that more than one page shows, in English = source of truth for message keys. To add one: add a key
+ * here and the Bangla text in bn.ts (the compiler enforces it), then use `{{ 'key' | t }}`.
  * Group keys by area prefix; `{name}` placeholders are filled by `I18nStore.t(key, {name})`, and `{store}`
  * always becomes the shop's name.
+ *
+ * Every page loads this file. So a page that needs many texts of its own keeps them beside itself, as pairs in
+ * `<page>.text.ts`, and uses `{{ text.title | t }}`. untranslated.spec.ts finds English text without its Bangla.
  */
 export const EN = {
   // Announcement bar
@@ -60,6 +63,8 @@ export const EN = {
   'hero.findSize': 'Find your size',
   'hero.plainBox': 'Plain unmarked box',
   'slider.label': 'Offers',
+  'slider.carousel': 'carousel',
+  'slider.slide': 'slide',
   'slider.position': '{n} of {count}',
   'slider.show': 'Show banner {n}',
   'slider.previous': 'Previous banner',
@@ -114,7 +119,7 @@ export const EN = {
   // Chat buttons
   'contact.whatsapp': 'Chat with us on WhatsApp',
   'contact.messenger': 'Chat with us on Messenger',
-  'footer.rights': 'All rights reserved.',
+  'footer.rights': '{store}. All rights reserved.',
   // Lists of products
   'crumbs.label': 'You are here',
   'catalog.all': 'All products',
@@ -172,6 +177,7 @@ export const EN = {
   'product.qty': 'Qty',
   'product.wishlist': 'Wishlist',
   'product.inStock': 'In stock',
+  'product.available': '{count} available',
   'product.save': 'Save {percent}%',
   'product.addToWishlist': 'Add to wishlist',
   // Buttons on product cards, named for screen readers
@@ -346,8 +352,9 @@ export const EN = {
   'otp.short': 'Code',
   'otp.verify': 'Verify',
   'otp.resend': 'Resend code',
+  'otp.devCode': 'Dev code: {code}',
   // 1-Click Order
-  'oneClick.title': 'Upload Photo or Paste Address — Order in 1 Click!',
+  'oneClick.title': 'Upload Photo or Paste Address\u00a0— Order in 1 Click!',
   'oneClick.step1': '1. Smart Product Selection',
   'oneClick.step2': '2. Billing Details & Address',
   'oneClick.searchHint': 'Type product name or search with a photo',
@@ -392,7 +399,7 @@ export const EN = {
   'contact.sending': 'Sending…',
   'contact.sent': 'Thank you! We received your message and will get back to you as soon as we can.',
   'contact.needsName': 'Please enter your name.',
-  'contact.needsPhone': 'Enter a valid mobile number (10-16 digits).',
+  'contact.needsPhone': 'Enter a valid mobile number (10-15 digits).',
   'contact.wrongEmail': 'Enter a valid email address or leave it empty.',
   'contact.needsMessage': 'Please write a message (5-2000 characters).',
   // Track an order
@@ -408,10 +415,6 @@ export const EN = {
   // Account
   'faq.title': 'Frequently asked questions',
   'faq.about': 'Quick answers about packaging, delivery, sizes and exchanges.',
-  'faq.orders': 'Orders & payment',
-  'faq.delivery': 'Delivery',
-  'faq.sizes': 'Sizes & fit',
-  'faq.returns': 'Returns & exchanges',
   'faq.empty': 'No questions here yet.',
   'faq.failed': 'Could not load the questions.',
   'faq.more': 'Still have a question?',

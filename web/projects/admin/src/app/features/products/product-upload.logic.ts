@@ -25,6 +25,7 @@ export const COLUMN_HELP: readonly { name: string; required?: boolean; text: str
   },
   { name: 'brand', text: 'Only if it has one. Add new brands under Brands first.' },
   { name: 'description', text: 'Your own words. Every new line starts a new paragraph.' },
+  { name: 'description_bn', text: 'The same in Bangla.' },
   {
     name: 'size',
     text: 'For example 34B. Write 34B, 36B when both have the same price and the same stock.',

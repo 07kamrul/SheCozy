@@ -1,8 +1,15 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { I18nStore } from '../core/i18n.store';
+import { Message } from '../core/i18n/message';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent, IconName } from './icon';
+
+const NOT_LOADED: Message = {
+  en: 'Could not load this content.',
+  bn: 'এই অংশটি লোড করা যায়নি।',
+};
 
 @Component({
   selector: 'sc-empty',
@@ -46,7 +53,7 @@ export class EmptyStateComponent {
       class="flex flex-col items-center gap-3 rounded-lg border border-error bg-error-soft p-6 text-center"
       role="alert"
     >
-      <p class="font-semibold text-error">{{ message() }}</p>
+      <p class="font-semibold text-error">{{ i18n.say(message()) }}</p>
       <button type="button" class="btn-outline" (click)="retry.emit()">
         {{ 'common.tryAgain' | t }}
       </button>
@@ -54,6 +61,8 @@ export class EmptyStateComponent {
   `,
 })
 export class ErrorStateComponent {
-  readonly message = input('Could not load this content.');
+  protected readonly i18n = inject(I18nStore);
+  /** See `errorMessage`, which answers in both languages. */
+  readonly message = input<string | Message>(NOT_LOADED);
   readonly retry = output<void>();
 }

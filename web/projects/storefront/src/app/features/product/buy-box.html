@@ -13,11 +13,15 @@
     {{ canBuy() ? (i18n.locale() === 'bn' ? 'স্টকে আছে' : 'In stock') : ('product.outOfStock' | t) }}
   </span>
   @if (variant(); as chosen) {
-    <span class="font-mono text-[11px] text-muted">{{ 'product.sku' | t: { sku: chosen.sku } }}</span>
+    <span class="font-mono text-[11px] text-muted">{{
+      'product.sku' | t: { sku: chosen.sku }
+    }}</span>
   }
 </div>
 
-<h1 class="mt-2 font-serif text-2xl font-semibold leading-snug text-plum wrap-break-word lg:text-[2rem]">
+<h1
+  class="mt-2 font-serif text-2xl font-semibold leading-snug text-plum wrap-break-word lg:text-[2rem]"
+>
   {{ name() }}
 </h1>
 @if (p.name_bn && i18n.locale() === 'en') {
@@ -58,37 +62,11 @@
   }
 </div>
 
-<!-- Discreet Packaging & COD Assurance Card -->
-<div
-  class="mt-4 flex items-center gap-3 rounded-2xl border border-line/55 bg-brand-50/90 px-4 py-3 text-xs text-plum"
->
-  <span
-    class="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-brand-500 shadow-xs"
-  >
-    <sc-icon name="package" class="size-4" />
-  </span>
-  <p class="leading-relaxed">
-    <strong class="font-semibold">{{
-      i18n.locale() === 'bn' ? '১০০% গোপনীয় প্লেইন-বক্স প্যাকেজিং' : '100% Discreet Plain-Box Delivery'
-    }}</strong>
-    <span class="text-muted">
-      ·
-      {{
-        i18n.locale() === 'bn'
-          ? 'সারাদেশে ক্যাশ অন ডেলিভারি সুবিধা'
-          : 'Nationwide Cash on Delivery available'
-      }}
-    </span>
-  </p>
-</div>
-
-<hr class="my-4 border-line/50" />
-
 <!-- Size Chart button -->
-<div class="mb-4">
+<div class="mt-4 mb-2 flex justify-end">
   <button
     type="button"
-    class="inline-flex items-center gap-1.5 rounded-full border border-champagne-border bg-champagne-soft px-4 py-1.5 text-xs font-semibold text-plum transition hover:border-brand-400 hover:bg-brand-500 hover:text-white"
+    class="inline-flex items-center gap-1.5 rounded-full border border-champagne-border bg-champagne-soft tap px-4 py-1.5 text-xs font-semibold text-plum transition hover:border-brand-400 hover:bg-brand-500 hover:text-white"
     (click)="isSizeChartOpen.set(true)"
   >
     <sc-icon name="ruler" class="size-3.5" />
@@ -138,14 +116,12 @@
     />
     @if (variant(); as chosen) {
       <span class="text-xs text-muted"
-        >({{ chosen.available }} {{ i18n.locale() === 'bn' ? 'স্টকে আছে' : 'available' }})</span
+        >({{ 'product.available' | t: { count: chosen.available } }})</span
       >
     }
   </div>
 
-  <hr class="my-4 border-line/50" />
-
-  <div class="flex items-baseline justify-between gap-3">
+  <div class="mt-5 flex items-baseline justify-between gap-3">
     <span class="text-xs font-semibold uppercase tracking-wider text-muted">{{
       'product.totalPrice' | t
     }}</span>
@@ -173,12 +149,7 @@
         <span>{{ 'product.buyNow' | t }}</span>
       </button>
       @if (whatsapp(); as href) {
-        <a
-          [href]="href"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn-whatsapp h-12 px-5"
-        >
+        <a [href]="href" target="_blank" rel="noopener noreferrer" class="btn-whatsapp h-12 px-5">
           <sc-icon name="whatsapp" class="size-5" />{{ 'order.whatsapp' | t }}
         </a>
       }
@@ -186,8 +157,36 @@
   </div>
 }
 
+<!-- Discreet Packaging & COD Assurance Card -->
+<div
+  class="mt-4 flex items-center gap-3 rounded-2xl border border-line/55 bg-brand-50/90 px-4 py-3 text-xs text-plum"
+>
+  <span
+    class="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-brand-500 shadow-xs"
+  >
+    <sc-icon name="package" class="size-4" />
+  </span>
+  <p class="leading-relaxed">
+    <strong class="font-semibold">{{
+      i18n.locale() === 'bn'
+        ? '১০০% গোপনীয়, সাধারণ বাক্সে ডেলিভারি'
+        : '100% Discreet Plain-Box Delivery'
+    }}</strong>
+    <span class="text-muted">
+      ·
+      {{
+        i18n.locale() === 'bn'
+          ? 'সারা দেশে ক্যাশ অন ডেলিভারি'
+          : 'Nationwide Cash on Delivery available'
+      }}
+    </span>
+  </p>
+</div>
+
 <!-- Wishlist, Compare & Share -->
-<div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line/45 pt-4 text-xs font-semibold text-muted">
+<div
+  class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line/45 pt-4 text-xs font-semibold text-muted"
+>
   <button
     type="button"
     class="inline-flex items-center gap-1.5 transition hover:text-brand-500"
@@ -220,11 +219,13 @@
   @if (viewers() > 1) {
     <span class="size-2 rounded-full bg-success" aria-hidden="true"></span>
     <span class="text-plum"
-      >{{ viewers() }} {{ i18n.locale() === 'bn' ? 'জন এখন দেখছেন' : 'people viewing now' }}</span
+      >{{ viewers() | num }} {{ i18n.locale() === 'bn' ? 'জন এখন দেখছেন' : 'people viewing now' }}</span
     >
     <span class="text-line">·</span>
   }
-  <span class="tabular-nums">{{ views() }} {{ i18n.locale() === 'bn' ? 'বার দেখা হয়েছে' : 'views' }}</span>
+  <span class="tabular-nums"
+    >{{ views() | num }} {{ i18n.locale() === 'bn' ? 'বার দেখা হয়েছে' : 'views' }}</span
+  >
 </div>
 
 @if (isSizeChartOpen()) {

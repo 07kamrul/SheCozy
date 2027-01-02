@@ -24,7 +24,7 @@ app.set('trust proxy', trustedProxies(process.env['SC_TRUSTED_PROXIES']));
  * healthchecks work; add public domains via SC_ALLOWED_HOSTS (comma-separated).
  */
 const LOOPBACK_HOSTS = ['localhost', '127.0.0.1'];
-const DEFAULT_ALLOWED_HOSTS = ['shecozybd.com', 'www.shecozybd.com', '*.shecozybd.com'];
+const DEFAULT_ALLOWED_HOSTS = ['shecozybd.com', 'www.shecozybd.com'];
 const envAllowedHosts = (process.env['SC_ALLOWED_HOSTS'] ?? '')
   .split(',')
   .map((host) => host.trim())

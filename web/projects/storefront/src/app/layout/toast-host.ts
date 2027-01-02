@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
+import { PageContext } from '../core/page-context';
 import { TPipe } from '../core/t.pipe';
 import { Toast, Toasts } from '../core/toasts';
 import { IconComponent, IconName } from '../shared/icon';
@@ -16,7 +17,8 @@ const LOOK: Readonly<Record<Toast['kind'], { icon: IconName; background: string 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6"
+      class="pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6"
+      [class]="page.stickyBarVisible() ? 'bottom-36' : 'bottom-20'"
       aria-live="polite"
     >
       @for (toast of toasts.items(); track toast.id) {
@@ -42,5 +44,6 @@ const LOOK: Readonly<Record<Toast['kind'], { icon: IconName; background: string 
 })
 export class ToastHostComponent {
   protected readonly toasts = inject(Toasts);
+  protected readonly page = inject(PageContext);
   protected readonly look = LOOK;
 }

@@ -6,6 +6,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { Api, ApiFailure } from '../../core/api';
 import { CategoryNode, ProductCard, ProductDetail, RelatedProducts } from '../../core/api.types';
 import { CartStore } from '../../core/cart.store';
+import { I18nStore } from '../../core/i18n.store';
 import { PageContext } from '../../core/page-context';
 import { CatalogService } from '../../core/services';
 import { WishlistStore } from '../../core/wishlist.store';
@@ -162,6 +163,32 @@ describe('ProductPage', () => {
     expect(context.product()).toEqual({ name: 'Rosie Bra', path: '/product/rosie' });
     page.destroy();
     expect(context.product()).toBeNull();
+  });
+
+  it('uses the Bangla name in the title and for the chat button', async () => {
+    TestBed.inject(I18nStore).set('bn');
+    product = of({ ...PRODUCT, name_bn: 'রোজি ব্রা' } as ProductDetail);
+    await open();
+    expect(document.title).toBe('রোজি ব্রা – অনলাইনে কিনুন | শিকোজি');
+    expect(TestBed.inject(PageContext).product()?.name).toBe('রোজি ব্রা');
+    const image = document.querySelector('meta[property="og:image:alt"]');
+    expect(image?.getAttribute('content')).toBe('রোজি ব্রা');
+  });
+
+  it('describes a photo by the Bangla name, unless staff wrote a text of its own', async () => {
+    const images = ['Rosie Bra', 'Seen from behind', null].map((alt, i) => ({
+      ...PRODUCT.images[0],
+      id: i + 1,
+      alt,
+    }));
+    product = of({ ...PRODUCT, images, name_bn: 'রোজি ব্রা' } as ProductDetail);
+    TestBed.inject(I18nStore).set('bn');
+    const page = await open();
+
+    const texts = [...host(page).querySelectorAll('sc-product-gallery [role=group] img')].map(
+      (img) => img.getAttribute('alt'),
+    );
+    expect(texts).toEqual(['রোজি ব্রা', 'Seen from behind', 'রোজি ব্রা']);
   });
 
   it('suggests products of the same kind, or best sellers when there are none', async () => {

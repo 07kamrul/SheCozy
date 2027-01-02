@@ -340,6 +340,7 @@ async def test_rejected_return_does_not_start_the_days_to_ask_again(shop, db, br
 
     assert again.status_code == 400, again.text
     assert again.json()["error"]["code"] == "RETURN_WINDOW_PASSED"
+    assert "৩ দিনের মধ্যে" in again.json()["error"]["message_bn"]
 
 
 async def test_return_cannot_be_rejected_once_its_pieces_are_sold_again(shop, db, bra):

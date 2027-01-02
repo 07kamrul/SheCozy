@@ -15,24 +15,29 @@ import { firstValueFrom } from 'rxjs';
 import { errorMessage } from '../../core/api';
 import { Address } from '../../core/api.types';
 import { focusAfterRender } from '../../core/focus';
+import { NamedPipe } from '../../core/format';
+import { I18nStore } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
 import { AccountService, AddressInput } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
+import { ADDRESS_KINDS } from '../../shared/address-kinds';
 import { AreaPickerComponent } from '../../shared/area-picker';
 import { ErrorStateComponent } from '../../shared/state-views';
 import { localPhone, normalizePhone, validateCheckout } from '../checkout/checkout.logic';
+import { ADDRESSES_TEXT } from './addresses.text';
 
-const LABELS = ['Home', 'Office', 'Other'] as const;
+const LABELS = Object.keys(ADDRESS_KINDS);
 
 @Component({
   selector: 'sc-addresses-page',
-  imports: [AreaPickerComponent, ErrorStateComponent],
+  imports: [AreaPickerComponent, ErrorStateComponent, NamedPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 class="page-title">Saved addresses</h1>
+      <h1 class="page-title">{{ text.title | t }}</h1>
       @if (!adding()) {
-        <button #addButton class="btn-primary" (click)="openForm()">+ Add new address</button>
+        <button #addButton class="btn-primary" (click)="openForm()">{{ text.add | t }}</button>
       }
     </div>
 
@@ -43,9 +48,9 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
         (submit)="$event.preventDefault(); save()"
       >
         <h2 #formHeading class="text-2xl outline-none" tabindex="-1">
-          {{ editing() ? 'Edit address' : 'Add a delivery address' }}
+          {{ (editing() ? text.editTitle : text.addTitle) | t }}
         </h2>
-        <div class="flex gap-2" role="group" aria-label="Kind of address">
+        <div class="flex gap-2" role="group" [attr.aria-label]="text.kind | t">
           @for (l of labels; track l) {
             <button
               type="button"
@@ -54,13 +59,13 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
               [attr.aria-pressed]="label() === l"
               (click)="label.set(l)"
             >
-              {{ l }}
+              {{ l | named: kinds }}
             </button>
           }
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="block"
-            ><span class="label">Recipient name *</span>
+            ><span class="label">{{ text.name | t }}</span>
             <input
               class="input"
               maxlength="80"
@@ -72,7 +77,7 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
             }
           </label>
           <label class="block"
-            ><span class="label">Mobile *</span>
+            ><span class="label">{{ text.phone | t }}</span>
             <input
               class="input"
               type="tel"
@@ -87,20 +92,20 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
         </div>
         @if (editing() && !isChangingArea()) {
           <p class="text-sm">
-            The delivery area stays the same.
+            {{ text.areaStays | t }}
             <button
               type="button"
               class="min-h-8 font-bold text-brand-500 underline underline-offset-4"
               (click)="changeArea()"
             >
-              Change area
+              {{ text.changeArea | t }}
             </button>
           </p>
         } @else {
           <sc-area-picker [(areaId)]="areaId" [invalid]="attempted()" />
         }
         <label class="block"
-          ><span class="label">Full address *</span>
+          ><span class="label">{{ text.address | t }}</span>
           <textarea
             class="input"
             maxlength="255"
@@ -112,7 +117,7 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
           }
         </label>
         <label class="block"
-          ><span class="label">Landmark</span>
+          ><span class="label">{{ text.landmark | t }}</span>
           <input
             class="input"
             maxlength="120"
@@ -126,22 +131,22 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
             [checked]="isDefault()"
             (change)="isDefault.set($any($event.target).checked)"
           />
-          Make this my default address</label
+          {{ text.makeDefault | t }}</label
         >
         <div class="flex gap-2">
-          <button class="btn-primary" [disabled]="busy()">Save address</button>
+          <button class="btn-primary" [disabled]="busy()">{{ text.save | t }}</button>
           <button type="button" class="btn-quiet" [disabled]="busy()" (click)="reset()">
-            Cancel
+            {{ text.cancel | t }}
           </button>
         </div>
       </form>
     }
 
     @if (addresses.error()) {
-      <sc-error message="Could not load your addresses." (retry)="addresses.reload()" />
+      <sc-error [message]="text.failed" (retry)="addresses.reload()" />
     } @else if (addresses.hasValue()) {
       @if (addresses.value().length === 0 && !adding()) {
-        <p class="text-sm text-muted">No saved addresses yet. Add one for faster checkout.</p>
+        <p class="text-sm text-muted">{{ text.none | t }}</p>
       }
       <ul class="grid gap-4 md:grid-cols-2">
         @for (a of addresses.value(); track a.id) {
@@ -155,14 +160,16 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
               <span
                 class="badge"
                 [class]="a.is_default ? 'bg-brand-200 text-brand-700' : 'bg-brand-100 text-plum'"
-                >{{ a.is_default ? 'Default · ' : '' }}{{ a.label }}</span
+                >{{ a.is_default ? (text.default | t) + ' · ' : ''
+                }}{{ a.label | named: kinds }}</span
               >
             </p>
             <p class="mt-2 text-base font-bold">{{ a.recipient_name }}</p>
             <p class="mt-1 text-muted">
-              {{ a.address_line }}{{ a.landmark ? ', near ' + a.landmark : '' }}
+              {{ a.address_line
+              }}{{ a.landmark ? ', ' + (text.near | t: { place: a.landmark }) : '' }}
             </p>
-            <p class="text-muted">Phone: {{ a.phone }}</p>
+            <p class="text-muted">{{ text.phoneOf | t: { phone: a.phone } }}</p>
             <div class="mt-auto flex flex-wrap items-center gap-2 pt-4">
               @if (!a.is_default) {
                 <button
@@ -171,7 +178,7 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
                   [disabled]="busy()"
                   (click)="makeDefault(a)"
                 >
-                  Set as default
+                  {{ text.setDefault | t }}
                 </button>
               }
               <button
@@ -180,7 +187,7 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
                 [disabled]="busy()"
                 (click)="edit(a)"
               >
-                Edit
+                {{ text.edit | t }}
               </button>
               <button
                 type="button"
@@ -188,7 +195,7 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
                 [disabled]="busy()"
                 (click)="remove(a.id)"
               >
-                Remove
+                {{ text.remove | t }}
               </button>
             </div>
           </li>
@@ -202,6 +209,7 @@ const LABELS = ['Home', 'Office', 'Other'] as const;
 export class AddressesPage {
   private readonly account = inject(AccountService);
   private readonly toasts = inject(Toasts);
+  private readonly i18n = inject(I18nStore);
   private readonly view = inject(DOCUMENT).defaultView;
   private readonly injector = inject(Injector);
   private readonly addButton = viewChild<ElementRef<HTMLElement>>('addButton');
@@ -210,6 +218,8 @@ export class AddressesPage {
     AreaPickerComponent,
     { read: ElementRef },
   );
+  protected readonly text = ADDRESSES_TEXT;
+  protected readonly kinds = ADDRESS_KINDS;
   protected readonly labels = LABELS;
   protected readonly addresses = rxResource({ stream: () => this.account.addresses() });
 
@@ -219,7 +229,7 @@ export class AddressesPage {
   protected readonly isChangingArea = signal(false);
   protected readonly attempted = signal(false);
   protected readonly busy = signal(false);
-  protected readonly label = signal<string>('Home');
+  protected readonly label = signal(LABELS[0]);
   protected readonly name = signal('');
   protected readonly phone = signal('');
   protected readonly areaId = signal<number | null>(null);
@@ -228,17 +238,20 @@ export class AddressesPage {
   protected readonly isDefault = signal(false);
 
   protected readonly errors = computed(() =>
-    validateCheckout({
-      name: this.name(),
-      phone: this.phone(),
-      email: '',
-      areaId: this.areaId(),
-      addressLine: this.line(),
-    }),
+    validateCheckout(
+      {
+        name: this.name(),
+        phone: this.phone(),
+        email: '',
+        areaId: this.areaId(),
+        addressLine: this.line(),
+      },
+      (en, bn) => this.i18n.pick(en, bn),
+    ),
   );
 
   constructor() {
-    inject(Seo).set('My addresses');
+    inject(Seo).set(ADDRESSES_TEXT.pageTitle);
   }
 
   protected openForm(): void {
@@ -250,7 +263,7 @@ export class AddressesPage {
     this.adding.set(false);
     this.editing.set(null);
     this.isChangingArea.set(false);
-    this.label.set('Home');
+    this.label.set(LABELS[0]);
     this.attempted.set(false);
     this.name.set('');
     this.phone.set('');
@@ -289,7 +302,7 @@ export class AddressesPage {
       await firstValueFrom(
         saved ? this.account.updateAddress(saved.id, input) : this.account.addAddress(input),
       );
-      this.toasts.success('Address saved');
+      this.toasts.success(ADDRESSES_TEXT.saved);
       this.reset();
       this.addresses.reload();
     });

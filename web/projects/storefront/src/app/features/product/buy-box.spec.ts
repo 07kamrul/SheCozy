@@ -6,6 +6,7 @@ import { ProductDetail } from '../../core/api.types';
 import { CartStore } from '../../core/cart.store';
 import { CompareStore } from '../../core/compare.store';
 import { DeliveryStore } from '../../core/delivery.store';
+import { I18nStore } from '../../core/i18n.store';
 import { PageContext } from '../../core/page-context';
 import { DEFAULT_SETTINGS, SettingsStore } from '../../core/settings.store';
 import { WishlistStore } from '../../core/wishlist.store';
@@ -72,10 +73,15 @@ const PRODUCT = {
 } as unknown as ProductDetail;
 
 describe('BuyBoxComponent', () => {
+  const drawerOpen = signal(false);
   const cart = {
-    add: vi.fn(() => Promise.resolve(true)),
+    // As the real store does: a successful add opens the bag drawer.
+    add: vi.fn(() => {
+      drawerOpen.set(true);
+      return Promise.resolve(true);
+    }),
     busy: signal(false),
-    drawerOpen: signal(true),
+    drawerOpen,
   };
   const wishlist = { ids: signal(new Set<number>()), toggle: vi.fn(() => Promise.resolve()) };
   const settings = signal(DEFAULT_SETTINGS);
@@ -83,6 +89,7 @@ describe('BuyBoxComponent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     cart.busy.set(false);
+    drawerOpen.set(false);
     settings.set(DEFAULT_SETTINGS);
     TestBed.configureTestingModule({
       providers: [
@@ -155,14 +162,15 @@ describe('BuyBoxComponent', () => {
     wishlist.ids.set(new Set());
   });
 
-  it('puts the chosen option and quantity in the cart and routes to checkout', async () => {
+  it('adds to the bag and leaves the shopper on the product, with the bag drawer open', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const box = await create();
     await press(box, '36B');
     await press(box, 'One more');
     await press(box, 'Add to bag');
     expect(cart.add).toHaveBeenCalledWith(6, 2);
-    expect(navigate).toHaveBeenCalledWith(['/checkout']);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(cart.drawerOpen()).toBe(true);
   });
 
   it('asks for a missing size first and then goes on with what was pressed', async () => {
@@ -177,6 +185,7 @@ describe('BuyBoxComponent', () => {
     await press(dialog, 'Buy now');
     expect(cart.add).toHaveBeenCalledWith(5, 1);
     expect(box.querySelector('[role=dialog]')).toBeNull();
+    expect(cart.drawerOpen()).toBe(false); // checkout comes up without the drawer over it
     expect(navigate).toHaveBeenCalledWith(['/checkout']);
   });
 
@@ -241,6 +250,17 @@ describe('BuyBoxComponent', () => {
   it('counts the viewers only when the shopper is not the only one', async () => {
     expect((await create()).textContent).not.toContain('viewing now');
     expect((await create({ active_viewers: 3 })).textContent).toContain('3 people viewing now');
+  });
+
+  it('writes stock, viewers and the promises of the shop in Bangla', async () => {
+    TestBed.inject(I18nStore).set('bn');
+    const box = await create({ active_viewers: 3 });
+    await press(box, '36B');
+    const text = box.textContent?.replace(/\s+/g, ' ');
+    expect(text).toContain('(৪০টি স্টকে আছে)');
+    expect(text).toContain('৩ জন এখন দেখছেন');
+    expect(text).toContain('১২০ বার দেখা হয়েছে');
+    expect(text).toContain('১০০% গোপনীয়, সাধারণ বাক্সে ডেলিভারি');
   });
 
   it('brings the shopper back to the product after signing in to save it', async () => {

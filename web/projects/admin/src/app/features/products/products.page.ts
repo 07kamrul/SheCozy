@@ -93,17 +93,20 @@ import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
 
     <div class="card overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="w-full">
+        <table class="table-cards w-full">
           <thead>
             <tr>
               <th class="th-sc w-10">
-                <input
-                  type="checkbox"
-                  aria-label="Select all products"
-                  class="h-4 w-4 rounded border-line accent-brand-500"
-                  [checked]="allSelected()"
-                  (change)="toggleAll($any($event.target).checked)"
-                />
+                <label class="check-hit">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all products"
+                    class="h-4 w-4 rounded border-line accent-brand-500"
+                    [checked]="allSelected()"
+                    (change)="toggleAll($any($event.target).checked)"
+                  />
+                  <span class="md:hidden">Select all</span>
+                </label>
               </th>
               <th class="th-sc">Product</th>
               <th class="th-sc">Category</th>
@@ -127,13 +130,15 @@ import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
                 [class.bg-brand-50/40]="selected().has(p.id)"
               >
                 <td class="td-sc">
-                  <input
-                    type="checkbox"
-                    class="h-4 w-4 rounded border-line accent-brand-500"
-                    [attr.aria-label]="'Select ' + p.name_en"
-                    [checked]="selected().has(p.id)"
-                    (change)="toggle(p.id)"
-                  />
+                  <label class="check-hit">
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 rounded border-line accent-brand-500"
+                      [attr.aria-label]="'Select ' + p.name_en"
+                      [checked]="selected().has(p.id)"
+                      (change)="toggle(p.id)"
+                    />
+                  </label>
                 </td>
                 <td class="td-sc">
                   <a
@@ -159,22 +164,23 @@ import { StatusBadgeComponent, actionRunner } from '../../shared/ui';
                     </span>
                   </a>
                 </td>
-                <td class="td-sc text-muted">{{ p.category ?? '—' }}</td>
-                <td class="td-sc text-right font-bold tabular-nums whitespace-nowrap">
+                <td class="td-sc text-muted" data-label="Category">{{ p.category ?? '—' }}</td>
+                <td class="td-sc text-right font-bold tabular-nums whitespace-nowrap" data-label="Price">
                   {{ p.price_min | taka }}
                   @if (p.price_max && p.price_max !== p.price_min) {
                     – {{ p.price_max | taka }}
                   }
                 </td>
-                <td class="td-sc text-right tabular-nums text-muted">{{ p.variant_count }}</td>
+                <td class="td-sc text-right tabular-nums text-muted" data-label="Variants">{{ p.variant_count }}</td>
                 <td
+                  data-label="Stock"
                   class="td-sc text-right font-semibold tabular-nums"
                   [class.text-error]="p.total_stock <= 0"
                   [class.text-warning]="p.total_stock > 0 && p.total_stock <= 5"
                 >
                   {{ p.total_stock }}
                 </td>
-                <td class="td-sc"><sca-status [value]="p.status" /></td>
+                <td class="td-sc" data-label="Status"><sca-status [value]="p.status" /></td>
               </tr>
             } @empty {
               @if (!products.isLoading()) {

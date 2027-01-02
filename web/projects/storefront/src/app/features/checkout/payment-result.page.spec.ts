@@ -4,7 +4,10 @@ import { of, throwError } from 'rxjs';
 
 import { ApiFailure } from '../../core/api';
 import { AuthStore } from '../../core/auth.store';
+import { I18nStore } from '../../core/i18n.store';
 import { OrderService } from '../../core/services';
+import { Toasts } from '../../core/toasts';
+import { wordsOf } from '../../testing/words-of';
 import { PaymentResultPage } from './payment-result.page';
 
 const PHONE = '+8801712345678';
@@ -54,6 +57,20 @@ describe('PaymentResultPage', () => {
     expect(page().querySelector('sc-otp-box')).toBeNull();
   });
 
+  it('tells a shopper in Bangla that the order is safe and how to pay for it', async () => {
+    TestBed.inject(I18nStore).set('bn');
+    fixture.componentRef.setInput('status', 'unknown');
+    await fixture.whenStable();
+
+    expect(wordsOf(page().querySelector('h1'))).toBe('আপনার পেমেন্ট নিশ্চিত করা যায়নি');
+    expect(wordsOf(page().querySelector('h1 + p'))).toBe(
+      'আপনার অর্ডার SC100004 সেভ করা আছে। আবার পেমেন্ট করতে পারেন, অথবা ক্যাশ অন ডেলিভারি বেছে নিতে পারেন।',
+    );
+    await press('ক্যাশ অন ডেলিভারি বেছে নিন');
+    expect(orders.switchToCod).toHaveBeenCalledExactlyOnceWith('SC100004', PHONE, null);
+    expect(TestBed.inject(Toasts).items().at(-1)?.text).toBe('ক্যাশ অন ডেলিভারি করা হয়েছে।');
+  });
+
   it('asks for the code by SMS when the server wants the phone verified', async () => {
     const refused = new ApiFailure('OTP_REQUIRED', 'Please verify your phone number', 403);
     orders.switchToCod.mockReturnValueOnce(throwError(() => refused));
@@ -62,7 +79,7 @@ describe('PaymentResultPage', () => {
     expect(auth.requestOtp).toHaveBeenCalledExactlyOnceWith(PHONE, 'checkout');
     expect(open).not.toHaveBeenCalled();
 
-    type('sc-otp-box input', '123456');
+    type('sc-otp-box input', '১২৩৪৫৬');
     await press('Verify');
 
     expect(auth.verifyCheckout).toHaveBeenCalledWith(PHONE, '123456');

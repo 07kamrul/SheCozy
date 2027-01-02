@@ -26,4 +26,9 @@ describe('style sheet of the shop', () => {
     expect(stylesOf('admin')).toContain("@import '../../storefront/src/styles.css';");
     expect(read('projects/storefront/src/styles.css')).not.toContain('@source');
   });
+
+  it('never spreads the letters of a Bangla word, except the digits of a code being typed', () => {
+    const rule = /^:lang\(bn\):not\(input\) \{\s*letter-spacing: normal;\s*\}$/m;
+    expect(read('projects/storefront/src/styles.css')).toMatch(rule);
+  });
 });

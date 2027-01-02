@@ -58,6 +58,44 @@ describe('CatalogPage', () => {
   const texts = (fixture: ComponentFixture<CatalogPage>, selector: string): string[] =>
     [...host(fixture).querySelectorAll(selector)].map((el) => el.textContent?.trim() ?? '');
 
+  it('offers each chosen filter as a chip that takes only that one off', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const page = await open({ mode: 'all', size: '34B,36B' });
+
+    const chip = [...host(page).querySelectorAll<HTMLButtonElement>('button.chip')].find(
+      (button) => button.textContent!.replace(/\s+/g, ' ').trim() === 'Remove filter: 34B',
+    )!;
+    chip.click();
+
+    expect(navigate.mock.lastCall![1]?.queryParams).toMatchObject({ size: '36B', page: null });
+  });
+
+  it('goes on to the next chip once one is taken off', async () => {
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const page = await open({ mode: 'all', size: '34B,36B' });
+    // Focus only works on a page that is in the document.
+    document.body.append(host(page));
+    const first = host(page).querySelector<HTMLButtonElement>('button.chip')!;
+    first.focus();
+    first.click();
+    await page.whenStable();
+
+    page.componentRef.setInput('size', '36B'); // what the router does with the new address
+    await page.whenStable();
+
+    expect(document.activeElement).toBe(host(page).querySelector('button.chip'));
+    expect(document.activeElement?.textContent).toContain('36B');
+    host(page).remove();
+  });
+
+  it('names the price chip with the range that it takes off', async () => {
+    const page = await open({ mode: 'all', price_min: '500', price_max: '900' });
+
+    const [name] = texts(page, 'button.chip').map((text) => text.replace(/\s+/g, ' '));
+
+    expect(name).toMatch(/^Remove filter: .*500.*900/);
+  });
+
   it('shows where the category is and the types next to it, in the chosen language', async () => {
     TestBed.inject(I18nStore).set('bn');
     const page = await open({ mode: 'category', slug: 'lace-bra' });
@@ -65,7 +103,28 @@ describe('CatalogPage', () => {
     expect(texts(page, 'sc-breadcrumb li')).toEqual(['হোম', 'ব্রা', 'লেস ব্রা']);
     expect(texts(page, '.chip')).toEqual(['লেস ব্রা', 'Sports Bra']);
     expect(host(page).querySelector('.chip[aria-current="page"]')?.textContent).toContain('লেস');
-    expect(texts(page, 'sc-page-head p')).toEqual(['2টি পণ্য']);
+    expect(texts(page, 'sc-page-head p')).toEqual(['২টি পণ্য']);
+    expect(document.title).toBe('লেস ব্রা | শিকোজি');
+  });
+
+  it('says in Bangla what was searched for and which filters are on', async () => {
+    TestBed.inject(I18nStore).set('bn');
+    const black = { value: 'Black', label: 'Black', label_bn: 'কালো', color_hex: null, count: 2 };
+    answers = of(answer(2, { attributes: { color: [black] }, brands: [] }));
+    const page = await open({ mode: 'search', q: 'padded bra', color: 'Black' });
+    expect(texts(page, 'h1')).toEqual(['খোঁজার ফলাফল: “প্যাডেড ব্রা”']);
+    expect(asked[0].q).toBe('padded bra');
+    expect(texts(page, 'button.chip')[0].replace(/\s+/g, ' ')).toBe('ফিল্টার সরান: কালো');
+    expect(
+      [...host(page).querySelectorAll('#sort option')].map((o) => o.textContent?.trim()),
+    ).toEqual([
+      'নতুন আগে',
+      'পুরোনো আগে',
+      'দাম: কম থেকে বেশি',
+      'দাম: বেশি থেকে কম',
+      'বেশি বিক্রি হয়েছে',
+      'সেরা রেটিং',
+    ]);
   });
 
   it('keeps the filters and the count in place while the next answer is on its way', async () => {

@@ -12,7 +12,7 @@ from sqlalchemy import String, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.modules.catalog.choices import COLOR_HEX
+from app.modules.catalog.choices import COLOR_HEX, bangla_choice
 from app.modules.catalog.models import (
     Attribute,
     AttributeValue,
@@ -323,7 +323,11 @@ async def _get_or_create_attr_value(
     if found is None:
         color_hex = COLOR_HEX.get(clean_val.lower()) if attr.code == "color" else None
         found = AttributeValue(
-            attribute_id=attr.id, value=clean_val, label_en=clean_val, color_hex=color_hex
+            attribute_id=attr.id,
+            value=clean_val,
+            label_en=clean_val,
+            label_bn=bangla_choice(clean_val),
+            color_hex=color_hex,
         )
         db.add(found)
         await db.flush()

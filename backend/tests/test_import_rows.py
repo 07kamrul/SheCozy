@@ -122,6 +122,7 @@ SUMMARY = {
     "products_created": 3,
     "products_updated": 0,
     "products_skipped": 0,
+    "descriptions_backfilled": 0,
     "variants_upserted": 6,
     "banners_added": 2,
     "blogs_upserted": 2,
@@ -208,13 +209,13 @@ async def test_variants_and_stock_of_a_published_import(db, tmp_path: Path) -> N
         *("34 / Black", "34 / Baby Pink", "36 / Black", "36 / Baby Pink"),
         *["Free Size / Assorted"] * 2,
     ]
-    assert await _rows(db, a.value, a.color_hex, by=a.id) == [
-        ("34", None),
-        ("Black", "#111111"),
-        ("Baby Pink", "#F8C8DC"),
-        ("36", None),
-        ("Free Size", None),
-        ("Assorted", None),
+    assert await _rows(db, a.value, a.label_bn, a.color_hex, by=a.id) == [
+        ("34", None, None),
+        ("Black", "কালো", "#111111"),
+        ("Baby Pink", "বেবি পিংক", "#F8C8DC"),
+        ("36", None, None),
+        ("Free Size", "ফ্রি সাইজ", None),
+        ("Assorted", "মিশ্র রং", None),
     ]
     assert await _rows(db, s.variant_id, s.on_hand, s.reserved, by=s.variant_id) == [
         *[(variant_id, 20, 0) for variant_id in range(1, 6)],
@@ -343,7 +344,8 @@ async def test_full_reimport_updates_rows_in_place(db, tmp_path: Path) -> None:
 
     assert summary == {
         **{"categories": 4, "brands": 3, "products_upserted": 2, "products_created": 0},
-        **{"products_updated": 2, "products_skipped": 0, "variants_upserted": 3, "banners_added": 0},
+        **{"products_updated": 2, "products_skipped": 0, "descriptions_backfilled": 0},
+        **{"variants_upserted": 3, "banners_added": 0},
         **{"blogs_upserted": 2, "pages_upserted": 2, "faqs_upserted": 1},
     }
     c, b, p = Category, Brand, Product
@@ -425,7 +427,8 @@ async def test_add_only_reimport_changes_nothing_that_is_there(db, tmp_path: Pat
 
     assert summary == {
         **{"categories": 4, "brands": 3, "products_upserted": 0, "products_created": 0},
-        **{"products_updated": 0, "products_skipped": 2, "variants_upserted": 0, "banners_added": 0},
+        **{"products_updated": 0, "products_skipped": 2, "descriptions_backfilled": 0},
+        **{"variants_upserted": 0, "banners_added": 0},
         **{"blogs_upserted": 1, "pages_upserted": 0, "faqs_upserted": 0},
     }
     assert await _rows(db, *names, by=Product.id) == before

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.brand import (
     DEFAULT_STORE,
+    STORE_ADDRESS_BN,
     STORE_CONTACTS,
     STORE_DOMAIN,
     STORE_KEY,
@@ -99,7 +100,40 @@ async def test_new_shops_start_with_a_public_name_and_the_real_contacts(db: Asyn
     assert store.value["name_en"] == STORE_NAME
     assert {field: store.value[field] for field in STORE_CONTACTS} == STORE_CONTACTS
     assert all(STORE_CONTACTS.values())
+    assert store.value["address_bn"] == STORE_ADDRESS_BN
     assert whatsapp is not None and whatsapp.is_public and whatsapp.value == STORE_WHATSAPP
+
+
+@pytest.mark.parametrize(
+    ("saved", "expected"),
+    [
+        ({"address": STORE_CONTACTS["address"]}, STORE_ADDRESS_BN),
+        ({"address": STORE_CONTACTS["address"], "address_bn": ""}, ""),
+        ({"address": "House 4, Road 7, Mirpur, Dhaka"}, None),
+        ({"name_en": "Rosalie"}, None),
+    ],
+)
+async def test_an_older_shop_gets_only_the_usual_address_in_bangla(
+    db: AsyncSession, saved: dict[str, str], expected: str | None
+) -> None:
+    await _save_store(db, saved)
+
+    await seed_public_settings(db)
+
+    store = await db.get(Setting, STORE_KEY)
+    assert store is not None and store.value == {
+        **saved,
+        **({} if expected is None else {"address_bn": expected}),
+    }
+
+
+async def test_the_seed_survives_a_store_profile_that_is_broken(db: AsyncSession) -> None:
+    await _save_store(db, ["Rosalie"])
+
+    await seed_public_settings(db)
+
+    store = await db.get(Setting, STORE_KEY)
+    assert store is not None and store.value == ["Rosalie"]
 
 
 async def test_a_contact_cleared_in_admin_stays_cleared(db: AsyncSession) -> None:

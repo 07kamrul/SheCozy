@@ -49,9 +49,9 @@ import { faqsIn } from './faq-groups';
                     class="group rounded-2xl border border-line/60 bg-brand-50/45 px-5 py-4 transition open:border-brand-300 open:bg-white open:shadow-sm"
                   >
                     <summary
-                      class="flex list-none items-center justify-between gap-4 text-[15px] font-semibold text-plum"
+                      class="-my-4 flex list-none items-center justify-between gap-4 py-4 text-[15px] font-semibold text-plum"
                     >
-                      <span>{{ item.question_en }}</span>
+                      <span>{{ item.question }}</span>
                       <span
                         class="flex size-7 shrink-0 items-center justify-center rounded-full bg-white text-brand-500 shadow-xs transition group-open:rotate-45"
                         aria-hidden="true"
@@ -60,7 +60,7 @@ import { faqsIn } from './faq-groups';
                     </summary>
                     <div
                       class="prose-sc mt-3 border-t border-line/45 pt-3 text-sm text-muted"
-                      [innerHTML]="item.answer_en"
+                      [innerHTML]="item.answer"
                     ></div>
                   </details>
                 }
@@ -92,19 +92,17 @@ export class FaqPage {
   );
 
   constructor() {
-    inject(Seo).set(
-      'FAQ',
-      'Answers about sizing, delivery, cash on delivery, discreet packaging and returns at {store}.',
-    );
+    const title = { en: 'FAQ', bn: 'সাধারণ প্রশ্ন' };
+    inject(Seo).set(title, {
+      en: 'Answers about sizing, delivery, cash on delivery, discreet packaging and returns at {store}.',
+      bn: '{store}-এ সাইজ, ডেলিভারি, ক্যাশ অন ডেলিভারি, গোপনীয় প্যাকেজিং ও রিটার্ন নিয়ে প্রশ্নের উত্তর।',
+    });
     const ld = inject(StructuredData);
-    ld.set(
-      'breadcrumb',
-      breadcrumbJsonLd(ld.origin, [
-        { name: 'Home', path: '/' },
-        { name: 'FAQ', path: '/faq' },
-      ]),
-    );
-    effect(() => ld.set('faq', this.groups().length ? faqJsonLd(this.groups()) : null));
+    ld.set('breadcrumb', breadcrumbJsonLd(ld.origin, [{ name: title.en, path: '/faq' }]));
+    effect(() => {
+      const groups = this.faqs.hasValue() ? this.faqs.value() : [];
+      ld.set('faq', groups.length ? faqJsonLd(groups) : null);
+    });
     inject(DestroyRef).onDestroy(() => {
       ld.set('faq', null);
       ld.set('breadcrumb', null);

@@ -16,6 +16,7 @@ class ProductSuggestion(BaseModel):
 class CategorySuggestion(BaseModel):
     slug: str
     name: str
+    name_bn: str | None = None
 
 
 class SuggestOut(BaseModel):

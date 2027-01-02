@@ -111,7 +111,7 @@ export function parseRemittance(text: string): { lines: RemitLine[]; errors: num
 
     <div class="card overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="w-full">
+        <table class="table-cards w-full">
           <thead>
             <tr>
               <th class="th-sc">Order</th>
@@ -142,17 +142,17 @@ export function parseRemittance(text: string): { lines: RemitLine[]; errors: num
                     {{ s.order_code }}
                   </a>
                 </td>
-                <td class="td-sc font-medium capitalize">{{ s.courier }}</td>
-                <td class="td-sc font-mono text-xs text-muted">{{ s.consignment_id ?? '—' }}</td>
-                <td class="td-sc text-right font-semibold tabular-nums">
+                <td class="td-sc font-medium capitalize" data-label="Courier">{{ s.courier }}</td>
+                <td class="td-sc font-mono text-xs text-muted" data-label="Consignment">{{ s.consignment_id ?? '—' }}</td>
+                <td class="td-sc text-right font-semibold tabular-nums" data-label="COD">
                   {{ s.cod_amount | taka }}
                 </td>
-                <td class="td-sc text-muted">{{ s.created_at | date: 'd MMM' }}</td>
-                <td class="td-sc text-muted">
+                <td class="td-sc text-muted" data-label="Booked">{{ s.created_at | date: 'd MMM' }}</td>
+                <td class="td-sc text-muted" data-label="Remitted">
                   {{ s.remitted_at ? (s.remitted_at | date: 'd MMM') : '—' }}
                 </td>
-                <td class="td-sc"><sca-status [value]="s.status" /></td>
-                <td class="td-sc text-right">
+                <td class="td-sc" data-label="Status"><sca-status [value]="s.status" /></td>
+                <td class="td-sc text-right" data-label="Action">
                   @if (canWrite() && s.status !== 'cancelled' && s.status !== 'delivered') {
                     <button
                       type="button"

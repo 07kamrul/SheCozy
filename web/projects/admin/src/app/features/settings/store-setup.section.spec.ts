@@ -6,7 +6,7 @@ import { CatalogAdminApi, SettingsApi } from '../../core/admin.services';
 import { Setting } from '../../core/admin.types';
 import { StoreSetupSection } from './store-setup.section';
 
-describe('store profile colours', () => {
+describe('the colours and texts of the store profile', () => {
   const save = vi.fn(() => of(undefined));
   const upload = vi.fn();
 
@@ -111,6 +111,22 @@ describe('store profile colours', () => {
       expect.objectContaining({ logo_url: '/media/brand/logo.webp' }),
       true,
     );
+  });
+
+  it('come with the address of the shop in both languages', async () => {
+    const fixture = open({ address: 'Dhaka' });
+    const field = [...page(fixture).querySelectorAll('label')]
+      .find((label) => label.textContent?.includes('Store address (BN)'))!
+      .querySelector('input')!;
+
+    field.value = 'ঢাকা';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    saveButton(fixture).click();
+    await fixture.whenStable();
+
+    const both = expect.objectContaining({ address: 'Dhaka', address_bn: 'ঢাকা' });
+    expect(save).toHaveBeenCalledWith('store', both, true);
   });
 
   it('come with search texts that already say the name of the shop', () => {

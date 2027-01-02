@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -16,11 +18,14 @@ import { catchError, of } from 'rxjs';
 import { errorMessage, isNotFound } from '../../core/api';
 import { Category, CategoryNode, Paged, ProductCard } from '../../core/api.types';
 import { categoriesNearby, categoryPath } from '../../core/category-tree';
-import { I18nStore } from '../../core/i18n.store';
+import { NumPipe, TakaPipe } from '../../core/format';
+import { I18nStore, messageOf } from '../../core/i18n.store';
 import { MessageKey } from '../../core/i18n/en';
+import { Message, bothOf } from '../../core/i18n/message';
 import { onceFromServer } from '../../core/page-data';
+import { searchWords } from '../../core/popular-searches';
 import { Seo } from '../../core/seo';
-import { categorySeoDescription } from '../../core/seo-copy';
+import { categorySeoDescription, categorySeoTitle } from '../../core/seo-copy';
 import { CatalogService, ProductQuery, SortKey } from '../../core/services';
 import { StructuredData, breadcrumbJsonLd, itemListJsonLd } from '../../core/structured-data';
 import { TPipe } from '../../core/t.pipe';
@@ -31,6 +36,7 @@ import { PaginationComponent } from '../../shared/pagination';
 import { ProductGridComponent } from '../../shared/product-grid';
 import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-views';
 import { NotFoundPage } from '../content/not-found.page';
+import { FilterChip, filterChips } from './filter-chips';
 import { FiltersDialogComponent } from './filters-dialog';
 import { FilterSelection, FiltersPanelComponent, activeFilters } from './filters-panel';
 
@@ -64,6 +70,7 @@ const num = (v: string | undefined): number | null =>
 @Component({
   selector: 'sc-catalog-page',
   imports: [
+    TakaPipe,
     CategoryArchComponent,
     EmptyStateComponent,
     ErrorStateComponent,
@@ -71,6 +78,7 @@ const num = (v: string | undefined): number | null =>
     FiltersPanelComponent,
     IconComponent,
     NotFoundPage,
+    NumPipe,
     PageHeadComponent,
     PaginationComponent,
     ProductGridComponent,
@@ -81,6 +89,7 @@ const num = (v: string | undefined): number | null =>
   templateUrl: './catalog.page.html',
 })
 export class CatalogPage {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
   private readonly seo = inject(Seo);
@@ -117,6 +126,9 @@ export class CatalogPage {
     in_stock: this.in_stock() === 'true',
   }));
   protected readonly filterCount = computed(() => activeFilters(this.selection()));
+  protected readonly chips = computed(() => filterChips(this.selection(), this.facets()));
+  /** The chip that was just taken off, until the page shows it gone. */
+  private readonly removedChip = signal<string | null>(null);
 
   private readonly tree = toSignal(
     this.catalog.categoryTree().pipe(catchError(() => of([] as CategoryNode[]))),
@@ -207,32 +219,40 @@ export class CatalogPage {
     if (this.mode() === 'search') return [];
     return this.mode() === 'all' ? this.tree() : categoriesNearby(this.tree(), this.slug() ?? '');
   });
-  protected readonly heading = computed(() => {
-    const words = this.q()?.trim();
-    if (this.mode() === 'search')
-      return words ? this.i18n.t('catalog.results', { words }) : this.i18n.t('catalog.search');
+  private readonly listName = computed<Message>(() => {
     const category = this.open();
-    if (category) return this.name(category);
-    return this.i18n.t(this.tag() === 'new' ? 'catalog.new' : 'catalog.all');
+    if (category) return bothOf(category.name_en, category.name_bn);
+    return messageOf(this.tag() === 'new' ? 'catalog.new' : 'catalog.all');
+  });
+  protected readonly heading = computed(() => {
+    if (this.mode() !== 'search') return this.i18n.t(this.listName());
+    const query = this.q()?.trim();
+    if (!query) return this.i18n.t('catalog.search');
+    const { en, bn } = searchWords(query);
+    return this.i18n.t('catalog.results', { words: this.i18n.pick(en, bn) });
   });
 
   constructor() {
+    // Its button is gone with it: the keyboard goes on from the next chip, not from the top.
+    afterRenderEffect(() => {
+      const removed = this.removedChip();
+      if (!removed || this.chips().some(({ id }) => id === removed)) return;
+      this.removedChip.set(null);
+      this.host.nativeElement.querySelector<HTMLElement>('button.chip, h2[tabindex]')?.focus();
+    });
     const ld = inject(StructuredData);
     effect(() => {
       const c = this.open();
       const noindex = this.mode() === 'search' || this.filterCount() > 0;
       const description = c ? categorySeoDescription(c) : null;
-      this.seo.set(c?.seo_title || this.heading(), description, null, {
+      this.seo.set(c ? categorySeoTitle(c) : this.heading(), description, null, {
         ...(noindex ? { robots: 'noindex, follow' } : {}),
       });
     });
     effect(() => {
       const path = this.path();
       const crumbs = path.map((c) => ({ name: c.name_en, path: `/category/${c.slug}` }));
-      ld.set(
-        'category',
-        path.length ? breadcrumbJsonLd(ld.origin, [{ name: 'Home', path: '/' }, ...crumbs]) : null,
-      );
+      ld.set('category', path.length ? breadcrumbJsonLd(ld.origin, crumbs) : null);
     });
     effect(() => {
       const items = this.products();
@@ -244,7 +264,7 @@ export class CatalogPage {
         'itemlist',
         itemListJsonLd(
           ld.origin,
-          this.heading(),
+          this.listName().en,
           items.map((p) => ({ name: p.name_en, path: `/product/${p.slug}` })),
         ),
       );
@@ -257,6 +277,11 @@ export class CatalogPage {
 
   protected name(category: Category): string {
     return this.i18n.pick(category.name_en, category.name_bn);
+  }
+
+  protected removeChip(chip: FilterChip): void {
+    this.removedChip.set(chip.id);
+    this.applyFilters(chip.without);
   }
 
   protected applyFilters(next: FilterSelection): void {
@@ -283,7 +308,7 @@ export class CatalogPage {
   }
 
   protected sortLabel(key: SortKey): string {
-    if (key === 'oldest') return this.i18n.locale() === 'bn' ? 'পুরাতন' : 'Oldest';
+    if (key === 'oldest') return this.i18n.pick('Oldest', 'পুরোনো আগে');
     return this.i18n.t(`sort.${key}` as MessageKey);
   }
 

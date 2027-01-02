@@ -105,7 +105,7 @@ describe('HomePage', () => {
   it('keeps the categories below the banner when admin has no section for them', async () => {
     const sections = [section(1, 'product_grid', 'Eid picks')];
     const fixture = await create(of({ banners: [], sections }));
-    expect(headings(fixture).slice(0, 2)).toEqual(['Top Categories', 'Eid picks']);
+    expect(headings(fixture).slice(0, 2)).toEqual(['Curated Categories', 'Eid picks']);
   });
 
   it('waits for the answer instead of showing sections nobody has set up', async () => {

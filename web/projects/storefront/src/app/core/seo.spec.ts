@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { BrandStore, DEFAULT_BRAND } from './brand';
+import { I18nStore } from './i18n.store';
 import { Seo, canonicalPath, trimDescription } from './seo';
 
 const meta = (selector: string) => document.head.querySelector(`meta[${selector}]`)?.getAttribute('content');
@@ -28,6 +29,46 @@ describe('Seo', () => {
     expect(document.title).toBe(`Contact us | ${DEFAULT_BRAND.name_en}`);
     expect(meta('name="description"')).toBe(`Message the ${DEFAULT_BRAND.name_en} team.`);
     expect(meta('property="og:site_name"')).toBe(DEFAULT_BRAND.name_en);
+  });
+
+  it('follows the language of the shopper', () => {
+    TestBed.inject(Seo).set(
+      { en: 'Contact us', bn: 'যোগাযোগ' },
+      { en: 'Message the {store} team.', bn: '{store}-কে মেসেজ দিন।' },
+    );
+    TestBed.tick();
+    expect(document.title).toBe(`Contact us | ${DEFAULT_BRAND.name_en}`);
+    expect(meta('property="og:locale"')).toBe('en_BD');
+
+    TestBed.inject(I18nStore).set('bn');
+    TestBed.tick();
+    expect(document.title).toBe(`যোগাযোগ | ${DEFAULT_BRAND.name_bn}`);
+    expect(meta('name="description"')).toBe(`${DEFAULT_BRAND.name_bn}-কে মেসেজ দিন।`);
+    expect(meta('property="og:site_name"')).toBe(DEFAULT_BRAND.name_bn);
+    expect(meta('property="og:locale"')).toBe('bn_BD');
+  });
+
+  it('describes the home page in Bangla until an admin writes a text of their own', () => {
+    TestBed.inject(I18nStore).set('bn');
+    TestBed.inject(Seo).set(null);
+    TestBed.tick();
+    expect(document.title).toMatch(/^শিকোজি \| [\u0980-\u09ff]/);
+    expect(meta('name="description"')).toContain('শিকোজি');
+
+    TestBed.inject(BrandStore).load({ seo_title: 'Soft things', seo_description: 'By {store}' });
+    TestBed.tick();
+    expect(document.title).toBe('Soft things');
+    expect(meta('name="description"')).toBe(`By ${DEFAULT_BRAND.name_bn}`);
+  });
+
+  it('describes the shop on a page that has no text of its own', () => {
+    TestBed.inject(Seo).set('Lookbook', { en: '', bn: ' ' });
+    TestBed.tick();
+    expect(meta('name="description"')).toContain(DEFAULT_BRAND.name_en);
+
+    TestBed.inject(I18nStore).set('bn');
+    TestBed.tick();
+    expect(meta('name="description"')).toContain(DEFAULT_BRAND.name_bn);
   });
 
   it('updates the page once the saved shop profile has loaded', () => {

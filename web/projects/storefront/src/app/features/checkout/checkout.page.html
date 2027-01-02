@@ -1,8 +1,12 @@
-<div class="container-sc py-7 lg:py-10">
+<div class="container-sc py-7 max-lg:pb-28 lg:py-10">
   @let c = cart.cart();
   @if (!c || c.items.length === 0) {
     <div class="mx-auto max-w-3xl rounded-3xl border border-line/60 bg-white p-8 shadow-sm">
-      <sc-empty title="Your bag is empty" text="Add something you love before checking out." ctaLink="/shop" />
+      <sc-empty
+        [title]="'cart.empty' | t"
+        [text]="text.emptyText | t"
+        ctaLink="/shop"
+      />
     </div>
   } @else {
     <div
@@ -10,12 +14,12 @@
     >
       @if (!isLoggedIn()) {
         <p class="mb-6 rounded-2xl border border-line/60 bg-brand-50 px-4 py-3 text-sm text-plum">
-          {{ i18n.locale() === 'bn' ? 'আগে থেকেই কাস্টমার?' : 'Returning customer?' }}
+          {{ text.hasAccount | t }}
           <a
             routerLink="/users/login"
             [queryParams]="{ returnUrl: '/checkout' }"
             class="ml-1 font-semibold text-brand-500 underline underline-offset-4"
-            >{{ i18n.locale() === 'bn' ? 'লগ ইন করুন' : 'Log in' }}</a
+            >{{ text.signIn | t }}</a
           >
         </p>
       }
@@ -31,10 +35,10 @@
             <div class="mb-4 flex items-center gap-2.5">
               <span
                 class="flex size-7 items-center justify-center rounded-full bg-brand-100 font-mono text-xs font-bold text-brand-500"
-                >01</span
+                >{{ '01' | num }}</span
               >
               <h1 class="font-serif text-2xl font-semibold text-plum">
-                {{ i18n.locale() === 'bn' ? 'বিলিং ও ডেলিভারি তথ্য' : 'Delivery Details' }}
+                {{ text.details | t }}
               </h1>
             </div>
 
@@ -52,7 +56,7 @@
                     [attr.aria-pressed]="savedAddressId() === a.id"
                     (click)="useAddress(a)"
                   >
-                    <b class="block text-plum">{{ a.label }} · {{ a.recipient_name }}</b>
+                    <b class="block text-plum">{{ a.label | named: addressKinds }} · {{ a.recipient_name }}</b>
                     <span class="mt-0.5 block text-muted">{{ a.address_line }}</span>
                   </button>
                 }
@@ -61,7 +65,7 @@
                   class="rounded-2xl border border-dashed border-brand-400 px-3 py-2.5 text-xs font-semibold text-brand-500 transition hover:bg-brand-50 sm:col-span-2"
                   (click)="useNewAddress()"
                 >
-                  + Use a new address
+                  + {{ text.newAddress | t }}
                 </button>
               </div>
             }
@@ -70,14 +74,12 @@
 
             <div class="space-y-4">
               <label class="block">
-                <span class="label">{{
-                  i18n.locale() === 'bn' ? 'আপনার নাম লিখুন *' : 'Full name *'
-                }}</span>
+                <span class="label">{{ text.name | t }}</span>
                 <input
                   class="input"
                   autocomplete="name"
                   maxlength="80"
-                  [placeholder]="i18n.locale() === 'bn' ? 'আপনার সম্পূর্ণ নাম' : 'Full Name'"
+                  [placeholder]="text.namePlaceholder | t"
                   [value]="name()"
                   (input)="name.set($any($event.target).value)"
                 />
@@ -87,9 +89,7 @@
               </label>
 
               <label class="block">
-                <span class="label">{{
-                  i18n.locale() === 'bn' ? 'আপনার মোবাইল নাম্বার লিখুন *' : 'Mobile number *'
-                }}</span>
+                <span class="label">{{ text.phone | t }}</span>
                 <input
                   class="input"
                   type="tel"
@@ -106,18 +106,12 @@
               </label>
 
               <label class="block">
-                <span class="label">{{
-                  i18n.locale() === 'bn' ? 'সম্পূর্ণ ঠিকানা *' : 'Full address *'
-                }}</span>
+                <span class="label">{{ text.address | t }}</span>
                 <textarea
                   class="input min-h-22"
                   autocomplete="street-address"
                   maxlength="255"
-                  [placeholder]="
-                    i18n.locale() === 'bn'
-                      ? 'বাসা, রোড, ফ্ল্যাট, এলাকা, জেলা'
-                      : 'House, Road, Unit/Flat, Area, District'
-                  "
+                  [placeholder]="text.addressExample | t"
                   [value]="addressLine()"
                   (input)="addressLine.set($any($event.target).value)"
                 ></textarea>
@@ -133,13 +127,17 @@
             <div class="mb-3 flex items-center gap-2.5">
               <span
                 class="flex size-7 items-center justify-center rounded-full bg-brand-100 font-mono text-xs font-bold text-brand-500"
-                >02</span
+                >{{ '02' | num }}</span
               >
               <h2 class="font-serif text-lg font-semibold text-plum">
-                {{ i18n.locale() === 'bn' ? 'শিপিং পদ্ধতি নির্বাচন করুন' : 'Shipping Method' }}
+                {{ text.shipping | t }}
               </h2>
             </div>
-            <div class="space-y-2.5" role="radiogroup" aria-label="Shipping method">
+            <div
+              class="space-y-2.5"
+              role="radiogroup"
+              [attr.aria-label]="text.shipping | t"
+            >
               @for (option of shippingZones; track option.zone) {
                 <label
                   class="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-sm font-semibold transition"
@@ -157,7 +155,7 @@
                       [checked]="zone() === option.zone"
                       (change)="selectZone(option.zone)"
                     />
-                    <span>{{ i18n.pick(option.labelEn, option.labelBn) }}</span>
+                    <span>{{ option.label | t }}</span>
                   </span>
                   <span class="font-bold text-brand-500 tabular-nums">{{
                     feeOf(option.zone) | taka
@@ -181,10 +179,10 @@
             <div class="mb-3 flex items-center gap-2.5">
               <span
                 class="flex size-7 items-center justify-center rounded-full bg-brand-100 font-mono text-xs font-bold text-brand-500"
-                >03</span
+                >{{ '03' | num }}</span
               >
               <h2 class="font-serif text-lg font-semibold text-plum">
-                {{ i18n.locale() === 'bn' ? 'পেমেন্ট পদ্ধতি নির্বাচন করুন' : 'Payment Method' }}
+                {{ text.payment | t }}
               </h2>
             </div>
             <sc-payment-options [(method)]="method" />
@@ -192,32 +190,35 @@
         </div>
 
         <!-- Right column: Order Summary with inline Size/Color selects, Coupon, Totals & Confirm CTA -->
-        <aside class="flex flex-col space-y-5">
+        <aside id="order-summary" tabindex="-1" class="flex scroll-mt-24 flex-col space-y-5">
           <h2 class="font-serif text-2xl font-semibold text-plum">
-            {{ i18n.locale() === 'bn' ? 'অর্ডার সারাংশ' : 'Order Summary' }}
+            {{ 'checkout.summary' | t }}
           </h2>
 
           <ul class="divide-y divide-line/50 rounded-2xl border border-line/65 bg-brand-50/35 px-4">
             @for (line of c.items; track line.id) {
+              @let product = i18n.pick(line.product_name, line.product_name_bn);
+              @let sizes = optionsOf(line, 'size');
+              @let colours = optionsOf(line, 'color');
               <li class="py-4">
                 <div class="flex items-start gap-3.5">
                   @if (line.image_url) {
                     <img
                       [src]="line.image_url"
-                      [alt]="line.product_name"
+                      [alt]="product"
                       class="h-18 w-14 shrink-0 rounded-xl border border-line/40 bg-brand-50 object-cover"
                     />
                   }
                   <div class="min-w-0 flex-1">
                     <div class="flex items-start justify-between gap-2">
                       <p class="line-clamp-2 text-[13.5px] font-semibold text-plum">
-                        {{ line.product_name }}
+                        {{ product }}
                       </p>
                       <button
                         type="button"
-                        class="flex size-7 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-brand-100 hover:text-brand-500"
+                        class="tap flex size-7 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-brand-100 hover:text-brand-500"
                         [disabled]="cart.busy()"
-                        [attr.aria-label]="'cart.remove' | t: { name: line.product_name }"
+                        [attr.aria-label]="'cart.remove' | t: { name: product }"
                         (click)="cart.remove(line.id)"
                       >
                         <sc-icon name="x" class="size-3.5" />
@@ -226,72 +227,84 @@
 
                     <!-- Inline Size & Color selects -->
                     <div class="mt-2 flex flex-wrap items-center gap-2">
-                      @if (optionsOf(line, 'size').length > 1) {
+                      @if (sizes.length > 1) {
                         <select
-                          aria-label="Size"
-                          class="h-7 rounded-full border border-line bg-white px-2.5 text-[11.5px] font-semibold text-plum outline-none focus:border-brand-500"
+                          [attr.aria-label]="'filter.size' | t"
+                          class="h-9 pointer-coarse:h-11 rounded-full border border-line bg-white px-2.5 text-[11.5px] font-semibold text-plum outline-none focus:border-brand-500"
                           [disabled]="cart.busy()"
                           [value]="currentOption(line, 'size')"
                           (change)="changeOption(line, 'size', $any($event.target))"
                         >
-                          @for (sz of optionsOf(line, 'size'); track sz) {
-                            <option [value]="sz" [selected]="sz === currentOption(line, 'size')">
-                              Size: {{ sz }}
+                          @for (size of sizes; track size.en) {
+                            <option
+                              [value]="size.en"
+                              [selected]="size.en === currentOption(line, 'size')"
+                            >
+                              {{ 'filter.size' | t }}: {{ size | t }}
                             </option>
                           }
                         </select>
                       }
-                      @if (optionsOf(line, 'color').length > 1) {
+                      @if (colours.length > 1) {
                         <select
-                          aria-label="Color"
-                          class="h-7 rounded-full border border-line bg-white px-2.5 text-[11.5px] font-semibold text-plum outline-none focus:border-brand-500"
+                          [attr.aria-label]="text.colour | t"
+                          class="h-9 pointer-coarse:h-11 rounded-full border border-line bg-white px-2.5 text-[11.5px] font-semibold text-plum outline-none focus:border-brand-500"
                           [disabled]="cart.busy()"
                           [value]="currentOption(line, 'color')"
                           (change)="changeOption(line, 'color', $any($event.target))"
                         >
-                          @for (col of optionsOf(line, 'color'); track col) {
-                            <option [value]="col" [selected]="col === currentOption(line, 'color')">
-                              Color: {{ col }}
+                          @for (colour of colours; track colour.en) {
+                            <option
+                              [value]="colour.en"
+                              [selected]="colour.en === currentOption(line, 'color')"
+                            >
+                              {{ text.colour | t }}: {{ colour | t }}
                             </option>
                           }
                         </select>
                       }
-                      @if (optionsOf(line, 'size').length <= 1 && optionsOf(line, 'color').length <= 1 && line.variant_label) {
-                        <span class="text-xs text-muted">{{ line.variant_label }}</span>
+                      @if (sizes.length <= 1 && colours.length <= 1 && line.variant_label) {
+                        <span class="text-xs text-muted">{{
+                          i18n.pick(line.variant_label, line.variant_label_bn)
+                        }}</span>
                       }
                     </div>
 
-                    <div class="mt-2.5 flex items-center justify-between gap-2">
+                    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                       <div
                         class="inline-flex items-center gap-1 rounded-full border border-line/70 bg-white p-0.5"
                       >
                         <button
                           type="button"
-                          class="flex size-6 items-center justify-center rounded-full text-xs font-bold text-plum transition hover:bg-brand-100 hover:text-brand-500 disabled:opacity-40"
+                          class="tap flex size-6 items-center justify-center rounded-full text-xs font-bold text-plum transition hover:bg-brand-100 hover:text-brand-500 disabled:opacity-40"
                           [disabled]="cart.busy() || line.qty <= 1"
+                          [attr.aria-label]="'cart.less' | t"
                           (click)="cart.setQty(line.id, line.qty - 1)"
                         >
                           −
                         </button>
                         <span class="min-w-6 text-center text-xs font-bold tabular-nums">{{
-                          line.qty
+                          line.qty | num
                         }}</span>
                         <button
                           type="button"
-                          class="flex size-6 items-center justify-center rounded-full text-xs font-bold text-plum transition hover:bg-brand-100 hover:text-brand-500 disabled:opacity-40"
+                          class="tap flex size-6 items-center justify-center rounded-full text-xs font-bold text-plum transition hover:bg-brand-100 hover:text-brand-500 disabled:opacity-40"
                           [disabled]="cart.busy() || line.qty >= line.available"
+                          [attr.aria-label]="'cart.oneMore' | t"
                           (click)="cart.setQty(line.id, line.qty + 1)"
                         >
                           +
                         </button>
                       </div>
-                      <span class="text-sm font-bold text-brand-500 tabular-nums">{{
+                      <span class="ml-auto text-sm font-bold text-brand-500 tabular-nums">{{
                         line.line_total | taka
                       }}</span>
                     </div>
 
                     @if (line.warning) {
-                      <p class="mt-1 text-xs font-bold text-warning">{{ line.warning }}</p>
+                      <p class="mt-1 text-xs font-bold text-warning">
+                        {{ i18n.pick(line.warning, line.warning_bn) }}
+                      </p>
                     }
                   </div>
                 </div>
@@ -307,9 +320,10 @@
                 class="input h-11 min-w-0 flex-1 text-sm"
                 maxlength="40"
                 [attr.aria-label]="'cart.coupon' | t"
-                placeholder="Have a coupon code?"
+                [placeholder]="'cart.coupon' | t"
                 [value]="couponDraft()"
                 (input)="couponDraft.set($any($event.target).value)"
+                (keydown.enter)="$event.preventDefault(); applyCoupon()"
               />
               <button
                 type="button"
@@ -336,54 +350,45 @@
               @let q = quote.value();
               <dl class="space-y-2.5 text-sm">
                 <div class="flex justify-between">
-                  <dt class="text-muted">{{ i18n.locale() === 'bn' ? 'সাব-টোটাল' : 'Subtotal' }}</dt>
+                  <dt class="text-muted">{{ 'cart.subtotal' | t }}</dt>
                   <dd class="font-semibold text-plum tabular-nums">{{ q.subtotal | taka }}</dd>
                 </div>
                 @if (+q.discount_total > 0) {
                   <div class="flex justify-between text-success">
-                    <dt>{{ i18n.locale() === 'bn' ? 'ডিসকাউন্ট' : 'Discount' }}</dt>
+                    <dt>{{ 'cart.discount' | t }}</dt>
                     <dd class="font-semibold tabular-nums">−{{ q.discount_total | taka }}</dd>
                   </div>
                 }
                 <div class="flex justify-between">
-                  <dt class="text-muted">{{
-                    i18n.locale() === 'bn' ? 'ডেলিভারি চার্জ' : 'Delivery Charge'
-                  }}</dt>
+                  <dt class="text-muted">{{ text.deliveryCharge | t }}</dt>
                   <dd class="font-semibold text-plum tabular-nums">{{ q.shipping_fee | taka }}</dd>
                 </div>
                 <div
                   class="flex items-baseline justify-between border-t border-line/70 pt-3 text-base font-bold"
                 >
-                  <dt class="text-plum">{{ i18n.locale() === 'bn' ? 'মোট' : 'Total' }}</dt>
+                  <dt class="text-plum">{{ 'cart.total' | t }}</dt>
                   <dd class="text-xl text-brand-500 tabular-nums">{{ q.grand_total | taka }}</dd>
                 </div>
               </dl>
               @if (q.coupon_error) {
-                <p class="field-error mt-1">{{ q.coupon_error }}</p>
+                <p class="field-error mt-1">{{ i18n.pick(q.coupon_error, q.coupon_error_bn) }}</p>
               }
             } @else {
               <dl class="space-y-2.5 text-sm">
                 <div class="flex justify-between">
-                  <dt class="text-muted">{{ i18n.locale() === 'bn' ? 'সাব-টোটাল' : 'Subtotal' }}</dt>
+                  <dt class="text-muted">{{ 'cart.subtotal' | t }}</dt>
                   <dd class="font-semibold text-plum tabular-nums">{{ c.subtotal | taka }}</dd>
                 </div>
                 <div class="flex justify-between">
-                  <dt class="text-muted">{{
-                    i18n.locale() === 'bn' ? 'ডেলিভারি চার্জ' : 'Delivery Charge'
-                  }}</dt>
+                  <dt class="text-muted">{{ text.deliveryCharge | t }}</dt>
                   <dd class="font-semibold text-plum tabular-nums">{{ feeOf(zone()) | taka }}</dd>
                 </div>
               </dl>
               @if (quote.error()) {
                 <p class="field-error mt-2" role="alert">
-                  {{
-                    i18n.pick(
-                      'Could not calculate delivery. Please try again.',
-                      'ডেলিভারি চার্জ হিসাব করা যায়নি। আবার চেষ্টা করুন।'
-                    )
-                  }}
+                  {{ text.noCharge | t }}
                   <button type="button" class="ml-1 font-bold underline" (click)="quote.reload()">
-                    {{ i18n.pick('Try again', 'আবার চেষ্টা করুন') }}
+                    {{ 'common.tryAgain' | t }}
                   </button>
                 </p>
               }
@@ -404,25 +409,31 @@
               class="btn-primary h-13 w-full text-[15px]"
               [disabled]="placement.busy() || cart.busy()"
             >
-              {{
-                placement.busy()
-                  ? i18n.locale() === 'bn'
-                    ? 'অর্ডার প্রসেস হচ্ছে…'
-                    : 'Placing order…'
-                  : i18n.locale() === 'bn'
-                    ? 'অর্ডার টি কনফার্ম করুন'
-                    : 'Confirm Order'
-              }}
+              {{ confirmLabel() }}
             </button>
           }
-          <p class="text-center text-xs text-muted">
-            {{
-              i18n.locale() === 'bn'
-                ? '১০০% গোপনীয় প্লেইন-বক্স প্যাকেজিং • আপনার তথ্য সম্পূর্ণ নিরাপদ।'
-                : '100% Confidential Plain-Box Packaging • Your details are never shared.'
-            }}
-          </p>
+          <p class="text-center text-xs text-balance text-muted">{{ text.privacy | t }}</p>
         </aside>
+
+        <div class="action-bar" data-testid="checkout-bar">
+          <!-- A button: with <base href="/">, href="#order-summary" would load the home page. -->
+          <button type="button" class="shrink-0 text-left leading-tight" (click)="showSummary()">
+            <span class="block text-[11px] text-muted underline underline-offset-2">{{
+              (quote.hasValue() ? 'cart.total' : 'cart.subtotal') | t
+            }}</span>
+            <span class="text-lg font-bold text-brand-500 tabular-nums">{{ barAmount() | taka }}</span>
+            <span class="sr-only">{{ text.showSummary | t }}</span>
+          </button>
+          @if (!placement.otpStep()) {
+            <button
+              type="submit"
+              class="btn-primary h-12 flex-1"
+              [disabled]="placement.busy() || cart.busy()"
+            >
+              {{ confirmLabel() }}
+            </button>
+          }
+        </div>
       </form>
     </div>
   }

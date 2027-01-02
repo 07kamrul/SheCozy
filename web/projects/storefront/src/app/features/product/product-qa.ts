@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,11 +13,13 @@ import { firstValueFrom } from 'rxjs';
 import { errorMessage } from '../../core/api';
 import { ProductQuestion } from '../../core/api.types';
 import { AuthStore } from '../../core/auth.store';
-import { I18nStore } from '../../core/i18n.store';
+import { Message } from '../../core/i18n/message';
+import { LocalDatePipe } from '../../core/local-date';
 import { onceFromServer } from '../../core/page-data';
 import { CatalogService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
+import { authorName } from './author-name';
 import { NAME_MAX, QUESTION_MAX, validateQuestion } from './question-rules';
 
 const PAGE_SIZE = 5;
@@ -26,7 +27,7 @@ const PAGE_SIZE = 5;
 /** S1: published questions & answers plus an "Ask a question" form (moderated). */
 @Component({
   selector: 'sc-product-qa',
-  imports: [DatePipe, TPipe],
+  imports: [LocalDatePipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="mt-8 max-w-2xl" aria-labelledby="qa-heading">
@@ -71,8 +72,8 @@ const PAGE_SIZE = 5;
               [attr.aria-invalid]="!!formError()"
               aria-describedby="qa-error"
             ></textarea>
-            @if (formError()) {
-              <p id="qa-error" class="field-error" role="alert">{{ formError() }}</p>
+            @if (formError(); as problem) {
+              <p id="qa-error" class="field-error" role="alert">{{ problem | t }}</p>
             }
           </div>
           <div class="flex flex-wrap gap-2">
@@ -105,9 +106,9 @@ const PAGE_SIZE = 5;
             <li class="card p-4">
               <p class="font-bold">{{ q.question }}</p>
               <p class="mt-0.5 text-[13px] text-muted">
-                {{ q.author_name }}
+                {{ authorName(q.author_name) | t }}
                 @if (q.created_at) {
-                  · {{ q.created_at | date: 'mediumDate' }}
+                  · {{ q.created_at | localDate }}
                 }
               </p>
               @if (q.answer) {
@@ -138,11 +139,11 @@ export class ProductQaComponent {
   readonly slug = input.required<string>();
 
   private readonly catalog = inject(CatalogService);
-  private readonly i18n = inject(I18nStore);
   private readonly toasts = inject(Toasts);
   protected readonly auth = inject(AuthStore);
   protected readonly questionMax = QUESTION_MAX;
   protected readonly nameMax = NAME_MAX;
+  protected readonly authorName = authorName;
 
   protected readonly first = rxResource({
     id: onceFromServer('questions'),
@@ -167,7 +168,7 @@ export class ProductQaComponent {
   protected readonly formOpen = signal(false);
   protected readonly question = signal('');
   protected readonly name = signal('');
-  protected readonly formError = signal<string | null>(null);
+  protected readonly formError = signal<Message | null>(null);
   protected readonly sending = signal(false);
   protected readonly submitted = signal(false);
 
@@ -189,7 +190,7 @@ export class ProductQaComponent {
     event.preventDefault();
     const isGuest = !this.auth.isLoggedIn();
     const draft = { question: this.question(), name: this.name() };
-    const error = validateQuestion(draft, isGuest, (key, params) => this.i18n.t(key, params));
+    const error = validateQuestion(draft, isGuest);
     this.formError.set(error);
     if (error) return;
     this.sending.set(true);

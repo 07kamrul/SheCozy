@@ -109,7 +109,7 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
     </form>
 
     <!-- Status Tabs -->
-    <div class="mb-4 flex gap-1 overflow-x-auto border-b border-line/80">
+    <div class="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line/80">
       @for (t of tabs; track t.value) {
         <button
           type="button"
@@ -196,17 +196,20 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
     <!-- Orders Table -->
     <div class="card overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="w-full">
+        <table class="table-cards w-full">
           <thead>
             <tr>
               <th class="th-sc w-10">
-                <input
-                  type="checkbox"
-                  aria-label="Select all"
-                  class="h-4 w-4 rounded border-line accent-brand-500"
-                  [checked]="allSelected()"
-                  (change)="toggleAll($any($event.target).checked)"
-                />
+                <label class="check-hit">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all"
+                    class="h-4 w-4 rounded border-line accent-brand-500"
+                    [checked]="allSelected()"
+                    (change)="toggleAll($any($event.target).checked)"
+                  />
+                  <span class="md:hidden">Select all</span>
+                </label>
               </th>
               <th class="th-sc">Order</th>
               <th class="th-sc">Customer</th>
@@ -232,13 +235,15 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
                 [class.bg-brand-50/40]="selected().has(o.code)"
               >
                 <td class="td-sc">
-                  <input
-                    type="checkbox"
-                    class="h-4 w-4 rounded border-line accent-brand-500"
-                    [attr.aria-label]="'Select ' + o.code"
-                    [checked]="selected().has(o.code)"
-                    (change)="toggle(o.code)"
-                  />
+                  <label class="check-hit">
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 rounded border-line accent-brand-500"
+                      [attr.aria-label]="'Select ' + o.code"
+                      [checked]="selected().has(o.code)"
+                      (change)="toggle(o.code)"
+                    />
+                  </label>
                 </td>
                 <td class="td-sc">
                   <a
@@ -251,13 +256,13 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
                     {{ o.created_at | date: 'd MMM, h:mm a' }} · {{ o.source }}
                   </p>
                 </td>
-                <td class="td-sc">
+                <td class="td-sc" data-label="Customer">
                   <p class="font-semibold text-ink">{{ o.customer_name }}</p>
                   <p class="mt-0.5 font-mono text-xs text-muted">{{ o.phone }}</p>
                 </td>
-                <td class="td-sc text-center tabular-nums">{{ o.item_count }}</td>
-                <td class="td-sc text-right font-bold tabular-nums">{{ o.grand_total | taka }}</td>
-                <td class="td-sc">
+                <td class="td-sc text-center tabular-nums" data-label="Items">{{ o.item_count }}</td>
+                <td class="td-sc text-right font-bold tabular-nums" data-label="Total">{{ o.grand_total | taka }}</td>
+                <td class="td-sc" data-label="Payment">
                   <div class="flex flex-col items-start gap-1">
                     <span class="text-xs font-bold uppercase tracking-wide text-ink">
                       {{ o.payment_method }}
@@ -265,11 +270,11 @@ type BulkAction = 'confirmed' | 'processing' | 'on_hold' | 'cancelled' | 'book';
                     <sca-status [value]="o.payment_status" />
                   </div>
                 </td>
-                <td class="td-sc"><sca-status [value]="o.status" /></td>
-                <td class="td-sc text-center">
+                <td class="td-sc" data-label="Status"><sca-status [value]="o.status" /></td>
+                <td class="td-sc text-center" data-label="Risk">
                   <sca-risk [score]="o.risk_score" />
                 </td>
-                <td class="td-sc capitalize text-muted">{{ o.courier ?? '—' }}</td>
+                <td class="td-sc capitalize text-muted" data-label="Courier">{{ o.courier ?? '—' }}</td>
               </tr>
             } @empty {
               @if (!orders.isLoading()) {

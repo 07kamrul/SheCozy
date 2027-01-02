@@ -59,7 +59,10 @@ async def known_copied_texts(db: AsyncSession, fingerprints: Iterable[str]) -> f
 
 
 def _text_prints(product: Product) -> frozenset[str]:
-    texts = (product.description_html, product.short_description, product.seo_description)
+    texts = (
+        product.description_html, product.description_html_bn,
+        product.short_description, product.short_description_bn, product.seo_description,
+    )
     return frozenset(found for text in texts if (found := fingerprint(text)))
 
 

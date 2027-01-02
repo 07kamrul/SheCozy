@@ -77,7 +77,7 @@ export class ProductUploadPage implements CanLeave {
     },
     stream: ({ params }) => this.api.importProducts({ ...params, publish: false, dry_run: true }),
   });
-  protected readonly checkProblem = computed(() => errorMessage(this.check.error()));
+  protected readonly checkProblem = computed(() => errorMessage(this.check.error()).en);
   protected readonly found = computed(() => (this.check.hasValue() ? this.check.value() : null));
   protected readonly rows = computed(() =>
     (this.found()?.products ?? []).map((product) => ({ product, summary: summarize(product) })),
@@ -199,7 +199,7 @@ export class ProductUploadPage implements CanLeave {
       const { url } = await firstValueFrom(this.api.upload(await shrinkPhoto(file), PHOTO_FOLDER));
       this.uploaded.update((done) => new Map([...done, [file, url]]));
     } catch (err) {
-      throw new ApiFailure('PHOTO_NOT_UPLOADED', `${file.name}: ${errorMessage(err)}`, 0);
+      throw new ApiFailure('PHOTO_NOT_UPLOADED', `${file.name}: ${errorMessage(err).en}`, 0);
     }
   }
 }

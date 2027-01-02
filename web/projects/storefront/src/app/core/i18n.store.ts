@@ -1,13 +1,25 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { Injectable, PLATFORM_ID, REQUEST, computed, effect, inject, signal } from '@angular/core';
+import {
+  Injectable,
+  InjectionToken,
+  PLATFORM_ID,
+  REQUEST,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 
 import { BrandStore } from './brand';
 import { BN } from './i18n/bn';
 import { EN, MessageKey } from './i18n/en';
+import { Locale, Message, localDigits } from './i18n/message';
 import { BrowserStorage } from './storage';
 
-export type Locale = 'en' | 'bn';
+export type { Locale } from './i18n/message';
 export const LOCALE_KEY = 'sc_lang';
+/** For an app in one language, whatever the shopper chose: the staff admin shares the shop's cookies. */
+export const FIXED_LOCALE = new InjectionToken<Locale>('FIXED_LOCALE');
 const COOKIE_MAX_AGE_S = 60 * 60 * 24 * 365;
 
 export function parseLocale(value: string | null | undefined): Locale {
@@ -22,14 +34,22 @@ export function readCookie(header: string | null | undefined, name: string): str
   return null;
 }
 
-export function translate(
-  locale: Locale,
-  key: MessageKey,
-  params?: Readonly<Record<string, string | number>>,
-): string {
-  const template = (locale === 'bn' ? BN[key] : undefined) || EN[key];
+/** What fills the blanks of a text. Numbers get the digits of the language; an order code stays as it is. */
+export type Params = Readonly<Record<string, string | number>>;
+
+/** A text of the catalog in both languages, for a page title and whatever else must follow the language. */
+export function messageOf(key: MessageKey): Message {
+  return { en: EN[key], bn: BN[key] };
+}
+
+export function translate(locale: Locale, text: MessageKey | Message, params?: Params): string {
+  const { en, bn } = typeof text === 'string' ? messageOf(text) : text;
+  const template = (locale === 'bn' && bn) || en;
   if (!params) return template;
-  return template.replace(/\{(\w+)\}/g, (m, name: string) => String(params[name] ?? m));
+  return template.replace(/\{(\w+)\}/g, (blank, name: string) => {
+    const value = params[name] ?? blank;
+    return typeof value === 'number' ? localDigits(value, locale) : value;
+  });
 }
 
 /** Active language. Persisted in localStorage and a cookie so the server renders the same language. */
@@ -50,9 +70,19 @@ export class I18nStore {
   /** The shop's name in the active language. */
   readonly storeName = computed(() => this.pick(this.brand().name_en, this.brand().name_bn));
 
-  /** `{store}` is always filled with the shop's name. */
-  t(key: MessageKey, params?: Readonly<Record<string, string | number>>): string {
-    return translate(this._locale(), key, { store: this.storeName(), ...params });
+  /** A text of the catalog, or one that a page brings itself. `{store}` is always the shop's name. */
+  t(text: MessageKey | Message, params?: Params): string {
+    return translate(this._locale(), text, { store: this.storeName(), ...params });
+  }
+
+  /** A text that comes in both languages, or words of staff, who chose the language themselves. */
+  say(text: string | Message): string {
+    return typeof text === 'string' ? text : this.t(text);
+  }
+
+  /** A number in the digits of the active language. */
+  num(value: string | number): string {
+    return localDigits(value, this._locale());
   }
 
   /** Picks the Bangla variant of an API field when the locale is Bangla and the field exists. */
@@ -77,6 +107,8 @@ export class I18nStore {
   }
 
   private initial(): Locale {
+    const fixed = inject(FIXED_LOCALE, { optional: true });
+    if (fixed) return fixed;
     const request = inject(REQUEST, { optional: true });
     if (request) return parseLocale(readCookie(request.headers.get('cookie'), LOCALE_KEY));
     if (!this.isBrowser) return 'en';

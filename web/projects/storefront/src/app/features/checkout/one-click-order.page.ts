@@ -7,7 +7,7 @@ import { Area, PaymentMethod } from '../../core/api.types';
 import { AuthStore } from '../../core/auth.store';
 import { DeliveryStore } from '../../core/delivery.store';
 import { TakaPipe } from '../../core/format';
-import { I18nStore } from '../../core/i18n.store';
+import { I18nStore, messageOf } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
 import { LocationService, OrderService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
@@ -18,6 +18,7 @@ import { OrderTotalsComponent } from '../../shared/order-totals';
 import { QtyStepperComponent } from '../../shared/qty-stepper';
 import { AutofillBoxComponent } from './autofill-box';
 import { localPhone, normalizePhone, validateCheckout } from './checkout.logic';
+import { CHECKOUT_TEXT } from './checkout.text';
 import { OrderDraft, OrderPlacement } from './order-placement';
 import { OtpBoxComponent } from './otp-box';
 import { PaymentOptionsComponent, choiceBox } from './payment-options';
@@ -60,6 +61,7 @@ export class OneClickOrderPage {
   protected readonly i18n = inject(I18nStore);
   protected readonly placement = inject(OrderPlacement);
 
+  protected readonly text = CHECKOUT_TEXT;
   protected readonly zones = ZONES;
   protected readonly box = choiceBox;
   protected readonly items = signal<QuickOrderItem[]>([]);
@@ -86,13 +88,16 @@ export class OneClickOrderPage {
 
   protected readonly normalizedPhone = computed(() => normalizePhone(this.phone()));
   protected readonly errors = computed(() =>
-    validateCheckout({
-      name: this.name(),
-      phone: this.phone(),
-      email: '',
-      areaId: this.areaId(),
-      addressLine: this.addressLine(),
-    }),
+    validateCheckout(
+      {
+        name: this.name(),
+        phone: this.phone(),
+        email: '',
+        areaId: this.areaId(),
+        addressLine: this.addressLine(),
+      },
+      (en, bn) => this.i18n.pick(en, bn),
+    ),
   );
 
   protected readonly quote = rxResource({
@@ -113,11 +118,10 @@ export class OneClickOrderPage {
   });
 
   constructor() {
-    inject(Seo).set(
-      '1-Click Order',
-      'Upload a photo or paste your WhatsApp/Messenger address to order in 1 click.',
-    );
-
+    inject(Seo).set(messageOf('header.oneClickOrder'), {
+      en: 'Upload a photo or paste your WhatsApp/Messenger address to order in 1 click.',
+      bn: 'ছবি দিন বা হোয়াটসঅ্যাপ/মেসেঞ্জারের ঠিকানা পেস্ট করুন, ১ ক্লিকেই অর্ডার করুন।',
+    });
     void this.loadQuickAreas();
   }
 
@@ -134,9 +138,8 @@ export class OneClickOrderPage {
   }
 
   protected add({ product, variantId }: FoundProduct): void {
-    const name = this.i18n.pick(product.name_en, product.name_bn);
-    this.items.update((list) => withVariant(list, product, variantId, name));
-    this.toasts.success('Added to order list.');
+    this.items.update((list) => withVariant(list, product, variantId));
+    this.toasts.success(CHECKOUT_TEXT.added);
   }
 
   protected setQty(variantId: number, qty: number): void {
@@ -154,7 +157,7 @@ export class OneClickOrderPage {
     if (parsed.address) this.addressLine.set(parsed.address);
     if (parsed.zoneHint) this.selectZone(parsed.zoneHint);
     if (parsed.name || parsed.phone || parsed.address) {
-      this.toasts.success('Billing details auto-filled!');
+      this.toasts.success(CHECKOUT_TEXT.detailsFilled);
     }
   }
 
@@ -199,11 +202,11 @@ export class OneClickOrderPage {
   private isComplete(): boolean {
     this.attempted.set(true);
     if (this.items().length === 0) {
-      this.toasts.error('Please select at least one product.');
+      this.toasts.error(CHECKOUT_TEXT.needsProduct);
       return false;
     }
     if (Object.keys(this.errors()).length > 0) {
-      this.toasts.error('Please fill in your name, mobile number, address and delivery area.');
+      this.toasts.error(CHECKOUT_TEXT.needsDetails);
       return false;
     }
     return true;

@@ -61,8 +61,8 @@ const TAB =
       class="space-y-5 py-6"
       [hidden]="tab() !== 'description'"
     >
-      @if (p.description_html) {
-        <div class="prose-sc max-w-none" [innerHTML]="p.description_html"></div>
+      @if (description(); as html) {
+        <div class="prose-sc max-w-none" [innerHTML]="html"></div>
       } @else {
         <p class="max-w-2xl text-sm leading-relaxed text-muted">{{ fallbackSummary() }}</p>
       }
@@ -105,6 +105,10 @@ export class ProductTabsComponent {
 
   protected readonly look = TAB;
   protected readonly specs = computed(() => productSpecs(this.product(), this.words));
+  protected readonly description = computed(() => {
+    const { description_html, description_html_bn } = this.product();
+    return this.i18n.pick(description_html ?? '', description_html_bn);
+  });
   protected readonly fallbackSummary = computed(() =>
     productFallbackSummary(this.product(), this.words),
   );

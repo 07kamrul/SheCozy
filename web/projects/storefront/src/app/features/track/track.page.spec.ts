@@ -6,6 +6,7 @@ import { Observable, Subject, of } from 'rxjs';
 
 import { I18nStore } from '../../core/i18n.store';
 import { OrderService } from '../../core/services';
+import { wordsOf } from '../../testing/words-of';
 import { TrackPage } from './track.page';
 
 const RESULT = {
@@ -14,6 +15,7 @@ const RESULT = {
   created_at: '2026-01-05T00:00:00Z',
   grand_total: '650.00',
   address_hint: 'Mirpur, Dhaka',
+  address_hint_bn: 'মিরপুর, ঢাকা',
   items: [],
   history: [],
   shipments: [],
@@ -27,12 +29,12 @@ describe('TrackPage', () => {
 
   beforeEach(() => track.mockClear());
 
-  async function send(phone: string): Promise<ComponentFixture<TrackPage>> {
+  async function send(phone: string, code = 'sc100123'): Promise<ComponentFixture<TrackPage>> {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: OrderService, useValue: { track } }],
     });
     const fixture = TestBed.createComponent(TrackPage);
-    fixture.componentRef.setInput('code', 'sc100123');
+    fixture.componentRef.setInput('code', code);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const field = element.querySelector<HTMLInputElement>('input[type=tel]')!;
@@ -51,10 +53,16 @@ describe('TrackPage', () => {
     expect(element.querySelector('[aria-current=step]')?.textContent?.trim()).toBe('On the way');
   });
 
+  it('takes both numbers in Bangla digits', async () => {
+    await send('০১৭১২৩৪৫৬৭৮', 'SC১০০১২৩');
+
+    expect(track).toHaveBeenCalledWith('SC100123', '+8801712345678');
+  });
+
   it('moves the focus to the order it found, and back to the form', async () => {
     const fixture = await send('01712345678');
     const element = fixture.nativeElement as HTMLElement;
-    expect(document.activeElement?.textContent).toBe('Order SC100123');
+    expect(document.activeElement?.textContent?.trim()).toBe('Order SC100123');
 
     element.querySelector('button')!.click();
     await fixture.whenStable();
@@ -74,6 +82,27 @@ describe('TrackPage', () => {
 
     expect(track).not.toHaveBeenCalled();
     expect(element.querySelector('[role=alert]')?.textContent).toContain('SC100123');
+  });
+
+  it('sums up the order in Bangla', async () => {
+    const page = await send('01712345678');
+    const root = page.nativeElement as HTMLElement;
+    expect(wordsOf(root.querySelector('p'))).toContain('Delivering to Mirpur, Dhaka');
+    TestBed.inject(I18nStore).set('bn');
+    await page.whenStable();
+    expect(wordsOf(root.querySelector('h1'))).toBe('অর্ডার SC100123');
+    expect(wordsOf(root.querySelector('p'))).toBe(
+      'অর্ডারের তারিখ: ৫ জানুয়ারি ২০২৬ · ৳৬৫০ · ডেলিভারি হবে: মিরপুর, ঢাকা',
+    );
+  });
+
+  it('repeats what went wrong in the language that the shopper changes to', async () => {
+    const page = await send('123');
+    const problem = (): string => page.nativeElement.querySelector('[role=alert]')!.textContent;
+    expect(problem()).toContain('Enter your order number');
+    TestBed.inject(I18nStore).set('bn');
+    await page.whenStable();
+    expect(problem()).toContain('অর্ডার নম্বর (যেমন SC100123)');
   });
 
   it('names the list of items in the chosen language', async () => {

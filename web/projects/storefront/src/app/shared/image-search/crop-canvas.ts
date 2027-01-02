@@ -9,7 +9,9 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { TPipe } from '../../core/t.pipe';
 import { Hit, Rect, dragRect, hitTest } from './image-math';
+import { IMAGE_SEARCH_TEXT } from './image-search.text';
 
 const HANDLE_PX = 18;
 const HANDLE_DRAW = 9;
@@ -18,12 +20,14 @@ const DIM = 'rgba(0, 0, 0, 0.55)';
 /** Draws the (already downscaled) photo with a draggable, resizable crop rectangle. */
 @Component({
   selector: 'sc-crop-canvas',
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<canvas
     #canvas
     class="mx-auto block max-h-[50vh] w-full max-w-full touch-none select-none rounded bg-gray-100 text-brand-500"
     style="object-fit: contain"
-    aria-label="Crop area. Drag the rectangle or its corners to choose what to search for."
+    role="img"
+    [attr.aria-label]="text.cropArea | t"
     (pointerdown)="onDown($event)"
     (pointermove)="onMove($event)"
     (pointerup)="onUp($event)"
@@ -34,6 +38,7 @@ export class CropCanvasComponent {
   readonly source = input.required<HTMLCanvasElement>();
   readonly crop = input.required<Rect>();
   readonly cropChange = output<Rect>();
+  protected readonly text = IMAGE_SEARCH_TEXT;
 
   private readonly canvasRef = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private drag: { hit: Hit; x: number; y: number; start: Rect } | null = null;

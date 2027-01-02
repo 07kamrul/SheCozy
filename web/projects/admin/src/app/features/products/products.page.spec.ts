@@ -35,6 +35,23 @@ describe('ProductsPage', () => {
     await fixture.whenStable();
   });
 
+  it('labels the cells so that each product reads as a card on a phone', () => {
+    expect(root().querySelector('table')!.classList).toContain('table-cards');
+    const cells = [...root().querySelector('tbody tr')!.querySelectorAll('td')];
+    expect(cells.map((td) => td.getAttribute('data-label'))).toEqual([
+      null,
+      null,
+      'Category',
+      'Price',
+      'Variants',
+      'Stock',
+      'Status',
+    ]);
+    // A label on a phone is the heading of that column on a desktop.
+    const headings = [...root().querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+    expect(cells.map((td, i) => td.getAttribute('data-label') ?? headings[i])).toEqual(headings);
+  });
+
   it('forgets the ticked products when the header search shows others', async () => {
     expect(root().textContent).toContain('2 selected');
     fixture.componentRef.setInput('q', 'panty');

@@ -66,7 +66,7 @@ Feature BLoCs (`ProductListBloc` with filters + pagination, `ProductDetailCubit`
 The app sends an `Idempotency-Key` (UUID per checkout attempt), so retrying over a flaky network never creates duplicate orders.
 
 ## 5. Platform concerns
-- **Deep links:** Android App Links + iOS Universal Links for `https://shecozy.com.bd/product/*`, `/category/*`, `/order/*`. This needs `assetlinks.json` and `apple-app-site-association` served by the web app.
+- **Deep links:** Android App Links + iOS Universal Links for `https://shecozybd.com/product/*`, `/category/*`, `/order/*`. This needs `assetlinks.json` and `apple-app-site-association` served by the web app.
 - **Push topics:** `all`, `lang_bn`, `lang_en`, plus per-user tokens registered via `POST /me/devices`. Notification text stays neutral.
 - **Store compliance:**
   - Lingerie apps must follow Google Play and App Store rules on sexual content. Use non-explicit images and set the content rating correctly.

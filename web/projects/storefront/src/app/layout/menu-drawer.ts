@@ -13,6 +13,7 @@ import { CategoryNode } from '../core/api.types';
 import { AuthStore } from '../core/auth.store';
 import { telLink } from '../core/brand';
 import { CompareStore } from '../core/compare.store';
+import { NumPipe } from '../core/format';
 import { I18nStore } from '../core/i18n.store';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
@@ -30,6 +31,7 @@ const ROW = 'flex min-h-11 items-center gap-3 rounded-md px-2 hover:bg-brand-50'
     DialogDirective,
     IconComponent,
     LanguageToggleComponent,
+    NumPipe,
     RouterLink,
     StoreLogoComponent,
     TPipe,
@@ -120,7 +122,7 @@ const ROW = 'flex min-h-11 items-center gap-3 rounded-md px-2 hover:bg-brand-50'
               <a routerLink="/compare" [class]="row" (click)="closed.emit()">
                 <sc-icon name="arrow-left-right" class="text-brand-400" />{{ 'header.compare' | t }}
                 @if (compare.count() > 0) {
-                  <span class="text-muted">({{ compare.count() }})</span>
+                  <span class="text-muted">({{ compare.count() | num }})</span>
                 }
               </a>
             </li>

@@ -6,16 +6,19 @@ import { ApiFailure, errorMessage } from '../../core/api';
 import { AuthStore } from '../../core/auth.store';
 import { Seo } from '../../core/seo';
 import { OrderService } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
-import { isSafePaymentUrl, normalizePhone } from './checkout.logic';
+import { isSafePaymentUrl, normalizeCode, normalizePhone } from './checkout.logic';
+import { CHECKOUT_TEXT } from './checkout.text';
 import { OtpBoxComponent } from './otp-box';
+import { PAYMENT_RESULT_TEXT } from './payment-result.text';
 
 const OTP_PATTERN = /^\d{4,8}$/;
 const ORDER_CODE_PATTERN = /^SC\d{6,}$/;
 
 @Component({
   selector: 'sc-payment-result-page',
-  imports: [OtpBoxComponent, RouterLink],
+  imports: [OtpBoxComponent, RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-sc max-w-xl py-10 sm:py-16">
@@ -26,26 +29,20 @@ const ORDER_CODE_PATTERN = /^SC\d{6,}$/;
           >!</span
         >
         <h1 class="page-title mt-4">
-          {{
-            status() === 'unknown'
-              ? "We couldn't confirm your payment"
-              : 'Payment was not completed'
-          }}
+          {{ (status() === 'unknown' ? text.unknown : text.failed) | t }}
         </h1>
         <p class="mt-3">
           @if (validCode()) {
-            Your order <b>{{ code() }}</b> is saved. You can try paying again or switch to cash on
-            delivery.
+            {{ text.yourOrder | t }} <b>{{ code() }}</b> {{ text.isSaved | t }}
           } @else {
-            No money was taken. If you were charged, please contact us with your bKash/transaction
-            ID.
+            {{ text.notCharged | t }}
           }
         </p>
 
         @if (validCode()) {
           <form class="mt-5 space-y-4 text-left" (submit)="$event.preventDefault()">
             <label class="block">
-              <span class="label">Mobile number used for the order</span>
+              <span class="label">{{ text.phone | t }}</span>
               <input
                 class="input"
                 type="tel"
@@ -57,10 +54,10 @@ const ORDER_CODE_PATTERN = /^SC\d{6,}$/;
             </label>
             <div class="grid gap-3 sm:grid-cols-2">
               <button type="button" class="btn-primary" [disabled]="busy()" (click)="retry()">
-                Try payment again
+                {{ text.retry | t }}
               </button>
               <button type="button" class="btn-outline" [disabled]="busy()" (click)="switchToCod()">
-                Pay on delivery
+                {{ text.cash | t }}
               </button>
             </div>
             @if (otpStep()) {
@@ -79,9 +76,9 @@ const ORDER_CODE_PATTERN = /^SC\d{6,}$/;
             routerLink="/track-order"
             [queryParams]="validCode() ? { code: code() } : {}"
             class="btn-quiet"
-            >Track order</a
+            >{{ 'topbar.track' | t }}</a
           >
-          <a routerLink="/contact" class="btn-quiet">Contact support</a>
+          <a routerLink="/contact" class="btn-quiet">{{ text.contact | t }}</a>
         </div>
       </section>
     </div>
@@ -96,6 +93,7 @@ export class PaymentResultPage {
   readonly code = input<string | undefined>();
   readonly status = input<string | undefined>();
 
+  protected readonly text = PAYMENT_RESULT_TEXT;
   protected readonly phone = signal('');
   protected readonly busy = signal(false);
   protected readonly otpStep = signal(false);
@@ -104,7 +102,7 @@ export class PaymentResultPage {
   protected readonly validCode = computed(() => ORDER_CODE_PATTERN.test(this.code() ?? ''));
 
   constructor() {
-    inject(Seo).set('Payment status');
+    inject(Seo).set(PAYMENT_RESULT_TEXT.pageTitle);
   }
 
   protected async retry(): Promise<void> {
@@ -127,9 +125,9 @@ export class PaymentResultPage {
   protected async verifyAndSwitch(): Promise<void> {
     const phone = this.requirePhone();
     if (!phone) return;
-    const code = this.otpCode().trim();
+    const code = normalizeCode(this.otpCode());
     if (!OTP_PATTERN.test(code)) {
-      this.toasts.error('Enter the code we sent by SMS.');
+      this.toasts.error(CHECKOUT_TEXT.needsCode);
       return;
     }
     await this.run(async () => {
@@ -151,7 +149,7 @@ export class PaymentResultPage {
       await this.sendCode(phone);
       return;
     }
-    this.toasts.success('Switched to cash on delivery.');
+    this.toasts.success(PAYMENT_RESULT_TEXT.switched);
     await this.router.navigate(['/order', this.code(), 'success']);
   }
 
@@ -159,12 +157,12 @@ export class PaymentResultPage {
     const sent = await firstValueFrom(this.auth.requestOtp(phone, 'checkout'));
     this.otpDebug.set(sent.debug_code);
     this.otpStep.set(true);
-    this.toasts.success('We sent a verification code to your phone.');
+    this.toasts.success(CHECKOUT_TEXT.codeSent);
   }
 
   private requirePhone(): string | null {
     const phone = normalizePhone(this.phone());
-    if (!phone) this.toasts.error('Enter the mobile number you used for this order.');
+    if (!phone) this.toasts.error(PAYMENT_RESULT_TEXT.needsPhone);
     return phone;
   }
 

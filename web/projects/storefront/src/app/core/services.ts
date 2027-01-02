@@ -136,12 +136,17 @@ export class CatalogService {
     return this.pageData.handOver('home', this.api.get('/home', { platform: 'web' }));
   }
 
-  collection(
-    slug: string,
-    page = 1,
-  ): Observable<Paged<{ name: string; banner_url: string | null; products: ProductCard[] }>> {
+  collection(slug: string, page = 1): Observable<Paged<Collection>> {
     return this.api.getPaged(`/collections/${encodeURIComponent(slug)}`, { page, limit: 24 });
   }
+}
+
+/** A page of chosen products. */
+export interface Collection {
+  name: string;
+  name_bn?: string | null;
+  banner_url: string | null;
+  products: ProductCard[];
 }
 
 export interface CheckoutCustomer {

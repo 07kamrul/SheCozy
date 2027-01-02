@@ -1,14 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
 import { BUILT_IN_HERO } from '../../core/brand';
+import { I18nStore, messageOf } from '../../core/i18n.store';
 import { PwaInstallStore } from '../../core/pwa-install.store';
 import { Seo } from '../../core/seo';
 import { SettingsStore } from '../../core/settings.store';
+import { TPipe } from '../../core/t.pipe';
 import { IconComponent } from '../../shared/icon';
+import { APP_TEXT } from './app.text';
 
 @Component({
   selector: 'sc-app-page',
-  imports: [IconComponent],
+  imports: [IconComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -18,9 +21,9 @@ import { IconComponent } from '../../shared/icon';
         class="mx-auto grid max-w-5xl items-center gap-8 rounded-xl border border-line bg-white p-5 shadow-md sm:p-8 md:grid-cols-2"
       >
         <div>
-          <p class="badge bg-brand-100 text-brand-500">{{ brand().name_en }}</p>
-          <h1 class="mt-4 text-4xl lg:text-5xl">Get the {{ brand().name_en }} app</h1>
-          <p class="mt-4 text-muted">Faster shopping and order updates from your phone.</p>
+          <p class="badge bg-brand-100 text-brand-500">{{ storeName() }}</p>
+          <h1 class="mt-4 text-4xl lg:text-5xl">{{ text.title | t }}</h1>
+          <p class="mt-4 text-muted">{{ text.about | t }}</p>
           <div class="mt-6 flex flex-wrap gap-3">
             @if (apps().android) {
               <a [href]="apps().android" target="_blank" rel="noopener noreferrer" class="btn-dark"
@@ -34,15 +37,12 @@ import { IconComponent } from '../../shared/icon';
             }
             @if (pwa.canInstall()) {
               <button type="button" class="btn-outline" (click)="pwa.install()">
-                Install on this device
+                {{ text.install | t }}
               </button>
             }
           </div>
           @if (!apps().android && !apps().ios && !pwa.canInstall()) {
-            <p class="mt-6 rounded-md bg-brand-100 p-4 text-sm">
-              You can add {{ brand().name_en }} to your home screen from your browser menu (Share →
-              Add to Home Screen on iPhone, ⋮ → Install app on Android and desktop Chrome).
-            </p>
+            <p class="mt-6 rounded-md bg-brand-100 p-4 text-sm">{{ text.how | t }}</p>
           }
         </div>
         <img
@@ -55,13 +55,14 @@ import { IconComponent } from '../../shared/icon';
   `,
 })
 export class AppPage {
+  private readonly settings = inject(SettingsStore).settings;
   protected readonly pwa = inject(PwaInstallStore);
-  private readonly store = inject(SettingsStore);
+  protected readonly storeName = inject(I18nStore).storeName;
+  protected readonly text = APP_TEXT;
   protected readonly hero = BUILT_IN_HERO;
-  protected readonly brand = this.store.brand;
-  protected readonly apps = computed(() => this.store.settings().app_links);
+  protected readonly apps = computed(() => this.settings().app_links);
 
   constructor() {
-    inject(Seo).set('Get the app', 'Install the {store} app on Android, iPhone or your desktop.');
+    inject(Seo).set(messageOf('footer.getApp'), APP_TEXT.description);
   }
 }

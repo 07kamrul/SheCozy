@@ -65,10 +65,12 @@ export class DeliveryInfoComponent {
 
   protected days({ est_days_min: min, est_days_max: max }: ShippingZone): string {
     if (max === 1) return this.i18n.t('delivery.oneDay');
-    return this.i18n.t('delivery.days', { days: min === max ? max : `${min}–${max}` });
+    const days = this.i18n.num(min === max ? max : `${min}–${max}`);
+    return this.i18n.t('delivery.days', { days });
   }
 
   protected freeFrom(zone: ShippingZone): string {
-    return this.i18n.t('delivery.freeFrom', { amount: formatTaka(zone.free_shipping_threshold) });
+    const amount = formatTaka(zone.free_shipping_threshold, 'whole', this.i18n.locale());
+    return this.i18n.t('delivery.freeFrom', { amount });
   }
 }

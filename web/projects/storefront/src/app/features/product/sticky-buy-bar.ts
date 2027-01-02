@@ -11,7 +11,7 @@ import { IconComponent } from '../../shared/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
-      class="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 border-t border-line bg-white px-3 py-2 shadow-[0_-6px_18px_-8px_rgb(63_42_58/0.18)] transition-transform duration-200 lg:hidden"
+      class="fixed inset-x-0 bottom-[calc(3.9375rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 border-t border-line bg-white px-3 py-2 shadow-[0_-6px_18px_-8px_rgb(63_42_58/0.18)] transition-transform duration-200 lg:hidden"
       [class]="visible() ? 'translate-y-0' : 'translate-y-[200%]'"
       [attr.inert]="visible() ? null : ''"
     >

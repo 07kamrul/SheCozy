@@ -16,24 +16,41 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.clear_old_logins import record_codes_required
-from app.core.brand import DEFAULT_STORE, STORE_CONTACTS, STORE_KEY, STORE_WHATSAPP, WHATSAPP_KEY
+from app.core.brand import (
+    DEFAULT_STORE,
+    STORE_ADDRESS_BN,
+    STORE_CONTACTS,
+    STORE_KEY,
+    STORE_WHATSAPP,
+    WHATSAPP_KEY,
+)
 from app.core.config import get_settings
 from app.core.db import Base, SessionFactory, ensure_extensions
 from app.core.security import hash_password, verify_password
 from app.models_registry import *  # noqa: F401,F403 - register models
-from app.modules.catalog.choices import ensure_attributes
+from app.modules.catalog.caching import invalidate_catalog_cache
+from app.modules.catalog.choices import bangla_choice, ensure_attributes, name_choices_in_bangla
 from app.modules.catalog.models import (
     AttributeValue,
     Category,
     Product,
     ProductImage,
     ProductVariant,
-    SizeChart,
 )
+from app.modules.catalog.size_charts import renew_size_chart, starter_size_chart
+from app.modules.content.caching import invalidate_content_cache
 from app.modules.content.models import BlogCategory, BlogPost, Faq, Page, Setting
-from app.modules.content.starter import add_faqs, add_pages, add_posts, add_web_home
+from app.modules.content.starter import (
+    add_bangla_to_posts,
+    add_faqs,
+    add_pages,
+    add_posts,
+    add_web_home,
+)
 from app.modules.inventory.models import InventoryLevel, Warehouse
+from app.modules.locations.caching import invalidate_location_cache
 from app.modules.locations.models import OTHER_AREA, OTHER_AREA_BN, Area, District, Division, ShippingZone
+from app.modules.locations.names import PLACES_BN, name_places_in_bangla
 from app.modules.notifications.models import NotificationTemplate
 from app.modules.notifications.service import DEFAULT_INAPP, DEFAULT_SMS
 from app.modules.promotions.models import HomeSection
@@ -154,53 +171,6 @@ CATEGORIES: list[tuple[str, str, list[tuple[str, str]]]] = [
 # Where the address isn't simply the name, so that links from before keep working.
 CATEGORY_SLUGS = {"Bras": "all-type-bra"}
 
-UNIFIED_SIZE_CHART_TABS = [
-    {
-        "title": "Bra Size",
-        "columns": ["Under Bust / নিচের মাপ (ইঞ্চি)", "Over Bust / উপরের মাপ (ইঞ্চি)", "Cup / কাপ"],
-        "rows": [
-            ["32", '26" – 28"', '31" – 33"', "A / B"],
-            ["34", '28" – 30"', '33" – 35"', "B / C"],
-            ["36", '30" – 32"', '35" – 37"', "B / C"],
-            ["38", '32" – 34"', '37" – 39"', "C / D"],
-            ["40", '34" – 36"', '39" – 41"', "C / D"],
-            ["42", '36" – 38"', '41" – 43"', "D"],
-        ],
-        "note": (
-            "বিঃদ্রঃ সঠিক ফিটিংয়ের জন্য ফিতা দিয়ে বুকের নিচের মাপ (Under "
-            "Bust) ও উপরের মাপ (Over Bust) মেপে সাইজ নির্বাচন করুন।"
-        ),
-    },
-    {
-        "title": "Panty Size",
-        "columns": ["Waist / কোমর (ইঞ্চি)", "Hip / হিপ (ইঞ্চি)"],
-        "rows": [
-            ["S", '24" – 26"', '34" – 36"'],
-            ["M", '26" – 28"', '36" – 38"'],
-            ["L", '28" – 30"', '38" – 40"'],
-            ["XL", '30" – 32"', '40" – 42"'],
-            ["XXL", '32" – 35"', '42" – 45"'],
-            ["Free Size", '26" – 34"', '34" – 42"'],
-        ],
-        "note": "বিঃদ্রঃ হাইজিন কারণে প্যান্টি রিটার্ন বা এক্সচেঞ্জযোগ্য নয়। দুই সাইজের মাঝামাঝি হলে বড় সাইজটি বেছে নিন।",
-    },
-    {
-        "title": "Nighty Size",
-        "columns": ["Bra Size Fit", "Chest / বডি (ইঞ্চি)", "Length / লম্বা (ইঞ্চি)"],
-        "rows": [
-            ["M", "34", '36" – 38"', '52" – 54"'],
-            ["L", "36", '38" – 40"', '53" – 55"'],
-            ["XL", "38", '40" – 42"', '54" – 56"'],
-            ["XXL", "40 – 42", '42" – 44"', '55" – 56"'],
-            ["Free Size (Stretchable)", "32 – 38 Fits", '32" – 40"', '52" – 55"'],
-        ],
-        "note": (
-            "বিঃদ্রঃ Free Size Nighty গুলো স্ট্রেচেবল/অ্যাডজাস্টেবল হওয়ায় "
-            "৩২ থেকে ৩৮ বডি সাইজ পর্যন্ত আরামদায়কভাবে ফিট হবে।"
-        ),
-    },
-]
-
 BLOG_CATEGORIES = [("life-style", "Life Style"), ("care-hygiene", "Care & Hygiene")]
 
 
@@ -265,7 +235,7 @@ SETTINGS: dict[str, dict] = {
 
 # Storefront/app runtime config read via GET /settings/public (admins fill the values later).
 PUBLIC_SETTINGS: dict[str, Any] = {
-    STORE_KEY: {**DEFAULT_STORE, **STORE_CONTACTS},
+    STORE_KEY: {**DEFAULT_STORE, **STORE_CONTACTS, "address_bn": STORE_ADDRESS_BN},
     WHATSAPP_KEY: STORE_WHATSAPP,
     "messenger_page_id": "",
     "ga4_measurement_id": "",
@@ -289,11 +259,17 @@ async def _seed_locations(db: AsyncSession) -> None:
     zones = {z.code: z.id for z in (await db.execute(select(ShippingZone))).scalars()}
     if is_new:
         db.add_all(
-            Area(district_id=districts[city], name_en=a, name_bn=a, shipping_zone_id=zones[DHAKA_CITY[city]])
+            Area(
+                district_id=districts[city],
+                name_en=area,
+                name_bn=PLACES_BN[area],
+                shipping_zone_id=zones[DHAKA_CITY[city]],
+            )
             for city, areas in CITY_AREAS.items()
-            for a in areas
+            for area in areas
         )
     await _add_missing_other_areas(db, districts, zones)
+    await name_places_in_bangla(db)
 
 
 def _default_zones() -> list[ShippingZone]:
@@ -318,13 +294,15 @@ def _default_zones() -> list[ShippingZone]:
 async def _add_missing_districts(db: AsyncSession) -> dict[str, int]:
     """All districts by name, after adding those of DIVISIONS that are not there yet."""
     divisions = {d.name_en: d for d in (await db.execute(select(Division))).scalars()}
-    added = {name: Division(name_en=name, name_bn=name) for name in DIVISIONS if name not in divisions}
+    added = {
+        name: Division(name_en=name, name_bn=PLACES_BN[name]) for name in DIVISIONS if name not in divisions
+    }
     db.add_all(added.values())
     await db.flush()
     divisions |= added
     known = set((await db.execute(select(District.name_en))).scalars())
     db.add_all(
-        District(division_id=divisions[division].id, name_en=name, name_bn=name)
+        District(division_id=divisions[division].id, name_en=name, name_bn=PLACES_BN[name])
         for division, names in DIVISIONS.items()
         for name in names
         if name not in known
@@ -363,9 +341,9 @@ async def _seed_catalog(db: AsyncSession) -> None:
     attrs = await ensure_attributes(db)
     for attr_code, values in ATTRS.items():
         for v in values:
-            db.add(AttributeValue(attribute=attrs[attr_code], value=v, label_en=v))
+            db.add(AttributeValue(attribute=attrs[attr_code], value=v, label_en=v, label_bn=bangla_choice(v)))
     categories = await _add_demo_categories(db)
-    chart = SizeChart(name="Size Guide / সাইজ চার্ট (Inch)", content={"tabs": UNIFIED_SIZE_CHART_TABS})
+    chart = starter_size_chart()
     warehouse = Warehouse(name="Main Warehouse", code="MAIN", is_default=True)
     db.add_all([chart, warehouse])
     await db.flush()
@@ -405,12 +383,15 @@ async def _add_demo_categories(db: AsyncSession) -> dict[str, Category]:
 
 def _demo_product(spec: DemoProduct, category: Category, size_chart_id: int) -> Product:
     text = f"{spec['name_en']} - comfortable, quality assured."
+    text_bn = f"{spec['name_bn']}: আরামদায়ক, মানসম্মত।"
     product = Product(
         slug=spec["slug"],
         name_en=spec["name_en"],
         name_bn=spec["name_bn"],
         short_description=text,
+        short_description_bn=text_bn,
         description_html=f"<p>{text}</p>",
+        description_html_bn=f"<p>{text_bn}</p>",
         primary_category_id=category.id,
         size_chart_id=size_chart_id,
         status="active",
@@ -544,10 +525,20 @@ async def _retire_legacy_admin(db: AsyncSession, has_replacement: bool) -> None:
 async def seed_public_settings(db: AsyncSession) -> None:
     """Add missing public settings; never overwrite values an admin already set."""
     existing = {k for (k,) in (await db.execute(select(Setting.key)))}
+    if STORE_KEY in existing:
+        await _add_bangla_address(db)
     for key, value in PUBLIC_SETTINGS.items():
         if key not in existing:
             db.add(Setting(key=key, value=value, is_public=True))
     await db.flush()
+
+
+async def _add_bangla_address(db: AsyncSession) -> None:
+    """Give a shop that started before Bangla addresses, and kept the usual one, its Bangla version."""
+    setting = await db.get_one(Setting, STORE_KEY)
+    saved = setting.value if isinstance(setting.value, dict) else {}
+    if saved.get("address") == STORE_CONTACTS["address"] and "address_bn" not in saved:
+        setting.value = {**saved, "address_bn": STORE_ADDRESS_BN}
 
 
 def default_home_sections(top_categories: list[Category]) -> list[tuple[str, str, dict[str, Any]]]:
@@ -601,6 +592,8 @@ async def seed_base_data(db: AsyncSession) -> None:
     """Idempotently seed what checkout, settings and admin need. No categories or products."""
     await _seed_locations(db)
     await ensure_attributes(db)  # without them the admin cannot give a product sizes or colours
+    await name_choices_in_bangla(db)
+    await renew_size_chart(db)
     await seed_roles(db)  # idempotent: adds new permissions (e.g. notifications.send) to default roles
     await _seed_misc(db)
     await seed_public_settings(db)
@@ -616,9 +609,13 @@ async def main(base_only: bool = False) -> None:
         if not base_only:
             await _seed_catalog(db)
         await seed_starter_content(db)
+        await add_bangla_to_posts(db)
         if not base_only:
             await seed_home_sections(db)
         await db.commit()
+        await invalidate_catalog_cache()
+        await invalidate_content_cache()
+        await invalidate_location_cache()
         counts = {}
         for model in (
             User,

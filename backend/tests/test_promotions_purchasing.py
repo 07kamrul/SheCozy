@@ -53,10 +53,12 @@ async def test_coupon_crud_and_home_and_collection(client, db):
     r = await client.post(
         "/api/v1/admin/campaigns",
         headers=staff,
-        json={"slug": "eid-collection", "name": "Eid Collection", "type": "collection", "product_ids": [pid]},
+        json={"slug": "eid-collection", "name": "Eid Collection", "name_bn": "ঈদ কালেকশন",
+              "type": "collection", "product_ids": [pid]},
     )
     assert r.status_code == 201, r.text
     col = (await client.get("/api/v1/collections/eid-collection")).json()["data"]
+    assert (col["name"], col["name_bn"]) == ("Eid Collection", "ঈদ কালেকশন")
     assert col["name"] == "Eid Collection"
     assert col["products"][0]["id"] == pid
 

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ProductImage } from '../../core/api.types';
+import { I18nStore } from '../../core/i18n.store';
 import { ProductGalleryComponent } from './product-gallery';
 
 const photo = (id: number, color_value_id: number | null = null): ProductImage => ({
@@ -129,6 +130,13 @@ describe('ProductGalleryComponent', () => {
     expect(host(fixture).querySelector('iframe')?.src).toContain('youtube-nocookie.com/embed/');
     press(fixture, 'Show photo 1');
     expect(host(fixture).querySelector('iframe')).toBeNull();
+  });
+
+  it('counts the photos in Bangla', () => {
+    TestBed.inject(I18nStore).set('bn');
+    const fixture = create();
+    expect(host(fixture).textContent).toContain('১ / ৩');
+    expect(host(fixture).querySelectorAll('[aria-roledescription=স্লাইড]')).toHaveLength(3);
   });
 
   it('enlarges the photo under a mouse, not under a finger', () => {

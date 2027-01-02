@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
+import { NumPipe } from '../core/format';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent } from './icon';
 
@@ -7,12 +8,12 @@ import { IconComponent } from './icon';
 export const MAX_QTY = 10;
 
 const STEP_BUTTON =
-  'flex size-10 items-center justify-center rounded-full transition hover:bg-brand-100 hover:text-brand-600 disabled:opacity-40 disabled:hover:bg-transparent';
+  'flex size-10 pointer-coarse:size-11 items-center justify-center rounded-full transition hover:bg-brand-100 hover:text-brand-600 disabled:opacity-40 disabled:hover:bg-transparent';
 
 /** Quantity between two buttons, from 1 up to what is available, but at most MAX_QTY. */
 @Component({
   selector: 'sc-qty-stepper',
-  imports: [IconComponent, TPipe],
+  imports: [IconComponent, NumPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -29,7 +30,9 @@ const STEP_BUTTON =
       >
         <sc-icon name="minus" class="size-4" />
       </button>
-      <span class="min-w-6 text-center text-sm font-semibold" aria-live="polite">{{ qty() }}</span>
+      <span class="min-w-6 text-center text-sm font-semibold" aria-live="polite">{{
+        qty() | num
+      }}</span>
       <button
         type="button"
         [class]="button"

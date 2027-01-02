@@ -1,11 +1,13 @@
 import { CartLine } from '../../core/api.types';
 import { alsoChanged, currentOption, optionsOf, swapTarget } from './line-options';
 
+const BANGLA: Readonly<Record<string, string>> = { Rose: 'গোলাপি', Black: 'কালো' };
 const option = (id: number, size: string | null, color: string | null, available = 5) => ({
   id,
   label: [size, color].filter(Boolean).join(' / '),
   size,
   color,
+  color_bn: BANGLA[color ?? ''],
   price: '650.00',
   available,
   in_stock: available > 0,
@@ -25,8 +27,11 @@ const LINE = {
 
 describe('options of a cart line', () => {
   it('lists every size and colour once', () => {
-    expect(optionsOf(LINE, 'size')).toEqual(['34', '36', '38', '40']);
-    expect(optionsOf(LINE, 'color')).toEqual(['Rose', 'Black']);
+    expect(optionsOf(LINE, 'size').map(({ en }) => en)).toEqual(['34', '36', '38', '40']);
+    expect(optionsOf(LINE, 'color')).toEqual([
+      { en: 'Rose', bn: 'গোলাপি' },
+      { en: 'Black', bn: 'কালো' },
+    ]);
     expect(currentOption(LINE, 'size')).toBe('34');
   });
 
@@ -46,7 +51,7 @@ describe('options of a cart line', () => {
   it('names the other colour when only that one is in stock', () => {
     const target = swapTarget(LINE, 'size', '38')!;
     expect(target.id).toBe(5);
-    expect(alsoChanged(LINE, 'size', target)).toBe('Black');
+    expect(alsoChanged(LINE, 'size', target)).toEqual({ en: 'Black', bn: 'কালো' });
   });
 
   it('still finds a sold out size, so that the shop can say so', () => {

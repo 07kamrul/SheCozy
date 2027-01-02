@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +11,9 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
 import { BlogCategory } from '../../core/api.types';
-import { I18nStore } from '../../core/i18n.store';
+import { I18nStore, messageOf } from '../../core/i18n.store';
+import { Message } from '../../core/i18n/message';
+import { LocalDatePipe } from '../../core/local-date';
 import { PageData, onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
@@ -22,15 +23,17 @@ import { IconComponent } from '../../shared/icon';
 import { PaginationComponent } from '../../shared/pagination';
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-views';
+import { topicName } from './blog-topics';
 
 const PAGE_SIZE = 12;
+const TITLE = messageOf('header.blog');
 
 @Component({
   selector: 'sc-blog-list-page',
   imports: [
     RouterLink,
-    DatePipe,
     IconComponent,
+    LocalDatePipe,
     PaginationComponent,
     EmptyStateComponent,
     ErrorStateComponent,
@@ -44,7 +47,7 @@ const PAGE_SIZE = 12;
         <div class="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-line/60 pb-5">
           <div>
             <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-400">
-              {{ i18n.locale() === 'bn' ? 'শিকোজি জার্নাল' : 'The SheCozy Journal' }}
+              {{ journal | t }}
             </p>
             <h1 class="page-title mt-1">{{ 'blog.title' | t }}</h1>
           </div>
@@ -59,7 +62,7 @@ const PAGE_SIZE = 12;
               type="search"
               class="input h-10 min-w-0 flex-1 rounded-full bg-white px-4 text-xs"
               [attr.aria-label]="'blog.searchPlaceholder' | t"
-              [placeholder]="i18n.locale() === 'bn' ? 'আর্টিকেল খুঁজুন...' : 'Search articles...'"
+              [placeholder]="'blog.searchPlaceholder' | t"
               [value]="activeQuery() ?? ''"
             />
             <button type="submit" class="btn-primary h-10 shrink-0 px-5 text-xs">
@@ -87,7 +90,7 @@ const PAGE_SIZE = 12;
                 [attr.aria-pressed]="isOpen"
                 (click)="selectCategory(topic.slug)"
               >
-                {{ topic.name }}
+                {{ topic.name | t }}
               </button>
             }
           </div>
@@ -111,6 +114,7 @@ const PAGE_SIZE = 12;
           <!-- Editorial Journal Cards -->
           <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             @for (p of posts.value().items; track p.id) {
+              @let title = i18n.pick(p.title, p.title_bn);
               <a
                 [routerLink]="['/blog', p.slug]"
                 class="group flex overflow-hidden rounded-2xl border border-line/60 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg"
@@ -118,7 +122,7 @@ const PAGE_SIZE = 12;
                 <div class="relative w-[44%] shrink-0 overflow-hidden bg-brand-50">
                   <img
                     [src]="p.cover_url || placeholder"
-                    [alt]="p.title"
+                    [alt]="title"
                     class="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     loading="lazy"
                   />
@@ -128,23 +132,23 @@ const PAGE_SIZE = 12;
                     @if (p.category_name) {
                       <span
                         class="rounded-full bg-brand-100 px-2.5 py-0.5 text-[10px] font-semibold text-brand-500"
-                        >{{ p.category_name }}</span
+                        >{{ topicName(p.category_name) | t }}</span
                       >
                     }
                     @if (p.published_at) {
                       <span class="text-[11px] text-muted">
-                        {{ p.published_at | date: 'd MMM y' }}
+                        {{ p.published_at | localDate }}
                       </span>
                     }
                   </div>
                   <h2
                     class="mt-2 line-clamp-2 font-serif text-base font-semibold leading-snug text-plum transition-colors group-hover:text-brand-500"
                   >
-                    {{ p.title }}
+                    {{ title }}
                   </h2>
-                  @if (p.excerpt) {
+                  @if (i18n.pick(p.excerpt ?? '', p.excerpt_bn); as excerpt) {
                     <p class="mt-2 line-clamp-2 text-xs leading-relaxed text-muted">
-                      {{ p.excerpt }}
+                      {{ excerpt }}
                     </p>
                   }
                   <span
@@ -177,6 +181,8 @@ export class BlogListPage {
   readonly category = input<string | undefined>();
   readonly q = input<string | undefined>();
 
+  protected readonly journal: Message = { en: 'The {store} Journal', bn: '{store} জার্নাল' };
+  protected readonly topicName = topicName;
   protected readonly pageSize = PAGE_SIZE;
   protected readonly placeholder = PLACEHOLDER_IMAGE;
   protected readonly currentPage = computed(() => Math.max(1, Number(this.page()) || 1));
@@ -190,8 +196,8 @@ export class BlogListPage {
     { initialValue: [] as BlogCategory[] },
   );
   protected readonly topics = computed(() => [
-    { slug: null, name: this.i18n.t('blog.allTopics') },
-    ...this.categories(),
+    { slug: null, name: messageOf('blog.allTopics') },
+    ...this.categories().map(({ slug, name }) => ({ slug, name: topicName(name) })),
   ]);
 
   protected readonly posts = rxResource({
@@ -205,15 +211,12 @@ export class BlogListPage {
   });
 
   constructor() {
-    inject(Seo).set('Blog', 'Bra fit guides, lingerie care and comfort tips from {store}.');
+    inject(Seo).set(TITLE, {
+      en: 'Bra fit guides, lingerie care and comfort tips from {store}.',
+      bn: '{store}-এর ব্রার সাইজ গাইড, অন্তর্বাসের যত্ন ও আরামের টিপস।',
+    });
     const ld = inject(StructuredData);
-    ld.set(
-      'breadcrumb',
-      breadcrumbJsonLd(ld.origin, [
-        { name: 'Home', path: '/' },
-        { name: 'Blog', path: '/blog' },
-      ]),
-    );
+    ld.set('breadcrumb', breadcrumbJsonLd(ld.origin, [{ name: TITLE.en, path: '/blog' }]));
     inject(DestroyRef).onDestroy(() => ld.set('breadcrumb', null));
   }
 

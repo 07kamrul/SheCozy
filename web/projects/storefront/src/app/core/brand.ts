@@ -1,5 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
+import { Message } from './i18n/message';
+
 /** Six colours as #rrggbb. theme.ts works out all others from them. */
 export interface BrandColors {
   color_page: string;
@@ -24,6 +26,8 @@ export interface Brand extends BrandColors {
   phone: string;
   email: string;
   address: string;
+  /** Without one, Bangla pages show `address`. */
+  address_bn: string;
   /** Uploaded images. Empty means the built-in ones in public/. */
   logo_url: string;
   favicon_url: string;
@@ -32,6 +36,18 @@ export interface Brand extends BrandColors {
   seo_title: string;
   seo_description: string;
 }
+
+/** What search results say about the home page until an admin writes a text, which is then in one language. */
+export const DEFAULT_SEO = {
+  title: {
+    en: '{store} | Buy Bras, Lingerie, Nightwear & Shapewear Online in Bangladesh',
+    bn: '{store} | অনলাইনে কিনুন ব্রা, অন্তর্বাস, নাইটওয়্যার ও শেপওয়্যার',
+  },
+  description: {
+    en: 'Shop comfortable bras, panties, lingerie, nightwear & shapewear online in Bangladesh at {store}. Discreet plain-box delivery & Cash on Delivery nationwide.',
+    bn: '{store}-এ অনলাইনে কিনুন আরামদায়ক ব্রা, প্যান্টি, নাইটওয়্যার ও শেপওয়্যার। গোপনীয় সাধারণ বাক্সে ডেলিভারি, সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।',
+  },
+} as const satisfies Record<string, Message>;
 
 /**
  * Used until the settings have loaded and for fields that are not filled in. The backend keeps the same name in
@@ -45,6 +61,7 @@ export const DEFAULT_BRAND: Brand = {
   phone: '',
   email: '',
   address: '',
+  address_bn: '',
   logo_url: '',
   favicon_url: '',
   share_image_url: '',
@@ -54,9 +71,8 @@ export const DEFAULT_BRAND: Brand = {
   color_button: '#6f2437',
   color_text: '#221a1b',
   color_dark: '#2a161f',
-  seo_title: '{store} | Buy Bras, Lingerie, Nightwear & Shapewear Online in Bangladesh',
-  seo_description:
-    'Shop comfortable bras, panties, lingerie, nightwear & shapewear online in Bangladesh at {store}. Discreet plain-box delivery & Cash on Delivery nationwide.',
+  seo_title: DEFAULT_SEO.title.en,
+  seo_description: DEFAULT_SEO.description.en,
 };
 
 /** Our own drawings in public/brand. Static files are cached for a year, so a changed one needs a new name. */

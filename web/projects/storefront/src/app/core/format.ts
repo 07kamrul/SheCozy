@@ -1,6 +1,7 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 
 import { I18nStore, Locale } from './i18n.store';
+import { Message } from './i18n/message';
 
 const TAKA_EN = new Intl.NumberFormat('en-BD', { maximumFractionDigits: 0 });
 const TAKA_AND_PAISA_EN = new Intl.NumberFormat('en-BD', {
@@ -46,44 +47,31 @@ export class TakaPipe implements PipeTransform {
   }
 }
 
+/** `{{ item.qty | num }}`: a number in the digits of the shopper's language. */
+@Pipe({ name: 'num', pure: false })
+export class NumPipe implements PipeTransform {
+  private readonly i18n = inject(I18nStore);
+
+  transform(value: string | number): string {
+    return this.i18n.num(value);
+  }
+}
+
 /** Bangladeshi mobile: 01XXXXXXXXX, optionally prefixed with +88 / 88. */
 export const BD_PHONE_PATTERN = /^(?:\+?88)?01[3-9]\d{8}$/;
 
-export const ORDER_STATUS_LABELS: Record<string, string> = {
-  pending: 'Order placed',
-  payment_pending: 'Awaiting payment',
-  on_hold: 'Under review',
-  confirmed: 'Confirmed',
-  processing: 'Packing',
-  shipped: 'On the way',
-  delivered: 'Delivered',
-  delivery_failed: 'Delivery attempt failed',
-  returned: 'Returned',
-  cancelled: 'Cancelled',
+export const ORDER_STATUS: Names = {
+  pending: { en: 'Order placed', bn: 'অর্ডার গৃহীত' },
+  payment_pending: { en: 'Awaiting payment', bn: 'পেমেন্ট অপেক্ষমাণ' },
+  on_hold: { en: 'Under review', bn: 'যাচাই চলছে' },
+  confirmed: { en: 'Confirmed', bn: 'নিশ্চিত' },
+  processing: { en: 'Packing', bn: 'প্যাকিং চলছে' },
+  shipped: { en: 'On the way', bn: 'ডেলিভারির পথে' },
+  delivered: { en: 'Delivered', bn: 'ডেলিভারি সম্পন্ন' },
+  delivery_failed: { en: 'Delivery attempt failed', bn: 'ডেলিভারি করা যায়নি' },
+  returned: { en: 'Returned', bn: 'ফেরত এসেছে' },
+  cancelled: { en: 'Cancelled', bn: 'বাতিল' },
 };
-
-export const ORDER_STATUS_LABELS_BN: Record<string, string> = {
-  pending: 'অর্ডার গৃহীত',
-  payment_pending: 'পেমেন্ট অপেক্ষমাণ',
-  on_hold: 'যাচাই চলছে',
-  confirmed: 'নিশ্চিত',
-  processing: 'প্যাকিং চলছে',
-  shipped: 'ডেলিভারির পথে',
-  delivered: 'ডেলিভারি সম্পন্ন',
-  delivery_failed: 'ডেলিভারি ব্যর্থ',
-  returned: 'রিটার্ন হয়েছে',
-  cancelled: 'বাতিল',
-};
-
-const PAYMENT_LABELS: Readonly<Record<string, string>> = {
-  cod: 'Cash on delivery',
-  bkash: 'bKash',
-  sslcommerz: 'Card / Mobile banking',
-};
-
-export function paymentLabel(method: string): string {
-  return PAYMENT_LABELS[method] ?? method;
-}
 
 /** True for a step that did not bring the order to the shopper. */
 export function hasFailed(status: string): boolean {
@@ -98,12 +86,33 @@ export function statusLook(status: string): string {
   return 'bg-success-soft text-success';
 }
 
+/** The words for the values that a field of the API can have. */
+export type Names = Readonly<Record<string, Message>>;
+
+/** "awaiting_pickup" → "Awaiting pickup" */
+function readable(value: string): string {
+  const words = value.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** `{{ parcel.status | named: parcelStatus }}`. A value without words yet is only made readable. */
+@Pipe({ name: 'named', pure: false })
+export class NamedPipe implements PipeTransform {
+  private readonly i18n = inject(I18nStore);
+
+  transform(value: string, names: Names): string {
+    const words = names[value];
+    return words ? this.i18n.t(words) : readable(value);
+  }
+}
+
+/** The state of an order in words. One that is not known yet is shown as it is. */
 @Pipe({ name: 'orderStatus', pure: false })
 export class OrderStatusPipe implements PipeTransform {
-  private readonly i18n = inject(I18nStore, { optional: true });
+  private readonly i18n = inject(I18nStore);
 
   transform(status: string): string {
-    if (this.i18n?.locale() === 'bn') return ORDER_STATUS_LABELS_BN[status] ?? status;
-    return ORDER_STATUS_LABELS[status] ?? status;
+    const words = ORDER_STATUS[status];
+    return words ? this.i18n.t(words) : status;
   }
 }

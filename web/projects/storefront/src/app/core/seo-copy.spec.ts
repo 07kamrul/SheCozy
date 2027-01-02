@@ -5,6 +5,7 @@ import { Locale, translate } from './i18n.store';
 import {
   Words,
   categorySeoDescription,
+  categorySeoTitle,
   collectionSeoDescription,
   productFallbackSummary,
   productSeoDescription,
@@ -47,8 +48,8 @@ const words = (locale: Locale): Words => ({
 
 describe('seo-copy', () => {
   it('generates keyword-rich product title and description fallbacks', () => {
-    expect(productSeoTitle(product())).toBe('Cotton Everyday Bra – Buy Online in Bangladesh');
-    const desc = productSeoDescription(product());
+    expect(productSeoTitle(product()).en).toBe('Cotton Everyday Bra – Buy Online in Bangladesh');
+    const desc = productSeoDescription(product()).en;
     expect(desc).toContain('Cotton Everyday Bra');
     expect(desc).toContain('৳890');
     expect(desc).toContain('Bangladesh');
@@ -57,8 +58,40 @@ describe('seo-copy', () => {
 
   it('respects admin-authored seo_title and seo_description', () => {
     const p = product({ seo_title: 'Custom Title', seo_description: 'Custom Desc' });
-    expect(productSeoTitle(p)).toBe('Custom Title');
-    expect(productSeoDescription(p)).toBe('Custom Desc');
+    expect(productSeoTitle(p).en).toBe('Custom Title');
+    expect(productSeoDescription(p).en).toBe('Custom Desc');
+  });
+
+  it('describes a product in Bangla for a shopper who reads Bangla', () => {
+    const p = product({ name_bn: 'সুতির ব্রা' });
+    expect(productSeoTitle(p).bn).toBe('সুতির ব্রা – অনলাইনে কিনুন');
+    expect(productSeoDescription(p).bn).toMatch(/সুতির ব্রা, দাম ৳৮৯০। সাইজ: 34B, 36C।/);
+    expect(productSeoDescription(p).bn).not.toMatch(/Cash|Price|Sizes/);
+  });
+
+  it('shows the words of staff on a Bangla page only when they wrote Bangla', () => {
+    const english = product({
+      name_bn: 'সুতির ব্রা',
+      seo_title: 'Custom Title',
+      short_description: 'Soft all day.',
+    });
+    expect(productSeoTitle(english).bn).toBe('সুতির ব্রা – অনলাইনে কিনুন');
+    expect(productSeoDescription(english).en).toContain('Soft all day. Price ৳890');
+    expect(productSeoDescription(english).bn).not.toContain('Soft all day');
+
+    const bangla = product({ seo_title: 'নরম সুতির ব্রা', short_description: 'সারা দিন আরাম।' });
+    expect(productSeoTitle(bangla)).toEqual({ en: 'নরম সুতির ব্রা', bn: 'নরম সুতির ব্রা' });
+    expect(productSeoDescription(bangla).bn).toContain('সারা দিন আরাম। দাম ৳৮৯০।');
+  });
+
+  it('prefers the Bangla summary of staff to the English one that the API sends as the description', () => {
+    const p = product({
+      short_description: 'Soft all day.',
+      seo_description: 'Soft all day.',
+      short_description_bn: 'সারা দিন আরাম।',
+    });
+    expect(productSeoDescription(p).en).toBe('Soft all day.');
+    expect(productSeoDescription(p).bn).toMatch(/^সারা দিন আরাম। দাম ৳৮৯০।/);
   });
 
   it('builds structured product specs and fallback summary', () => {
@@ -87,6 +120,16 @@ describe('seo-copy', () => {
     expect(summary).not.toContain('Cash on Delivery');
   });
 
+  it('shows the Bangla summary that staff wrote, and never an English one on a Bangla page', () => {
+    const both = product({ short_description: 'Soft.', short_description_bn: 'নরম।' });
+    expect(productFallbackSummary(both, words('en'))).toBe('Soft.');
+    expect(productFallbackSummary(both, words('bn'))).toBe('নরম।');
+    expect(productSeoDescription(both).bn).toContain('নরম।');
+
+    const english = product({ short_description: 'Soft.' });
+    expect(productFallbackSummary(english, words('bn'))).not.toContain('Soft.');
+  });
+
   it('leaves out what a product does not have', () => {
     const bare = product({ categories: [], attributes: [], variants: [], brand: null });
     expect(productSpecs(bare, words('en')).map((r) => r.label)).toEqual([
@@ -101,10 +144,27 @@ describe('seo-copy', () => {
     const cat = {
       slug: 'nightwear',
       name_en: 'Nightwear',
+      name_bn: 'নাইটওয়্যার',
       description: null,
       seo_description: null,
     } as Category;
-    expect(categorySeoDescription(cat)).toContain('Shop Nightwear online in Bangladesh');
-    expect(collectionSeoDescription('Eid Edit')).toContain('Eid Edit');
+    expect(categorySeoTitle(cat)).toEqual({ en: 'Nightwear', bn: 'নাইটওয়্যার' });
+    expect(categorySeoDescription(cat).en).toContain('Shop Nightwear online in Bangladesh');
+    expect(categorySeoDescription(cat).bn).toContain('নাইটওয়্যার');
+    expect(categorySeoDescription(cat).bn).not.toMatch(/Nightwear|Shop/);
+    expect(collectionSeoDescription('Eid Edit').en).toContain('Eid Edit');
+    expect(collectionSeoDescription('Eid Edit').bn).toContain('Eid Edit');
+  });
+
+  it('uses what staff wrote about a category', () => {
+    const cat = {
+      slug: 'nightwear',
+      name_en: 'Nightwear',
+      name_bn: 'নাইটওয়্যার',
+      description: 'রাতের আরাম।',
+      seo_title: 'Nightwear for Women',
+    } as Category;
+    expect(categorySeoTitle(cat)).toEqual({ en: 'Nightwear for Women', bn: 'নাইটওয়্যার' });
+    expect(categorySeoDescription(cat)).toEqual({ en: 'রাতের আরাম।', bn: 'রাতের আরাম।' });
   });
 });

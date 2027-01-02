@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ProductCard } from '../core/api.types';
 import { PLACEHOLDER_IMAGE } from '../core/brand';
 import { CompareStore } from '../core/compare.store';
-import { TakaPipe } from '../core/format';
+import { NumPipe, TakaPipe } from '../core/format';
 import { I18nStore } from '../core/i18n.store';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
@@ -18,24 +18,24 @@ import { QuickAddStore } from './quick-add.store';
  * card that nobody has saved, and the old colour would win.
  */
 const HOV_BTN =
-  'relative z-10 flex size-9 items-center justify-center rounded-full border border-line/40 bg-white/92 text-plum shadow-sm backdrop-blur-xs transition duration-200 ' +
+  'relative z-10 flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full border border-line/40 bg-white/92 text-plum shadow-sm backdrop-blur-xs transition duration-200 ' +
   'hover:border-brand-500 hover:bg-brand-500 hover:text-white aria-pressed:border-brand-500 aria-pressed:bg-brand-500 aria-pressed:text-white';
 
 /**
- * Editorial luxury product card: 4:5 portrait framing, soft blush photo backdrop, frosted
+ * Editorial product card without a box around it: the photo carries it. 4:5 portrait framing, frosted
  * discount pill, circular floating action buttons, desktop hover Quick Add pill, and tabular BDT price.
  */
 @Component({
   selector: 'sc-product-card',
-  imports: [IconComponent, NgOptimizedImage, RouterLink, TakaPipe, TPipe],
+  imports: [IconComponent, NgOptimizedImage, NumPipe, RouterLink, TakaPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block h-full' },
   template: `
     @let p = product();
-    <article
-      class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line/55 bg-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg"
-    >
-      <div class="relative aspect-[4/5] overflow-hidden bg-brand-50">
+    <article class="group relative flex h-full flex-col">
+      <div
+        class="relative aspect-[4/5] overflow-hidden rounded-2xl bg-brand-50 ring-1 ring-line/40 transition duration-300 group-hover:shadow-lg"
+      >
         <img
           [ngSrc]="image()"
           [alt]="name()"
@@ -49,7 +49,7 @@ const HOV_BTN =
           <span
             class="absolute left-2.5 top-2.5 inline-flex items-center rounded-full bg-brand-500 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-white shadow-sm tabular-nums"
           >
-            -{{ p.discount_percent }}%
+            -{{ p.discount_percent | num }}%
           </span>
         }
         @if (!p.in_stock) {
@@ -76,7 +76,7 @@ const HOV_BTN =
           @if (quickActions() && compareEnabled()) {
             <button
               type="button"
-              [class]="hovBtn"
+              [class]="hovBtn + ' max-lg:hidden'"
               [title]="(compared() ? 'card.uncompare' : 'card.compare') | t: { name: name() }"
               [attr.aria-label]="
                 (compared() ? 'card.uncompare' : 'card.compare') | t: { name: name() }
@@ -109,7 +109,7 @@ const HOV_BTN =
         </div>
       </div>
 
-      <div class="flex flex-1 flex-col p-3 text-left sm:p-3.5">
+      <div class="flex flex-1 flex-col px-0.5 pt-3 text-left">
         <h3
           class="line-clamp-2 min-h-[2.5rem] text-[13.5px] font-semibold leading-[1.45] text-plum"
         >
@@ -133,7 +133,7 @@ const HOV_BTN =
               class="inline-flex items-center gap-0.5 text-[11.5px] font-semibold text-muted tabular-nums"
             >
               <sc-icon name="star" [filled]="true" class="size-3.5 text-champagne" />
-              {{ (+p.avg_rating).toFixed(1) }}
+              {{ (+p.avg_rating).toFixed(1) | num }}
             </span>
           }
         </div>
@@ -150,7 +150,7 @@ export class ProductCardComponent {
 
   readonly product = input.required<ProductCard>();
   readonly priority = input(false);
-  /** Compare and cart buttons. The heart is always there. */
+  /** Compare and cart buttons. The heart is always there; compare needs the room of a wider screen. */
   readonly quickActions = input(true);
 
   protected readonly hovBtn = HOV_BTN;

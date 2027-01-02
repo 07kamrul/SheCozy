@@ -5,6 +5,7 @@ import {
   isSafePaymentUrl,
   localPhone,
   newIdempotencyKey,
+  normalizeCode,
   normalizePhone,
   placedOrderIn,
   placedOrderPage,
@@ -18,6 +19,7 @@ const valid = {
   areaId: 3,
   addressLine: 'House 12, Road 5, Dhanmondi',
 };
+const inEnglish = (en: string): string => en;
 
 describe('normalizePhone', () => {
   it.each([
@@ -25,12 +27,20 @@ describe('normalizePhone', () => {
     ['+8801712345678', '+8801712345678'],
     ['8801712345678', '+8801712345678'],
     ['01712 345-678', '+8801712345678'],
+    ['০১৭১২ ৩৪৫-৬৭৮', '+8801712345678'],
+    ['+৮৮০১৭১২৩৪৫৬৭৮', '+8801712345678'],
   ])('normalizes %s', (raw, expected) => {
     expect(normalizePhone(raw)).toBe(expected);
   });
 
   it.each(['0171234567', '01212345678', 'abc', ''])('rejects %s', (raw) => {
     expect(normalizePhone(raw)).toBeNull();
+  });
+});
+
+describe('normalizeCode', () => {
+  it.each([' 123456 ', '১২৩৪৫৬'])('reads the code "%s"', (raw) => {
+    expect(normalizeCode(raw)).toBe('123456');
   });
 });
 
@@ -43,17 +53,14 @@ describe('localPhone', () => {
 
 describe('validateCheckout', () => {
   it('accepts a complete form', () => {
-    expect(validateCheckout(valid)).toEqual({});
+    expect(validateCheckout(valid, inEnglish)).toEqual({});
   });
 
   it('flags every invalid required field', () => {
-    const errors = validateCheckout({
-      name: ' ',
-      phone: '123',
-      email: 'bad',
-      areaId: null,
-      addressLine: 'x',
-    });
+    const errors = validateCheckout(
+      { name: ' ', phone: '123', email: 'bad', areaId: null, addressLine: 'x' },
+      inEnglish,
+    );
     expect(Object.keys(errors).sort()).toEqual(['addressLine', 'areaId', 'email', 'name', 'phone']);
   });
 });
@@ -113,5 +120,20 @@ describe('newIdempotencyKey', () => {
     const a = newIdempotencyKey();
     expect(a.length).toBeGreaterThan(8);
     expect(newIdempotencyKey()).not.toBe(a);
+  });
+});
+
+describe('validateCheckout in the shopper’s language', () => {
+  const EMPTY = { name: '', phone: '', email: 'x', areaId: null, addressLine: '' };
+
+  it('words every problem with the chosen wording', () => {
+    const errors = validateCheckout(EMPTY, (_en, bn) => bn);
+
+    expect(Object.values(errors)).toHaveLength(5);
+    for (const message of Object.values(errors)) expect(message).toMatch(/[\u0980-\u09ff]/);
+  });
+
+  it('words them in English, too', () => {
+    expect(validateCheckout(EMPTY, inEnglish).name).toBe('Please enter your full name.');
   });
 });

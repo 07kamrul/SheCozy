@@ -9,7 +9,7 @@ describe('socialLinkList', () => {
       facebook: 'https://fb.com/x',
       instagram: '',
     });
-    expect(list.map((l) => l.name)).toEqual(['Facebook', 'TikTok']);
+    expect(list.map((l) => l.name.en)).toEqual(['Facebook', 'TikTok']);
   });
 
   it('drops unsafe schemes', () => {

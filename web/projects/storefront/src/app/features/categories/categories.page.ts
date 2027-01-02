@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { Category } from '../../core/api.types';
 import { categoryGroups } from '../../core/category-tree';
-import { I18nStore } from '../../core/i18n.store';
+import { I18nStore, messageOf } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
 import { CatalogService } from '../../core/services';
 import { StructuredData, breadcrumbJsonLd } from '../../core/structured-data';
@@ -15,6 +15,7 @@ import { SectionHeadComponent } from '../../shared/section-head';
 import { ErrorStateComponent } from '../../shared/state-views';
 
 const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6';
+const TITLE = messageOf('home.allCategories');
 
 /** S9: every top-level category with its types. The ones without types come together at the end. */
 @Component({
@@ -89,18 +90,13 @@ export class CategoriesPage {
   protected readonly skeletons = Array.from({ length: 12 }, (_, i) => i);
 
   constructor() {
-    inject(Seo).set(
-      'All categories',
-      'Browse every {store} category: bras, panties, nightwear, shapewear and more.',
-    );
+    inject(Seo).set(TITLE, {
+      en: 'Browse every {store} category: bras, panties, nightwear, shapewear and more.',
+      bn: '{store}-এর সব ক্যাটাগরি দেখুন: ব্রা, প্যান্টি, নাইটওয়্যার, শেপওয়্যার ও আরও অনেক কিছু।',
+    });
     const ld = inject(StructuredData);
-    ld.set(
-      'breadcrumb',
-      breadcrumbJsonLd(ld.origin, [
-        { name: 'Home', path: '/' },
-        { name: 'All categories', path: '/categories' },
-      ]),
-    );
+    const crumb = { name: TITLE.en, path: '/categories' };
+    ld.set('breadcrumb', breadcrumbJsonLd(ld.origin, [crumb]));
     inject(DestroyRef).onDestroy(() => ld.set('breadcrumb', null));
   }
 

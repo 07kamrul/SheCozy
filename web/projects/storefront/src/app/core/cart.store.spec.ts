@@ -12,6 +12,7 @@ const BAG = { token: 'bag-1', item_count: 1, items: [{ id: 1, variant_id: 5 }] }
 
 describe('CartStore', () => {
   const get = vi.fn((_path: string): Observable<Cart> => NEVER);
+  const post = vi.fn((_path: string, _body?: unknown): Observable<Cart> => NEVER);
   let kept: Map<string, string>;
   let store: CartStore;
 
@@ -25,12 +26,21 @@ describe('CartStore', () => {
     };
     TestBed.configureTestingModule({
       providers: [
-        { provide: Api, useValue: { get } },
+        { provide: Api, useValue: { get, post } },
         { provide: BrowserStorage, useValue: storage },
         { provide: Analytics, useValue: { track: vi.fn() } },
       ],
     });
     store = TestBed.inject(CartStore);
+  });
+
+  it('opens the bag drawer when something is added', async () => {
+    post.mockReturnValue(of(BAG));
+    expect(store.drawerOpen()).toBe(false);
+
+    await store.add(5);
+
+    expect(store.drawerOpen()).toBe(true);
   });
 
   it('shows the bag that the server has', async () => {

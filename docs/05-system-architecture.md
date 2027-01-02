@@ -20,7 +20,7 @@ flowchart LR
   W & AD & M --> CDN
   CDN --> NGINX[Nginx / Traefik reverse proxy]
   NGINX --> SSR[Node SSR server<br/>Angular storefront + admin files]
-  NGINX --> API[FastAPI API<br/>/api/v1]
+  NGINX --> API[FastAPI API<br/>api.shecozybd.com/api/v1]
   SSR --> API
   API --> PG[(PostgreSQL 16<br/>+ pgvector, pg_trgm)]
   API --> R[(Redis<br/>cache, rate limit, broker)]

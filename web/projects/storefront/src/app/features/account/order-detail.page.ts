@@ -11,7 +11,7 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { DOCUMENT, DatePipe } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -20,16 +20,23 @@ import { errorMessage } from '../../core/api';
 import { Order, OrderItem } from '../../core/api.types';
 import { CartStore } from '../../core/cart.store';
 import { focusAfterRender } from '../../core/focus';
-import { OrderStatusPipe, paymentLabel, statusLook } from '../../core/format';
+import { NamedPipe, OrderStatusPipe, statusLook } from '../../core/format';
+import { I18nStore } from '../../core/i18n.store';
+import { LocalDatePipe } from '../../core/local-date';
+import { PaymentMethodPipe } from '../../core/payment-methods';
 import { Seo } from '../../core/seo';
 import { CatalogService, OrderService, ReturnRequestInput } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { IconComponent } from '../../shared/icon';
 import { OrderItemsComponent } from '../../shared/order-items';
 import { OrderTimelineComponent } from '../../shared/order-timeline';
 import { OrderTotalsComponent } from '../../shared/order-totals';
+import { ORDER_TEXT, PAYMENT_STATUS } from '../../shared/order.text';
 import { ErrorStateComponent } from '../../shared/state-views';
+import { ORDER_DETAIL_TEXT } from './order-detail.text';
 import { canCancel, canRequestReturn } from './order-rules';
+import { RETURN_REASONS } from './returns.text';
 
 type OpenPanel = 'cancel' | 'return' | 'review';
 type Panel = OpenPanel | 'none';
@@ -37,14 +44,17 @@ type Panel = OpenPanel | 'none';
 @Component({
   selector: 'sc-order-detail-page',
   imports: [
+    ErrorStateComponent,
     IconComponent,
-    RouterLink,
-    DatePipe,
-    OrderStatusPipe,
+    LocalDatePipe,
+    NamedPipe,
     OrderItemsComponent,
+    OrderStatusPipe,
     OrderTimelineComponent,
     OrderTotalsComponent,
-    ErrorStateComponent,
+    PaymentMethodPipe,
+    RouterLink,
+    TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './order-detail.page.html',
@@ -62,8 +72,13 @@ export class OrderDetailPage {
   private readonly returnButton = viewChild<ElementRef<HTMLElement>>('returnButton');
   private readonly reviewButtons = viewChildren<ElementRef<HTMLElement>>('reviewButton');
   protected readonly cart = inject(CartStore);
+  protected readonly i18n = inject(I18nStore);
+  protected readonly text = ORDER_DETAIL_TEXT;
+  protected readonly orderText = ORDER_TEXT;
+  protected readonly paymentStatus = PAYMENT_STATUS;
+  protected readonly reasons = RETURN_REASONS;
+  protected readonly reasonValues = Object.keys(RETURN_REASONS);
   protected readonly statusLook = statusLook;
-  protected readonly paymentLabel = paymentLabel;
 
   readonly code = input.required<string>();
 
@@ -95,7 +110,11 @@ export class OrderDetailPage {
   protected readonly reviewBody = signal('');
 
   constructor() {
-    inject(Seo).set('Order details');
+    inject(Seo).set(ORDER_TEXT.details);
+  }
+
+  protected nameOf(item: OrderItem): string {
+    return this.i18n.pick(item.product_name, item.product_name_bn);
   }
 
   protected setReturnQty(itemId: number, raw: string, max: number): void {
@@ -149,12 +168,12 @@ export class OrderDetailPage {
   protected async cancel(): Promise<void> {
     const reason = this.cancelReason().trim();
     if (reason.length < 3) {
-      this.toasts.error('Please tell us why you are cancelling.');
+      this.toasts.error(ORDER_DETAIL_TEXT.needsReason);
       return;
     }
     await this.run(async () => {
       await firstValueFrom(this.orders.cancel(this.code(), reason));
-      this.toasts.success('Your order has been cancelled.');
+      this.toasts.success(ORDER_DETAIL_TEXT.cancelled);
       this.finish();
       this.order.reload();
     });
@@ -165,7 +184,7 @@ export class OrderDetailPage {
       .filter(([, qty]) => qty > 0)
       .map(([id, qty]) => ({ order_item_id: Number(id), qty }));
     if (lines.length === 0) {
-      this.toasts.error('Choose at least one item and quantity.');
+      this.toasts.error(ORDER_DETAIL_TEXT.needsItem);
       return;
     }
     await this.run(async () => {
@@ -177,7 +196,7 @@ export class OrderDetailPage {
           lines,
         }),
       );
-      this.toasts.success(`Request ${res.code} submitted. We'll contact you shortly.`);
+      this.toasts.success(this.i18n.t(ORDER_DETAIL_TEXT.returnSent, { code: res.code }));
       this.finish();
       this.returnQty.set({});
     });
@@ -194,7 +213,7 @@ export class OrderDetailPage {
           order_item_id: item.id,
         }),
       );
-      this.toasts.success('Thanks! Your review will appear after moderation.');
+      this.toasts.success(ORDER_DETAIL_TEXT.reviewSent);
       this.finish();
     });
   }

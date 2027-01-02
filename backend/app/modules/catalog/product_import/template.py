@@ -15,6 +15,7 @@ EXAMPLES = (
     {
         "name": COTTON, "name_bn": "নরম সুতির ব্রা (উদাহরণ)",
         "description": "Smooth cotton that stays cool.\nThe band has three rows of hooks.",
+        "description_bn": "মসৃণ সুতি কাপড়, গরমেও আরাম।\nব্যান্ডে তিন সারি হুক।",
         "size": "34B", "colour": "Black", "price": "650", "stock": "5", "photos": "black-1.jpg, black-2.jpg",
     },
     {"name": COTTON, "size": "36B", "colour": "Black", "price": "650", "stock": "3"},

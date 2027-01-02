@@ -21,6 +21,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base, IdMixin, TimestampMixin
+from app.modules.orders.notes import note_in_bangla
 
 ZERO = Decimal("0")
 
@@ -111,6 +112,10 @@ class OrderStatusHistory(IdMixin, Base):
     def public_note(self) -> str | None:
         """The note as the customer may read it. Notes are for staff unless they say otherwise."""
         return self.note if self.is_note_public else None
+
+    @property
+    def public_note_bn(self) -> str | None:
+        return note_in_bangla(self.public_note)
 
 
 class Payment(IdMixin, TimestampMixin, Base):

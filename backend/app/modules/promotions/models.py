@@ -41,6 +41,7 @@ class Campaign(IdMixin, TimestampMixin, Base):
     __tablename__ = "campaigns"
     slug: Mapped[str] = mapped_column(String(120), unique=True)
     name: Mapped[str] = mapped_column(String(120))
+    name_bn: Mapped[str | None] = mapped_column(String(120))
     type: Mapped[str] = mapped_column(String(15), default="flash_deal")  # flash_deal | collection
     banner_url: Mapped[str | None] = mapped_column(String(500))
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

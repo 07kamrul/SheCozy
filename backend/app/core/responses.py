@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class ErrorBody(BaseModel):
     code: str
     message: str
+    message_bn: str | None = Field(None, description="The same in Bangla, for errors that shoppers can meet.")
     details: Any = None
 
 

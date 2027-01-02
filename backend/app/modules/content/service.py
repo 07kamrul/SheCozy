@@ -36,6 +36,7 @@ SUPPORT_EMAIL_KEY = "support_email"
 CONTACT_LIMIT_PER_PHONE = 3
 CONTACT_WINDOW_SECONDS = 3600
 PUBLISHED = "published"
+POST_HTML_FIELDS = ("content_html", "content_html_bn")
 
 
 # --- Pages & FAQs ---
@@ -68,9 +69,8 @@ async def list_published_posts(
     if q and q.strip():
         term = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         pattern = f"%{term}%"
-        stmt = stmt.where(
-            or_(BlogPost.title.ilike(pattern, escape="\\"), BlogPost.excerpt.ilike(pattern, escape="\\"))
-        )
+        searched = (BlogPost.title, BlogPost.excerpt, BlogPost.title_bn, BlogPost.excerpt_bn)
+        stmt = stmt.where(or_(*(column.ilike(pattern, escape="\\") for column in searched)))
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = await db.execute(
         stmt.order_by(BlogPost.published_at.desc(), BlogPost.id.desc()).offset(offset).limit(limit)
@@ -98,7 +98,7 @@ async def admin_list_posts(
     if status:
         stmt = stmt.where(BlogPost.status == status)
     if q:
-        stmt = stmt.where(BlogPost.title.ilike(f"%{q}%"))
+        stmt = stmt.where(or_(BlogPost.title.ilike(f"%{q}%"), BlogPost.title_bn.ilike(f"%{q}%")))
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = await db.execute(stmt.order_by(BlogPost.id.desc()).offset(offset).limit(limit))
     return list(rows.scalars().all()), total
@@ -115,9 +115,8 @@ def _post_values(
     data: dict[str, Any], current_status: str | None, published_at: datetime | None
 ) -> dict[str, Any]:
     """Sanitize HTML and stamp published_at on the first transition to published."""
-    values = {**data}
-    if "content_html" in values and values["content_html"] is not None:
-        values["content_html"] = sanitize_html(values["content_html"]) or ""
+    cleaned = {field: sanitize_html(data[field]) for field in POST_HTML_FIELDS if field in data}
+    values = {**data, **cleaned}
     if values.get("status") == PUBLISHED and current_status != PUBLISHED and published_at is None:
         values["published_at"] = datetime.now(UTC)
     return values

@@ -13381,6 +13381,28 @@
       ],
       "title": "Excerpt"
      },
+     "title_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title Bn"
+     },
+     "excerpt_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Excerpt Bn"
+     },
      "cover_url": {
       "anyOf": [
        {
@@ -13422,6 +13444,17 @@
      "content_html": {
       "type": "string",
       "title": "Content Html"
+     },
+     "content_html_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Content Html Bn"
      },
      "seo_title": {
       "anyOf": [
@@ -13491,11 +13524,14 @@
      "slug",
      "title",
      "excerpt",
+     "title_bn",
+     "excerpt_bn",
      "cover_url",
      "category_id",
      "locale",
      "published_at",
      "content_html",
+     "content_html_bn",
      "seo_title",
      "seo_description",
      "status",
@@ -14106,6 +14142,17 @@
       ],
       "title": "Short Description"
      },
+     "short_description_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Short Description Bn"
+     },
      "description_html": {
       "anyOf": [
        {
@@ -14116,6 +14163,17 @@
        }
       ],
       "title": "Description Html"
+     },
+     "description_html_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description Html Bn"
      },
      "brand_id": {
       "anyOf": [
@@ -14245,7 +14303,9 @@
      "name_en",
      "name_bn",
      "short_description",
+     "short_description_bn",
      "description_html",
+     "description_html_bn",
      "brand_id",
      "primary_category_id",
      "category_ids",
@@ -20816,6 +20876,42 @@
       "title": "Content Html",
       "default": ""
      },
+     "title_bn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title Bn"
+     },
+     "excerpt_bn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Excerpt Bn"
+     },
+     "content_html_bn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Content Html Bn"
+     },
      "cover_url": {
       "anyOf": [
        {
@@ -20914,6 +21010,28 @@
       ],
       "title": "Excerpt"
      },
+     "title_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title Bn"
+     },
+     "excerpt_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Excerpt Bn"
+     },
      "cover_url": {
       "anyOf": [
        {
@@ -20956,6 +21074,17 @@
       "type": "string",
       "title": "Content Html"
      },
+     "content_html_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Content Html Bn"
+     },
      "seo_title": {
       "anyOf": [
        {
@@ -20985,11 +21114,14 @@
      "slug",
      "title",
      "excerpt",
+     "title_bn",
+     "excerpt_bn",
      "cover_url",
      "category_id",
      "locale",
      "published_at",
      "content_html",
+     "content_html_bn",
      "seo_title",
      "seo_description"
     ],
@@ -21019,6 +21151,28 @@
        }
       ],
       "title": "Excerpt"
+     },
+     "title_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title Bn"
+     },
+     "excerpt_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Excerpt Bn"
      },
      "cover_url": {
       "anyOf": [
@@ -21065,6 +21219,8 @@
      "slug",
      "title",
      "excerpt",
+     "title_bn",
+     "excerpt_bn",
      "cover_url",
      "category_id",
      "locale",
@@ -21124,6 +21280,42 @@
        }
       ],
       "title": "Content Html"
+     },
+     "title_bn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title Bn"
+     },
+     "excerpt_bn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Excerpt Bn"
+     },
+     "content_html_bn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Content Html Bn"
      },
      "cover_url": {
       "anyOf": [
@@ -21562,6 +21754,18 @@
       "minLength": 2,
       "title": "Name"
      },
+     "name_bn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name Bn"
+     },
      "type": {
       "type": "string",
       "enum": [
@@ -21641,6 +21845,18 @@
       "maxLength": 120,
       "minLength": 2,
       "title": "Name"
+     },
+     "name_bn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name Bn"
      },
      "type": {
       "type": "string",
@@ -21726,6 +21942,18 @@
        }
       ],
       "title": "Name"
+     },
+     "name_bn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name Bn"
      },
      "banner_url": {
       "anyOf": [
@@ -21830,9 +22058,24 @@
       "type": "string",
       "title": "Product Name"
      },
+     "product_name_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Name Bn"
+     },
      "variant_label": {
       "type": "string",
       "title": "Variant Label"
+     },
+     "variant_label_bn": {
+      "type": "string",
+      "title": "Variant Label Bn"
      },
      "sku": {
       "type": "string",
@@ -21887,6 +22130,17 @@
       ],
       "title": "Warning"
      },
+     "warning_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Warning Bn"
+     },
      "sibling_variants": {
       "items": {
        "$ref": "#/components/schemas/CartVariantOption"
@@ -21903,7 +22157,9 @@
      "product_id",
      "product_slug",
      "product_name",
+     "product_name_bn",
      "variant_label",
+     "variant_label_bn",
      "sku",
      "image_url",
      "unit_price",
@@ -21911,7 +22167,8 @@
      "qty",
      "line_total",
      "available",
-     "warning"
+     "warning",
+     "warning_bn"
     ],
     "title": "CartLineOut"
    },
@@ -21962,6 +22219,17 @@
       ],
       "title": "Coupon Error"
      },
+     "coupon_error_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coupon Error Bn"
+     },
      "free_shipping": {
       "type": "boolean",
       "title": "Free Shipping"
@@ -21980,6 +22248,7 @@
      "discount",
      "coupon_code",
      "coupon_error",
+     "coupon_error_bn",
      "free_shipping",
      "total_weight_grams"
     ],
@@ -21995,6 +22264,10 @@
       "type": "string",
       "title": "Label"
      },
+     "label_bn": {
+      "type": "string",
+      "title": "Label Bn"
+     },
      "size": {
       "anyOf": [
        {
@@ -22006,6 +22279,17 @@
       ],
       "title": "Size"
      },
+     "size_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size Bn"
+     },
      "color": {
       "anyOf": [
        {
@@ -22016,6 +22300,17 @@
        }
       ],
       "title": "Color"
+     },
+     "color_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Color Bn"
      },
      "price": {
       "type": "string",
@@ -22034,6 +22329,7 @@
     "required": [
      "id",
      "label",
+     "label_bn",
      "price",
      "available",
      "in_stock"
@@ -22382,6 +22678,17 @@
      "name": {
       "type": "string",
       "title": "Name"
+     },
+     "name_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name Bn"
      }
     },
     "type": "object",
@@ -23503,6 +23810,18 @@
      "message": {
       "type": "string",
       "title": "Message"
+     },
+     "message_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message Bn",
+      "description": "The same in Bangla, for errors that shoppers can meet."
      },
      "details": {
       "title": "Details"
@@ -25107,9 +25426,31 @@
       "type": "string",
       "title": "Title"
      },
+     "title_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title Bn"
+     },
      "body": {
       "type": "string",
       "title": "Body"
+     },
+     "body_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Body Bn"
      },
      "data": {
       "additionalProperties": true,
@@ -25249,6 +25590,18 @@
       "type": "string",
       "title": "Product Name"
      },
+     "product_name_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Name Bn",
+      "description": "For the customer, while the name is the same."
+     },
      "product_slug": {
       "type": "string",
       "title": "Product Slug"
@@ -25256,6 +25609,18 @@
      "variant_label": {
       "type": "string",
       "title": "Variant Label"
+     },
+     "variant_label_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Variant Label Bn",
+      "description": "For the customer, while the label is the same."
      },
      "sku": {
       "type": "string",
@@ -25450,6 +25815,18 @@
       },
       "type": "array",
       "title": "Shipments"
+     },
+     "address_text_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Address Text Bn",
+      "description": "With the Bangla names of the area and district."
      },
      "history": {
       "items": {
@@ -26570,6 +26947,17 @@
       ],
       "title": "Short Description"
      },
+     "short_description_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Short Description Bn"
+     },
      "description_html": {
       "anyOf": [
        {
@@ -26580,6 +26968,17 @@
        }
       ],
       "title": "Description Html"
+     },
+     "description_html_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description Html Bn"
      },
      "unit": {
       "type": "string",
@@ -26882,6 +27281,18 @@
       ],
       "title": "Short Description"
      },
+     "short_description_bn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Short Description Bn"
+     },
      "description_html": {
       "anyOf": [
        {
@@ -26892,6 +27303,17 @@
        }
       ],
       "title": "Description Html"
+     },
+     "description_html_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description Html Bn"
      },
      "brand_id": {
       "anyOf": [
@@ -27168,6 +27590,18 @@
       ],
       "title": "Short Description"
      },
+     "short_description_bn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Short Description Bn"
+     },
      "description_html": {
       "anyOf": [
        {
@@ -27178,6 +27612,17 @@
        }
       ],
       "title": "Description Html"
+     },
+     "description_html_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description Html Bn"
      },
      "brand_id": {
       "anyOf": [
@@ -27667,6 +28112,17 @@
       ],
       "title": "Coupon Error"
      },
+     "coupon_error_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coupon Error Bn"
+     },
      "zone": {
       "type": "string",
       "title": "Zone"
@@ -27692,6 +28148,7 @@
      "grand_total",
      "coupon_code",
      "coupon_error",
+     "coupon_error_bn",
      "zone",
      "est_days_min",
      "est_days_max",
@@ -27990,9 +28447,31 @@
       "type": "string",
       "title": "Product Name"
      },
+     "product_name_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Product Name Bn"
+     },
      "variant_label": {
       "type": "string",
       "title": "Variant Label"
+     },
+     "variant_label_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Variant Label Bn"
      },
      "qty": {
       "type": "integer",
@@ -28025,7 +28504,9 @@
     "required": [
      "order_item_id",
      "product_name",
+     "product_name_bn",
      "variant_label",
+     "variant_label_bn",
      "qty",
      "condition",
      "exchange_variant_id"
@@ -29183,6 +29664,18 @@
       ],
       "title": "Note"
      },
+     "note_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note Bn",
+      "description": "None when somebody typed it."
+     },
      "actor_type": {
       "type": "string",
       "title": "Actor Type"
@@ -29198,6 +29691,7 @@
      "from_status",
      "to_status",
      "note",
+     "note_bn",
      "actor_type",
      "created_at"
     ],
@@ -29820,6 +30314,17 @@
      "address_hint": {
       "type": "string",
       "title": "Address Hint"
+     },
+     "address_hint_bn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Address Hint Bn"
      }
     },
     "type": "object",
@@ -29832,7 +30337,8 @@
      "items",
      "history",
      "shipments",
-     "address_hint"
+     "address_hint",
+     "address_hint_bn"
     ],
     "title": "TrackOut"
    },
@@ -30077,6 +30583,10 @@
       "type": "string",
       "title": "Label"
      },
+     "label_bn": {
+      "type": "string",
+      "title": "Label Bn"
+     },
      "price": {
       "type": "string",
       "title": "Price"
@@ -30113,6 +30623,7 @@
      "id",
      "sku",
      "label",
+     "label_bn",
      "price",
      "compare_at_price",
      "available",

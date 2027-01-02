@@ -2,6 +2,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { Place, ProductDetail } from '../../core/api.types';
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
+import { Message, bothOf } from '../../core/i18n/message';
 import { LocationService } from '../../core/services';
 import { MAX_QTY } from '../../shared/qty-stepper';
 
@@ -11,8 +12,8 @@ export type QuickZone = 'inside_dhaka' | 'outside_dhaka';
 export interface QuickOrderItem {
   variantId: number;
   productSlug: string;
-  productName: string;
-  variantLabel: string;
+  product: Message;
+  option: Message;
   imageUrl: string;
   unitPrice: number;
   maxQty: number;
@@ -24,7 +25,6 @@ export function withVariant(
   list: readonly QuickOrderItem[],
   product: ProductDetail,
   variantId: number,
-  productName: string,
 ): QuickOrderItem[] {
   const variant = product.variants.find((v) => v.id === variantId);
   if (!variant) return [...list];
@@ -38,8 +38,8 @@ export function withVariant(
     {
       variantId,
       productSlug: product.slug,
-      productName,
-      variantLabel: variant.label,
+      product: bothOf(product.name_en, product.name_bn),
+      option: bothOf(variant.label, variant.label_bn),
       imageUrl: product.images[0]?.url || PLACEHOLDER_IMAGE,
       unitPrice: Number(variant.price) || 0,
       maxQty: Math.min(MAX_QTY, Math.max(1, variant.available)),

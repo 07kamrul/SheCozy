@@ -1,7 +1,8 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, Pipe, PipeTransform, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { PaymentMethod } from './api.types';
+import { I18nStore } from './i18n.store';
 import { MessageKey } from './i18n/en';
 import { PageData } from './page-data';
 import { OrderService } from './services';
@@ -12,6 +13,17 @@ export const PAYMENT_METHODS: readonly { value: PaymentMethod; label: MessageKey
   { value: 'bkash', label: 'pay.bkash' },
   { value: 'sslcommerz', label: 'pay.sslcommerz' },
 ];
+
+/** What the way to pay an order is called. One that is not known yet is shown as it is. */
+@Pipe({ name: 'paymentMethod', pure: false })
+export class PaymentMethodPipe implements PipeTransform {
+  private readonly i18n = inject(I18nStore);
+
+  transform(method: string): string {
+    const known = PAYMENT_METHODS.find(({ value }) => value === method);
+    return known ? this.i18n.t(known.label) : method;
+  }
+}
 
 const ALWAYS_WORKS: readonly PaymentMethod[] = ['cod'];
 

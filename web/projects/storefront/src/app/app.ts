@@ -6,6 +6,7 @@ import { CartDrawerComponent } from './layout/cart-drawer';
 import { FloatingContactComponent } from './layout/floating-contact';
 import { FooterComponent } from './layout/footer';
 import { HeaderComponent } from './layout/header';
+import { SkipLinkComponent } from './layout/skip-link';
 import { TopBannerComponent } from './layout/top-banner';
 import { ToastHostComponent } from './layout/toast-host';
 import { LoadFailedComponent } from './shared/load-failed';
@@ -17,7 +18,6 @@ import { ConsentBannerComponent } from './layout/consent-banner';
 import { InstallPromptComponent } from './layout/install-prompt';
 import { AffiliateRef } from './core/affiliate-ref';
 import { CartStore } from './core/cart.store';
-import { TPipe } from './core/t.pipe';
 
 @Component({
   selector: 'sc-root',
@@ -29,24 +29,20 @@ import { TPipe } from './core/t.pipe';
     CartDrawerComponent,
     BottomNavComponent,
     ToastHostComponent,
+    SkipLinkComponent,
     FloatingContactComponent,
     QuickAddDialogComponent,
     ImageSearchDialogComponent,
     ConsentBannerComponent,
     InstallPromptComponent,
     LoadFailedComponent,
-    TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a
-      href="#main"
-      class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[70] focus:rounded-full focus:bg-white focus:px-4 focus:py-2"
-      >{{ 'common.skip' | t }}</a
-    >
+    <sc-skip-link />
     <sc-top-banner />
     <sc-header />
-    <main id="main" class="min-h-[80vh]">
+    <main id="main" tabindex="-1" class="min-h-[80vh] outline-none">
       <router-outlet />
     </main>
     <sc-footer />

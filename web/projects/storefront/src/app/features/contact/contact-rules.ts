@@ -1,5 +1,6 @@
 import { translate } from '../../core/i18n.store';
 import { MessageKey } from '../../core/i18n/en';
+import { normalizeDigits } from '../../core/i18n/message';
 
 export interface ContactForm {
   name: string;
@@ -13,12 +14,14 @@ export type ContactErrors = Partial<Record<keyof ContactForm, string>>;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?\d{10,15}$/;
 
+const compactPhone = (raw: string): string => normalizeDigits(raw).replace(/[\s-]/g, '');
+
 type Translate = (key: MessageKey) => string;
 const inEnglish: Translate = (key) => translate('en', key);
 
 export function validateContact(form: ContactForm, t: Translate = inEnglish): ContactErrors {
   const name = form.name.trim();
-  const phone = form.phone.replace(/[\s-]/g, '');
+  const phone = compactPhone(form.phone);
   const email = form.email.trim();
   const message = form.message.trim();
   return {
@@ -34,7 +37,7 @@ export function toContactInput(form: ContactForm) {
   const email = form.email.trim();
   return {
     name: form.name.trim(),
-    phone: form.phone.replace(/[\s-]/g, ''),
+    phone: compactPhone(form.phone),
     ...(email ? { email } : {}),
     message: form.message.trim(),
   };

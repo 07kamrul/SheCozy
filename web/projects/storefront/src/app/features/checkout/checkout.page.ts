@@ -1,6 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -17,28 +22,27 @@ import { Address, Area, CartLine, PaymentMethod } from '../../core/api.types';
 import { AuthStore } from '../../core/auth.store';
 import { CartStore } from '../../core/cart.store';
 import { DeliveryStore } from '../../core/delivery.store';
-import { TakaPipe } from '../../core/format';
-import { I18nStore } from '../../core/i18n.store';
+import { NamedPipe, NumPipe, TakaPipe } from '../../core/format';
+import { I18nStore, messageOf } from '../../core/i18n.store';
+import { PageContext } from '../../core/page-context';
 import { Seo } from '../../core/seo';
 import { AccountService, LocationService, OrderService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
+import { ADDRESS_KINDS } from '../../shared/address-kinds';
 import { AreaPickerComponent } from '../../shared/area-picker';
 import { IconComponent } from '../../shared/icon';
 import { EmptyStateComponent } from '../../shared/state-views';
+import { afterDiscount } from '../cart/cart.logic';
 import { AutofillBoxComponent } from './autofill-box';
 import { CheckoutErrors, localPhone, normalizePhone, validateCheckout } from './checkout.logic';
+import { CHECKOUT_TEXT, SHIPPING_ZONES } from './checkout.text';
 import { OptionKind, alsoChanged, currentOption, optionsOf, swapTarget } from './line-options';
 import { OrderDraft, OrderPlacement } from './order-placement';
 import { OtpBoxComponent } from './otp-box';
 import { PaymentOptionsComponent, choiceBox } from './payment-options';
 import { findQuickAreas } from './quick-order';
 import { parseOrderText } from './smart-autofill';
-
-const SHIPPING_ZONES = [
-  { zone: 'outside_dhaka', labelEn: 'Outside Dhaka Delivery', labelBn: 'ঢাকা সিটির বাইরে ডেলিভারি' },
-  { zone: 'inside_dhaka', labelEn: 'Inside Dhaka Delivery', labelBn: 'ঢাকা সিটির ভিতরে ডেলিভারি' },
-] as const;
 
 @Component({
   selector: 'sc-checkout-page',
@@ -47,6 +51,8 @@ const SHIPPING_ZONES = [
     AutofillBoxComponent,
     EmptyStateComponent,
     IconComponent,
+    NamedPipe,
+    NumPipe,
     OtpBoxComponent,
     PaymentOptionsComponent,
     RouterLink,
@@ -58,6 +64,8 @@ const SHIPPING_ZONES = [
   templateUrl: './checkout.page.html',
 })
 export class CheckoutPage {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly auth = inject(AuthStore);
   private readonly orders = inject(OrderService);
   private readonly account = inject(AccountService);
@@ -70,7 +78,9 @@ export class CheckoutPage {
   protected readonly placement = inject(OrderPlacement);
   protected readonly box = choiceBox;
   protected readonly isLoggedIn = this.auth.isLoggedIn;
+  protected readonly text = CHECKOUT_TEXT;
   protected readonly shippingZones = SHIPPING_ZONES;
+  protected readonly addressKinds = ADDRESS_KINDS;
 
   protected readonly name = signal(this.auth.user()?.full_name ?? '');
   protected readonly phone = signal(localPhone(this.auth.user()?.phone));
@@ -88,19 +98,32 @@ export class CheckoutPage {
   private readonly quickAreas = signal<Readonly<Record<string, number | null>>>({});
 
   protected readonly attempted = signal(false);
+  protected readonly confirmLabel = computed(() =>
+    this.i18n.t(this.placement.busy() ? CHECKOUT_TEXT.placing : 'oneClick.confirmOrder'),
+  );
+
+  /** The total once the server has priced the order; until then what the bag comes to. */
+  protected readonly barAmount = computed(() => {
+    if (this.quote.hasValue()) return this.quote.value().grand_total;
+    const c = this.cart.cart();
+    return c ? afterDiscount(c.subtotal, c.discount) : '0.00';
+  });
 
   protected readonly optionsOf = optionsOf;
   protected readonly currentOption = currentOption;
 
   protected readonly normalizedPhone = computed(() => normalizePhone(this.phone()));
   protected readonly errors = computed<CheckoutErrors>(() =>
-    validateCheckout({
-      name: this.name(),
-      phone: this.phone(),
-      email: this.email(),
-      areaId: this.areaId(),
-      addressLine: this.addressLine(),
-    }),
+    validateCheckout(
+      {
+        name: this.name(),
+        phone: this.phone(),
+        email: this.email(),
+        areaId: this.areaId(),
+        addressLine: this.addressLine(),
+      },
+      (en, bn) => this.i18n.pick(en, bn),
+    ),
   );
 
   protected readonly savedAddresses = rxResource({
@@ -126,7 +149,18 @@ export class CheckoutPage {
   });
 
   constructor() {
-    inject(Seo).set('Checkout');
+    const page = inject(PageContext);
+    // The floating chat button moves up while the bar is there.
+    effect(() => page.stickyBarVisible.set((this.cart.cart()?.items.length ?? 0) > 0));
+    inject(DestroyRef).onDestroy(() => page.stickyBarVisible.set(false));
+    inject(Seo).set(messageOf('checkout.title'));
+    // The code box can be far below the button that asked for it, e.g. the one in the bar of phones.
+    afterRenderEffect(() => {
+      if (!this.placement.otpStep()) return;
+      const field = this.host.nativeElement.querySelector<HTMLInputElement>('sc-otp-box input');
+      field?.scrollIntoView?.({ block: 'center' });
+      field?.focus({ preventScroll: true });
+    });
     void this.loadQuickAreas();
     const analytics = inject(Analytics);
     let checkoutTracked = false;
@@ -201,12 +235,9 @@ export class CheckoutPage {
     }
     const other = alsoChanged(line, kind, target);
     if (other) {
-      this.toasts.info(
-        this.i18n.pick(
-          `Changed to ${target.label}: your choice is only in stock in ${other}.`,
-          `${target.label} করা হয়েছে: আপনার পছন্দটি শুধু ${other}-এ স্টকে আছে।`,
-        ),
-      );
+      const option = this.i18n.pick(target.label, target.label_bn);
+      const words = { option, other: this.i18n.t(other) };
+      this.toasts.info(this.i18n.t(CHECKOUT_TEXT.optionChanged, words));
     }
   }
 
@@ -236,7 +267,7 @@ export class CheckoutPage {
       this.addressLine.set(parsed.address);
     }
     if (parsed.name || parsed.phone || parsed.address) {
-      this.toasts.success('Address details auto-filled!');
+      this.toasts.success(CHECKOUT_TEXT.addressFilled);
     }
   }
 
@@ -249,6 +280,12 @@ export class CheckoutPage {
 
   protected removeCoupon(): void {
     void this.cart.removeCoupon();
+  }
+
+  protected showSummary(): void {
+    const summary = this.host.nativeElement.querySelector<HTMLElement>('#order-summary');
+    summary?.scrollIntoView?.();
+    summary?.focus({ preventScroll: true });
   }
 
   protected async placeOrder(): Promise<void> {
@@ -270,8 +307,28 @@ export class CheckoutPage {
   private isComplete(): boolean {
     this.attempted.set(true);
     const hasErrors = Object.keys(this.errors()).length > 0;
-    if (hasErrors) this.toasts.error('Please fix the highlighted fields.');
+    if (hasErrors) {
+      this.toasts.error(CHECKOUT_TEXT.fixFields);
+      this.showFirstError();
+    }
     return !hasErrors;
+  }
+
+  /** Brings the first wrong field into view, once its message is on the page. */
+  private showFirstError(): void {
+    afterNextRender(
+      () => {
+        const message = this.host.nativeElement.querySelector<HTMLElement>('.field-error');
+        const fields = message
+          ?.closest('label, sc-area-picker')
+          ?.querySelectorAll<HTMLInputElement>('input, textarea, select');
+        // The area has three lists: go to the first one that is still empty.
+        const field = fields && (Array.from(fields).find((f) => !f.value) ?? fields[0]);
+        (field ?? message)?.scrollIntoView?.({ block: 'center' });
+        field?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Only for a complete order. */

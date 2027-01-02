@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.tasks import enqueue
 from app.modules.catalog.admin_service import add_product
 from app.modules.catalog.caching import invalidate_catalog_cache
-from app.modules.catalog.choices import COLOR, COLOR_HEX, SIZE, ensure_attributes
+from app.modules.catalog.choices import COLOR, COLOR_HEX, SIZE, bangla_choice, ensure_attributes
 from app.modules.catalog.models import AttributeValue
 from app.modules.catalog.product_import.cells import match_key
 from app.modules.catalog.product_import.comparing import (
@@ -90,6 +90,7 @@ async def _choice_ids(db: AsyncSession, new: Sequence[NewChoice], shop: Shop) ->
             attribute_id=attributes[choice.code].id,
             value=choice.value,
             label_en=choice.value,
+            label_bn=bangla_choice(choice.value),
             color_hex=COLOR_HEX.get(match_key(choice.value)) if choice.code == COLOR else None,
         )
         for choice in new
@@ -133,6 +134,7 @@ def _product_in(
         name_en=product.name,
         name_bn=product.name_bn or None,
         description_html=_paragraphs(product.description),
+        description_html_bn=_paragraphs(product.description_bn),
         brand_id=brand.id if brand else None,
         primary_category_id=shop.categories[match_key(product.category)].id,
         status="active" if publish else "draft",

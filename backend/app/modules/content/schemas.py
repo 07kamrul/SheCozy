@@ -102,6 +102,8 @@ class BlogPostSummary(Schema):
     slug: str
     title: str
     excerpt: str | None
+    title_bn: str | None
+    excerpt_bn: str | None
     cover_url: str | None
     category_id: int | None
     locale: str
@@ -110,6 +112,7 @@ class BlogPostSummary(Schema):
 
 class BlogPostOut(BlogPostSummary):
     content_html: str
+    content_html_bn: str | None
     seo_title: str | None
     seo_description: str | None
 
@@ -126,6 +129,9 @@ class BlogPostCreate(BaseModel):
     slug: str | None = Field(None, min_length=2, max_length=200, pattern=SLUG_PATTERN)
     excerpt: str | None = Field(None, max_length=500)
     content_html: str = Field("", max_length=200_000)
+    title_bn: str | None = Field(None, max_length=200)
+    excerpt_bn: str | None = Field(None, max_length=500)
+    content_html_bn: str | None = Field(None, max_length=200_000)
     cover_url: str | None = Field(None, max_length=500)
     category_id: int | None = Field(None, ge=1)
     locale: Literal["en", "bn"] = "bn"
@@ -139,6 +145,9 @@ class BlogPostUpdate(BaseModel):
     slug: str | None = Field(None, min_length=2, max_length=200, pattern=SLUG_PATTERN)
     excerpt: str | None = Field(None, max_length=500)
     content_html: str | None = Field(None, max_length=200_000)
+    title_bn: str | None = Field(None, max_length=200)
+    excerpt_bn: str | None = Field(None, max_length=500)
+    content_html_bn: str | None = Field(None, max_length=200_000)
     cover_url: str | None = Field(None, max_length=500)
     category_id: int | None = Field(None, ge=1)
     locale: Literal["en", "bn"] | None = None

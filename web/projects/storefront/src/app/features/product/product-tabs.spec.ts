@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 
 import { Api } from '../../core/api';
 import { ProductDetail } from '../../core/api.types';
+import { I18nStore } from '../../core/i18n.store';
 import { CatalogService } from '../../core/services';
 import { ProductTabsComponent } from './product-tabs';
 
@@ -40,9 +41,9 @@ describe('ProductTabsComponent', () => {
     });
   });
 
-  async function create(): Promise<ComponentFixture<ProductTabsComponent>> {
+  async function create(product = PRODUCT): Promise<ComponentFixture<ProductTabsComponent>> {
     const fixture = TestBed.createComponent(ProductTabsComponent);
-    fixture.componentRef.setInput('product', PRODUCT);
+    fixture.componentRef.setInput('product', product);
     await fixture.whenStable();
     return fixture;
   }
@@ -63,6 +64,19 @@ describe('ProductTabsComponent', () => {
     expect(openPanel(fixture)).toContain('Soft lace.');
     expect(openPanel(fixture)).toContain('Product details');
     expect(tab(fixture, 'Description').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('shows the description of the chosen language, or the English one while there is no other', async () => {
+    const fixture = await create({ ...PRODUCT, description_html_bn: '<p>নরম লেইস।</p>' });
+    TestBed.inject(I18nStore).set('bn');
+    await fixture.whenStable();
+    expect(openPanel(fixture)).toContain('নরম লেইস।');
+    expect(openPanel(fixture)).not.toContain('Soft lace.');
+
+    fixture.componentRef.setInput('product', PRODUCT);
+    await fixture.whenStable();
+    expect(openPanel(fixture)).toContain('Soft lace.');
+    TestBed.inject(I18nStore).set('en');
   });
 
   it('loads the reviews once, when they are opened', async () => {

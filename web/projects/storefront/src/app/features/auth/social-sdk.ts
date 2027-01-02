@@ -1,3 +1,5 @@
+import { Locale } from '../../core/i18n/message';
+
 /** Lazy loaders for the Google Identity Services and Facebook JS SDKs (browser only). */
 interface GoogleId {
   initialize(config: { client_id: string; callback: (r: { credential?: string }) => void }): void;
@@ -38,17 +40,24 @@ function loadScript(src: string): Promise<void> {
   return promise;
 }
 
-/** Renders Google's own button; `onCredential` receives the ID token. */
+/** Renders Google's own button, in the language of the shop; `onCredential` receives the ID token. */
 export async function renderGoogleButton(
   host: HTMLElement,
   clientId: string,
+  locale: Locale,
   onCredential: (idToken: string) => void,
 ): Promise<void> {
   await loadScript(GOOGLE_SRC);
   const id = sdkWindow().google?.accounts?.id;
   if (!id) throw new Error('Google sign-in unavailable');
   id.initialize({ client_id: clientId, callback: (r) => r.credential && onCredential(r.credential) });
-  id.renderButton(host, { theme: 'outline', size: 'large', width: host.clientWidth || 280, text: 'continue_with' });
+  id.renderButton(host, {
+    theme: 'outline',
+    size: 'large',
+    width: host.clientWidth || 280,
+    text: 'continue_with',
+    locale,
+  });
 }
 
 export async function loadFacebook(appId: string): Promise<void> {

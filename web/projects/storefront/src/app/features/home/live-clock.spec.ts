@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CategoryNode } from '../../core/api.types';
+import { I18nStore } from '../../core/i18n.store';
 import { buildTopCategoryTiles, formatClock } from './home-helpers';
+import { LiveClockComponent } from './live-clock';
 
 const node = (id: number, slug: string, children: CategoryNode[] = []): CategoryNode => ({
   id,
@@ -30,6 +33,36 @@ describe('formatClock', () => {
       ampm: 'PM',
       sec: ':15',
     });
+  });
+
+  it('names the part of the day in Bangla, where English writes AM or PM', () => {
+    expect(formatClock(new Date(2026, 0, 1, 21, 35, 15), 'bn')).toEqual({
+      hm: '০৯:৩৫',
+      ampm: 'রাত',
+      sec: ':১৫',
+    });
+  });
+});
+
+describe('LiveClockComponent', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date(2026, 0, 1, 9, 5, 9));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('shows the time of the shopper in their language', async () => {
+    const fixture = TestBed.createComponent(LiveClockComponent);
+    const text = (): string =>
+      (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, '');
+    await fixture.whenStable();
+    expect(text()).toBe('09:05:09AM');
+
+    TestBed.inject(I18nStore).set('bn');
+    vi.advanceTimersByTime(1000);
+    await fixture.whenStable();
+
+    expect(text()).toBe('০৯:০৫:১০সকাল');
   });
 });
 

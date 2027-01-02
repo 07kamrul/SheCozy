@@ -2,9 +2,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiFailure } from '@shecozy/core/api';
 import { AdminAuth } from '../../core/admin-auth';
 import { OrdersApi } from '../../core/admin.services';
 import { AdminOrder } from '../../core/admin.types';
@@ -212,6 +213,14 @@ describe('OrderDetailPage', () => {
 
       expect(html).toContain('COLLECT: Tk 520.00');
     });
+  });
+
+  it('says why an order could not be loaded', async () => {
+    api.get.mockReturnValueOnce(
+      throwError(() => new ApiFailure('NOT_FOUND', 'Order not found', 404)),
+    );
+    await openOrder('SC100009');
+    expect(root().textContent).toContain('Order not found');
   });
 
   it('colours the payment status by what it is', async () => {

@@ -33,7 +33,7 @@ services:
       JWT_EXPIRE_HOURS: ${JWT_EXPIRE_HOURS:-12}
       ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
-      ADMIN_LOGIN_URL: ${ADMIN_LOGIN_URL:-}
+      ADMIN_LOGIN_URL: ${ADMIN_LOGIN_URL:-https://shecozybd.com/admin}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
       SC_EMAIL_PROVIDER: ${SC_EMAIL_PROVIDER:-console}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -94,7 +94,7 @@ services:
     depends_on: [api]
     environment:
       SC_API_ORIGIN: ${SC_API_ORIGIN:-http://api:8000}
-      SC_ALLOWED_HOSTS: ${SC_ALLOWED_HOSTS:-shecozybd.com,www.shecozybd.com,*.shecozybd.com}
+      SC_ALLOWED_HOSTS: ${SC_ALLOWED_HOSTS:-shecozybd.com,www.shecozybd.com}
       SC_TRUSTED_PROXIES: ${SC_TRUSTED_PROXIES:-}
     ports: ["80:8080"]
     restart: unless-stopped

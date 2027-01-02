@@ -96,7 +96,9 @@ class Product(IdMixin, TimestampMixin, Base):
     name_en: Mapped[str] = mapped_column(String(200))
     name_bn: Mapped[str | None] = mapped_column(String(200))
     short_description: Mapped[str | None] = mapped_column(String(500))
+    short_description_bn: Mapped[str | None] = mapped_column(String(500))
     description_html: Mapped[str | None] = mapped_column(Text)
+    description_html_bn: Mapped[str | None] = mapped_column(Text)
     brand_id: Mapped[int | None] = mapped_column(ForeignKey("brands.id"), index=True)
     primary_category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"), index=True)
     unit: Mapped[str] = mapped_column(String(10), default="pcs")
@@ -155,9 +157,17 @@ class ProductVariant(IdMixin, TimestampMixin, Base):
     values: Mapped[list[AttributeValue]] = relationship(secondary=variant_attribute_values, lazy="selectin")
 
     @property
+    def _ordered_values(self) -> list[AttributeValue]:
+        return sorted(self.values, key=lambda v: (v.attribute.sort_order, v.attribute_id))
+
+    @property
     def label(self) -> str:
-        ordered = sorted(self.values, key=lambda v: (v.attribute.sort_order, v.attribute_id))
-        return " / ".join(v.label_en for v in ordered)
+        return " / ".join(v.label_en for v in self._ordered_values)
+
+    @property
+    def label_bn(self) -> str:
+        """The same in Bangla. What has no Bangla name keeps its English one, as the size 34 does."""
+        return " / ".join(v.label_bn or v.label_en for v in self._ordered_values)
 
 
 class ProductQuestion(IdMixin, TimestampMixin, Base):

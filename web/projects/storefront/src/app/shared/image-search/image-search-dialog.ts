@@ -4,24 +4,21 @@ import { RouterLink } from '@angular/router';
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { TakaPipe } from '../../core/format';
 import { I18nStore } from '../../core/i18n.store';
+import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { DialogDirective } from '../dialog.directive';
 import { IconComponent } from '../icon';
 import { CropCanvasComponent } from './crop-canvas';
 import { Rect, fullCrop, validateImageFile } from './image-math';
 import { cropToJpeg, decodeToCanvas } from './image-pipeline';
-import {
-  ImageSearchHit,
-  ImageSearchStore,
-  PHOTO_PROBLEMS,
-  imageSearchError,
-} from './image-search.store';
+import { ImageSearchHit, ImageSearchStore, imageSearchError } from './image-search.store';
+import { IMAGE_SEARCH_TEXT, PHOTO_PROBLEMS } from './image-search.text';
 
 type Step = 'pick' | 'crop' | 'results';
 
 @Component({
   selector: 'sc-image-search-dialog',
-  imports: [CropCanvasComponent, DialogDirective, IconComponent, RouterLink, TakaPipe],
+  imports: [CropCanvasComponent, DialogDirective, IconComponent, RouterLink, TPipe, TakaPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (store.open()) {
@@ -29,7 +26,7 @@ type Step = 'pick' | 'crop' | 'results';
         class="fixed inset-0 z-[60] flex items-end justify-center sm:items-center"
         role="dialog"
         aria-modal="true"
-        aria-label="Search by photo"
+        [attr.aria-label]="text.title | t"
         (scDialog)="close()"
       >
         <div class="absolute inset-0 bg-plum/50" (click)="close()"></div>
@@ -39,12 +36,12 @@ type Step = 'pick' | 'crop' | 'results';
         >
           <div class="mb-2 flex items-center justify-between">
             <h2 class="text-[15px] font-bold text-[#111111]">
-              {{ i18n.locale() === 'bn' ? 'ছবি দিয়ে সার্চ করুন' : 'Search by image' }}
+              {{ text.title | t }}
             </h2>
             <button
               type="button"
               class="flex size-7 items-center justify-center rounded-full text-[#777777] transition hover:bg-gray-100 hover:text-[#111111]"
-              aria-label="Close"
+              [attr.aria-label]="'common.close' | t"
               (click)="close()"
             >
               <sc-icon name="x" class="size-4" />
@@ -53,13 +50,7 @@ type Step = 'pick' | 'crop' | 'results';
 
           @switch (step()) {
             @case ('pick') {
-              <p class="mb-3 text-[12px] leading-snug text-[#666666]">
-                {{
-                  i18n.locale() === 'bn'
-                    ? 'ছবি দিয়ে পছন্দের পণ্য সহজেই খুঁজে নিন'
-                    : 'Find what you love with better prices by using an image search'
-                }}
-              </p>
+              <p class="mb-3 text-[12px] leading-snug text-[#666666]">{{ text.about | t }}</p>
               <div
                 class="rounded-[8px] border-[1.5px] border-dashed px-3 py-[22px] text-center transition"
                 [class]="
@@ -72,9 +63,7 @@ type Step = 'pick' | 'crop' | 'results';
                 (drop)="onDrop($event)"
               >
                 <sc-icon name="camera" class="mx-auto size-8 text-[#888888]" />
-                <p class="mt-2 text-[12.5px] text-[#888888]">
-                  {{ i18n.locale() === 'bn' ? 'ছবি এখানে ড্র্যাগ করুন' : 'Drag an image here' }}
-                </p>
+                <p class="mt-2 text-[12.5px] text-[#888888]">{{ text.drag | t }}</p>
               </div>
               <div class="mt-3 flex items-center justify-center gap-2">
                 <button
@@ -82,7 +71,7 @@ type Step = 'pick' | 'crop' | 'results';
                   class="inline-flex h-[30px] items-center justify-center rounded-[20px] bg-bs-modal px-3.5 text-[11.5px] font-semibold text-white transition hover:bg-[#c80059]"
                   (click)="upload.click()"
                 >
-                  {{ i18n.locale() === 'bn' ? 'ছবি আপলোড করুন' : 'Upload a photo' }}
+                  {{ text.upload | t }}
                 </button>
                 <button
                   type="button"
@@ -90,16 +79,10 @@ type Step = 'pick' | 'crop' | 'results';
                   (click)="camera.click()"
                 >
                   <sc-icon name="camera" class="size-3.5" />
-                  {{ i18n.locale() === 'bn' ? 'ছবি তুলুন' : 'Take a photo' }}
+                  {{ text.camera | t }}
                 </button>
               </div>
-              <p class="mt-3 text-center text-[11px] text-[#777777]">
-                {{
-                  i18n.locale() === 'bn'
-                    ? '*দ্রুত সার্চের জন্য CTRL+V চেপে ছবি পেস্ট করুন'
-                    : '*For a quick search hit CTRL+V to paste an image into the search box'
-                }}
-              </p>
+              <p class="mt-3 text-center text-[11px] text-[#777777]">{{ text.paste | t }}</p>
               <input
                 #upload
                 type="file"
@@ -120,16 +103,14 @@ type Step = 'pick' | 'crop' | 'results';
             }
             @case ('crop') {
               @if (canvas(); as c) {
-                <p class="mb-2 text-sm text-muted">
-                  Drag the box to focus on the item you want to find.
-                </p>
+                <p class="mb-2 text-sm text-muted">{{ text.cropHint | t }}</p>
                 <sc-crop-canvas [source]="c" [crop]="crop()" (cropChange)="crop.set($event)" />
                 <div class="mt-4 flex justify-end gap-2">
                   <button type="button" class="btn-outline" [disabled]="busy()" (click)="reset()">
-                    Choose another
+                    {{ text.chooseAnother | t }}
                   </button>
                   <button type="button" class="btn-primary" [disabled]="busy()" (click)="search()">
-                    {{ busy() ? 'Searching…' : 'Find similar products' }}
+                    {{ (busy() ? text.searching : text.find) | t }}
                   </button>
                 </div>
               }
@@ -138,6 +119,7 @@ type Step = 'pick' | 'crop' | 'results';
               @if (results().length) {
                 <ul class="grid grid-cols-2 gap-3">
                   @for (r of results(); track r.slug) {
+                    @let name = i18n.pick(r.name, r.name_bn);
                     <li>
                       <a
                         [routerLink]="['/product', r.slug]"
@@ -146,12 +128,12 @@ type Step = 'pick' | 'crop' | 'results';
                       >
                         <img
                           [src]="r.image_url || placeholder"
-                          [alt]="r.name"
+                          [alt]="name"
                           class="aspect-[3/4] w-full object-cover"
                           loading="lazy"
                         />
                         <span class="block p-2 text-sm">
-                          <span class="line-clamp-2 font-medium">{{ r.name }}</span>
+                          <span class="line-clamp-2 font-medium">{{ name }}</span>
                           @if (r.price) {
                             <span class="font-bold text-brand-600">{{ r.price | taka }}</span>
                           }
@@ -161,20 +143,17 @@ type Step = 'pick' | 'crop' | 'results';
                   }
                 </ul>
               } @else {
-                <p class="rounded-md bg-brand-50 p-4 text-center text-sm">
-                  We could not find similar products. Try a clearer photo or crop closer to the
-                  item.
-                </p>
+                <p class="rounded-md bg-brand-50 p-4 text-center text-sm">{{ text.none | t }}</p>
               }
               <div class="mt-4 text-right">
                 <button type="button" class="btn-outline" (click)="reset()">
-                  Search another photo
+                  {{ text.searchAnother | t }}
                 </button>
               </div>
             }
           }
           @if (busy() && step() === 'pick') {
-            <p class="mt-3 text-center text-sm text-muted">Preparing your photo…</p>
+            <p class="mt-3 text-center text-sm text-muted">{{ text.preparing | t }}</p>
           }
         </div>
       </div>
@@ -182,6 +161,7 @@ type Step = 'pick' | 'crop' | 'results';
   `,
 })
 export class ImageSearchDialogComponent {
+  protected readonly text = IMAGE_SEARCH_TEXT;
   protected readonly placeholder = PLACEHOLDER_IMAGE;
   protected readonly store = inject(ImageSearchStore);
   protected readonly i18n = inject(I18nStore);

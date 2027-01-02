@@ -11,11 +11,15 @@ import { RouterLink } from '@angular/router';
 
 import { SizeChart } from '../../core/api.types';
 import { I18nStore } from '../../core/i18n.store';
+import { Message, bothOf } from '../../core/i18n/message';
 import { TPipe } from '../../core/t.pipe';
 import { DialogDirective } from '../../shared/dialog.directive';
 import { IconComponent } from '../../shared/icon';
 import { TabListDirective } from '../../shared/tab-list.directive';
 import { defaultSizeChart } from './default-size-chart';
+import { tableIn } from './size-chart';
+
+const USUAL_TITLE: Message = { en: 'Size Guide (Inch)', bn: 'সাইজ চার্ট (ইঞ্চি)' };
 
 /** Measurements for each size: the product's own chart, or the shop's usual one. */
 @Component({
@@ -36,7 +40,7 @@ import { defaultSizeChart } from './default-size-chart';
       >
         <div class="flex items-center justify-between bg-bs-modal px-5 py-3.5 text-white">
           <h2 id="size-chart-title" class="text-[17px] font-bold text-white">
-            {{ chart()?.name || 'Size Guide / সাইজ চার্ট (Inch)' }}
+            {{ title() | t }}
           </h2>
           <button
             type="button"
@@ -128,10 +132,16 @@ export class SizeChartDialogComponent {
   readonly chart = input<SizeChart | null>(null);
   readonly closed = output<void>();
 
+  protected readonly title = computed<Message>(() => {
+    const own = this.chart();
+    return own?.name ? bothOf(own.name, own.content?.name_bn) : USUAL_TITLE;
+  });
   protected readonly open = signal(0);
   protected readonly tabs = computed(() => {
-    const own = this.chart()?.content?.tabs;
-    return own?.length ? own : defaultSizeChart(this.i18n);
+    const own = this.chart()?.content;
+    return own?.tabs?.length
+      ? own.tabs.map((tab) => tableIn(tab, this.i18n, own.words_bn))
+      : defaultSizeChart(this.i18n);
   });
   protected readonly tab = computed(() => this.tabs()[this.open()] ?? null);
 }

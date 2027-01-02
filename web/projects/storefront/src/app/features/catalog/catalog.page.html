@@ -37,7 +37,7 @@
     <div class="flex gap-6">
       <!-- Left editorial filter atelier sidebar -->
       <aside
-        class="no-scrollbar hidden w-68 shrink-0 space-y-5 self-start lg:sticky lg:top-28 lg:block lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto"
+        class="no-scrollbar hidden w-68 shrink-0 space-y-5 self-start lg:sticky lg:top-36 lg:block lg:max-h-[calc(100dvh-10rem)] lg:overflow-y-auto"
         [attr.aria-label]="'filter.title' | t"
       >
         @if (allCategories().length) {
@@ -95,20 +95,20 @@
       <div class="min-w-0 flex-1">
         <!-- Top control bar: Brands dropdown + Sort By dropdown + Mobile filter toggle -->
         <div
-          class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/60 bg-white px-4 py-3 shadow-sm"
+          class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/60 bg-white/95 px-4 py-3 shadow-sm backdrop-blur-md max-lg:px-2 max-lg:py-2 max-lg:sticky max-lg:top-16 max-lg:z-20"
         >
-          <p class="text-[13.5px] font-semibold text-plum">
+          <p class="text-[13.5px] font-semibold text-plum max-lg:hidden">
             {{ heading() }}
             @if (countText(); as count) {
               <span class="ml-1 font-normal text-muted">({{ count }})</span>
             }
           </p>
 
-          <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex flex-wrap items-center gap-2.5 max-lg:w-full max-lg:[&>*]:flex-1">
             @if (facets()?.brands?.length) {
               <select
-                class="input h-9 w-auto rounded-full py-0 text-[12.5px] font-medium"
-                aria-label="Brands"
+                class="input h-9 pointer-coarse:h-11 w-auto rounded-full py-0 text-[12.5px] font-medium"
+                [attr.aria-label]="'filter.brand' | t"
                 [value]="activeBrand()"
                 (change)="setBrand($any($event.target).value)"
               >
@@ -121,7 +121,7 @@
 
             <select
               id="sort"
-              class="input h-9 w-auto rounded-full py-0 text-[12.5px] font-medium"
+              class="input h-9 pointer-coarse:h-11 w-auto rounded-full py-0 text-[12.5px] font-medium"
               [attr.aria-label]="'sort.label' | t"
               (change)="setSort($any($event.target).value)"
             >
@@ -134,7 +134,7 @@
 
             <button
               type="button"
-              class="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-[12.5px] font-semibold text-plum transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-500 lg:hidden"
+              class="inline-flex h-9 pointer-coarse:h-11 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-[12.5px] font-semibold text-plum transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-500 max-lg:justify-center lg:hidden"
               (click)="filtersOpen.set(true)"
             >
               <sc-icon name="sliders-horizontal" class="size-4" />
@@ -142,12 +142,38 @@
               @if (filterCount()) {
                 <span
                   class="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white"
-                  >{{ filterCount() }}</span
+                  >{{ filterCount() | num }}</span
                 >
               }
             </button>
           </div>
         </div>
+
+        @if (chips().length) {
+          <ul class="mb-4 flex flex-wrap gap-2" [attr.aria-label]="'filter.title' | t">
+            @for (chip of chips(); track chip.id) {
+              <li>
+                <button type="button" class="chip tap" (click)="removeChip(chip)">
+                  <span class="sr-only">{{ i18n.pick('Remove filter', 'ফিল্টার সরান') }}: </span>
+                  @if (chip.id === 'price') {
+                    @if (chip.min === null) {
+                      {{ i18n.pick('Up to', 'সর্বোচ্চ') }} {{ chip.max | taka }}
+                    } @else if (chip.max === null) {
+                      {{ i18n.pick('From', 'সর্বনিম্ন') }} {{ chip.min | taka }}
+                    } @else {
+                      {{ chip.min | taka }} – {{ chip.max | taka }}
+                    }
+                  } @else if (chip.id === 'in_stock') {
+                    {{ 'filter.inStock' | t }}
+                  } @else {
+                    {{ i18n.pick(chip.label, chip.label_bn) }}
+                  }
+                  <sc-icon name="x" class="size-3.5" />
+                </button>
+              </li>
+            }
+          </ul>
+        }
 
         @if (results.error()) {
           <sc-error [message]="errorText()" (retry)="results.reload()" />
@@ -167,7 +193,7 @@
             }
           </sc-empty>
         } @else {
-          <h2 class="sr-only">{{ 'catalog.products' | t }}</h2>
+          <h2 class="sr-only" tabindex="-1">{{ 'catalog.products' | t }}</h2>
           <sc-product-grid
             beside
             [products]="products()"

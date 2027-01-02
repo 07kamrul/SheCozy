@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { ProductDetail } from '../core/api.types';
 import { CartStore } from '../core/cart.store';
+import { I18nStore } from '../core/i18n.store';
 import { QuickAddDialogComponent } from './quick-add-dialog';
 import { QuickAddStore } from './quick-add.store';
 
@@ -101,6 +102,17 @@ describe('QuickAddDialogComponent', () => {
     await fixture.whenStable();
     expect(cart.add).toHaveBeenCalledWith(5, 2);
     expect(store.close).toHaveBeenCalled();
+  });
+
+  it('says how many there are', () => {
+    const fixture = create();
+    click(fixture, 'Rose');
+    expect(element(fixture).textContent).toContain('(4 available)');
+
+    TestBed.inject(I18nStore).set('bn');
+    fixture.detectChanges();
+
+    expect(element(fixture).textContent).toContain('(৪টি স্টকে আছে)');
   });
 
   it('goes on to the checkout with "Buy now"', async () => {

@@ -18,4 +18,10 @@ describe('contact rules', () => {
     expect(toContactInput(valid)).toEqual({ name: 'Rima', phone: '01711111111', message: 'Where is my order?' });
     expect(toContactInput({ ...valid, email: ' a@b.co ' }).email).toBe('a@b.co');
   });
+
+  it('takes a phone number in Bangla digits', () => {
+    const form = { ...valid, phone: '০১৭১১-১১১১১১' };
+    expect(validateContact(form)).toEqual({});
+    expect(toContactInput(form).phone).toBe('01711111111');
+  });
 });

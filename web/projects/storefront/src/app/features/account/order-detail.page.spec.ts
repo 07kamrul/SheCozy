@@ -4,8 +4,10 @@ import { Observable, Subject, of } from 'rxjs';
 
 import { Order, OrderItem } from '../../core/api.types';
 import { CartStore } from '../../core/cart.store';
+import { I18nStore } from '../../core/i18n.store';
 import { CatalogService, LocationService, OrderService } from '../../core/services';
 import { Toasts } from '../../core/toasts';
+import { wordsOf } from '../../testing/words-of';
 import { OrderDetailPage } from './order-detail.page';
 
 const item = (variant_id: number, qty: number): OrderItem => ({
@@ -73,6 +75,26 @@ describe('OrderDetailPage', () => {
   function press(name: string): void {
     buttons(name)[0].click();
   }
+
+  it('says in Bangla what was ordered, where it goes and how it is paid', async () => {
+    TestBed.inject(I18nStore).set('bn');
+    const bra = {
+      ...item(5, 2),
+      product_name_bn: 'ব্রা ৫',
+      variant_label: '34B / Rose',
+      variant_label_bn: '34B / গোলাপি',
+    };
+    const address_text_bn = 'House 4, Road 7, মিরপুর, ঢাকা, ঢাকা';
+    await open({ ...ORDER, items: [bra], address_text_bn });
+
+    expect(wordsOf(root().querySelector('h1'))).toBe('অর্ডার SC100123');
+    expect(wordsOf(root().querySelector('aside'))).toContain(address_text_bn);
+    expect(wordsOf(root().querySelector('sc-order-items li'))).toBe(
+      'ব্রা ৫ 34B / গোলাপি · ৳৬৫০ × ২ ৳১,৩০০',
+    );
+    expect(wordsOf(root().querySelector('aside p'))).toBe('ক্যাশ অন ডেলিভারি · পরিশোধিত');
+    expect(buttons('আবার অর্ডার করুন')).toHaveLength(1);
+  });
 
   describe('the forms to cancel, return and review', () => {
     const CONFIRMED: Order = { ...ORDER, status: 'confirmed' };

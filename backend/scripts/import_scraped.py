@@ -21,9 +21,10 @@ from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.choices import ensure_attributes
 from app.modules.catalog.copied_content import remember_copied_texts
 from app.modules.catalog.models import Attribute, Product, SizeChart
+from app.modules.catalog.size_charts import starter_size_chart
 from app.modules.content.caching import invalidate_content_cache
 from app.modules.inventory.models import Warehouse
-from app.seed import DEMO_PRODUCTS, UNIFIED_SIZE_CHART_TABS, seed_base_data, seed_home_sections
+from app.seed import DEMO_PRODUCTS, seed_base_data, seed_home_sections
 from scripts.import_catalog import import_brands, import_categories
 from scripts.import_content import import_content
 from scripts.import_products import Shelves, import_products
@@ -62,7 +63,7 @@ async def _ensure_prerequisites(db: AsyncSession) -> tuple[Warehouse, SizeChart,
 
     chart = (await db.execute(select(SizeChart).limit(1))).scalar_one_or_none()
     if chart is None:
-        chart = SizeChart(name="Size Guide / সাইজ চার্ট (Inch)", content={"tabs": UNIFIED_SIZE_CHART_TABS})
+        chart = starter_size_chart()
         db.add(chart)
 
     attrs = await ensure_attributes(db)

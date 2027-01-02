@@ -272,18 +272,20 @@ async def _facets(db: AsyncSession, base: list[Any], min_price: Any) -> dict[str
         .subquery()
     )
     attr_rows = await db.execute(
-        select(Attribute.code, AttributeValue.value, AttributeValue.label_en, AttributeValue.color_hex,
-               AttributeValue.sort_order, func.count(func.distinct(offered.c.product_id)))
+        select(Attribute.code, AttributeValue.value, AttributeValue.label_en, AttributeValue.label_bn,
+               AttributeValue.color_hex, func.count(func.distinct(offered.c.product_id)))
         .select_from(offered)
         .join(AttributeValue, AttributeValue.id == offered.c.value_id)
         .join(Attribute, Attribute.id == AttributeValue.attribute_id)
-        .group_by(Attribute.code, AttributeValue.value, AttributeValue.label_en, AttributeValue.color_hex,
-                  AttributeValue.sort_order)
+        .group_by(Attribute.code, AttributeValue.value, AttributeValue.label_en, AttributeValue.label_bn,
+                  AttributeValue.color_hex, AttributeValue.sort_order)
         .order_by(Attribute.code, AttributeValue.sort_order, AttributeValue.value)
     )
     attributes: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for code, value, label, hex_, _, count in attr_rows.all():
-        attributes[code].append({"value": value, "label": label, "color_hex": hex_, "count": count})
+    for code, value, label, label_bn, hex_, count in attr_rows.all():
+        attributes[code].append(
+            {"value": value, "label": label, "label_bn": label_bn, "color_hex": hex_, "count": count}
+        )
     brand_rows = await db.execute(
         select(Brand.slug, Brand.name, func.count(Product.id))
         .join(Product, Product.brand_id == Brand.id)
@@ -345,8 +347,9 @@ async def product_detail(db: AsyncSession, slug: str) -> ProductDetail:
     variants = []
     for v in active:
         price = effective_price(v.price, v.compare_at_price, pct)
-        variants.append(VariantOut(id=v.id, sku=v.sku, label=v.label, price=price.price,
-                                   compare_at_price=price.compare_at, available=stock.get(v.id, 0),
+        variants.append(VariantOut(id=v.id, sku=v.sku, label=v.label, label_bn=v.label_bn,
+                                   price=price.price, compare_at_price=price.compare_at,
+                                   available=stock.get(v.id, 0),
                                    in_stock=stock.get(v.id, 0) > 0, value_ids=[x.id for x in v.values]))
     attributes = _attributes_from_variants(active)
     chart_id = p.size_chart_id or next((c.size_chart_id for c in p.categories if c.size_chart_id), None)
@@ -359,7 +362,9 @@ async def product_detail(db: AsyncSession, slug: str) -> ProductDetail:
         name_en=p.name_en,
         name_bn=p.name_bn,
         short_description=p.short_description,
+        short_description_bn=p.short_description_bn,
         description_html=p.description_html,
+        description_html_bn=p.description_html_bn,
         unit=p.unit,
         brand=BrandOut.model_validate(p.brand) if p.brand else None,
         categories=[CategoryOut.model_validate(c) for c in p.categories],

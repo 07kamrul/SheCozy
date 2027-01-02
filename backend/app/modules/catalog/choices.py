@@ -1,9 +1,12 @@
 """The two things shoppers choose a product by: its size and its colour."""
 
-from sqlalchemy import select
+import re
+from collections.abc import Mapping
+
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.catalog.models import Attribute
+from app.modules.catalog.models import Attribute, AttributeValue
 
 SIZE, COLOR = "size", "color"
 _NEW_ATTRIBUTES = {
@@ -55,6 +58,96 @@ COLOR_HEX = {
     "wine": "#722F37",
     "coffee": "#6F4E37",
 }
+
+# Names that shops give their sizes and colours, in lower case. Sizes such as 34 or XL are the same in Bangla.
+CHOICES_BN: Mapping[str, str] = {
+    "free size": "ফ্রি সাইজ",
+    "one size": "ওয়ান সাইজ",
+    "standard": "স্ট্যান্ডার্ড",
+    "assorted": "মিশ্র রং",
+    "multicolor": "নানা রং",
+    "multicolour": "নানা রং",
+    "transparent": "স্বচ্ছ",
+    "black": "কালো",
+    "white": "সাদা",
+    "off white": "অফ হোয়াইট",
+    "ivory": "আইভরি",
+    "nude": "ন্যুড",
+    "skin": "স্কিন",
+    "beige": "বেইজ",
+    "champagne": "শ্যাম্পেইন",
+    "pink": "গোলাপি",
+    "baby pink": "বেবি পিংক",
+    "hot pink": "হট পিংক",
+    "rose": "রোজ",
+    "rose gold": "রোজ গোল্ড",
+    "magenta": "ম্যাজেন্টা",
+    "red": "লাল",
+    "maroon": "মেরুন",
+    "burgundy": "বারগান্ডি",
+    "wine": "ওয়াইন",
+    "wine red": "ওয়াইন রেড",
+    "purple": "বেগুনি",
+    "violet": "ভায়োলেট",
+    "lavender": "ল্যাভেন্ডার",
+    "lilac": "লাইলাক",
+    "blue": "নীল",
+    "sky blue": "আকাশি",
+    "royal blue": "রয়েল ব্লু",
+    "navy": "নেভি ব্লু",
+    "navy blue": "নেভি ব্লু",
+    "teal": "টিল",
+    "turquoise": "ফিরোজা",
+    "mint": "মিন্ট",
+    "green": "সবুজ",
+    "sea green": "সি গ্রিন",
+    "olive": "জলপাই",
+    "khaki": "খাকি",
+    "grey": "ধূসর",
+    "gray": "ধূসর",
+    "ash": "ছাই",
+    "silver": "রুপালি",
+    "brown": "বাদামি",
+    "chocolate": "চকলেট",
+    "coffee": "কফি",
+    "yellow": "হলুদ",
+    "mustard": "সরষে হলুদ",
+    "gold": "সোনালি",
+    "golden": "সোনালি",
+    "orange": "কমলা",
+    "peach": "পিচ",
+    "coral": "কোরাল",
+    "cream": "ক্রিম",
+}
+SHADES_BN: Mapping[str, str] = {"light": "হালকা", "deep": "গাঢ়", "dark": "গাঢ়"}
+_BETWEEN_COLORS = re.compile(r"\s*([-/&])\s*")
+_BETWEEN_COLORS_BN = {"-": "-", "/": "/", "&": " ও "}
+
+
+def _named(label: str) -> str | None:
+    shade, _, color = label.partition(" ")
+    if label not in CHOICES_BN and shade in SHADES_BN and color in CHOICES_BN:
+        return f"{SHADES_BN[shade]} {CHOICES_BN[color]}"
+    return CHOICES_BN.get(label)
+
+
+def bangla_choice(label: str) -> str | None:
+    """The Bangla name of a common size or colour, also of "Deep Blue" and "Black-White". None for others."""
+    clean = " ".join(label.lower().split()).replace(" and ", " & ")
+    if whole := _named(clean.replace("-", " ")):
+        return whole
+    parts = _BETWEEN_COLORS.split(clean)  # the signs between the colours are parts too
+    names = [_BETWEEN_COLORS_BN[part] if place % 2 else _named(part) for place, part in enumerate(parts)]
+    return None if None in names else "".join(name for name in names if name)
+
+
+async def name_choices_in_bangla(db: AsyncSession) -> None:
+    """Gives the well-known sizes and colours of an older shop their Bangla names. Its own labels stay."""
+    nameless = func.coalesce(AttributeValue.label_bn, "") == ""
+    rows = await db.execute(select(AttributeValue.id, AttributeValue.label_en).where(nameless))
+    named = [{"id": id_, "label_bn": name} for id_, label in rows if (name := bangla_choice(label))]
+    if named:
+        await db.execute(update(AttributeValue), named)
 
 
 async def ensure_attributes(db: AsyncSession) -> dict[str, Attribute]:

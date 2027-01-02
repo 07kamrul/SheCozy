@@ -11,7 +11,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
 import { errorMessage, isNotFound } from '../../core/api';
-import { I18nStore } from '../../core/i18n.store';
+import { I18nStore, messageOf } from '../../core/i18n.store';
+import { bothOf } from '../../core/i18n/message';
 import { onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
 import { collectionSeoDescription } from '../../core/seo-copy';
@@ -95,9 +96,11 @@ export class CollectionPage {
   protected readonly total = computed(() =>
     this.data.hasValue() ? this.data.value().meta.total : 0,
   );
-  protected readonly title = computed(
-    () => this.collection()?.name ?? this.i18n.t('collection.title'),
-  );
+  private readonly name = computed(() => {
+    const collection = this.collection();
+    return collection ? bothOf(collection.name, collection.name_bn) : messageOf('collection.title');
+  });
+  protected readonly title = computed(() => this.i18n.t(this.name()));
   protected readonly isMissing = computed(() => isNotFound(this.data.error()));
   protected readonly errorText = computed(() => errorMessage(this.data.error()));
 
@@ -106,22 +109,18 @@ export class CollectionPage {
     const ld = inject(StructuredData);
     effect(() => {
       const col = this.collection();
-      const title = this.title();
-      seo.set(title, collectionSeoDescription(title), col?.banner_url);
-      ld.set(
-        'breadcrumb',
-        breadcrumbJsonLd(ld.origin, [
-          { name: 'Home', path: '/' },
-          { name: title, path: `/collections/${this.slug()}` },
-        ]),
-      );
+      const name = this.name();
+      const description = col && collectionSeoDescription(col.name, col.name_bn);
+      seo.set(name, description, col?.banner_url);
+      const crumb = { name: name.en, path: `/collections/${this.slug()}` };
+      ld.set('breadcrumb', breadcrumbJsonLd(ld.origin, [crumb]));
       const products = col?.products ?? [];
       ld.set(
         'itemlist',
         products.length
           ? itemListJsonLd(
               ld.origin,
-              title,
+              name.en,
               products.map((p) => ({ name: p.name_en, path: `/product/${p.slug}` })),
             )
           : null,

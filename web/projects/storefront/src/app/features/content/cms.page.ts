@@ -12,8 +12,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { errorMessage, isNotFound } from '../../core/api';
 import { BUILT_IN_HERO } from '../../core/brand';
 import { I18nStore } from '../../core/i18n.store';
+import { bothOf } from '../../core/i18n/message';
 import { onceFromServer } from '../../core/page-data';
 import { Seo } from '../../core/seo';
+import { pageSeoDescription } from '../../core/seo-copy';
 import { ContentService } from '../../core/services';
 import { StructuredData, breadcrumbJsonLd } from '../../core/structured-data';
 import { ErrorStateComponent } from '../../shared/state-views';
@@ -87,16 +89,10 @@ export class CmsPageComponent {
         ld.set('breadcrumb', null);
         return;
       }
-      const { title_en, title_bn, seo_description } = this.page.value();
-      const title = this.i18n.pick(title_en, title_bn);
-      seo.set(title, seo_description);
-      ld.set(
-        'breadcrumb',
-        breadcrumbJsonLd(ld.origin, [
-          { name: 'Home', path: '/' },
-          { name: title, path: `/page/${this.slug()}` },
-        ]),
-      );
+      const page = this.page.value();
+      seo.set(bothOf(page.title_en, page.title_bn), pageSeoDescription(page));
+      const crumb = { name: page.title_en, path: `/page/${this.slug()}` };
+      ld.set('breadcrumb', breadcrumbJsonLd(ld.origin, [crumb]));
     });
     inject(DestroyRef).onDestroy(() => ld.set('breadcrumb', null));
   }

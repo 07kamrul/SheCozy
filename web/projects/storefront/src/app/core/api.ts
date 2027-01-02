@@ -3,8 +3,18 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError } from 'rxjs';
 
 import { ApiError, ApiResponse, Paged } from './api.types';
+import { Message } from './i18n/message';
 
 export const API_BASE = '/api/v1';
+
+const SOMETHING_WRONG: Message = {
+  en: 'Something went wrong. Please try again.',
+  bn: 'কোনো একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+};
+const NO_CONNECTION: Message = {
+  en: 'Network error. Check your connection.',
+  bn: 'নেটওয়ার্কে সমস্যা হয়েছে। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
+};
 
 /** Error surfaced to components: always has a user-presentable message. */
 export class ApiFailure extends Error {
@@ -13,12 +23,11 @@ export class ApiFailure extends Error {
     message: string,
     readonly status: number,
     readonly details: Record<string, unknown> = {},
+    readonly messageBn: string = SOMETHING_WRONG.bn,
   ) {
     super(message);
   }
 }
-
-const FALLBACK_MESSAGE = 'Something went wrong. Please try again.';
 
 function toFailure(err: unknown): ApiFailure {
   if (err instanceof ApiFailure) return err;
@@ -26,12 +35,18 @@ function toFailure(err: unknown): ApiFailure {
     const body = err.error as Partial<ApiResponse<unknown>> | null;
     const apiErr: ApiError | null | undefined = body?.error;
     if (apiErr)
-      return new ApiFailure(apiErr.code, apiErr.message, err.status, apiErr.details ?? {});
+      return new ApiFailure(
+        apiErr.code,
+        apiErr.message,
+        err.status,
+        apiErr.details ?? {},
+        apiErr.message_bn || undefined,
+      );
     if (err.status === 0)
-      return new ApiFailure('NETWORK', 'Network error. Check your connection.', 0);
-    return new ApiFailure('HTTP_' + err.status, FALLBACK_MESSAGE, err.status);
+      return new ApiFailure('NETWORK', NO_CONNECTION.en, 0, {}, NO_CONNECTION.bn);
+    return new ApiFailure('HTTP_' + err.status, SOMETHING_WRONG.en, err.status);
   }
-  return new ApiFailure('UNKNOWN', FALLBACK_MESSAGE, 0);
+  return new ApiFailure('UNKNOWN', SOMETHING_WRONG.en, 0);
 }
 
 type Query = Record<
@@ -98,8 +113,9 @@ export class Api {
   }
 }
 
-export function errorMessage(err: unknown): string {
-  return err instanceof ApiFailure ? err.message : FALLBACK_MESSAGE;
+/** What to tell the shopper about an error. */
+export function errorMessage(err: unknown): Message {
+  return err instanceof ApiFailure ? { en: err.message, bn: err.messageBn } : SOMETHING_WRONG;
 }
 
 /** The API answered that there is no such thing, e.g. a product that was taken off the shop. */

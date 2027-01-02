@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
+import { messageOf } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
 import { AccountService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
@@ -44,6 +45,6 @@ export class WishlistPage {
   });
 
   constructor() {
-    inject(Seo).set('My wishlist');
+    inject(Seo).set(messageOf('wishlist.title'));
   }
 }

@@ -37,7 +37,8 @@ function split(html: string): { deferred: string; rest: string } {
   return { deferred, rest };
 }
 
-describe('deferred parts of a page', () => {
+// Reads the whole source tree, which takes long on a slow disk.
+describe('deferred parts of a page', { timeout: 30_000 }, () => {
   it('are found, with what is around them', () => {
     const html =
       '<b>{{ a }}</b> @defer (on idle) { @if (b) { {{ c | async }} } } @placeholder { d }';

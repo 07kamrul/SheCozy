@@ -42,6 +42,7 @@ class QuoteOut(BaseModel):
     grand_total: Decimal
     coupon_code: str | None
     coupon_error: str | None
+    coupon_error_bn: str | None
     zone: str
     est_days_min: int
     est_days_max: int
@@ -75,8 +76,10 @@ class OrderItemOut(Schema):
     variant_id: int
     product_id: int
     product_name: str
+    product_name_bn: str | None = Field(None, description="For the customer, while the name is the same.")
     product_slug: str
     variant_label: str
+    variant_label_bn: str | None = Field(None, description="For the customer, while the label is the same.")
     sku: str
     image_url: str | None
     unit_price: Decimal
@@ -90,6 +93,7 @@ class StatusEventOut(Schema):
     from_status: str | None
     to_status: str
     note: str | None = Field(validation_alias="public_note")
+    note_bn: str | None = Field(validation_alias="public_note_bn", description="None when somebody typed it.")
     actor_type: str
     created_at: datetime
 
@@ -158,6 +162,7 @@ class OrderBase(Schema):
 
 
 class OrderOut(OrderBase):
+    address_text_bn: str | None = Field(None, description="With the Bangla names of the area and district.")
     history: list[StatusEventOut]
 
 
@@ -223,6 +228,7 @@ class TrackOut(BaseModel):
     history: list[StatusEventOut]
     shipments: list[ShipmentOut]
     address_hint: str
+    address_hint_bn: str | None
 
 
 class StatusChangeIn(BaseModel):

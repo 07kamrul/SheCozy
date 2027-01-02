@@ -10,10 +10,11 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { TakaPipe } from '@shecozy/core/format';
+import { normalizeDigits } from '@shecozy/core/i18n/message';
 import { OrderService } from '@shecozy/core/services';
 import { Toasts } from '@shecozy/core/toasts';
 import { AreaPickerComponent } from '@shecozy/shared/area-picker';
-import { normalizeDigits, parseOrderText } from '@shecozy/shared/smart-autofill';
+import { parseOrderText } from '@shecozy/shared/smart-autofill';
 import { CatalogAdminApi, OrdersApi } from '../../core/admin.services';
 import { AdminOrderSource, AdminProduct, AdminVariant } from '../../core/admin.types';
 import { IconComponent } from '../../shared/icon';

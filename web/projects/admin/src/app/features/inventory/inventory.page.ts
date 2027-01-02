@@ -107,7 +107,7 @@ const ADJUSTMENT_TYPES: readonly AdjustmentType[] = [
 
     <div class="card overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="w-full">
+        <table class="table-cards w-full">
           <thead>
             <tr>
               <th class="th-sc">Product</th>
@@ -142,35 +142,39 @@ const ADJUSTMENT_TYPES: readonly AdjustmentType[] = [
                   </a>
                   <p class="mt-0.5 text-xs text-muted">{{ r.label }}</p>
                 </td>
-                <td class="td-sc font-mono text-xs text-ink">{{ r.sku }}</td>
-                <td class="td-sc text-right tabular-nums">{{ r.on_hand }}</td>
-                <td class="td-sc text-right tabular-nums text-muted">{{ r.reserved }}</td>
+                <td class="td-sc font-mono text-xs text-ink" data-label="SKU">{{ r.sku }}</td>
+                <td class="td-sc text-right tabular-nums" data-label="On hand">{{ r.on_hand }}</td>
+                <td class="td-sc text-right tabular-nums text-muted" data-label="Reserved">{{ r.reserved }}</td>
                 <td
+                  data-label="Available"
                   class="td-sc text-right font-bold tabular-nums"
                   [class.text-error]="r.is_low"
                 >
                   {{ r.available }}
                 </td>
-                <td class="td-sc tabular-nums text-muted">{{ r.reorder_point }} / {{ r.reorder_qty }}</td>
-                <td class="td-sc font-mono text-xs text-muted">{{ r.bin_location ?? '—' }}</td>
-                <td class="td-sc whitespace-nowrap text-right">
-                  <button
-                    type="button"
-                    class="text-xs font-semibold text-muted hover:text-brand-500 hover:underline"
-                    (click)="openHistory(r)"
-                  >
-                    History
-                  </button>
-                  @if (canWrite()) {
-                    <span class="mx-1.5 text-line">·</span>
+                <td class="td-sc tabular-nums text-muted" data-label="Reorder at / qty">{{ r.reorder_point }} / {{ r.reorder_qty }}</td>
+                <td class="td-sc font-mono text-xs text-muted" data-label="Bin">{{ r.bin_location ?? '—' }}</td>
+                <td class="td-sc whitespace-nowrap text-right" data-label="Actions">
+                  <!-- Side by side in the phone card too. -->
+                  <span class="max-md:inline-flex max-md:gap-6">
                     <button
                       type="button"
-                      class="text-xs font-bold text-brand-500 hover:underline"
-                      (click)="openAdjust(r)"
+                      class="text-xs font-semibold text-muted hover:text-brand-500 hover:underline"
+                      (click)="openHistory(r)"
                     >
-                      Adjust
+                      History
                     </button>
-                  }
+                    @if (canWrite()) {
+                      <span class="mx-1.5 text-line max-md:hidden">·</span>
+                      <button
+                        type="button"
+                        class="text-xs font-bold text-brand-500 hover:underline"
+                        (click)="openAdjust(r)"
+                      >
+                        Adjust
+                      </button>
+                    }
+                  </span>
                 </td>
               </tr>
             } @empty {

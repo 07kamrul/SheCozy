@@ -84,7 +84,7 @@ Splash → (first launch) Onboarding (3 slides) → Shell (bottom nav)
 ├── Cart            → Checkout → Payment (WebView for bKash/SSLCommerz) → Success
 ├── Notifications
 └── Account         Login/OTP | Orders → Order detail/track | Wishlist | Addresses | Returns | Settings (language, notifications) | Help (WhatsApp, FAQ, policies)
-Global: Search (text + camera image search), deep links shecozy.com.bd/product/:slug → app
+Global: Search (text + camera image search), deep links shecozybd.com/product/:slug → app
 ```
 
 ## 5. Admin sitemap

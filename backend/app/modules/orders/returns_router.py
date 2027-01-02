@@ -13,6 +13,7 @@ from app.core.deps import CurrentUser, DbSession, require_permissions
 from app.core.errors import Forbidden, NotFound
 from app.core.responses import ApiResponse, PageParams, Schema, ok, paged
 from app.modules.orders import refunds, returns_service
+from app.modules.orders.bangla import item_names
 from app.modules.orders.models import Order, OrderItem, Refund, ReturnItem, ReturnRequest
 from app.modules.orders.service import get_by_code
 from app.modules.users.models import User
@@ -38,7 +39,9 @@ class ReturnRequestIn(BaseModel):
 class ReturnItemOut(Schema):
     order_item_id: int
     product_name: str
+    product_name_bn: str | None
     variant_label: str
+    variant_label_bn: str | None
     qty: int
     condition: str | None
     exchange_variant_id: int | None
@@ -78,19 +81,21 @@ class RefundOut(Schema):
 
 
 async def _out(db: DbSession, requests: Sequence[ReturnRequest]) -> list[ReturnRequestOut]:
-    """Adds the order codes and the names of the items, with one query each for all requests."""
+    """Adds the order codes and item names, with the same few queries for any number of requests."""
     codes_stmt = select(Order.id, Order.code).where(Order.id.in_({r.order_id for r in requests}))
     codes = {row.id: row.code for row in await db.execute(codes_stmt)}
-    items_stmt = select(OrderItem.id, OrderItem.product_name, OrderItem.variant_label).where(
-        OrderItem.id.in_({i.order_item_id for r in requests for i in r.items})
-    )
-    bought = {row.id: row for row in await db.execute(items_stmt)}
+    item_ids = {item.order_item_id for request in requests for item in request.items}
+    items = (await db.execute(select(OrderItem).where(OrderItem.id.in_(item_ids)))).scalars()
+    bought = {item.id: item for item in items}
+    bangla = await item_names(db, bought.values())
 
     def item_out(item: ReturnItem) -> ReturnItemOut:
         return ReturnItemOut(
             order_item_id=item.order_item_id,
             product_name=bought[item.order_item_id].product_name,
+            product_name_bn=bangla[item.order_item_id].product,
             variant_label=bought[item.order_item_id].variant_label,
+            variant_label_bn=bangla[item.order_item_id].option,
             qty=item.qty,
             condition=item.condition,
             exchange_variant_id=item.exchange_variant_id,

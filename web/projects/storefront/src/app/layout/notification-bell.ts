@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AuthStore } from '../core/auth.store';
+import { NumPipe } from '../core/format';
 import { I18nStore } from '../core/i18n.store';
 import { NotificationsStore } from '../core/notifications.store';
 import { IconComponent } from '../shared/icon';
@@ -9,7 +10,7 @@ import { IconComponent } from '../shared/icon';
 /** Header bell with unread badge; only for signed-in shoppers. */
 @Component({
   selector: 'sc-notification-bell',
-  imports: [IconComponent, RouterLink],
+  imports: [IconComponent, NumPipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (auth.isLoggedIn()) {
@@ -21,7 +22,9 @@ import { IconComponent } from '../shared/icon';
       >
         <sc-icon name="bell" class="size-6" />
         @if (store.unread() > 0) {
-          <span class="count-badge">{{ store.unread() > 99 ? '99+' : store.unread() }}</span>
+          <span class="count-badge">{{
+            (store.unread() > 99 ? '99+' : store.unread()) | num
+          }}</span>
         }
       </a>
     }

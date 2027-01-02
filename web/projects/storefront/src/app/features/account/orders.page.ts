@@ -1,30 +1,37 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { errorMessage } from '../../core/api';
-import { OrderStatusPipe, TakaPipe, paymentLabel, statusLook } from '../../core/format';
+import { PLACEHOLDER_IMAGE } from '../../core/brand';
+import { OrderStatusPipe, TakaPipe, statusLook } from '../../core/format';
+import { messageOf } from '../../core/i18n.store';
+import { LocalDatePipe } from '../../core/local-date';
+import { PaymentMethodPipe } from '../../core/payment-methods';
 import { Seo } from '../../core/seo';
 import { OrderService } from '../../core/services';
+import { TPipe } from '../../core/t.pipe';
+import { ORDER_TEXT } from '../../shared/order.text';
 import { PaginationComponent } from '../../shared/pagination';
-import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-views';
+import { ORDERS_TEXT } from './orders.text';
 
 @Component({
   selector: 'sc-orders-page',
   imports: [
-    RouterLink,
-    DatePipe,
-    TakaPipe,
-    OrderStatusPipe,
-    PaginationComponent,
     EmptyStateComponent,
     ErrorStateComponent,
+    LocalDatePipe,
+    OrderStatusPipe,
+    PaginationComponent,
+    PaymentMethodPipe,
+    RouterLink,
+    TakaPipe,
+    TPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="page-title mb-5">My orders</h1>
+    <h1 class="page-title mb-5">{{ 'account.orders' | t }}</h1>
     @if (orders.error()) {
       <sc-error [message]="errorText()" (retry)="orders.reload()" />
     } @else if (orders.isLoading() && !orders.hasValue()) {
@@ -34,11 +41,7 @@ import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-vie
         }
       </div>
     } @else if (orders.hasValue() && orders.value().items.length === 0) {
-      <sc-empty
-        title="No orders yet"
-        text="When you place an order it will show up here."
-        ctaLink="/shop"
-      />
+      <sc-empty [title]="text.none | t" [text]="text.noneText | t" ctaLink="/shop" />
     } @else if (orders.hasValue()) {
       <ul class="grid gap-4 md:grid-cols-2">
         @for (o of orders.value().items; track o.code) {
@@ -52,25 +55,29 @@ import { EmptyStateComponent, ErrorStateComponent } from '../../shared/state-vie
               />
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h2 class="font-sans text-lg font-bold">Order {{ o.code }}</h2>
+                  <h2 class="font-sans text-lg font-bold">
+                    {{ orderText.title | t: { code: o.code } }}
+                  </h2>
                   <span class="badge" [class]="statusLook(o.status)">{{
                     o.status | orderStatus
                   }}</span>
                 </div>
                 <p class="mt-1 text-sm text-muted">
-                  Placed {{ o.created_at | date: 'd MMM y' }} · {{ o.item_count }}
-                  {{ o.item_count === 1 ? 'item' : 'items' }}
+                  {{ orderText.placed | t: { date: (o.created_at | localDate) } }} ·
+                  {{
+                    (o.item_count === 1 ? text.oneItem : text.items) | t: { count: o.item_count }
+                  }}
                 </p>
-                <p class="text-sm text-muted">{{ paymentLabel(o.payment_method) }}</p>
+                <p class="text-sm text-muted">{{ o.payment_method | paymentMethod }}</p>
               </div>
             </div>
             <div class="flex items-center justify-between gap-3 pt-3">
-              <p class="text-sm font-bold">Total: {{ o.grand_total | taka }}</p>
+              <p class="text-sm font-bold">{{ text.total | t }} {{ o.grand_total | taka }}</p>
               <a
                 [routerLink]="o.code"
                 class="btn-outline px-5 text-xs active:scale-none! after:absolute after:inset-0"
-                [attr.aria-label]="'View order ' + o.code"
-                >View order</a
+                [attr.aria-label]="text.viewCode | t: { code: o.code }"
+                >{{ text.view | t }}</a
               >
             </div>
           </li>
@@ -90,7 +97,8 @@ export class OrdersPage {
   private readonly service = inject(OrderService);
   protected readonly placeholder = PLACEHOLDER_IMAGE;
   protected readonly statusLook = statusLook;
-  protected readonly paymentLabel = paymentLabel;
+  protected readonly text = ORDERS_TEXT;
+  protected readonly orderText = ORDER_TEXT;
   protected readonly page = signal(1);
   protected readonly orders = rxResource({
     params: () => this.page(),
@@ -99,6 +107,6 @@ export class OrdersPage {
   protected readonly errorText = computed(() => errorMessage(this.orders.error()));
 
   constructor() {
-    inject(Seo).set('My orders');
+    inject(Seo).set(messageOf('account.orders'));
   }
 }

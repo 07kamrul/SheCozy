@@ -83,13 +83,14 @@ async def test_refused_retry_tells_how_the_saved_order_is_paid(
 async def test_refused_retry_lists_what_was_ordered_so_an_app_keeps_the_rest_in_its_bag(client, db):
     area, variant = await _shop(db)
     body = _body(area, variant)
-    await client.post(ORDERS, json=body, headers=KEY)
+    code = (await client.post(ORDERS, json=body, headers=KEY)).json()["data"]["order"]["code"]
 
     more = {**body, "items": [{"variant_id": variant, "qty": 3}]}
     again = await client.post(ORDERS, json=more, headers=KEY)
 
     assert again.status_code == 409, again.text
     assert again.json()["error"]["code"] == "ORDER_ALREADY_PLACED"
+    assert f"আপনার অর্ডার {code} আগেই নেওয়া হয়েছে" in again.json()["error"]["message_bn"]
     assert again.json()["error"]["details"]["items"] == [{"variant_id": variant, "qty": 1}]
 
 
@@ -106,6 +107,7 @@ async def test_cancelled_order_is_not_confirmed_again(client, db):
     assert same_key.status_code == 409, same_key.text
     error = same_key.json()["error"]
     assert error["code"] == "ORDER_CANCELLED"
+    assert f"আপনার অর্ডার {code} বাতিল হয়েছিল" in error["message_bn"]
     assert error["details"]["order_code"] == code
     assert new_key.status_code == 201, new_key.text
     assert new_key.json()["data"]["order"]["code"] != code
@@ -124,6 +126,7 @@ async def test_order_that_was_sent_long_ago_is_not_confirmed_again(client, db, s
 
     assert again.status_code == 409, again.text
     assert again.json()["error"]["code"] == "ORDER_ALREADY_SENT"
+    assert f"আপনার অর্ডার {code} আগেই পাঠানো হয়েছে" in again.json()["error"]["message_bn"]
     assert again.json()["error"]["details"]["order_code"] == code
     assert await _order_count(db) == 1
 

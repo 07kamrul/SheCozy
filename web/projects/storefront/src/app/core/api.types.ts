@@ -6,6 +6,7 @@
 export interface ApiError {
   code: string;
   message: string;
+  message_bn?: string | null;
   details: Record<string, unknown>;
 }
 
@@ -48,17 +49,22 @@ export interface CategoryNode extends Category {
   children: CategoryNode[];
 }
 
+/** One table of a size chart. The Bangla texts are optional; see `tableIn` in size-chart.ts. */
 export interface SizeChartTab {
   title: string;
+  title_bn?: string;
   columns: string[];
+  columns_bn?: string[];
   rows: (string | number)[][];
   note?: string;
+  note_bn?: string;
 }
 
 export interface SizeChart {
   id: number;
   name: string;
-  content: { tabs?: SizeChartTab[] };
+  /** `words_bn`: the cells that are words, such as "Free size", and what Bangla pages show for them. */
+  content: { name_bn?: string; words_bn?: Record<string, string>; tabs?: SizeChartTab[] };
 }
 
 export interface CategoryDetail {
@@ -86,6 +92,7 @@ export interface ProductCard {
 export interface FacetValue {
   value: string;
   label: string;
+  label_bn?: string | null;
   color_hex: string | null;
   count: number;
 }
@@ -118,6 +125,7 @@ export interface Variant {
   id: number;
   sku: string;
   label: string;
+  label_bn?: string | null;
   price: string;
   compare_at_price: string | null;
   available: number;
@@ -138,7 +146,9 @@ export interface ProductDetail {
   name_en: string;
   name_bn: string | null;
   short_description: string | null;
+  short_description_bn?: string | null;
   description_html: string | null;
+  description_html_bn?: string | null;
   unit?: string;
   brand: { slug: string; name: string } | null;
   categories: Category[];
@@ -182,8 +192,11 @@ export interface Review {
 export interface CartVariantOption {
   id: number;
   label: string;
+  label_bn?: string | null;
   size: string | null;
+  size_bn?: string | null;
   color: string | null;
+  color_bn?: string | null;
   price: string;
   available: number;
   in_stock: boolean;
@@ -195,7 +208,9 @@ export interface CartLine {
   product_id: number;
   product_slug: string;
   product_name: string;
+  product_name_bn?: string | null;
   variant_label: string;
+  variant_label_bn?: string | null;
   sku: string;
   image_url: string | null;
   unit_price: string;
@@ -204,6 +219,7 @@ export interface CartLine {
   line_total: string;
   available: number;
   warning: string | null;
+  warning_bn?: string | null;
   sibling_variants?: CartVariantOption[];
 }
 
@@ -215,6 +231,7 @@ export interface Cart {
   discount: string;
   coupon_code: string | null;
   coupon_error: string | null;
+  coupon_error_bn?: string | null;
   free_shipping: boolean;
 }
 
@@ -238,6 +255,7 @@ export interface Quote {
   grand_total: string;
   coupon_code: string | null;
   coupon_error: string | null;
+  coupon_error_bn?: string | null;
   zone: string;
   est_days_min: number;
   est_days_max: number;
@@ -248,8 +266,10 @@ export interface OrderItem {
   id: number;
   variant_id: number;
   product_name: string;
+  product_name_bn?: string | null;
   product_slug: string;
   variant_label: string;
+  variant_label_bn?: string | null;
   sku: string;
   image_url: string | null;
   unit_price: string;
@@ -261,6 +281,8 @@ export interface StatusEvent {
   from_status: string | null;
   to_status: string;
   note: string | null;
+  /** Only for notes that the shop writes itself, not for the words of staff or of the shopper. */
+  note_bn?: string | null;
   created_at: string;
 }
 
@@ -279,6 +301,7 @@ export interface Order {
   customer_name: string;
   phone: string;
   address_text: string;
+  address_text_bn?: string | null;
   subtotal: string;
   discount_total: string;
   shipping_fee: string;
@@ -311,6 +334,7 @@ export interface TrackResult {
   history: StatusEvent[];
   shipments: Shipment[];
   address_hint: string;
+  address_hint_bn?: string | null;
 }
 
 export interface PlaceOrderResult {
@@ -418,15 +442,31 @@ export interface AppNotification {
   id: number;
   type: string;
   title: string;
+  title_bn?: string | null;
   body: string;
+  body_bn?: string | null;
   data: Record<string, string>;
   read_at: string | null;
   created_at: string;
 }
 
+export interface ProductSuggestion {
+  slug: string;
+  name: string;
+  name_bn?: string | null;
+  image_url: string | null;
+  price: string | null;
+}
+
+export interface CategorySuggestion {
+  slug: string;
+  name: string;
+  name_bn?: string | null;
+}
+
 export interface Suggestions {
-  products: { slug: string; name: string; image_url: string | null; price: string | null }[];
-  categories: { slug: string; name: string }[];
+  products: ProductSuggestion[];
+  categories: CategorySuggestion[];
 }
 
 export interface CmsPage {
@@ -459,7 +499,9 @@ export interface BlogPostSummary {
   id: number;
   slug: string;
   title: string;
+  title_bn?: string | null;
   excerpt: string | null;
+  excerpt_bn?: string | null;
   cover_url: string | null;
   published_at: string | null;
   category_name?: string | null;
@@ -467,6 +509,7 @@ export interface BlogPostSummary {
 
 export interface BlogPost extends BlogPostSummary {
   content_html: string;
+  content_html_bn?: string | null;
   seo_title: string | null;
   seo_description: string | null;
 }
@@ -482,7 +525,9 @@ export interface AffiliateInfo {
 
 export interface ReturnRequestItem {
   product_name: string;
+  product_name_bn?: string | null;
   variant_label: string;
+  variant_label_bn?: string | null;
   qty: number;
 }
 

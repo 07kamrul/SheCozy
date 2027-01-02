@@ -80,6 +80,7 @@ async def test_add_beyond_line_limit_is_rejected(client, db):
     await _add(client, h, cat["variant"].id, 8)
     r = await _add(client, h, cat["variant"].id, 3)
     assert r.json()["error"]["code"] == "QTY_LIMIT"
+    assert r.json()["error"]["message_bn"] == "একটি পণ্য সর্বোচ্চ ১০টি নেওয়া যায়।"
 
 
 async def test_add_qty_over_schema_max_is_validation_error(client, db):
@@ -93,6 +94,7 @@ async def test_add_more_than_stock_reports_available(client, db):
     r = await _add(client, await _guest_cart(client), cat["variant"].id, 3)
     assert r.status_code == 409
     assert r.json()["error"]["code"] == "OUT_OF_STOCK"
+    assert r.json()["error"]["message_bn"] == "স্টকে আর মাত্র ২টি আছে।"
 
 
 async def test_update_item_qty(client, db):

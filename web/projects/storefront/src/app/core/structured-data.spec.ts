@@ -11,6 +11,7 @@ import {
   productBreadcrumbs,
   productJsonLd,
   serializeJsonLd,
+  stripHtml,
   websiteJsonLd,
 } from './structured-data';
 
@@ -69,6 +70,7 @@ describe('structured data', () => {
   it('builds ordered breadcrumbs with absolute urls', () => {
     const ld = breadcrumbJsonLd(ORIGIN, productBreadcrumbs(product())) as Record<string, any>;
     expect(ld['itemListElement'].map((i: any) => i.position)).toEqual([1, 2, 3]);
+    expect(ld['itemListElement'][0]).toMatchObject({ name: 'Home', item: 'https://shecozy.test/' });
     expect(ld['itemListElement'][1].item).toBe('https://shecozy.test/category/bras');
   });
 
@@ -86,6 +88,13 @@ describe('structured data', () => {
     ] as FaqGroup[];
     const ld = faqJsonLd(groups) as any;
     expect(ld.mainEntity[0].acceptedAnswer.text).toBe('Yes sure');
+  });
+
+  it('reads the signs that HTML writes as a name', () => {
+    expect(stripHtml('<p>Bras&nbsp;&amp; panties,\n32&quot; &lt; 34&quot;</p>')).toBe(
+      'Bras & panties, 32" < 34"',
+    );
+    expect(stripHtml('<p>It&#39;s &amp;lt; here &copy;</p>')).toBe("It's &lt; here &copy;");
   });
 
   it('states the delivery days and return days of the shop on Product offers', () => {

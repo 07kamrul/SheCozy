@@ -1,5 +1,6 @@
 """The demo catalogue that `python -m app.seed` gives a new shop."""
 
+from collections.abc import Awaitable, Callable
 from decimal import Decimal
 from typing import Any
 
@@ -10,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import seed
 from app.core.db import SessionFactory
 from app.modules.catalog.models import (
+    Attribute,
     AttributeValue,
     Category,
     Product,
@@ -17,8 +19,9 @@ from app.modules.catalog.models import (
     ProductVariant,
     SizeChart,
 )
+from app.modules.catalog.size_charts import CHART, CHART_NAME
 from app.modules.inventory.models import InventoryLevel, Warehouse
-from app.seed import UNIFIED_SIZE_CHART_TABS, _seed_catalog
+from app.seed import _seed_catalog
 
 BRAS = ["padded-bra", "strapless-bra", "push-up-bra", "silicon-bra", "minimizer-bra", "sports-bra"]
 TOP_CATEGORIES = [
@@ -95,6 +98,7 @@ async def test_demo_products_have_a_category_a_picture_and_options(db: AsyncSess
         (f"/media/seed/{p.slug}.webp", p.name_en, 0) for p in products
     ]
     assert [v.label for v in products[3].variants] == ["Free Size / Maroon", "Free Size / Black"]
+    assert [v.label_bn for v in products[3].variants] == ["ফ্রি সাইজ / মেরুন", "ফ্রি সাইজ / কালো"]
     a = AttributeValue
     assert await _rows(db, a.value, a.label_en, by=a.id) == [
         (value, value)
@@ -103,7 +107,7 @@ async def test_demo_products_have_a_category_a_picture_and_options(db: AsyncSess
             *("Black", "White", "Nude", "Pink", "Maroon", "Sky Blue"),
         )
     ]
-    assert await _rows(db, SizeChart.content, by=SizeChart.id) == [({"tabs": UNIFIED_SIZE_CHART_TABS},)]
+    assert await _rows(db, SizeChart.name, SizeChart.content, by=SizeChart.id) == [(CHART_NAME, CHART)]
     assert await _rows(db, Warehouse.code, Warehouse.is_default, by=Warehouse.id) == [("MAIN", True)]
 
 
@@ -139,3 +143,22 @@ async def test_the_base_only_seed_adds_no_demo_catalogue(
     await seed.main(base_only=True)
 
     assert "'categories': 0, 'products': 0, 'product_variants': 0" in capsys.readouterr().out
+
+
+async def test_what_the_seed_changed_shows_at_once(monkeypatch: pytest.MonkeyPatch, db: AsyncSession) -> None:
+    cleared: list[str] = []
+
+    def note(name: str) -> Callable[[], Awaitable[None]]:
+        async def clear() -> None:
+            async with SessionFactory() as other:  # a change that is not saved yet would be cached again
+                assert (await other.execute(select(func.count()).select_from(Attribute))).scalar_one() == 2
+            cleared.append(name)
+
+        return clear
+
+    for name in ("invalidate_catalog_cache", "invalidate_content_cache", "invalidate_location_cache"):
+        monkeypatch.setattr(seed, name, note(name))
+
+    await seed.main(base_only=True)
+
+    assert cleared == ["invalidate_catalog_cache", "invalidate_content_cache", "invalidate_location_cache"]

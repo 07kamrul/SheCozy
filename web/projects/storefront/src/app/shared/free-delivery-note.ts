@@ -48,7 +48,9 @@ export class FreeDeliveryNoteComponent {
 
   protected readonly missing = computed(() => missingForFreeDelivery(this.cart(), this.freeFrom()));
   protected readonly message = computed(() =>
-    this.i18n.t('cart.toFree', { amount: formatTaka(this.missing()) }),
+    this.i18n.t('cart.toFree', {
+      amount: formatTaka(this.missing(), 'whole', this.i18n.locale()),
+    }),
   );
   protected readonly share = computed(() => {
     const goal = this.freeFrom();

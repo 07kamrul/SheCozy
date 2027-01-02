@@ -26,6 +26,9 @@ class StarterFaq:
 class StarterPost:
     slug: str
     title: str
+    title_bn: str
     excerpt: str
+    excerpt_bn: str
     category_slug: str
     content_html: str
+    content_html_bn: str

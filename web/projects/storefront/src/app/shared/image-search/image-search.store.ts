@@ -2,6 +2,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { Api, ApiFailure } from '../../core/api';
+import { Message } from '../../core/i18n/message';
+import { SEARCH_PROBLEMS, SEARCH_UNAVAILABLE } from './image-search.text';
 
 export interface ImageSearchHit {
   slug: string;
@@ -12,21 +14,10 @@ export interface ImageSearchHit {
   score: number;
 }
 
-/** Friendly text for photos that cannot be searched with. */
-export const PHOTO_PROBLEMS = {
-  type: 'Please choose a JPEG, PNG or WebP photo.',
-  size: 'That photo is too large. Please choose one under 20 MB.',
-  unreadable: 'We could not read that photo. Please try a different one.',
-} as const;
-
-/** Friendly text for the failures the image-search endpoint can return. */
-export function imageSearchError(err: unknown): string {
+/** What to tell the shopper when the search itself failed. */
+export function imageSearchError(err: unknown): Message {
   const status = err instanceof ApiFailure ? err.status : 0;
-  if (status === 429) return 'Too many photo searches. Please wait a minute and try again.';
-  if (status === 415) return 'That image format is not supported. Use a JPEG, PNG or WebP photo.';
-  if (status === 413) return 'That photo is too large. Try a smaller one or crop it.';
-  if (status === 0) return 'Network error. Check your connection and try again.';
-  return 'Photo search is unavailable right now. Please try again later.';
+  return SEARCH_PROBLEMS[status] ?? SEARCH_UNAVAILABLE;
 }
 
 /** Open/closed state of the dialog plus the upload call. */

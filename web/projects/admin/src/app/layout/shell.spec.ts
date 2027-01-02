@@ -46,6 +46,7 @@ describe('logging out', () => {
             component: ShellComponent,
             children: [
               { path: 'upload', component: BusyPage, canDeactivate: [askBeforeLeaving] },
+              { path: 'products', component: BusyPage },
               { path: '', component: Component({ template: 'Dashboard' })(class {}) },
             ],
           },
@@ -66,6 +67,58 @@ describe('logging out', () => {
     await new Promise((done) => setTimeout(done));
     await harness.fixture.whenStable();
   }
+
+  const toggle = (): HTMLButtonElement =>
+    harness.fixture.nativeElement.querySelector('button[aria-controls="quick-search"]');
+  const searchForm = (): HTMLFormElement =>
+    harness.fixture.nativeElement.querySelector('#quick-search');
+
+  async function openSearch(): Promise<HTMLInputElement> {
+    toggle().click();
+    await harness.fixture.whenStable();
+    return searchForm().querySelector('input')!;
+  }
+
+  it('keeps the quick search closed on a phone until asked for, then focuses it', async () => {
+    document.body.appendChild(harness.fixture.nativeElement);
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(searchForm().classList).toContain('max-sm:hidden');
+
+    toggle().click();
+
+    // At once, within the tap: an iPhone opens its keyboard for nothing later.
+    const input = searchForm().querySelector('input');
+    expect(document.activeElement).toBe(input);
+    expect(searchForm().classList).not.toContain('max-sm:hidden');
+    await harness.fixture.whenStable();
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    harness.fixture.nativeElement.remove();
+  });
+
+  it('closes the quick search with Escape and returns to its button', async () => {
+    document.body.appendChild(harness.fixture.nativeElement);
+    await openSearch();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await harness.fixture.whenStable();
+
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle());
+    harness.fixture.nativeElement.remove();
+  });
+
+  it('closes the quick search after jumping to a result', async () => {
+    const input = await openSearch();
+    input.value = 'bra';
+    input.dispatchEvent(new Event('input'));
+
+    searchForm().dispatchEvent(new Event('submit'));
+    await new Promise((done) => setTimeout(done));
+    await harness.fixture.whenStable();
+
+    expect(url()).toBe('/products?q=bra');
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+  });
 
   it('ends the session and shows the sign-in page', async () => {
     await logOut();

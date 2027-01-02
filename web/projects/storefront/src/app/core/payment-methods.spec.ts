@@ -3,7 +3,8 @@ import { Observable, of, throwError } from 'rxjs';
 
 import { PAYMENT_OPTIONS } from '../features/checkout/checkout.logic';
 import { PaymentMethod } from './api.types';
-import { PAYMENT_METHODS, PaymentMethodStore } from './payment-methods';
+import { I18nStore } from './i18n.store';
+import { PAYMENT_METHODS, PaymentMethodPipe, PaymentMethodStore } from './payment-methods';
 import { OrderService } from './services';
 
 describe('PAYMENT_METHODS', () => {
@@ -11,6 +12,19 @@ describe('PAYMENT_METHODS', () => {
     expect(PAYMENT_METHODS.map((method) => method.value)).toEqual(
       PAYMENT_OPTIONS.map((option) => option.value),
     );
+  });
+});
+
+describe('PaymentMethodPipe', () => {
+  it('names the way to pay in the language of the shopper, and keeps an unknown one as it is', () => {
+    const pipe = TestBed.runInInjectionContext(() => new PaymentMethodPipe());
+    expect(['cod', 'nagad'].map((method) => pipe.transform(method))).toEqual([
+      'Cash on delivery',
+      'nagad',
+    ]);
+
+    TestBed.inject(I18nStore).set('bn');
+    expect(pipe.transform('cod')).toBe('ক্যাশ অন ডেলিভারি');
   });
 });
 

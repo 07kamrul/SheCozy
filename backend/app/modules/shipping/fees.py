@@ -18,6 +18,7 @@ class AreaInfo:
     area: Area
     zone: ShippingZone
     address_suffix: str
+    address_suffix_bn: str
 
 
 async def resolve_area(db: AsyncSession, area_id: int) -> AreaInfo:
@@ -30,8 +31,13 @@ async def resolve_area(db: AsyncSession, area_id: int) -> AreaInfo:
     if zone is None or district is None or division is None:
         raise AppError("Delivery is not available for this area", code="AREA_NOT_SERVICED")
     # "Other area" would tell the courier nothing. The typed address has the exact place.
-    places = [place.name_en for place in (area, district, division) if place.name_en != OTHER_AREA]
-    return AreaInfo(area=area, zone=zone, address_suffix=", ".join(places))
+    places = [place for place in (area, district, division) if place.name_en != OTHER_AREA]
+    return AreaInfo(
+        area=area,
+        zone=zone,
+        address_suffix=", ".join(place.name_en for place in places),
+        address_suffix_bn=", ".join(place.name_bn for place in places),
+    )
 
 
 def delivery_fee(

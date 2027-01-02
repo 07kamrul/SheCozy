@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
+import { I18nStore } from '../core/i18n.store';
 import { PageContext } from '../core/page-context';
 import { SettingsStore } from '../core/settings.store';
 import {
@@ -57,6 +58,7 @@ const ROUND =
 })
 export class FloatingContactComponent {
   protected readonly page = inject(PageContext);
+  private readonly i18n = inject(I18nStore);
   private readonly settings = inject(SettingsStore).settings;
   private readonly origin = inject(DOCUMENT).location?.origin ?? '';
   protected readonly round = ROUND;
@@ -65,8 +67,9 @@ export class FloatingContactComponent {
     const number = normalizeWhatsappNumber(this.settings().whatsapp_number);
     if (!number) return null;
     const product = this.page.product();
-    const text = product ? productInquiryText(product.name, this.origin + product.path) : null;
-    return whatsappLink(number, text);
+    if (!product) return whatsappLink(number);
+    const url = this.origin + product.path;
+    return whatsappLink(number, productInquiryText(this.i18n, product.name, url));
   });
 
   protected readonly messenger = computed(() => {

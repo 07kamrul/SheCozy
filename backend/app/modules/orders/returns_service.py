@@ -23,6 +23,7 @@ from app.modules.notifications.service import notify_order_event
 from app.modules.orders import refunds
 from app.modules.orders import service as orders
 from app.modules.orders.models import Order, OrderStatusHistory, ReturnItem, ReturnRequest
+from app.modules.orders.notes import return_note
 from app.modules.orders.state import can_transition
 
 RETURN_WINDOW_DAYS = 3
@@ -49,6 +50,7 @@ def _check_order(order: Order) -> None:
         raise AppError(
             f"Returns must be requested within {RETURN_WINDOW_DAYS} days of delivery",
             code="RETURN_WINDOW_PASSED",
+            details={"days": RETURN_WINDOW_DAYS},
         )
 
 
@@ -158,7 +160,7 @@ async def _take_back(db: AsyncSession, request: ReturnRequest, order: Order, act
         await adjust(db, variants[line.order_item_id], line.qty, "return_restock", _stock_reason(request),
                      "return", request.code, None, actor_id)
     if can_transition(order.status, "returned"):
-        note = f"Return {request.code} received"
+        note = return_note(request.code, "received")
         await orders.transition(
             db, order, "returned", "staff", actor_id, note, is_note_public=True, stock_effects=False
         )
@@ -178,7 +180,7 @@ async def _is_delivered_again(db: AsyncSession, request: ReturnRequest, order: O
 
 async def _undo_receipt(db: AsyncSession, request: ReturnRequest, order: Order, actor_id: int | None) -> None:
     """The pieces go back to the customer: take out of stock what their receipt put in."""
-    note = f"Return {request.code} rejected"
+    note = return_note(request.code, "rejected")
     received = (
         select(StockMovement.variant_id, func.sum(StockMovement.qty_delta))
         .where(StockMovement.reason == _stock_reason(request))

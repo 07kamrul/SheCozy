@@ -8,6 +8,7 @@ from app.core.rate_limit import client_ip, ip_limiter
 from app.core.responses import ApiResponse, PageParams, ok, paged
 from app.modules.cart import service as cart_service
 from app.modules.orders import checkout, service
+from app.modules.orders.bangla import order_for_customer
 from app.modules.orders.schemas import (
     CancelIn,
     OrderOut,
@@ -56,7 +57,7 @@ async def place_order(
     order = await checkout.place_order(db, cmd, cart, user)
     action = await checkout.start_payment(db, order)
     order = await service.get_by_code(db, order.code)
-    return ok(PlaceOrderOut(order=OrderOut.model_validate(order), payment_action=action))
+    return ok(PlaceOrderOut(order=await order_for_customer(db, order), payment_action=action))
 
 
 @router.get("/orders/track", response_model=ApiResponse[TrackOut],
@@ -78,10 +79,10 @@ async def my_order(code: str, user: CurrentUser, db: DbSession) -> dict:
     order = await service.get_by_code(db, code)
     if order.user_id != user.id:
         raise NotFound("Order not found")
-    return ok(OrderOut.model_validate(order))
+    return ok(await order_for_customer(db, order))
 
 
 @router.post("/me/orders/{code}/cancel", response_model=ApiResponse[OrderOut])
 async def cancel(code: str, body: CancelIn, user: CurrentUser, db: DbSession) -> dict:
     order = await service.customer_cancel(db, code, user.id, body.reason)
-    return ok(OrderOut.model_validate(order))
+    return ok(await order_for_customer(db, order))

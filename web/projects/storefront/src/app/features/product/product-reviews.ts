@@ -5,6 +5,7 @@ import { CatalogService } from '../../core/services';
 import { TPipe } from '../../core/t.pipe';
 import { IconComponent } from '../../shared/icon';
 import { StarsComponent } from '../../shared/stars';
+import { authorName } from './author-name';
 
 /** What customers wrote about a product, with the shop's answers. */
 @Component({
@@ -32,7 +33,7 @@ import { StarsComponent } from '../../shared/stars';
           <li class="card p-4">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <sc-stars [rating]="review.rating" />
-              <span class="text-base font-bold">{{ review.author_name }}</span>
+              <span class="text-base font-bold">{{ authorName(review.author_name) | t }}</span>
               @if (review.is_verified_purchase) {
                 <span class="inline-flex items-center gap-1 text-xs font-medium text-success">
                   <sc-icon name="badge-check" class="size-4" />{{ 'reviews.verified' | t }}
@@ -62,6 +63,7 @@ export class ProductReviewsComponent {
   private readonly catalog = inject(CatalogService);
   readonly slug = input.required<string>();
 
+  protected readonly authorName = authorName;
   protected readonly reviews = rxResource({
     params: () => this.slug(),
     stream: ({ params }) => this.catalog.reviews(params),

@@ -17,6 +17,7 @@ from app.core.text import slugify
 from app.modules.catalog import admin_service as svc
 from app.modules.catalog.bundle_upload import load_bundle
 from app.modules.catalog.caching import invalidate_catalog_cache
+from app.modules.catalog.choices import bangla_choice
 from app.modules.catalog.models import Attribute, AttributeValue, Brand, Category, Product, SizeChart
 from app.modules.catalog.product_import import import_products, template_csv
 from app.modules.catalog.schemas import (
@@ -212,7 +213,8 @@ async def add_attribute_value(
 ) -> dict:
     if await db.get(Attribute, attribute_id) is None:
         raise NotFound("Attribute not found")
-    value = AttributeValue(attribute_id=attribute_id, **body.model_dump())
+    label_bn = body.label_bn or bangla_choice(body.label_en)
+    value = AttributeValue(attribute_id=attribute_id, **{**body.model_dump(), "label_bn": label_bn})
     db.add(value)
     await db.commit()
     await invalidate_catalog_cache()

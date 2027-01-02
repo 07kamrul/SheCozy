@@ -52,7 +52,7 @@ export function safeAdminReturn(raw: string | null | undefined): string {
             <input
               class="input py-2.5"
               autocomplete="username"
-              placeholder="owner@shecozy.bd"
+              placeholder="owner@shecozybd.com"
               [value]="identifier()"
               (input)="identifier.set($any($event.target).value)"
             />
@@ -134,7 +134,7 @@ export class LoginPage {
       this.error.set(
         err instanceof Error && err.message === 'not staff'
           ? 'This account has no staff access.'
-          : errorMessage(err),
+          : errorMessage(err).en,
       );
     } finally {
       this.busy.set(false);

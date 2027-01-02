@@ -42,6 +42,26 @@ DEFAULT_INAPP: dict[str, tuple[str, str]] = {
     "return_update": ("Return/exchange update", "Request {code} is now {status}."),
 }
 
+# The same for those who read Bangla, put together when a notification is read.
+INAPP_BN: dict[str, tuple[str, str]] = {
+    "order_placed": ("অর্ডার পেয়েছি", "আপনার অর্ডার {code} নেওয়া হয়েছে।"),
+    "order_confirmed": ("অর্ডার নিশ্চিত হয়েছে", "আপনার অর্ডার {code} নিশ্চিত করা হয়েছে।"),
+    "order_shipped": ("অর্ডার পাঠানো হয়েছে", "আপনার অর্ডার {code} ডেলিভারির পথে আছে।"),
+    "order_delivered": (
+        "অর্ডার ডেলিভারি হয়েছে",
+        "আপনার অর্ডার {code} ডেলিভারি হয়েছে। কেমন লাগল, আমাদের জানান!",
+    ),
+    "order_cancelled": ("অর্ডার বাতিল হয়েছে", "আপনার অর্ডার {code} বাতিল করা হয়েছে।"),
+}
+RETURN_UPDATE_BN = "রিটার্ন বা এক্সচেঞ্জের খবর"
+RETURN_UPDATES_BN: dict[str, str] = {  # by the new status of the request
+    "approved": "আপনার অনুরোধ {code} অনুমোদন করা হয়েছে।",
+    "rejected": "আপনার অনুরোধ {code} গ্রহণ করা হয়নি।",
+    "received": "আপনার অনুরোধ {code}-এর পণ্য আমরা হাতে পেয়েছি।",
+    "refunded": "আপনার অনুরোধ {code}-এর টাকা ফেরত দেওয়া হয়েছে।",
+    "completed": "আপনার অনুরোধ {code} সম্পন্ন হয়েছে।",
+}
+
 
 class _SafeDict(dict[str, Any]):
     def __missing__(self, key: str) -> str:
@@ -50,6 +70,15 @@ class _SafeDict(dict[str, Any]):
 
 def render(text: str, context: dict[str, Any]) -> str:
     return text.format_map(_SafeDict(context))
+
+
+def in_bangla(notification: Notification) -> tuple[str | None, str | None]:
+    """The title and the text in Bangla. None for the messages that staff write themselves."""
+    words = notification.data or {}
+    if notification.type == "return_update" and words.get("status") in RETURN_UPDATES_BN:
+        return RETURN_UPDATE_BN, render(RETURN_UPDATES_BN[words["status"]], words)
+    title, body = INAPP_BN.get(notification.type, (None, None))
+    return title, body and render(body, words)
 
 
 async def _template_body(db: AsyncSession, code: str, channel: str, locale: str) -> str | None:

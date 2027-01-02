@@ -5,6 +5,25 @@ const opts = (...values: string[]): FieldOption[] =>
 
 const ACTIVE = { key: 'is_active', label: 'Active', type: 'bool', initial: 'true' } as const;
 const SORT = { key: 'sort_order', label: 'Sort order', type: 'number', initial: '0' } as const;
+const BLANK_IN_BANGLA = 'Left blank, Bangla pages show the text above';
+
+/** What a new size chart starts with. */
+const SIZE_CHART = {
+  name_bn: 'ব্রার সাইজ',
+  words_bn: { 'Free size': 'ফ্রি সাইজ' },
+  tabs: [
+    {
+      title: 'Bra',
+      title_bn: 'ব্রা',
+      columns: ['Band', 'Bust'],
+      columns_bn: ['ব্যান্ড', 'বুক'],
+      rows: [
+        ['32B', '32"', '34"'],
+        ['Free size', '30" – 34"', '32" – 36"'],
+      ],
+    },
+  ],
+};
 
 /** Simple CRUD sections rendered by ResourcePage. Field keys mirror the API's *In / *Update schemas. */
 export const RESOURCES: readonly ResourceConfig[] = [
@@ -77,6 +96,7 @@ export const RESOURCES: readonly ResourceConfig[] = [
     ],
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true },
+      { key: 'name_bn', label: 'Name (Bangla)', type: 'text' },
       { key: 'slug', label: 'Slug', type: 'text', required: true, createOnly: true },
       {
         key: 'type',
@@ -291,9 +311,11 @@ export const RESOURCES: readonly ResourceConfig[] = [
         label: 'Chart',
         type: 'json',
         required: true,
-        initial:
-          '{\n  "tabs": [\n    { "title": "Bra", "columns": ["Band", "Bust"], "rows": [["32B", "32", "34"]] }\n  ]\n}',
-        help: 'tabs[] of { title, columns[], rows[][], note? }; first cell of each row is the size',
+        initial: JSON.stringify(SIZE_CHART, null, 2),
+        help:
+          'tabs[] of { title, columns[], rows[][], note? }; first cell of each row is the size. ' +
+          'For Bangla pages, add name_bn, title_bn, columns_bn and note_bn, and in words_bn the cells ' +
+          'that are words. Measures with an inch mark (") get Bangla digits by themselves.',
       },
     ],
   },
@@ -429,9 +451,17 @@ export const RESOURCES: readonly ResourceConfig[] = [
     ],
     fields: [
       { key: 'title', label: 'Title', type: 'text', required: true },
+      { key: 'title_bn', label: 'Title (Bangla)', type: 'text', help: BLANK_IN_BANGLA },
       { key: 'slug', label: 'Slug', type: 'text', help: 'Leave blank to generate' },
       { key: 'excerpt', label: 'Excerpt', type: 'textarea' },
+      { key: 'excerpt_bn', label: 'Excerpt (Bangla)', type: 'textarea', help: BLANK_IN_BANGLA },
       { key: 'content_html', label: 'Content (HTML)', type: 'html' },
+      {
+        key: 'content_html_bn',
+        label: 'Content Bangla (HTML)',
+        type: 'html',
+        help: BLANK_IN_BANGLA,
+      },
       { key: 'cover_url', label: 'Cover image', type: 'image' },
       { key: 'category_id', label: 'Category ID', type: 'number' },
       {

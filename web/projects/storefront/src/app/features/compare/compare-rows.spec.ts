@@ -15,6 +15,13 @@ describe('attributeLabels', () => {
     expect(attributeLabels(product, 'size')).toBe('S, M');
   });
 
+  it('takes the words of the language that is picked', () => {
+    const colours = {
+      attributes: [{ code: 'color', values: [{ label_en: 'Black', label_bn: 'কালো' }] }],
+    } as unknown as ProductDetail;
+    expect(attributeLabels(colours, 'color', (en, bn) => bn || en)).toBe('কালো');
+  });
+
   it('shows a dash when the attribute is empty or missing', () => {
     expect(attributeLabels(product, 'color')).toBe('–');
     expect(attributeLabels(product, 'material')).toBe('–');

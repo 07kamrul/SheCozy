@@ -20,7 +20,7 @@ import {
 } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
-import { ProductDetail } from '../../core/api.types';
+import { ProductDetail, ProductSuggestion } from '../../core/api.types';
 import { PLACEHOLDER_IMAGE } from '../../core/brand';
 import { TakaPipe } from '../../core/format';
 import { I18nStore } from '../../core/i18n.store';
@@ -30,20 +30,11 @@ import { Toasts } from '../../core/toasts';
 import { IconComponent } from '../../shared/icon';
 import { validateImageFile } from '../../shared/image-search/image-math';
 import { shrinkToJpeg } from '../../shared/image-search/image-pipeline';
-import {
-  ImageSearchStore,
-  PHOTO_PROBLEMS,
-  imageSearchError,
-} from '../../shared/image-search/image-search.store';
+import { ImageSearchStore, imageSearchError } from '../../shared/image-search/image-search.store';
+import { PHOTO_PROBLEMS } from '../../shared/image-search/image-search.text';
 import { OptionChoice, OptionPickerComponent } from '../../shared/option-picker';
 import { Selection, initialSelection, matchVariant } from '../product/variant-picker';
-
-interface SearchHit {
-  slug: string;
-  name: string;
-  image_url: string | null;
-  price: string | null;
-}
+import { PRODUCT_FINDER_TEXT } from './product-finder.text';
 
 export interface FoundProduct {
   product: ProductDetail;
@@ -106,13 +97,15 @@ const TYPING_PAUSE_MS = 250;
                   alt=""
                   class="h-14 w-12 shrink-0 rounded object-cover"
                 />
-                <span class="min-w-0 flex-1 text-sm font-bold">{{ hit.name }}</span>
+                <span class="min-w-0 flex-1 text-sm font-bold">{{
+                  i18n.pick(hit.name, hit.name_bn)
+                }}</span>
                 @if (hit.price) {
                   <span class="shrink-0 text-xs font-bold text-brand-500">{{
                     hit.price | taka
                   }}</span>
                 }
-                <span class="badge min-h-9 bg-brand-500 px-4 text-white">+ Add</span>
+                <span class="badge min-h-9 bg-brand-500 px-4 text-white">{{ text.add | t }}</span>
               </button>
             </li>
           }
@@ -136,7 +129,7 @@ const TYPING_PAUSE_MS = 250;
             <button
               type="button"
               class="icon-btn -mt-2 -mr-2"
-              aria-label="Cancel selection"
+              [attr.aria-label]="text.cancel | t"
               (click)="picking.set(null)"
             >
               <sc-icon name="x" />
@@ -155,7 +148,7 @@ const TYPING_PAUSE_MS = 250;
             [disabled]="!variant()?.in_stock"
             (click)="confirm()"
           >
-            {{ variant() && !variant()?.in_stock ? ('product.outOfStock' | t) : 'Add to order' }}
+            {{ (variant() && !variant()?.in_stock ? 'product.outOfStock' : text.addToOrder) | t }}
           </button>
         </div>
       }
@@ -169,11 +162,12 @@ export class ProductFinderComponent {
   protected readonly i18n = inject(I18nStore);
   readonly found = output<FoundProduct>();
 
+  protected readonly text = PRODUCT_FINDER_TEXT;
   protected readonly placeholder = PLACEHOLDER_IMAGE;
   private readonly typed = new Subject<string>();
   protected readonly query = signal('');
   protected readonly searching = signal(false);
-  protected readonly hits = signal<readonly SearchHit[]>([]);
+  protected readonly hits = signal<readonly ProductSuggestion[]>([]);
   protected readonly picking = signal<ProductDetail | null>(null);
   protected readonly selection = linkedSignal<Selection>(() => {
     const product = this.picking();
@@ -191,12 +185,12 @@ export class ProductFinderComponent {
         distinctUntilChanged(),
         switchMap((query) => {
           this.searching.set(query.length >= MIN_QUERY);
-          if (query.length < MIN_QUERY) return of<SearchHit[]>([]);
+          if (query.length < MIN_QUERY) return of<ProductSuggestion[]>([]);
           return this.catalog.suggest(query).pipe(
             map((result) => result.products),
             catchError((err: unknown) => {
               this.toasts.error(errorMessage(err));
-              return of<SearchHit[]>([]);
+              return of<ProductSuggestion[]>([]);
             }),
           );
         }),
@@ -245,7 +239,7 @@ export class ProductFinderComponent {
       }
       const hits = await this.imageSearch.search(photo);
       this.hits.set(hits);
-      if (hits.length === 0) this.toasts.info('No visually matching products found.');
+      if (hits.length === 0) this.toasts.info(PRODUCT_FINDER_TEXT.noMatch);
     } catch (err) {
       this.toasts.error(imageSearchError(err));
     } finally {

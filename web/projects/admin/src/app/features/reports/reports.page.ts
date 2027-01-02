@@ -103,7 +103,7 @@ function isoDate(d: Date): string {
     </div>
 
     <!-- Stitch Underlined Tab Bar -->
-    <div class="mb-5 flex gap-1 overflow-x-auto border-b border-line/80" role="tablist">
+    <div class="mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line/80" role="tablist">
       @for (t of tabs(); track t.id) {
         <button
           type="button"

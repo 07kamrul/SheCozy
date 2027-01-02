@@ -13,6 +13,7 @@ export interface Crumb {
 
 const CONTEXT = 'https://schema.org';
 const CURRENCY = 'BDT';
+const HOME: Crumb = { name: 'Home', path: '/' };
 
 /** JSON for an inline <script>: `<`, `>`, `&` and line separators can never close the tag. */
 export function serializeJsonLd(data: JsonLd): string {
@@ -27,11 +28,12 @@ export function serializeJsonLd(data: JsonLd): string {
 const abs = (origin: string, path: string): string =>
   /^https?:\/\//i.test(path) ? path : origin + (path.startsWith('/') ? path : '/' + path);
 
+/** Where a page is, from the home page down. Search engines read the English pages, so it is in English. */
 export function breadcrumbJsonLd(origin: string, crumbs: readonly Crumb[]): JsonLd {
   return {
     '@context': CONTEXT,
     '@type': 'BreadcrumbList',
-    itemListElement: crumbs.map((c, i) => ({
+    itemListElement: [HOME, ...crumbs].map((c, i) => ({
       '@type': 'ListItem',
       position: i + 1,
       name: c.name,
@@ -43,7 +45,6 @@ export function breadcrumbJsonLd(origin: string, crumbs: readonly Crumb[]): Json
 export function productBreadcrumbs(p: ProductDetail): Crumb[] {
   const cat = p.categories[0];
   return [
-    { name: 'Home', path: '/' },
     ...(cat ? [{ name: cat.name_en, path: `/category/${cat.slug}` }] : []),
     { name: p.name_en, path: `/product/${p.slug}` },
   ];
@@ -256,11 +257,24 @@ export function websiteJsonLd(origin: string, brand: Brand = DEFAULT_BRAND): Jso
   };
 }
 
-const stripHtml = (html: string): string =>
-  html
+/** Signs that a saved text has by their HTML name. */
+const SIGNS: Readonly<Record<string, string>> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&nbsp;': ' ',
+};
+
+/** The words of a formatted text. */
+export function stripHtml(html: string): string {
+  return html
     .replace(/<[^>]*>/g, ' ')
+    .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (name) => SIGNS[name])
     .replace(/\s+/g, ' ')
     .trim();
+}
 
 export function faqJsonLd(groups: readonly FaqGroup[]): JsonLd {
   return {

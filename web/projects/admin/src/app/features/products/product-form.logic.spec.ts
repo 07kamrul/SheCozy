@@ -40,6 +40,14 @@ describe('validateProduct', () => {
     ).toBeUndefined();
   });
 
+  it('sends the Bangla descriptions, and nothing for empty ones', () => {
+    const texts = { short_description_bn: ' নরম। ', description_html_bn: '' };
+    expect(formToInput({ ...valid, ...texts })).toMatchObject({
+      short_description_bn: 'নরম।',
+      description_html_bn: null,
+    });
+  });
+
   it('limits SEO description to 300 chars', () => {
     expect(
       validateProduct({ ...valid, seo_description: 'x'.repeat(301) }).seo_description,

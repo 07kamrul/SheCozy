@@ -1,16 +1,17 @@
+import { Message } from '../core/i18n/message';
 import { IconName } from '../shared/icon';
 
 export interface SocialLink {
-  name: string;
+  name: Message;
   icon: IconName;
   url: string;
 }
 
-const NETWORKS: readonly { key: string; name: string; icon: IconName }[] = [
-  { key: 'facebook', name: 'Facebook', icon: 'facebook' },
-  { key: 'instagram', name: 'Instagram', icon: 'instagram' },
-  { key: 'youtube', name: 'YouTube', icon: 'youtube' },
-  { key: 'tiktok', name: 'TikTok', icon: 'tiktok' },
+const NETWORKS: readonly { key: string; name: Message; icon: IconName }[] = [
+  { key: 'facebook', name: { en: 'Facebook', bn: 'ফেসবুক' }, icon: 'facebook' },
+  { key: 'instagram', name: { en: 'Instagram', bn: 'ইনস্টাগ্রাম' }, icon: 'instagram' },
+  { key: 'youtube', name: { en: 'YouTube', bn: 'ইউটিউব' }, icon: 'youtube' },
+  { key: 'tiktok', name: { en: 'TikTok', bn: 'টিকটক' }, icon: 'tiktok' },
 ];
 
 /** Configured social links in a fixed order; non-http(s) values are dropped (no javascript: urls). */

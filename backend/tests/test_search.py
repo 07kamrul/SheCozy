@@ -89,7 +89,7 @@ async def test_suggest_returns_products_and_categories(client: AsyncClient, db: 
         "image_url": "https://cdn.test/bra.jpg",
         "price": "650.00",
     }
-    assert data["categories"] == [{"slug": "push-up-bra", "name": "Push Up Bra"}]
+    assert data["categories"] == [{"slug": "push-up-bra", "name": "Push Up Bra", "name_bn": None}]
 
 
 async def test_suggest_is_cached_for_60_seconds(client: AsyncClient, db: AsyncSession) -> None:

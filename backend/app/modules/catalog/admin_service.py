@@ -106,7 +106,9 @@ async def add_product(db: AsyncSession, body: ProductIn, actor_id: int) -> Produ
     product = Product(
         slug=await _unique_slug(db, body.slug or slugify(body.name_en)), name_en=body.name_en,
         name_bn=body.name_bn, short_description=body.short_description,
-        description_html=sanitize_html(body.description_html), brand_id=body.brand_id,
+        short_description_bn=body.short_description_bn,
+        description_html=sanitize_html(body.description_html),
+        description_html_bn=sanitize_html(body.description_html_bn), brand_id=body.brand_id,
         primary_category_id=body.primary_category_id, unit=body.unit, status=body.status,
         is_featured=body.is_featured, tags=[t.strip().lower() for t in body.tags if t.strip()],
         size_chart_id=body.size_chart_id, seo_title=body.seo_title, seo_description=body.seo_description,
@@ -152,8 +154,9 @@ async def update_product(
         enqueue("search.embed_product_images", product_id=product.id)
     if "slug" in changes and changes["slug"]:
         changes["slug"] = await _unique_slug(db, changes["slug"], exclude_id=product.id)
-    if "description_html" in changes:
-        changes["description_html"] = sanitize_html(changes["description_html"])
+    for field in ("description_html", "description_html_bn"):
+        if field in changes:
+            changes[field] = sanitize_html(changes[field])
     if "tags" in changes and changes["tags"] is not None:
         changes["tags"] = [t.strip().lower() for t in changes["tags"] if t.strip()]
     if changes.get("status") == "active" and product.published_at is None:
@@ -270,7 +273,9 @@ async def admin_product(db: AsyncSession, product_id: int) -> AdminProductOut:
         name_en=p.name_en,
         name_bn=p.name_bn,
         short_description=p.short_description,
+        short_description_bn=p.short_description_bn,
         description_html=p.description_html,
+        description_html_bn=p.description_html_bn,
         brand_id=p.brand_id,
         primary_category_id=p.primary_category_id,
         category_ids=[c.id for c in p.categories],

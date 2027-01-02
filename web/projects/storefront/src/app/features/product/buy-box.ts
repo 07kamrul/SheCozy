@@ -17,7 +17,7 @@ import { Router } from '@angular/router';
 import { ProductDetail } from '../../core/api.types';
 import { CartStore } from '../../core/cart.store';
 import { CompareStore } from '../../core/compare.store';
-import { TakaPipe } from '../../core/format';
+import { NumPipe, TakaPipe } from '../../core/format';
 import { I18nStore } from '../../core/i18n.store';
 import { MessageKey } from '../../core/i18n/en';
 import { PageContext } from '../../core/page-context';
@@ -48,6 +48,7 @@ const LOW_STOCK = 5;
   imports: [
     IconComponent,
     InViewDirective,
+    NumPipe,
     OptionPickerComponent,
     OptionsDialogComponent,
     QtyStepperComponent,
@@ -173,7 +174,8 @@ export class BuyBoxComponent {
     if (!variant.in_stock || this.cart.busy()) return; // a second tap must not add it again
     const isAdded = await this.cart.add(variant.id, this.qty());
     this.waiting.set(null);
-    if (!isAdded) return;
+    // Adding leaves the shopper here, with the bag drawer the store just opened.
+    if (!isAdded || button !== 'product.buyNow') return;
     this.cart.drawerOpen.set(false);
     void this.router.navigate(['/checkout']);
   }

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.errors import AppError, Conflict, NotFound
+from app.core.text import bangla_digits
 from app.modules.cart.models import Cart, CartItem
 from app.modules.catalog.models import AttributeValue, ProductVariant
 from app.modules.inventory.service import available_map, locked_available
@@ -24,8 +25,11 @@ ZERO = Decimal("0")
 class CartVariantOption(BaseModel):
     id: int
     label: str
+    label_bn: str
     size: str | None = None
+    size_bn: str | None = None
     color: str | None = None
+    color_bn: str | None = None
     price: Decimal
     available: int
     in_stock: bool
@@ -37,7 +41,9 @@ class CartLineOut(BaseModel):
     product_id: int
     product_slug: str
     product_name: str
+    product_name_bn: str | None
     variant_label: str
+    variant_label_bn: str
     sku: str
     image_url: str | None
     unit_price: Decimal
@@ -46,6 +52,7 @@ class CartLineOut(BaseModel):
     line_total: Decimal
     available: int
     warning: str | None
+    warning_bn: str | None
     sibling_variants: list[CartVariantOption] = []
 
 
@@ -57,6 +64,7 @@ class CartOut(BaseModel):
     discount: Decimal
     coupon_code: str | None
     coupon_error: str | None
+    coupon_error_bn: str | None
     free_shipping: bool
     total_weight_grams: int
 
@@ -108,11 +116,23 @@ def variant_photo(variant: ProductVariant) -> str | None:
     return photo.url if photo else None
 
 
-def _attr_value(variant: ProductVariant, code: str) -> str | None:
+def _option(variant: ProductVariant, code: str) -> tuple[str | None, str | None]:
+    """The size or the colour of a variant, in English and Bangla."""
     for val in variant.values:
         if val.attribute and val.attribute.code == code:
-            return val.label_en
-    return None
+            return val.label_en, val.label_bn
+    return None, None
+
+
+def _warning(is_sellable: bool, available: int, qty: int) -> tuple[str | None, str | None]:
+    """Why a line cannot be ordered as it is, in English and Bangla."""
+    if not is_sellable:
+        return "This item is no longer available", "পণ্যটি এখন আর পাওয়া যাচ্ছে না"
+    if available >= qty:
+        return None, None
+    if available == 0:
+        return "Out of stock", "স্টকে নেই"
+    return f"Only {available} left", f"স্টকে আর মাত্র {bangla_digits(available)}টি আছে"
 
 
 async def _sibling_options(
@@ -132,12 +152,16 @@ async def _sibling_options(
     by_product: dict[int, list[CartVariantOption]] = {}
     for v in rows:
         avail = stock.get(v.id, 0)
+        (size, size_bn), (color, color_bn) = _option(v, "size"), _option(v, "color")
         by_product.setdefault(v.product_id, []).append(
             CartVariantOption(
                 id=v.id,
                 label=v.label,
-                size=_attr_value(v, "size"),
-                color=_attr_value(v, "color"),
+                label_bn=v.label_bn,
+                size=size,
+                size_bn=size_bn,
+                color=color,
+                color_bn=color_bn,
                 price=effective_price(v.price, v.compare_at_price, discounts.get(v.product_id)).price,
                 available=avail,
                 in_stock=avail > 0,
@@ -159,17 +183,15 @@ async def price_lines(db: AsyncSession, items: list[CartItem]) -> PricedCart:
         price = effective_price(v.price, v.compare_at_price, discounts.get(p.id))
         available = stock.get(v.id, 0)
         sellable = v.is_active and p.status == "active" and p.deleted_at is None
-        warning = None
-        if not sellable:
-            warning = "This item is no longer available"
-        elif available < item.qty:
-            warning = "Out of stock" if available == 0 else f"Only {available} left"
+        warning, warning_bn = _warning(sellable, available, item.qty)
         line_total = price.price * item.qty
         lines.append(CartLineOut(
             id=item.id or 0, variant_id=v.id, product_id=p.id, product_slug=p.slug, product_name=p.name_en,
-            variant_label=v.label, sku=v.sku, image_url=variant_photo(v),
+            product_name_bn=p.name_bn, variant_label=v.label, variant_label_bn=v.label_bn, sku=v.sku,
+            image_url=variant_photo(v),
             unit_price=price.price, compare_at_price=price.compare_at, qty=item.qty, line_total=line_total,
-            available=available, warning=warning, sibling_variants=siblings.get(p.id, []),
+            available=available, warning=warning, warning_bn=warning_bn,
+            sibling_variants=siblings.get(p.id, []),
         ))
         priced.append(PricedLine(product_id=p.id, category_ids=tuple(c.id for c in p.categories),
                                  line_total=line_total))
@@ -179,13 +201,13 @@ async def price_lines(db: AsyncSession, items: list[CartItem]) -> PricedCart:
 async def view(db: AsyncSession, cart: Cart, phone: str | None = None) -> CartOut:
     priced = await price_lines(db, list(cart.items))
     subtotal = sum((line.line_total for line in priced.lines), ZERO)
-    discount, coupon_error, free_shipping = ZERO, None, False
+    discount, coupon_error, coupon_error_bn, free_shipping = ZERO, None, None, False
     if cart.coupon_code and priced.lines:
         try:
             result: CouponResult = await evaluate_coupon(db, cart.coupon_code, priced.priced, phone)
             discount, free_shipping = result.discount, result.free_shipping
         except AppError as exc:
-            coupon_error = exc.message
+            coupon_error, coupon_error_bn = exc.message, exc.message_bn
     weight = sum(v.weight_grams * i.qty for i in cart.items for v in [i.variant])
     return CartOut(
         token=cart.token,
@@ -195,6 +217,7 @@ async def view(db: AsyncSession, cart: Cart, phone: str | None = None) -> CartOu
         discount=discount,
         coupon_code=cart.coupon_code,
         coupon_error=coupon_error,
+        coupon_error_bn=coupon_error_bn,
         free_shipping=free_shipping,
         total_weight_grams=weight,
     )
@@ -212,7 +235,7 @@ async def add_item(db: AsyncSession, cart: Cart, variant_id: int, qty: int) -> N
     existing = next((i for i in cart.items if i.variant_id == variant_id), None)
     new_qty = (existing.qty if existing else 0) + qty
     if new_qty > MAX_QTY_PER_LINE:
-        raise AppError(f"You can order at most {MAX_QTY_PER_LINE} of one item", code="QTY_LIMIT")
+        raise _too_many()
     available = (await available_map(db, [variant_id])).get(variant_id, 0)
     if available < new_qty:
         raise Conflict("Not enough stock" if available else "This item is out of stock", code="OUT_OF_STOCK",
@@ -224,9 +247,17 @@ async def add_item(db: AsyncSession, cart: Cart, variant_id: int, qty: int) -> N
     await db.commit()
 
 
+def _too_many() -> AppError:
+    return AppError(
+        f"You can order at most {MAX_QTY_PER_LINE} of one item",
+        code="QTY_LIMIT",
+        details={"max": MAX_QTY_PER_LINE},
+    )
+
+
 def _check_qty(qty: int, available: int) -> None:
     if qty > MAX_QTY_PER_LINE:
-        raise AppError(f"You can order at most {MAX_QTY_PER_LINE} of one item", code="QTY_LIMIT")
+        raise _too_many()
     if qty > available:
         raise Conflict(
             f"Only {available} available" if available else "This option is out of stock",

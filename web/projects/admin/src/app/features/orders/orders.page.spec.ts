@@ -73,6 +73,34 @@ describe('OrdersPage', () => {
     },
   );
 
+  it('labels the cells so that each order reads as a card on a phone', () => {
+    expect(root().querySelector('table')!.classList).toContain('table-cards');
+    const cells = [...root().querySelector('tbody tr')!.querySelectorAll('td')];
+    expect(cells.map((td) => td.getAttribute('data-label'))).toEqual([
+      null,
+      null,
+      'Customer',
+      'Items',
+      'Total',
+      'Payment',
+      'Status',
+      'Risk',
+      'Courier',
+    ]);
+    // A label on a phone is the heading of that column on a desktop.
+    const headings = [...root().querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+    expect(cells.map((td, i) => td.getAttribute('data-label') ?? headings[i])).toEqual(headings);
+  });
+
+  it('ticks every order from the words beside the box on a phone', async () => {
+    const words = [...root().querySelectorAll<HTMLElement>('thead label span')].find(
+      (span) => span.textContent === 'Select all',
+    )!;
+    words.click();
+    await fixture.whenStable();
+    expect(root().textContent).toContain('2 selected');
+  });
+
   it('says that all orders were changed', async () => {
     orders.bulkStatus.mockReturnValue(of({ updated: ['SC100001', 'SC100002'], failed: {} }));
     await selectAll();

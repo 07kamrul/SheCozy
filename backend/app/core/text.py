@@ -1,4 +1,4 @@
-"""Text helpers: slugs and HTML sanitization."""
+"""Text helpers: slugs, HTML sanitization and Bangla digits."""
 
 import re
 import secrets
@@ -11,6 +11,7 @@ _ALLOWED_TAGS = {
     "blockquote", "a", "img", "table", "thead", "tbody", "tr", "th", "td", "span",
 }
 _ALLOWED_ATTRS = {"a": {"href", "title"}, "img": {"src", "alt", "width", "height"}, "*": {"class"}}
+_BANGLA_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 
 
 def slugify(value: str) -> str:
@@ -23,3 +24,8 @@ def sanitize_html(html: str | None) -> str | None:
     if html is None:
         return None
     return nh3.clean(html, tags=_ALLOWED_TAGS, attributes=_ALLOWED_ATTRS, link_rel="noopener noreferrer")
+
+
+def bangla_digits(value: object) -> str:
+    """The same text with Bangla digits: 1,250 becomes ১,২৫০."""
+    return str(value).translate(_BANGLA_DIGITS)

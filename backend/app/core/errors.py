@@ -8,6 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.error_texts import bangla_error
+
 log = structlog.get_logger()
 
 
@@ -20,6 +22,11 @@ class AppError(Exception):
         self.message = message
         self.code = code or self.code
         self.details = details or {}
+
+    @property
+    def message_bn(self) -> str | None:
+        """The message in Bangla. None for what only staff are told."""
+        return bangla_error(self.code, self.message, self.details)
 
 
 class NotFound(AppError):
@@ -53,7 +60,9 @@ class ProviderError(AppError):
 
 
 def _body(code: str, message: str, details: Any = None) -> dict[str, Any]:
-    return {"success": False, "data": None, "error": {"code": code, "message": message, "details": details}}
+    message_bn = bangla_error(code, message, details if isinstance(details, dict) else {})
+    error = {"code": code, "message": message, "message_bn": message_bn, "details": details}
+    return {"success": False, "data": None, "error": error}
 
 
 def register_exception_handlers(app: FastAPI) -> None:

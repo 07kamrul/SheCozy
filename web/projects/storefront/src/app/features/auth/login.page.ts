@@ -5,19 +5,20 @@ import { firstValueFrom } from 'rxjs';
 import { errorMessage } from '../../core/api';
 import { AuthStore } from '../../core/auth.store';
 import { CartStore } from '../../core/cart.store';
-import { I18nStore } from '../../core/i18n.store';
 import { Seo } from '../../core/seo';
-import { SettingsStore } from '../../core/settings.store';
+import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
 import { StoreLogoComponent } from '../../layout/store-logo';
-import { normalizePhone } from '../checkout/checkout.logic';
+import { normalizeCode, normalizePhone } from '../checkout/checkout.logic';
+import { WRONG_PHONE } from './auth-rules';
+import { AUTH_TEXT } from './auth.text';
 import { PasswordPanelComponent } from './password-panel';
 import { safeReturnUrl } from './return-url';
 import { SocialButtonsComponent } from './social-buttons';
 
 @Component({
   selector: 'sc-login-page',
-  imports: [RouterLink, StoreLogoComponent, PasswordPanelComponent, SocialButtonsComponent],
+  imports: [RouterLink, StoreLogoComponent, PasswordPanelComponent, SocialButtonsComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -28,39 +29,31 @@ import { SocialButtonsComponent } from './social-buttons';
       >
         <sc-store-logo class="justify-center" />
         <h1 class="mt-5 text-center font-serif text-2xl font-semibold text-plum">
-          {{
-            isRegister()
-              ? i18n.locale() === 'bn'
-                ? 'নতুন অ্যাকাউন্ট তৈরি করুন'
-                : 'Create your account'
-              : i18n.locale() === 'bn'
-                ? 'আপনার অ্যাকাউন্টে লগইন করুন'
-                : 'Welcome back'
-          }}
+          {{ (isRegister() ? text.createTitle : text.welcomeBack) | t }}
         </h1>
 
         <div class="mt-5 grid grid-cols-2 rounded-full border border-line/60 bg-brand-50 p-1 text-xs font-semibold">
           <a
             routerLink="/users/login"
-            class="rounded-full py-2 text-center transition"
+            class="rounded-full py-2 text-center transition pointer-coarse:py-3.5"
             [class]="
               !isRegister()
                 ? 'bg-brand-500 text-white shadow-sm'
                 : 'text-muted hover:text-brand-500'
             "
           >
-            {{ i18n.locale() === 'bn' ? 'লগইন' : 'Login' }}
+            {{ text.signInTab | t }}
           </a>
           <a
             routerLink="/users/registration"
-            class="rounded-full py-2 text-center transition"
+            class="rounded-full py-2 text-center transition pointer-coarse:py-3.5"
             [class]="
               isRegister()
                 ? 'bg-brand-500 text-white shadow-sm'
                 : 'text-muted hover:text-brand-500'
             "
           >
-            {{ i18n.locale() === 'bn' ? 'সাইন আপ' : 'Sign Up' }}
+            {{ text.signUpTab | t }}
           </a>
         </div>
 
@@ -68,24 +61,15 @@ import { SocialButtonsComponent } from './social-buttons';
           <sc-password-panel (signedIn)="finish()" />
         } @else if (step() === 'phone') {
           <p class="mt-4 text-center text-xs leading-relaxed text-muted">
-            {{
-              isRegister()
-                ? i18n.locale() === 'bn'
-                  ? 'আপনার মোবাইল নাম্বার বা ইমেইল দিয়ে অ্যাকাউন্ট তৈরি করুন।'
-                  : 'Sign up with your Bangladesh mobile number or email.'
-                : i18n.locale() === 'bn'
-                  ? 'ওয়ান-টাইম কোড পেতে আপনার মোবাইল নাম্বার লিখুন।'
-                  : 'Enter your Bangladesh mobile number to receive a one-time code.'
-            }}
+            {{ (isRegister() ? text.signUpIntro : text.signInIntro) | t }}
           </p>
           <form class="mt-5 space-y-4" (submit)="$event.preventDefault(); sendCode()">
             @if (isRegister()) {
               <label class="block">
-                <span class="label">{{ i18n.locale() === 'bn' ? 'পূর্ণ নাম' : 'Full Name' }}</span>
+                <span class="label">{{ text.fullName | t }}</span>
                 <input
                   class="input"
                   autocomplete="name"
-                  [placeholder]="i18n.locale() === 'bn' ? 'আপনার নাম' : 'Full Name'"
                   maxlength="80"
                   [value]="fullName()"
                   (input)="fullName.set($any($event.target).value)"
@@ -93,9 +77,7 @@ import { SocialButtonsComponent } from './social-buttons';
               </label>
             }
             <label class="block">
-              <span class="label">{{
-                i18n.locale() === 'bn' ? 'মোবাইল নাম্বার' : 'Mobile number'
-              }}</span>
+              <span class="label">{{ 'contact.phone' | t }}</span>
               <div class="flex">
                 <span
                   class="inline-flex items-center rounded-l-xl border border-r-0 border-line bg-brand-50 px-3.5 text-sm font-semibold text-plum"
@@ -115,37 +97,27 @@ import { SocialButtonsComponent } from './social-buttons';
             </label>
             <button class="btn-primary h-12 w-full" [disabled]="busy()">
               {{
-                busy()
-                  ? i18n.locale() === 'bn'
-                    ? 'পাঠানো হচ্ছে…'
-                    : 'Sending…'
-                  : isRegister()
-                    ? i18n.locale() === 'bn'
-                      ? 'অ্যাকাউন্ট তৈরি করুন'
-                      : 'Create Account'
-                    : i18n.locale() === 'bn'
-                      ? 'কোড পাঠান'
-                      : 'Send code'
+                (busy() ? text.sending : isRegister() ? text.createAccount : text.sendCode) | t
               }}
             </button>
           </form>
         } @else {
           <form class="mt-5 space-y-4" (submit)="$event.preventDefault(); verify()">
             <p class="text-sm text-plum">
-              Code sent to <b>{{ phone() }}</b>
+              {{ text.codeSentTo | t }} <b>{{ phone() }}</b>
               <button
                 type="button"
                 class="ml-2 font-semibold text-brand-500 underline underline-offset-4"
                 (click)="step.set('phone')"
               >
-                Change
+                {{ text.change | t }}
               </button>
             </p>
             @if (debugCode()) {
-              <p class="text-xs text-muted">Dev code: {{ debugCode() }}</p>
+              <p class="text-xs text-muted">{{ 'otp.devCode' | t: { code: debugCode()! } }}</p>
             }
             <label class="block">
-              <span class="label">Verification code</span>
+              <span class="label">{{ 'otp.code' | t }}</span>
               <input
                 class="input text-center font-mono text-lg tracking-[0.5em]"
                 inputmode="numeric"
@@ -156,7 +128,7 @@ import { SocialButtonsComponent } from './social-buttons';
               />
             </label>
             <label class="block">
-              <span class="label">Your name (for new accounts)</span>
+              <span class="label">{{ text.nameIfNew | t }}</span>
               <input
                 class="input"
                 autocomplete="name"
@@ -166,7 +138,7 @@ import { SocialButtonsComponent } from './social-buttons';
               />
             </label>
             <button class="btn-primary h-12 w-full" [disabled]="busy()">
-              {{ busy() ? 'Verifying…' : 'Continue' }}
+              {{ (busy() ? text.verifying : text.continue) | t }}
             </button>
             <button
               type="button"
@@ -174,32 +146,27 @@ import { SocialButtonsComponent } from './social-buttons';
               [disabled]="busy()"
               (click)="sendCode()"
             >
-              Resend code
+              {{ 'otp.resend' | t }}
             </button>
           </form>
         }
         <button
           type="button"
-          class="mt-5 w-full text-center text-xs font-semibold text-brand-500 underline underline-offset-4"
+          class="mt-3 min-h-11 w-full text-center text-xs font-semibold text-brand-500 underline underline-offset-4"
           (click)="usePassword.set(!usePassword())"
         >
           {{
-            usePassword()
-              ? i18n.locale() === 'bn'
-                ? 'ফোন ওটিপি ব্যবহার করুন'
-                : 'Use Phone OTP Instead'
+            (usePassword()
+              ? text.useCode
               : isRegister()
-                ? i18n.locale() === 'bn'
-                  ? 'ইমেইল / পাসওয়ার্ড দিয়ে সাইন আপ করুন'
-                  : 'Or Use Email / Password for Sign Up'
-                : i18n.locale() === 'bn'
-                  ? 'ইমেইল / পাসওয়ার্ড দিয়ে লগইন করুন'
-                  : 'Or Use Email / Password to Login'
+                ? text.usePasswordToSignUp
+                : text.usePasswordToSignIn
+            ) | t
           }}
         </button>
         <sc-social-buttons (signedIn)="finish()" />
         <p class="mt-6 text-center text-xs leading-relaxed text-muted">
-          By continuing you agree to our terms and privacy policy. Your number is never shared.
+          {{ text.terms | t }}
         </p>
       </div>
     </div>
@@ -210,8 +177,7 @@ export class LoginPage {
   private readonly cart = inject(CartStore);
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
-  private readonly brand = inject(SettingsStore).brand;
-  protected readonly i18n = inject(I18nStore);
+  protected readonly text = AUTH_TEXT;
 
   readonly returnUrl = input<string | undefined>();
   readonly mode = input<'login' | 'register'>('login');
@@ -226,14 +192,14 @@ export class LoginPage {
   protected readonly busy = signal(false);
 
   constructor() {
-    inject(Seo).set('Log in');
+    inject(Seo).set(AUTH_TEXT.pageTitle);
     if (this.auth.isLoggedIn()) void this.router.navigateByUrl('/account');
   }
 
   protected async sendCode(): Promise<void> {
     const phone = normalizePhone(this.phone());
     if (!phone) {
-      this.toasts.error('Enter a valid Bangladeshi mobile number (01XXXXXXXXX).');
+      this.toasts.error(WRONG_PHONE);
       return;
     }
     await this.run(async () => {
@@ -245,9 +211,9 @@ export class LoginPage {
 
   protected async verify(): Promise<void> {
     const phone = normalizePhone(this.phone());
-    const code = this.code().trim();
+    const code = normalizeCode(this.code());
     if (!phone || !/^\d{4,8}$/.test(code)) {
-      this.toasts.error('Enter the code we sent by SMS.');
+      this.toasts.error(AUTH_TEXT.needsCode);
       return;
     }
     await this.run(async () => {
@@ -259,7 +225,7 @@ export class LoginPage {
   /** Shared by every sign-in method once the AuthStore holds the tokens. */
   protected async finish(): Promise<void> {
     await this.cart.mergeIntoAccount();
-    this.toasts.success(`Welcome to ${this.brand().name_en}!`);
+    this.toasts.success(AUTH_TEXT.welcome);
     await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
   }
 

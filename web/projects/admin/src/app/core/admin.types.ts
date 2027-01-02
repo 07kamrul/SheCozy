@@ -207,7 +207,9 @@ export interface AdminProduct {
   name_en: string;
   name_bn: string | null;
   short_description: string | null;
+  short_description_bn: string | null;
   description_html: string | null;
+  description_html_bn: string | null;
   brand_id: number | null;
   primary_category_id: number;
   category_ids: number[];
@@ -229,7 +231,9 @@ export interface ProductInput {
   name_bn: string | null;
   slug: string | null;
   short_description: string | null;
+  short_description_bn: string | null;
   description_html: string | null;
+  description_html_bn: string | null;
   brand_id: number | null;
   primary_category_id: number;
   category_ids: number[];

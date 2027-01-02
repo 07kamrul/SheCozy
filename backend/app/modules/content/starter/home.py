@@ -27,7 +27,7 @@ MOMENTS: list[dict[str, str]] = [
 # (type, English title, Bangla title, config). "sold" keeps products nobody has received out of Trending.
 WEB_HOME: tuple[tuple[str, str, str, dict[str, Any]], ...] = (
     ("product_carousel", "New Arrivals", "নতুন এসেছে", {"sort": "newest", "limit": CAROUSEL_LIMIT}),
-    ("category_tiles", "Shop by Moment", "মুহূর্ত অনুযায়ী কিনুন", {"tiles": MOMENTS}),
+    ("category_tiles", "Shop by Moment", "উপলক্ষ অনুযায়ী কিনুন", {"tiles": MOMENTS}),
     (
         "product_carousel",
         "Trending",
@@ -35,8 +35,8 @@ WEB_HOME: tuple[tuple[str, str, str, dict[str, Any]], ...] = (
         {"sort": "best_selling", "sold": True, "limit": CAROUSEL_LIMIT},
     ),
     ("category_tiles", "Shop by Style", "স্টাইল অনুযায়ী কিনুন", {}),
-    ("product_carousel", "Featured", "বাছাই করা", {"tag": "featured", "limit": CAROUSEL_LIMIT}),
-    ("more_to_love", "More to Love", "আরও দেখুন", {"sort": "newest", "limit": CAROUSEL_LIMIT}),
+    ("product_carousel", "Featured", "বাছাই করা পণ্য", {"tag": "featured", "limit": CAROUSEL_LIMIT}),
+    ("more_to_love", "More to Love", "আরও পছন্দের পণ্য", {"sort": "newest", "limit": CAROUSEL_LIMIT}),
 )
 
 

@@ -120,8 +120,12 @@ export class ProductPage {
     source: this.slug,
     computation: () => 'description',
   });
+  /** An alt text that only repeats the English name gives way to the name in the active language. */
   protected readonly photos = computed(() => {
-    const photos = photosFor(this.p()?.images ?? [], this.selection());
+    const p = this.p();
+    const photos = photosFor(p?.images ?? [], this.selection()).map((photo) =>
+      photo.alt === p?.name_en ? { ...photo, alt: null } : photo,
+    );
     return photos.length ? photos : [NO_PHOTO];
   });
   protected readonly isSaved = computed(() => this.wishlist.ids().has(this.p()?.id ?? 0));
@@ -158,12 +162,13 @@ export class ProductPage {
         'breadcrumb',
         p ? breadcrumbJsonLd(structured.origin, productBreadcrumbs(p)) : null,
       );
-      this.pageContext.product.set(p ? { name: p.name_en, path: `/product/${p.slug}` } : null);
+      const name = this.name();
+      this.pageContext.product.set(p ? { name, path: `/product/${p.slug}` } : null);
       if (!p) return;
       const photo = p.images[0]?.url;
       seo.set(productSeoTitle(p), productSeoDescription(p), photo, {
         type: 'product',
-        imageAlt: p.name_en,
+        imageAlt: name,
         productMeta: {
           price: Number(p.price_min).toFixed(2),
           currency: 'BDT',

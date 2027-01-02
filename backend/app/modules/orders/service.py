@@ -14,6 +14,7 @@ from app.modules.catalog.caching import invalidate_catalog_cache
 from app.modules.catalog.models import Product
 from app.modules.inventory import service as inventory
 from app.modules.notifications.service import notify_order_event
+from app.modules.orders.bangla import address_in_bangla, items_for_customer
 from app.modules.orders.models import Order, OrderStatusHistory, Shipment
 from app.modules.orders.schemas import AdminOrderRow, AdminOrderUpdate, OrderSummary, TrackOut
 from app.modules.orders.state import CUSTOMER_CANCELLABLE, NOTIFY_ON, RESERVED_STATES, can_transition
@@ -133,18 +134,25 @@ async def track(db: AsyncSession, code: str, phone_raw: str) -> TrackOut:
     order = await get_by_code(db, code)
     if order.phone != normalize_phone(phone_raw):
         raise NotFound("No order matches this code and phone number")
+    address_bn = await address_in_bangla(db, order)
     return TrackOut(
         code=order.code,
         status=order.status,
         payment_status=order.payment_status,
         created_at=order.created_at,
         grand_total=order.grand_total,
-        items=order.items,
+        items=await items_for_customer(db, order),
         history=order.history,
         shipments=order.shipments,
-        address_hint=f"{order.address_text.split(',')[-2].strip() if ',' in order.address_text else ''} · "
-        f"{mask_phone(order.phone)}",
+        address_hint=_address_hint(order.address_text, order.phone),
+        address_hint_bn=_address_hint(address_bn, order.phone) if address_bn else None,
     )
+
+
+def _address_hint(address: str, phone: str) -> str:
+    """The district and the end of the phone number: enough to know the order by, not to find anybody."""
+    district = address.split(",")[-2].strip() if "," in address else ""
+    return f"{district} · {mask_phone(phone)}"
 
 
 async def list_for_user(db: AsyncSession, user_id: int, page: PageParams) -> tuple[list[OrderSummary], int]:

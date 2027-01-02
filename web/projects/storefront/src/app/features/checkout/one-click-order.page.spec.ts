@@ -8,9 +8,11 @@ import { ApiFailure } from '../../core/api';
 import { ProductDetail, Quote } from '../../core/api.types';
 import { AuthStore } from '../../core/auth.store';
 import { CartStore } from '../../core/cart.store';
+import { I18nStore } from '../../core/i18n.store';
 import { CatalogService, LocationService, OrderService } from '../../core/services';
 import { Toasts } from '../../core/toasts';
 import { ImageSearchStore } from '../../shared/image-search/image-search.store';
+import { wordsOf } from '../../testing/words-of';
 import { AutofillBoxComponent } from './autofill-box';
 import { OneClickOrderPage } from './one-click-order.page';
 import { ProductFinderComponent } from './product-finder';
@@ -18,7 +20,7 @@ import { ProductFinderComponent } from './product-finder';
 const BRA = {
   slug: 'bra',
   name_en: 'Lace Bra',
-  name_bn: null,
+  name_bn: 'লেইস ব্রা',
   images: [],
   variants: [{ id: 5, label: '34B', price: '650.00', available: 3 }],
 } as unknown as ProductDetail;
@@ -276,6 +278,22 @@ describe('OneClickOrderPage', () => {
       await confirm();
       expect(orders.place).toHaveBeenCalledOnce();
     });
+  });
+
+  it('follows the shopper into another language, with what is already on the list', async () => {
+    await open();
+    await addProduct();
+    TestBed.inject(I18nStore).set('bn');
+    await fixture.whenStable();
+    expect(wordsOf(root().querySelector('section li a'))).toBe('লেইস ব্রা');
+
+    await confirm();
+    expect(lastToast()).toBe('আপনার নাম, মোবাইল নম্বর, ঠিকানা ও ডেলিভারি এলাকা দিন।');
+    const note = root().querySelector<HTMLInputElement>('input[maxlength="500"]')!;
+    expect(note.placeholder).toBe('যেমন: ডেলিভারির আগে ফোন করবেন');
+    expect(root().querySelector('[role=radiogroup]')!.getAttribute('aria-label')).toBe(
+      'শিপিং পদ্ধতি বেছে নিন',
+    );
   });
 
   describe('placing the order', () => {

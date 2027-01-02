@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { FacetValue, Facets } from '../../core/api.types';
+import { I18nStore } from '../../core/i18n.store';
 import { FilterSelection, FiltersPanelComponent } from './filters-panel';
 
 const EMPTY: FilterSelection = {
@@ -100,6 +101,15 @@ describe('FiltersPanelComponent', () => {
       .querySelector('form')!
       .dispatchEvent(new Event('submit', { cancelable: true }));
     expect(changes).toEqual([{ ...EMPTY, price_min: 300, price_max: 900 }]);
+  });
+
+  it('names the values, counts and prices in Bangla', () => {
+    TestBed.inject(I18nStore).set('bn');
+    const rose: FacetValue = { ...value('Rose', 12), label_bn: 'গোলাপি' };
+    create({ ...FACETS, attributes: { color: [rose] } });
+    expect(group('রং').textContent).toMatch(/গোলাপি\s*১২/);
+    expect(group('ব্র্যান্ড').textContent).toMatch(/Lune\s*৪/);
+    expect(group('দাম').textContent).toContain('৳২২০ থেকে ৳১,৭৯০');
   });
 
   it('offers to clear the filters only while there are some', () => {

@@ -15,8 +15,8 @@ from typing import Any
 from app.modules.catalog.product_import.cells import LOST_LETTERS, READERS, Mistake, match_key
 
 COLUMNS = (
-    "name", "name_bn", "category", "brand", "description", "size", "colour", "price", "old_price", "stock",
-    "cost_price", "sku", "photos",
+    "name", "name_bn", "category", "brand", "description", "description_bn", "size", "colour", "price",
+    "old_price", "stock", "cost_price", "sku", "photos",
 )
 REQUIRED = ("name", "category", "price", "stock")
 OTHER_TITLES = {
@@ -64,6 +64,7 @@ class SheetProduct:
     category: str
     brand: str
     description: str
+    description_bn: str
     photos: tuple[SheetPhoto, ...]
     variants: tuple[SheetVariant, ...]
 
@@ -86,6 +87,7 @@ class _Row:
     category: str
     brand: str
     description: str
+    description_bn: str
     size: tuple[str, ...] | None
     colour: tuple[str, ...] | None
     price: Decimal | None
@@ -200,6 +202,7 @@ def _product(rows: Sequence[_Row]) -> tuple[SheetProduct | None, list[Problem]]:
         category=category,
         brand=_first(rows, "brand"),
         description=_first(rows, "description"),
+        description_bn=_first(rows, "description_bn"),
         photos=_photos(rows),
         variants=tuple(variants),
     )

@@ -89,7 +89,12 @@ async def test_get_one_or_404(client: AsyncClient, db: AsyncSession, admin: dict
         missing = await client.request(method, f"{API}/brands/999", json=body, headers=admin)
         assert (missing.status_code, missing.json()["error"]) == (
             404,
-            {"code": "NOT_FOUND", "message": "admin-brands not found", "details": {}},
+            {
+                "code": "NOT_FOUND",
+                "message": "admin-brands not found",
+                "message_bn": None,
+                "details": {},
+            },
         )
 
 

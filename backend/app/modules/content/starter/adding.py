@@ -4,7 +4,7 @@ from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,7 +13,7 @@ from app.modules.content.models import BlogCategory, BlogPost, Faq, ImportedItem
 from app.modules.content.starter.faqs import FAQS
 from app.modules.content.starter.pages import PAGES
 from app.modules.content.starter.posts import LOCALE, POSTS
-from app.modules.content.starter.shapes import StarterFaq, StarterPage
+from app.modules.content.starter.shapes import StarterFaq, StarterPage, StarterPost
 
 
 async def not_added_before(db: AsyncSession, kind: str, keys: Iterable[str]) -> frozenset[str]:
@@ -76,6 +76,32 @@ async def add_faqs(db: AsyncSession, rewrite: Sequence[Faq] = ()) -> Sequence[st
     return [values["question_en"] for values in added]
 
 
+def _bangla_of(post: StarterPost) -> dict[str, str | None]:
+    return {
+        "title_bn": post.title_bn,
+        "excerpt_bn": post.excerpt_bn,
+        "content_html_bn": sanitize_html(post.content_html_bn.strip()),
+    }
+
+
+async def add_bangla_to_posts(db: AsyncSession) -> None:
+    """Starter posts of older shops are in English only. Those that staff rewrote or translated stay so.
+
+    Each post gets its Bangla once ever, so clearing it in admin is final.
+    """
+    new = await not_added_before(db, "starter_post_bn", (p.slug for p in POSTS))
+    bangla = (BlogPost.title_bn, BlogPost.excerpt_bn, BlogPost.content_html_bn)
+    for post in (p for p in POSTS if p.slug in new):
+        untouched = (
+            BlogPost.slug == post.slug,
+            BlogPost.title == post.title,
+            BlogPost.excerpt == post.excerpt,
+            BlogPost.content_html == sanitize_html(post.content_html.strip()),
+            *(column.is_(None) for column in bangla),
+        )
+        await db.execute(update(BlogPost).where(*untouched).values(**_bangla_of(post)))
+
+
 async def add_posts(db: AsyncSession) -> Sequence[str]:
     new = await not_added_before(db, "starter_post", (p.slug for p in POSTS))
     taken = set((await db.execute(select(BlogPost.slug))).scalars())
@@ -87,6 +113,7 @@ async def add_posts(db: AsyncSession) -> Sequence[str]:
             title=p.title,
             excerpt=p.excerpt,
             content_html=sanitize_html(p.content_html.strip()) or "",
+            **_bangla_of(p),
             category_id=topics.get(p.category_slug),
             locale=LOCALE,
             status="published",

@@ -117,11 +117,15 @@ async def evaluate_coupon(
         raise AppError("This coupon code is not valid", code="COUPON_INVALID")
     _check_window(coupon)
     subtotal = sum((line.line_total for line in lines), ZERO)
-    if subtotal < coupon.min_order_amount:
+    missing = coupon.min_order_amount - subtotal
+    if missing > 0:
         raise AppError(
-            f"Add items worth Tk {coupon.min_order_amount - subtotal:,.0f} more to use this coupon",
+            f"Add items worth Tk {missing:,.0f} more to use this coupon",
             code="MIN_ORDER_NOT_MET",
-            details={"min_order_amount": str(coupon.min_order_amount)},
+            details={
+                "min_order_amount": str(coupon.min_order_amount),
+                "missing_amount": str(missing.quantize(CENT)),
+            },
         )
     amounts = _eligible_amounts(coupon, lines)
     eligible = sum(amounts, ZERO)

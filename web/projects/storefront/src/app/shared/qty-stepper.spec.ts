@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { I18nStore } from '../core/i18n.store';
 import { MAX_QTY, QtyStepperComponent } from './qty-stepper';
 
 describe('QtyStepperComponent', () => {
@@ -44,6 +45,12 @@ describe('QtyStepperComponent', () => {
     buttons(fixture)[0].click();
 
     expect(asked).toEqual([3]);
+  });
+
+  it('counts in the digits of the language', () => {
+    TestBed.inject(I18nStore).set('bn');
+    const count = (create(3, 5).nativeElement as HTMLElement).querySelector('[aria-live]');
+    expect(count?.textContent).toBe('৩');
   });
 
   it('offers no smaller quantity when nothing is left', () => {

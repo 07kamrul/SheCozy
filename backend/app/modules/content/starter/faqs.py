@@ -16,7 +16,7 @@ FAQS = (
         "one thing? Buy now takes you straight to checkout, where you tell us who it's for and where to "
         "bring it. You don't need an account.</p>",
         question_bn="অর্ডার করব কীভাবে?",
-        answer_bn="<p>পণ্যের পাতায় সাইজ ও রং বেছে কার্টে রাখুন। শুধু একটি পণ্য চাইলে এখনই কিনুন চাপুন, সরাসরি "
+        answer_bn="<p>পণ্যের পাতায় সাইজ ও রং বেছে ব্যাগে রাখুন। শুধু একটি পণ্য চাইলে এখনই কিনুন চাপুন, সরাসরি "
         "চেকআউটে চলে যাবেন। সেখানে কার নামে, কোন ঠিকানায় যাবে তা লিখুন। অ্যাকাউন্ট লাগবে না।</p>",
     ),
     StarterFaq(

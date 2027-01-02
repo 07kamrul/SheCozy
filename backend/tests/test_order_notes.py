@@ -3,10 +3,14 @@
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import select
 
 from app.core.config import get_settings
+from app.core.db import SessionFactory
 from app.modules.orders import risk
+from app.modules.orders.models import Order, Payment
 from app.modules.payments import service as payments
+from app.modules.payments.providers import VerifyResult
 from tests.factories import headers_for, make_catalog, make_customer, make_locations, make_staff
 from tests.factories_extra import make_order
 
@@ -40,6 +44,12 @@ def order(db, shop):
 
 def _notes(order: dict) -> Notes:
     return [(event["to_status"], event["note"]) for event in order["history"]]
+
+
+async def _bangla_notes(client, shop, code: str) -> list[str | None]:
+    """The same notes for a customer who reads Bangla. None where the words were typed by somebody."""
+    mine = await client.get(f"/api/v1/me/orders/{code}", headers=shop["as_customer"])
+    return [event["note_bn"] for event in mine.json()["data"]["history"]]
 
 
 async def _seen_by_customer(client, shop, code: str) -> Notes:
@@ -88,6 +98,7 @@ async def test_customer_reads_a_reason_only_when_staff_say_so(client, shop, orde
     event = answer.json()["data"]["history"][-1]
     assert (event["note"], event["is_note_public"]) == ("Out of stock", bool(is_public))
     assert await _seen_by_customer(client, shop, code) == [("cancelled", shown)]
+    assert await _bangla_notes(client, shop, code) == [None]
 
 
 async def test_notes_on_many_orders_at_once_stay_with_staff(client, shop, order):
@@ -118,6 +129,7 @@ async def test_customer_reads_their_own_reason_again(client, shop, order):
                       headers=shop["as_customer"])
 
     assert await _seen_by_customer(client, shop, code) == [("cancelled", "Wrong size")]
+    assert await _bangla_notes(client, shop, code) == [None]
 
 
 async def test_customer_learns_why_an_unpaid_order_was_cancelled(client, shop, order, monkeypatch):
@@ -127,6 +139,7 @@ async def test_customer_learns_why_an_unpaid_order_was_cancelled(client, shop, o
     await payments.expire_unpaid()
 
     assert await _seen_by_customer(client, shop, code) == [("cancelled", "Payment not completed in time")]
+    assert await _bangla_notes(client, shop, code) == ["সময়মতো পেমেন্ট করা হয়নি"]
 
 
 async def test_customer_reads_that_the_order_changed_to_cash(client, shop, order):
@@ -136,6 +149,7 @@ async def test_customer_reads_that_the_order_changed_to_cash(client, shop, order
 
     assert changed.status_code == 200, changed.text
     assert await _seen_by_customer(client, shop, code) == [("pending", "Changed to cash on delivery")]
+    assert await _bangla_notes(client, shop, code) == ["ক্যাশ অন ডেলিভারি করা হয়েছে"]
 
 
 async def test_customer_reads_what_happened_to_a_return(client, shop, order):
@@ -154,3 +168,28 @@ async def test_customer_reads_what_happened_to_a_return(client, shop, order):
         ("returned", f"Return {request} received"),
         ("delivered", f"Return {request} rejected"),
     ]
+    assert await _bangla_notes(client, shop, code) == [
+        f"রিটার্ন {request}-এর পণ্য আমরা হাতে পেয়েছি",
+        f"রিটার্ন {request} গ্রহণ করা হয়নি",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("method", "words"),
+    [("bkash", "বিকাশে পেমেন্ট করা হয়েছে"), ("sslcommerz", "অনলাইনে পেমেন্ট করা হয়েছে")],
+)
+async def test_customer_reads_how_the_order_was_paid(client, db, shop, method, words):
+    placed = await make_order(db, locations=shop["locations"], variant=shop["variant"], phone=PHONE,
+                              user_id=shop["customer"].id, status="pending", payment_method=method,
+                              payment_status="pending")
+    db.add(Payment(order_id=placed.id, method=method, amount=placed.grand_total, provider_ref="ref-1"))
+    await db.commit()
+    paid = VerifyResult(success=True, txn_id="TXN-1", amount=placed.grand_total)
+
+    async with SessionFactory() as session:
+        payment = (await session.execute(select(Payment))).scalar_one()
+        await payments._mark_success(session, payment, await session.get_one(Order, placed.id), paid)
+        await session.commit()
+
+    assert await _seen_by_customer(client, shop, placed.code) == [("confirmed", f"Paid via {method}")]
+    assert await _bangla_notes(client, shop, placed.code) == [words]

@@ -7,6 +7,7 @@ from app.modules.locations.models import ShippingZone
 from app.modules.notifications.service import notify_order_event
 from app.modules.orders import checkout, risk
 from app.modules.orders.models import Order, OrderStatusHistory
+from app.modules.orders.notes import CHANGED_TO_CASH
 from app.modules.users.models import User
 
 
@@ -28,7 +29,7 @@ async def switch_to_cod(db: AsyncSession, order: Order, user: User | None, otp_t
         OrderStatusHistory(
             from_status=order.status,
             to_status=order.status,
-            note="Changed to cash on delivery",
+            note=CHANGED_TO_CASH,
             is_note_public=True,
             actor_type="customer",
         )

@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/api';
 import { telLink } from '../../core/brand';
-import { I18nStore } from '../../core/i18n.store';
+import { I18nStore, messageOf } from '../../core/i18n.store';
 import { MessageKey } from '../../core/i18n/en';
 import { Seo } from '../../core/seo';
 import { ContentService } from '../../core/services';
@@ -175,15 +175,16 @@ export class ContactPage {
         : []),
     ];
   });
-  protected readonly address = computed(
-    () => this.brand().address || this.rawText('address', 'store_address'),
-  );
+  protected readonly address = computed(() => {
+    const { address, address_bn } = this.brand();
+    return this.i18n.pick(address || this.rawText('address', 'store_address'), address_bn);
+  });
 
   constructor() {
-    inject(Seo).set(
-      'Contact us',
-      'Questions about an order, sizing or delivery? Message the {store} team.',
-    );
+    inject(Seo).set(messageOf('contact.title'), {
+      en: 'Questions about an order, sizing or delivery? Message the {store} team.',
+      bn: 'অর্ডার, সাইজ বা ডেলিভারি নিয়ে প্রশ্ন আছে? {store} টিমকে মেসেজ দিন।',
+    });
   }
 
   protected set(key: keyof ContactForm, value: string): void {

@@ -121,6 +121,7 @@ READERS: dict[str, Callable[[str], Any]] = {
     "category": partial(_text, label="category", limit=MAX_GROUP_NAME),
     "brand": partial(_text, label="brand", limit=MAX_GROUP_NAME),
     "description": partial(_text, label="description", limit=MAX_DESCRIPTION),
+    "description_bn": partial(_text, label="description", limit=MAX_DESCRIPTION),
     "size": partial(_choices, label="size"),
     "colour": partial(_choices, label="colour"),
     "price": _price,

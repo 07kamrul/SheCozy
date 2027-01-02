@@ -11,8 +11,8 @@ import { TPipe } from '../../core/t.pipe';
   template: `
     <div class="space-y-3 rounded-md border border-brand-500 bg-white p-4">
       <p class="text-sm font-bold">{{ 'otp.title' | t }}</p>
-      @if (debugCode()) {
-        <p class="text-xs text-muted">Dev code: {{ debugCode() }}</p>
+      @if (debugCode(); as code) {
+        <p class="text-xs text-muted">{{ 'otp.devCode' | t: { code } }}</p>
       }
       <div class="flex gap-2">
         <input

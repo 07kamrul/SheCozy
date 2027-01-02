@@ -15,18 +15,22 @@ import { firstValueFrom } from 'rxjs';
 
 import { ApiFailure, errorMessage } from '../../core/api';
 import { AuthStore } from '../../core/auth.store';
+import { I18nStore } from '../../core/i18n.store';
 import { SettingsStore } from '../../core/settings.store';
+import { TPipe } from '../../core/t.pipe';
 import { Toasts } from '../../core/toasts';
+import { AUTH_TEXT } from './auth.text';
 import { facebookLogin, loadFacebook, renderGoogleButton } from './social-sdk';
 
 /** Google / Facebook sign-in. Renders nothing when neither provider is configured or the API says it is disabled. */
 @Component({
   selector: 'sc-social-buttons',
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
       <div class="mt-6">
-        <p class="mb-3 text-center text-xs uppercase text-muted">or continue with</p>
+        <p class="mb-3 text-center text-xs uppercase text-muted">{{ text.orWith | t }}</p>
         <div class="space-y-3">
           @if (googleId()) {
             <div #google class="flex min-h-10 justify-center"></div>
@@ -38,7 +42,7 @@ import { facebookLogin, loadFacebook, renderGoogleButton } from './social-sdk';
               [disabled]="busy()"
               (click)="facebook()"
             >
-              Continue with Facebook
+              {{ text.withFacebook | t }}
             </button>
           }
         </div>
@@ -49,6 +53,8 @@ import { facebookLogin, loadFacebook, renderGoogleButton } from './social-sdk';
 export class SocialButtonsComponent {
   private readonly auth = inject(AuthStore);
   private readonly toasts = inject(Toasts);
+  private readonly i18n = inject(I18nStore);
+  protected readonly text = AUTH_TEXT;
   private readonly settings = inject(SettingsStore).settings;
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -68,8 +74,9 @@ export class SocialButtonsComponent {
     effect(() => {
       const host = this.googleHost()?.nativeElement;
       const id = this.googleId();
+      const locale = this.i18n.locale();
       if (!host || !id) return;
-      renderGoogleButton(host, id, (token) => void this.submit('google', token)).catch(() =>
+      renderGoogleButton(host, id, locale, (token) => void this.submit('google', token)).catch(() =>
         this.disabled.set(true),
       );
     });
@@ -85,7 +92,7 @@ export class SocialButtonsComponent {
       const token = await facebookLogin();
       if (token) await this.submit('facebook', token);
     } catch {
-      this.toasts.error('Facebook sign-in is unavailable right now.');
+      this.toasts.error(AUTH_TEXT.facebookDown);
     } finally {
       this.busy.set(false);
     }

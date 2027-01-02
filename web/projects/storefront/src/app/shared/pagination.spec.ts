@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { I18nStore } from '../core/i18n.store';
 import { PaginationComponent } from './pagination';
 
 describe('PaginationComponent', () => {
@@ -23,6 +24,14 @@ describe('PaginationComponent', () => {
     const labels = [...host.querySelectorAll('nav > *')].map((el) => el.textContent?.trim());
     expect(labels).toEqual(['Previous', '1', '…', '4', '5', '6', '7', '8', '…', '20', 'Next']);
     expect(host.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('6');
+  });
+
+  it('numbers the pages in Bangla', () => {
+    TestBed.inject(I18nStore).set('bn');
+    const { host } = create(1, 30);
+    const labels = [...host.querySelectorAll('nav > *')].map((el) => el.textContent?.trim());
+    expect(labels).toEqual(['আগের', '১', '২', '৩', 'পরের']);
+    expect(host.querySelector('[aria-current="page"]')?.getAttribute('aria-label')).toBe('পৃষ্ঠা ১');
   });
 
   it('asks for another page, but not before the first or after the last', () => {

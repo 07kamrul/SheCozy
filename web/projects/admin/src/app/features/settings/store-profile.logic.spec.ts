@@ -15,7 +15,7 @@ describe('store profile form', () => {
   it('starts without contacts instead of suggesting made-up ones', () => {
     const { store } = storeSetupFromSettings([]);
 
-    expect([store.phone, store.email, store.address]).toEqual(['', '', '']);
+    expect([store.phone, store.email, store.address, store.address_bn]).toEqual(['', '', '', '']);
   });
 
   it('clears the made-up phone number that older versions saved', () => {

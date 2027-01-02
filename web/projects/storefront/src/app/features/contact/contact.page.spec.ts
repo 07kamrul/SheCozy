@@ -9,7 +9,12 @@ import { ContactPage } from './contact.page';
 
 const SAVED = {
   whatsapp_number: '01811-111111',
-  store: { phone: '+8801811111111', email: 'care@shop.test', address: 'Dhaka' },
+  store: {
+    phone: '+8801811111111',
+    email: 'care@shop.test',
+    address: 'Dhaka',
+    address_bn: 'ঢাকা',
+  },
 };
 
 describe('ContactPage', () => {
@@ -67,5 +72,7 @@ describe('ContactPage', () => {
       (page.nativeElement as HTMLElement).querySelector('.field-error')?.textContent,
     ).toContain('নাম');
     expect(contact).not.toHaveBeenCalled();
+    expect(text(page)).toContain('ঢাকা');
+    expect(text(page)).not.toContain('Dhaka');
   });
 });

@@ -8,19 +8,20 @@ describe('validateQuestion', () => {
   });
 
   it('rejects questions shorter than five characters', () => {
-    expect(validateQuestion({ question: ' Hi ', name: '' }, false)).toBe(
-      'Please write at least 5 characters.',
-    );
+    expect(validateQuestion({ question: ' Hi ', name: '' }, false)).toEqual({
+      en: 'Please write at least 5 characters.',
+      bn: 'অন্তত ৫টি অক্ষর লিখুন।',
+    });
   });
 
   it('rejects questions longer than 1000 characters', () => {
-    expect(validateQuestion({ question: 'a'.repeat(1001), name: '' }, false)).toBe(
+    expect(validateQuestion({ question: 'a'.repeat(1001), name: '' }, false)?.en).toBe(
       'Please keep your question under 1000 characters.',
     );
   });
 
   it('requires a name from guests', () => {
-    expect(validateQuestion({ question: 'Is this padded?', name: ' A ' }, true)).toBe(
+    expect(validateQuestion({ question: 'Is this padded?', name: ' A ' }, true)?.en).toBe(
       'Please enter your name (at least 2 characters).',
     );
   });

@@ -4,6 +4,7 @@ Used by app.seed for a new shop and by scripts.refresh_store for one that was lo
 """
 
 from app.modules.content.starter.adding import (
+    add_bangla_to_posts,
     add_faqs,
     add_pages,
     add_posts,
@@ -21,6 +22,7 @@ __all__ = [
     "POSTS",
     "WEB",
     "WEB_HOME",
+    "add_bangla_to_posts",
     "add_faqs",
     "add_pages",
     "add_posts",

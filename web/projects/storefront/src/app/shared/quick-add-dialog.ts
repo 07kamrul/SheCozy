@@ -133,8 +133,7 @@ import { unitKey } from './unit';
                 />
                 @if (variant(); as chosen) {
                   <span class="text-xs text-muted"
-                    >({{ chosen.available }}
-                    {{ i18n.locale() === 'bn' ? 'স্টকে আছে' : 'available' }})</span
+                    >({{ 'product.available' | t: { count: chosen.available } }})</span
                   >
                 }
               </div>

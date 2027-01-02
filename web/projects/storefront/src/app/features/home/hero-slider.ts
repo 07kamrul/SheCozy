@@ -28,7 +28,7 @@ const ARROW =
   template: `
     <section
       class="relative"
-      aria-roledescription="carousel"
+      [attr.aria-roledescription]="'slider.carousel' | t"
       [attr.aria-label]="'slider.label' | t"
       (mouseenter)="isHeld.set(true)"
       (mouseleave)="isHeld.set(false)"
@@ -44,7 +44,7 @@ const ARROW =
           <div
             class="w-full shrink-0 snap-center"
             role="group"
-            aria-roledescription="slide"
+            [attr.aria-roledescription]="'slider.slide' | t"
             [attr.aria-label]="'slider.position' | t: { n: i + 1, count: banners().length }"
           >
             <sc-banner-link [url]="banner.link_url">

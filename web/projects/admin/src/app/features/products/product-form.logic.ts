@@ -5,7 +5,9 @@ export interface ProductForm {
   name_bn: string;
   slug: string;
   short_description: string;
+  short_description_bn: string;
   description_html: string;
+  description_html_bn: string;
   brand_id: string;
   primary_category_id: string;
   category_ids: readonly number[];
@@ -24,7 +26,9 @@ export const EMPTY_PRODUCT_FORM: ProductForm = {
   name_bn: '',
   slug: '',
   short_description: '',
+  short_description_bn: '',
   description_html: '',
+  description_html_bn: '',
   brand_id: '',
   primary_category_id: '',
   category_ids: [],
@@ -44,7 +48,9 @@ export function productToForm(p: AdminProduct): ProductForm {
     name_bn: p.name_bn ?? '',
     slug: p.slug,
     short_description: p.short_description ?? '',
+    short_description_bn: p.short_description_bn ?? '',
     description_html: p.description_html ?? '',
+    description_html_bn: p.description_html_bn ?? '',
     brand_id: p.brand_id ? String(p.brand_id) : '',
     primary_category_id: String(p.primary_category_id),
     category_ids: p.category_ids.filter((id) => id !== p.primary_category_id),
@@ -89,7 +95,9 @@ export function formToInput(f: ProductForm): ProductInput {
     name_bn: optional(f.name_bn),
     slug: optional(f.slug),
     short_description: optional(f.short_description),
+    short_description_bn: optional(f.short_description_bn),
     description_html: optional(f.description_html),
+    description_html_bn: optional(f.description_html_bn),
     brand_id: optionalId(f.brand_id),
     primary_category_id: primary,
     category_ids: [primary, ...f.category_ids.filter((id) => id !== primary)],

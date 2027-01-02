@@ -98,7 +98,7 @@ async def _suggest_products(db: AsyncSession, q: str) -> list[ProductSuggestion]
 async def _suggest_categories(db: AsyncSession, q: str) -> list[CategorySuggestion]:
     pattern = _like(q)
     stmt = (
-        select(Category.slug, Category.name_en)
+        select(Category.slug, Category.name_en, Category.name_bn)
         .where(
             Category.is_active.is_(True),
             or_(Category.name_en.ilike(pattern, escape="\\"), Category.name_bn.ilike(pattern, escape="\\")),
@@ -106,7 +106,10 @@ async def _suggest_categories(db: AsyncSession, q: str) -> list[CategorySuggesti
         .order_by(func.similarity(Category.name_en, q).desc(), Category.sort_order, Category.id)
         .limit(SUGGEST_CATEGORIES)
     )
-    return [CategorySuggestion(slug=slug, name=name) for slug, name in (await db.execute(stmt)).all()]
+    return [
+        CategorySuggestion(slug=slug, name=name, name_bn=name_bn)
+        for slug, name, name_bn in (await db.execute(stmt)).all()
+    ]
 
 
 async def suggest(db: AsyncSession, q: str) -> SuggestOut:

@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 
 import { Shipment, StatusEvent } from '../core/api.types';
+import { I18nStore } from '../core/i18n.store';
 import { LINE_ICONS } from './icon-paths';
+import { wordsOf } from '../testing/words-of';
 import { OrderTimelineComponent } from './order-timeline';
 
 const event = (to_status: string, note: string | null = null): StatusEvent => ({
@@ -53,7 +55,22 @@ describe('OrderTimelineComponent', () => {
     const shipment = { id: 1, courier: 'pathao', tracking_code: 'DP123', status: 'in_transit' };
     const text = show([], [shipment]).textContent;
     expect(text).toContain('DP123');
-    expect(text).toContain('in transit');
+    expect(text).toContain('In transit');
+  });
+
+  it('tells it all in Bangla, but leaves the words of staff and the tracking number as they are', () => {
+    TestBed.inject(I18nStore).set('bn');
+    const paid = { ...event('confirmed', 'Paid via bkash'), note_bn: 'বিকাশে পেমেন্ট হয়েছে' };
+    const shipment = { id: 1, courier: 'steadfast', tracking_code: 'DP123', status: 'in_transit' };
+    const root = show([paid, event('on_hold', 'Call before 5 PM')], [shipment]);
+
+    expect(wordsOf(root.querySelector('h2'))).toBe('অর্ডারের অগ্রগতি');
+    const [first, second] = [...root.querySelectorAll('li')].map(wordsOf);
+    expect(first).toMatch(/^নিশ্চিত ৫ জানুয়ারি ২০২৬, .* বিকাশে পেমেন্ট হয়েছে$/);
+    expect(second).toMatch(/^যাচাই চলছে .* Call before 5 PM$/);
+    expect(wordsOf(root.querySelector('section > p'))).toBe(
+      'স্টেডফাস্ট · ট্র্যাকিং নম্বর: DP123 · পথে আছে',
+    );
   });
 
   it('shows nothing before anything has happened', () => {

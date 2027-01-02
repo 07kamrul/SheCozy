@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
+import { NumPipe } from '../core/format';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent } from './icon';
 
@@ -7,7 +8,7 @@ const WINDOW = 2;
 
 @Component({
   selector: 'sc-pagination',
-  imports: [IconComponent, TPipe],
+  imports: [IconComponent, NumPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (pages() > 1) {
@@ -41,7 +42,7 @@ const WINDOW = 2;
               [attr.aria-current]="n === page() ? 'page' : null"
               (click)="go(n)"
             >
-              {{ n }}
+              {{ n | num }}
             </button>
           }
         }

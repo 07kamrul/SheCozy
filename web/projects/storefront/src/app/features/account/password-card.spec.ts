@@ -33,13 +33,16 @@ describe('PasswordCardComponent', () => {
     await fixture.whenStable();
   }
 
-  it('texts a code, sets the password and signs in again', async () => {
-    await send();
-    expect(auth.requestOtp).toHaveBeenCalledWith('+8801712345678', 'reset');
-    await send({ 'one-time-code': '123456', 'new-password': 'long-enough' });
-    expect(auth.resetPassword).toHaveBeenCalledWith('+8801712345678', '123456', 'long-enough');
-    expect(auth.loginWithPassword).toHaveBeenCalledWith('+8801712345678', 'long-enough');
-  });
+  it.each(['123456', '১২৩৪৫৬'])(
+    'sets the password with the code %s and signs in again',
+    async (code) => {
+      await send();
+      expect(auth.requestOtp).toHaveBeenCalledWith('+8801712345678', 'reset');
+      await send({ 'one-time-code': code, 'new-password': 'long-enough' });
+      expect(auth.resetPassword).toHaveBeenCalledWith('+8801712345678', '123456', 'long-enough');
+      expect(auth.loginWithPassword).toHaveBeenCalledWith('+8801712345678', 'long-enough');
+    },
+  );
 
   it('sends another code on request', async () => {
     await send();

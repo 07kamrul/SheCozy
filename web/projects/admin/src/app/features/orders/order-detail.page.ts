@@ -49,7 +49,7 @@ export class OrderDetailPage {
     stream: ({ params }) => this.api.customerHistory(params),
   });
   protected readonly o = computed(() => (this.order.hasValue() ? this.order.value() : null));
-  protected readonly errorText = computed(() => errorMessage(this.order.error()));
+  protected readonly errorText = computed(() => errorMessage(this.order.error()).en);
   protected readonly busy = this.runner.busy;
   protected readonly labels = ACTION_LABELS;
   protected readonly canWrite = computed(() => this.auth.can('orders.write'));

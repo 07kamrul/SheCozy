@@ -71,7 +71,7 @@ describe('WishlistStore', () => {
     await flush();
     await store.toggle(3);
     expect(store.has(3)).toBe(false);
-    expect(toasts.error).toHaveBeenCalledWith('Could not save');
+    expect(toasts.error).toHaveBeenCalledWith(expect.objectContaining({ en: 'Could not save' }));
   });
 
   it('sends guests to login with a return url', async () => {

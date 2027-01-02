@@ -68,14 +68,18 @@ describe('QuickAddStore', () => {
     const store = TestBed.inject(QuickAddStore);
     await store.start(CARD);
     expect(cart.add).not.toHaveBeenCalled();
-    expect(toasts.error).toHaveBeenCalledWith('Sorry, this product is out of stock.');
+    expect(toasts.error).toHaveBeenCalledWith({
+      en: 'Sorry, this product is out of stock.',
+      bn: 'দুঃখিত, পণ্যটি স্টকে নেই।',
+    });
   });
 
   it('shows the API error when the product cannot be loaded', async () => {
-    catalog.product.mockReturnValue(throwError(() => new ApiFailure('NF', 'Not found', 404)));
+    const failure = new ApiFailure('NF', 'Not found', 404, {}, 'পাওয়া যায়নি');
+    catalog.product.mockReturnValue(throwError(() => failure));
     const store = TestBed.inject(QuickAddStore);
     await store.start(CARD);
-    expect(toasts.error).toHaveBeenCalledWith('Not found');
+    expect(toasts.error).toHaveBeenCalledWith({ en: 'Not found', bn: 'পাওয়া যায়নি' });
     expect(store.loadingId()).toBeNull();
   });
 

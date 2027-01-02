@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 
 import { FacetValue, Facets } from '../../core/api.types';
-import { formatTaka } from '../../core/format';
+import { NumPipe, formatTaka } from '../../core/format';
 import { I18nStore } from '../../core/i18n.store';
 import { MessageKey } from '../../core/i18n/en';
 import { inSizeOrder } from '../../core/size-order';
@@ -47,7 +47,7 @@ const LINK = 'py-1 text-sm font-bold text-brand-500 underline underline-offset-4
 /** Presentational facet panel: emits the next selection; the page writes it to the URL. */
 @Component({
   selector: 'sc-filters-panel',
-  imports: [TPipe],
+  imports: [NumPipe, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="space-y-6 divide-y divide-line [&>*:not(:last-child)]:pb-6">
@@ -90,8 +90,8 @@ const LINK = 'py-1 text-sm font-bold text-brand-500 underline underline-offset-4
                     [style.background-color]="v.color_hex"
                   ></span>
                 }
-                {{ v.label }}
-                <span class="text-xs" [class.text-muted]="!on">{{ v.count }}</span>
+                {{ i18n.pick(v.label, v.label_bn) }}
+                <span class="text-xs" [class.text-muted]="!on">{{ v.count | num }}</span>
               </button>
             }
           </div>
@@ -120,7 +120,7 @@ const LINK = 'py-1 text-sm font-bold text-brand-500 underline underline-offset-4
                 (change)="toggle('brand', b.slug)"
               />
               <span class="flex-1">{{ b.name }}</span>
-              <span class="text-xs text-muted">{{ b.count }}</span>
+              <span class="text-xs text-muted">{{ b.count | num }}</span>
             </label>
           }
         </fieldset>
@@ -163,7 +163,7 @@ const LINK = 'py-1 text-sm font-bold text-brand-500 underline underline-offset-4
   `,
 })
 export class FiltersPanelComponent {
-  private readonly i18n = inject(I18nStore);
+  protected readonly i18n = inject(I18nStore);
   readonly facets = input<Facets | null | undefined>(null);
   readonly selection = input.required<FilterSelection>();
   readonly changed = output<FilterSelection>();
@@ -189,7 +189,8 @@ export class FiltersPanelComponent {
   protected readonly priceRange = computed(() => {
     const { min, max } = this.facets()?.price ?? {};
     if (!min || !max) return null;
-    return this.i18n.t('filter.priceRange', { min: formatTaka(min), max: formatTaka(max) });
+    const taka = (price: string): string => formatTaka(price, 'whole', this.i18n.locale());
+    return this.i18n.t('filter.priceRange', { min: taka(min), max: taka(max) });
   });
 
   protected readonly activeCount = computed(() => activeFilters(this.selection()));

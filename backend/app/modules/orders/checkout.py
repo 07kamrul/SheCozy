@@ -45,6 +45,7 @@ class Totals:
     grand_total: Decimal
     coupon_code: str | None
     coupon_error: str | None
+    coupon_error_bn: str | None
     coupon_id: int | None
     area: AreaInfo
     weight: int
@@ -70,7 +71,8 @@ async def compute_totals(
 ) -> Totals:
     priced = await cart_service.price_lines(db, items)
     subtotal = sum((line.line_total for line in priced.lines), ZERO)
-    discount, free_ship, coupon_error, coupon_id = ZERO, False, None, None
+    discount, free_ship, coupon_id = ZERO, False, None
+    coupon_error, coupon_error_bn = None, None
     line_discounts = tuple(ZERO for _ in priced.lines)
     if coupon_code:
         try:
@@ -80,13 +82,14 @@ async def compute_totals(
         except AppError as exc:
             if strict_coupon:
                 raise
-            coupon_error, coupon_code = exc.message, None
+            coupon_error, coupon_error_bn, coupon_code = exc.message, exc.message_bn, None
     area = await resolve_area(db, area_id)
     weight = sum(i.variant.weight_grams * i.qty for i in items)
     fee = delivery_fee(area.zone, subtotal - discount, weight, free_ship)
     return Totals(lines=priced.lines, line_discounts=line_discounts, subtotal=subtotal, discount=discount,
                   shipping_fee=fee, grand_total=subtotal - discount + fee, coupon_code=coupon_code,
-                  coupon_error=coupon_error, coupon_id=coupon_id, area=area, weight=weight)
+                  coupon_error=coupon_error, coupon_error_bn=coupon_error_bn, coupon_id=coupon_id, area=area,
+                  weight=weight)
 
 
 def otp_required(payment_method: str, grand_total: Decimal, phone: str | None, user: User | None) -> bool:
@@ -124,6 +127,7 @@ async def quote(
         grand_total=t.grand_total,
         coupon_code=t.coupon_code,
         coupon_error=t.coupon_error,
+        coupon_error_bn=t.coupon_error_bn,
         zone=t.area.zone.name,
         est_days_min=t.area.zone.est_days_min,
         est_days_max=t.area.zone.est_days_max,

@@ -15,28 +15,16 @@ import { PLACEHOLDER_IMAGE } from '../core/brand';
 import { TakaPipe } from '../core/format';
 import { Analytics } from '../core/analytics.service';
 import { I18nStore } from '../core/i18n.store';
+import { MIN_QUERY, popularSearches } from '../core/popular-searches';
 import { CatalogService } from '../core/services';
 import { SettingsStore } from '../core/settings.store';
 import { TPipe } from '../core/t.pipe';
 import { IconComponent } from '../shared/icon';
 import { ImageSearchStore } from '../shared/image-search/image-search.store';
 
-const MIN_QUERY = 2;
 const DEBOUNCE_MS = 250;
 const BLUR_CLOSE_MS = 150;
 const EMPTY: Suggestions = { products: [], categories: [] };
-const POPULAR_TERMS = [
-  'teenager bra',
-  'padded bra',
-  'push up bra',
-  'strapless bra',
-  'silicon bra',
-  'bra panty set',
-  'cotton bra',
-  'nightwear',
-  'panty',
-  'shapewear',
-] as const;
 
 @Component({
   selector: 'sc-search-box',
@@ -92,16 +80,16 @@ const POPULAR_TERMS = [
                 {{ i18n.locale() === 'bn' ? 'জনপ্রিয় সার্চ' : 'Popular Suggestions' }}
               </p>
               <ul class="space-y-0.5">
-                @for (term of popularMatches(); track term) {
+                @for (term of popularMatches(); track term.en) {
                   <li>
                     <a
                       routerLink="/search"
-                      [queryParams]="{ q: term }"
+                      [queryParams]="{ q: term.en }"
                       class="block rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink transition hover:bg-brand-100/75 hover:text-brand-500"
                       (mousedown)="$event.preventDefault()"
                       (click)="open.set(false)"
                     >
-                      {{ term }}
+                      {{ term | t }}
                     </a>
                   </li>
                 }
@@ -122,7 +110,7 @@ const POPULAR_TERMS = [
                       (mousedown)="$event.preventDefault()"
                       (click)="open.set(false)"
                     >
-                      {{ c.name }}
+                      {{ i18n.pick(c.name, c.name_bn) }}
                     </a>
                   </li>
                 }
@@ -149,7 +137,7 @@ const POPULAR_TERMS = [
                   />
                   <div class="min-w-0 flex-1">
                     <span class="line-clamp-2 block text-[12.5px] font-medium text-ink">{{
-                      p.name
+                      i18n.pick(p.name, p.name_bn)
                     }}</span>
                     @if (p.price) {
                       <span class="text-[12.5px] font-bold text-brand-500 tabular-nums">{{
@@ -180,11 +168,7 @@ export class SearchBoxComponent {
   protected readonly query = signal('');
   protected readonly open = signal(false);
   protected readonly results = signal<Suggestions>(EMPTY);
-  protected readonly popularMatches = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    if (q.length < MIN_QUERY) return [];
-    return POPULAR_TERMS.filter((term) => term.includes(q)).slice(0, 4);
-  });
+  protected readonly popularMatches = computed(() => popularSearches(this.query()));
   protected readonly hasResults = computed(
     () =>
       this.popularMatches().length +

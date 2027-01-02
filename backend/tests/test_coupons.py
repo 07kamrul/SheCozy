@@ -88,6 +88,7 @@ async def test_subtotal_below_minimum_is_rejected_with_amount(db):
         await evaluate_coupon(db, "SAVE", LINES, PHONE)
     assert exc.value.code == "MIN_ORDER_NOT_MET"
     assert "500" in exc.value.message
+    assert exc.value.message_bn == "কুপনটি ব্যবহার করতে আরও ৳৫০০-এর পণ্য নিন।"
 
 
 async def test_scope_with_no_matching_items_is_not_applicable(db):

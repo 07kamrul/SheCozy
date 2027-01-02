@@ -32,7 +32,7 @@ const PROMISED = [
         role="region"
         [attr.aria-label]="'banner.label' | t"
       >
-        <div class="w-full overflow-hidden pr-9">
+        <div class="mr-9 min-w-0 flex-1 overflow-hidden">
           <div
             class="bs-marquee-track items-center gap-12 text-[12.5px] font-medium tracking-[0.04em]"
           >
@@ -72,8 +72,8 @@ export class TopBannerComponent {
       cash && i18n.pick('Cash on Delivery', 'ক্যাশ অন ডেলিভারি'),
       i18n.pick('100% Confidential Packaging', '১০০% গোপনীয় প্যাকেজিং'),
       this.settings().features.image_search &&
-        i18n.pick('📷 Search by Image Available', '📷 ছবি দিয়ে সার্চ করুন'),
-      i18n.pick('⚡ Order in 1 Click', '⚡ ১ ক্লিকেই অর্ডার করুন'),
+        i18n.pick('Search by Image Available', 'ছবি দিয়ে খুঁজুন'),
+      i18n.pick('Order in 1 Click', '১ ক্লিকেই অর্ডার করুন'),
       i18n.t('banner.promo', { pay: this.pay() }),
     ]
       .filter(Boolean)
